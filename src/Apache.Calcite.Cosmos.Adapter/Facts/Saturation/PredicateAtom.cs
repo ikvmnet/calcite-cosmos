@@ -527,7 +527,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// methods. The rendering check's Calcite side. The reading is evaluated as the readings rules say over the cell's
         /// class (<paramref name="readings"/>, G7), the table the facts graph reads: as the reading a row says it is read as
         /// over a class both read alike, and as itself over any other; <c>LIKE</c> where the rows it is evaluated by read a
-        /// string as itself.
+        /// string as itself. Never asked of a comparison with a parameter, which the rendering graph reads no atom of and
+        /// the facts graph reads on a cell through <see cref="ParameterOn"/>.
         /// </summary>
         internal Truths OnCell(PathCell cell, RawTruths columns, ReadingTable readings)
         {
@@ -541,9 +542,6 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             var rows = readings[by];
             if (Test == LikeTest)
                 return rows.ReadsAs(CosmosValueClass.String, CalciteRead.Itself) ? LikeOn(cell, reading.NullOn(cell, columns), rows, readings.Units) : Truths.Any;
-
-            if (Parameter)
-                return reading.Parameter(cell.Coarse) | ComparedWhereNotNull(reading.NullOn(cell, columns));
 
             if (NullOperand)
                 return ComparedWithNull(reading.NullOn(cell, columns));

@@ -13,7 +13,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
     /// Which forms generate mode proposes, as host data: the <c>template</c> rows, a template and a position it is asked
     /// at, and the <c>fits</c> rows, a template and an atom's shape (<see cref="RenderingTemplates.ShapeOf"/>) it is asked
     /// of. A template only proposes and the gate disposes, so a row asks a question and decides nothing. No row names a
-    /// parameter's shape, nor a reader with no <c>edges</c> row but the text cast of a raw value.
+    /// reader with no <c>edges</c> row but the text cast of a raw value.
     /// </summary>
     internal static class RenderingTemplateRows
     {

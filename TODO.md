@@ -3677,9 +3677,6 @@ across documents* and *A join of a container to itself* is the record.
 - **An `ANY` column ordered against a parameter raises over every value** — *small, precision.* Its parameter key joins
   the column's answers beside every class. Narrowing the classes by the parameter's own type (`Parameter.Of(n, t)`,
   carried into the vocabulary's parameter atom) would keep the reductions where the parameter is typed.
-- **Before the rendering graph reads a parameter (3B)** — *small, a precondition.* `OnCell`'s parameter branch, which
-  reads a raw reading's null test alone, must read the column's parameter key as `ParameterOn` does; nothing reads
-  that branch until then.
 - **A typed comparison with a parameter raises over every scalar** — *small, precision.* `Typed.Parameter` is
   `Answers(state, T | F | U)`, which adds R over every scalar, so `RETURNING DOUBLE = ?` never reduces over a path that
   may hold a number, even a fraction, where `= 0.5` would; beside a contradicted `status` it is sent
@@ -4780,9 +4777,9 @@ across documents* and *A join of a container to itself* is the record.
   or through `RETURNING DECIMAL`, as presence, S proving no pair implied beneath (*S declines at the filter beneath
   some guarded pairs the gate holds implied*); and a
   parameter compared over a path not declared a string, as presence, where the translator sent an inequality's string
-  branch (a parameter atom is presence and no candidate to S). Each the gate plans is held in the listing by its
-  statement. The listing digests no inequality with a parameter over such a path, so the last is held by
-  `CosmosParameterPlanningTests` alone, and the cast of a cast by `CosmosPlannerTests`.
+  branch (S reads no atom of a comparison with a parameter, so gives presence and no candidate). Each the gate plans
+  is held in the listing by its statement. The listing digests no inequality with a parameter over such a path, so the
+  last is held by `CosmosParameterPlanningTests` alone, and the cast of a cast by `CosmosPlannerTests`.
 - **The declared-fact rewrite lowers before S** — *medium, Stage 3.* `CosmosFactRewriter` turns a UUID or instant
   comparison into a string one from the declared stored form before any statement is built, so S proves forms for the
   lowered conjunct and the lowering itself is C#'s. Line 33 checks it against S meanwhile (`RenderingRewriteTests`).

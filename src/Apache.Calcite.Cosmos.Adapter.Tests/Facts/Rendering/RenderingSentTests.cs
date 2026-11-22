@@ -16,7 +16,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     /// What S sent over the pull request's run, read through its schema's probe (spec g17; lines 6 and 20): each input sends
     /// exactly at least as many conjuncts under each set the legs plan under as it did at the switch, the regression line
     /// once no translator stands beside S to compare with; no bundle stopped short, conflicted or declined; the bundles read
-    /// are production's; no projection reaches S; and a parameter atom's weakening is presence.
+    /// are production's; no projection reaches S; and a residual comparison with a parameter weakens to presence.
     /// </summary>
     public sealed class RenderingSentTests
     {
@@ -122,9 +122,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// The parameterised residual the inputs gain (spec g05): its parameter atom is the translator's, not S's, and its
-        /// weakening, under each set and in each statement that holds it, is the presence its strict reading gives alone,
-        /// since no template spells a parameter.
+        /// The parameterised residual the inputs gain (spec g05): its conjunct is the translator's, S reads no atom of its
+        /// comparison with a parameter, and its weakening, under each set and in each statement that holds it, is the
+        /// presence its strict reading gives alone.
         /// </summary>
         [Fact]
         public void AParameterAtomsWeakeningIsPresenceAlone()

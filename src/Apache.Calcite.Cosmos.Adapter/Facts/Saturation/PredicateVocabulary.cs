@@ -21,7 +21,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// G8), the boxes a value cast to <c>VARIANT</c> is held in, which readings take what a cast number denotes, and which
         /// operators answer null over a null operand, which the rules of G8 read.
         /// </param>
-        public PredicateVocabulary(EGraph graph, PathVocabulary paths, ReadingVocabulary readings)
+        /// <param name="parameterAtoms">
+        /// Whether a comparison with a parameter is an atom of what it reads: the facts graph's, whose raise question and
+        /// verdicts read one, and not the rendering graph's, which reads no atom of it (<c>DESIGN.md</c>, <i>Parameters in
+        /// the rendering graph</i>).
+        /// </param>
+        public PredicateVocabulary(EGraph graph, PathVocabulary paths, ReadingVocabulary readings, bool parameterAtoms)
         {
             Paths = paths;
             Readings = readings;
@@ -76,7 +81,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             HasElement = graph.DefineRelation<JPath>("haselement", analysis);
 
             Analyse = graph.DefineRuleset("analyse");
-            DefineAnalysis();
+            DefineAnalysis(parameterAtoms);
         }
 
         /// <summary><c>JSON_VALUE(DOC, path)</c> read as text.</summary>
@@ -241,7 +246,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>Reads terms into atoms.</summary>
         public Ruleset Analyse { get; }
 
-        void DefineAnalysis()
+        void DefineAnalysis(bool parameterAtoms)
         {
             DefineElements();
 
@@ -365,14 +370,18 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 r.When(e.Is(Compare.Of(op, v, w)), w.Is(Literal.Of(c)), Reads.Of(v, p, k));
                 r.Then(Atom.Of(e, p, Compute.Of(k, op, c, PredicateAtom.Compare)));
             });
-            Analyse.DefineRule("a comparison with a parameter is an atom of what it reads", r =>
-            {
-                var (e, v, w) = r.Vars<Pred, Val, Val>("e", "v", "w");
-                var (op, t, k) = r.Vars<string, string, string>("op", "t", "k");
-                var (n, p) = r.Vars<long, JPath>("n", "p");
-                r.When(e.Is(Compare.Of(op, v, w)), w.Is(Parameter.Of(n, t)), Reads.Of(v, p, k));
-                r.Then(Atom.Of(e, p, Compute.Of(k, op, PredicateAtom.CompareParameter)));
-            });
+            // The facts graph's alone: its raise question reads such an atom through ParameterOn and its verdicts through On.
+            // The rendering graph gives the comparison no atom of its path: no template could spell one, and it would stand
+            // beside the pair a parameter's own place makes, two outcomes of one predicate.
+            if (parameterAtoms)
+                Analyse.DefineRule("a comparison with a parameter is an atom of what it reads", r =>
+                {
+                    var (e, v, w) = r.Vars<Pred, Val, Val>("e", "v", "w");
+                    var (op, t, k) = r.Vars<string, string, string>("op", "t", "k");
+                    var (n, p) = r.Vars<long, JPath>("n", "p");
+                    r.When(e.Is(Compare.Of(op, v, w)), w.Is(Parameter.Of(n, t)), Reads.Of(v, p, k));
+                    r.Then(Atom.Of(e, p, Compute.Of(k, op, PredicateAtom.CompareParameter)));
+                });
             Analyse.DefineRule("a membership is an atom of what it reads", r =>
             {
                 var (e, v, p) = r.Vars<Pred, Val, JPath>("e", "v", "p");

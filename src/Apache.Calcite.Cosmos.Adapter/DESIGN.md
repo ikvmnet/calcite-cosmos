@@ -7563,8 +7563,8 @@ presence it tests — and a guard: A1–A4 are what the translator writes, A5, A
 or what the gains need. Which template is asked at which position, and of which atom's shape, are host rows
 (`RenderingTemplateRows`), and they alone: `RenderingTemplates.Spell` writes whatever pair it is asked that it can, from
 the atom's literal and reader and the path's spelling, and reads no fact. A shape is the atom's reader, test and
-operand's kind; a parameter's is its own, which no row names, so a parameter atom gets presence and no candidate.
-`Spell` is total, since Eggnog 1.1.1 runs a body's calls in no promised order: a pair it cannot write — no comparison
+operand's kind. S reads no atom of a comparison with a parameter (*Parameters in the rendering graph*), so such a
+comparison gets presence and no candidate. `Spell` is total, since Eggnog 1.1.1 runs a body's calls in no promised order: a pair it cannot write — no comparison
 to guard, no literal rendering a boolean beside A5 — is an opaque sentinel, which the service leaf answers widest, a
 failure among it, so no box allows it and nothing refutes it. A6 is two templates, one a kind, each asked at both
 positions: which kind a text ordering's literal leaves on the kept side follows from Calcite's order by code unit
@@ -7625,8 +7625,8 @@ leaf takes its best or the gathering is two rules (`best-is-implied` and its neg
 `Folded`, which flattened and folded in C#, and `RenderingWeakening`'s position ternary are gone (*What the re-audit
 moved into rules*, below).
 
-**What holds it.** `RenderingTemplatesTests`: totality over every atom the inputs load, a synthetic atom of every shape
-and a parameter; every pair the rows ask spells a form; the translator's spelling, over every one-atom conjunct the check
+**What holds it.** `RenderingTemplatesTests`: totality over every atom the inputs load and a synthetic atom of every
+shape; every pair the rows ask spells a form; the translator's spelling, over every one-atom conjunct the check
 run sends and a sample of the one shape it sends none of; no two string orderings of one path; the order, the join, the
 negation, the sentinels inert, and the surrogate, band and grammar filters.
 
@@ -7858,7 +7858,8 @@ P6 listed** (owner, 2026-10-24): its C4 form compares the price through a cast, 
 its weakening keeps presence beneath the `NOT` where J's carried K's window, O7's loss 1 with every number comparison
 over a cast or `RETURNING DECIMAL` until Stage 3's guarded spelling. P4's kill reads "no unlisted looser", so its `>=
 '30'`, looser under `Emulator` and `Portable` where J's string branch is unproven to S, passes on O7's loss 5. A
-parameter atom left residual weakens to its presence alone. On a service each exact gain's text keeps Calcite's rows.
+comparison with a parameter left residual weakens to its presence alone. On a service each exact gain's text keeps
+Calcite's rows.
 
 **What holds it.** `RenderingSentTests`, `RenderingSoundnessTests.NoGeneratedFormHasAWitness` and, at the gate,
 `NoOpaqueWeakeningHasAWitnessInProcess`, `RenderingPairwiseTests`, `RenderingRewriteTests`, `RenderingGainsTests`,
@@ -11123,6 +11124,39 @@ it is. So the question is given the element, as a path of its own.
   pair's rows stated of `ARRAY WITH ORDINALITY` too, are each caught by it (`PlantedBugTests`). fr0 written `WITH
   ORDINALITY` and over a `VARCHAR MULTISET` reads every document, and so do frord and frordkk, fr0 and frkk with the
   ordinal compared in place of the element (`CosmosDeclaredFactPlanningTests`, fr0o, fr0m, frord and frordkk).
+
+## Parameters in the rendering graph
+
+S is to read a comparison with a parameter as it reads one with a literal, and the translator to write none. Each step
+below says what it moved; until the switch `RenderingFamily.Owns` refuses every conjunct holding a parameter, so the
+translator still writes each, and S is asked of one only for a residual's weakening.
+
+### The per-path atom is the facts graph's alone
+
+**What moved.** The shared vocabulary's rule "a comparison with a parameter is an atom of what it reads" is defined for
+the facts graph alone: `PredicateVocabulary` takes `parameterAtoms`, which `PredicateRules` sets and `RenderingTheory`
+does not. S reads no atom of a comparison with a parameter, and what read one went with it: the atom's shape
+(`RenderingTemplates.ParameterShape`), `Spell`'s refusal of it, and `PredicateAtom.OnCell`'s parameter arm, S's Calcite
+side of it.
+
+**Why it is forced.** S is to read a parameter as a place of its own, paired with the path's through 3A's pair rule, so
+that a comparison with one is an atom of the pair. The per-path atom would stand beside it: one predicate, two atoms,
+and the gate writing two `outcomes` of it into a function with no lattice, which declines the bundle (`Illegal merge
+attempted for function outcomes`).
+
+**What S gave it, it gives without it.** No `fits` row named the atom's shape and `Spell` refused it, so no template was
+asked of it, and S's one answer for a residual conjunct holding one was presence. That is strictness's: a predicate over
+a strict value implies its path present where a test is written over a reading of it, which reads the predicate and the
+value, not the atom. So a residual comparison with a parameter still weakens to its presence alone
+(`RenderingSentTests.AParameterAtomsWeakeningIsPresenceAlone`, `RenderingOracleTests.AParameterNeverReachesTheKey`), and
+the plan digests are byte-equal.
+
+**What the facts graph keeps.** Its rules and truths are unchanged, 88 in `Analyse`, `Establish` and `Decide` beside nine
+in `Exactness`: its raise question reads the atom on a cell through `PredicateAtom.ParameterOn`, a raw reading's column
+key among it, and its verdicts through `On`. `OnCell` is never asked of one, so the precondition that its arm read the
+column's key as `ParameterOn` does went with the arm. S has 205 rules (`RenderingTheoryTests`,
+`PredicateVocabularyTests.AComparisonWithAParameterIsAnAtomOfTheFactsGraphsVocabularyAlone`,
+`RenderingTemplatesTests.SReadsNoAtomOfAComparisonWithAParameter`).
 
 ## Differential testing
 

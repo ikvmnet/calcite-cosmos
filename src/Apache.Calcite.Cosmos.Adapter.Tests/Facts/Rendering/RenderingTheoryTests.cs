@@ -47,7 +47,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// alone defines, the images a call's rows license, and the case-insensitive affix a LIKE over a fold is written as
         /// (G6); and what Calcite makes of each reading, <c>LIKE</c>'s units, what each type test is TRUE of, and what each raw
         /// column answers on a key, beside a parameter too, and their union, the readings vocabulary's, which the facts graph
-        /// runs too (G7); and the element a traversal yields read as its row says. No count bounds them: what the rules cost is
+        /// runs too (G7); and the element a traversal yields read as its row says. The shared vocabulary's comparison with a
+        /// parameter is no atom here: that rule is the facts graph's alone. No count bounds them: what the rules cost is
         /// judged at the end-of-plan evaluation.
         /// </summary>
         [Fact]
@@ -84,7 +85,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a comparison with what a cast denotes is an atom of what it reads where its reading takes it",
                     "a cast a row measured reads what it converts",
                     "a comparison with a literal is an atom of what it reads",
-                    "a comparison with a parameter is an atom of what it reads",
                     "a membership is an atom of what it reads",
                     "a null test is an atom of what it reads",
                     "a test reads the text's path as its row says the body reads it",
@@ -389,7 +389,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a LIKE over a fold S images proposes each case-insensitive affix its set's rows match alike that says its pattern, over the fold's subject",
                 ],
             });
-            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(206, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, and the vocabulary's two that read the element a traversal yields");
+            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(205, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, and the vocabulary's two that read the element a traversal yields, but for its comparison with a parameter, an atom of the facts graph's alone");
         }
 
         /// <summary>

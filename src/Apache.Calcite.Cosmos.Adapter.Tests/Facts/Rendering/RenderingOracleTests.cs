@@ -140,7 +140,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// A parameter is spelled by its ordinal and type: one prepared statement, whatever it is executed with, is one key,
-        /// and S gives it presence alone, since no template spells a parameter.
+        /// and S gives it presence alone, since it reads no atom of a comparison with a parameter.
         /// </summary>
         [Fact]
         public void AParameterNeverReachesTheKey()

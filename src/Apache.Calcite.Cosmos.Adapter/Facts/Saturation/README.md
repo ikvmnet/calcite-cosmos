@@ -345,7 +345,8 @@ planner opens for itself pays nothing for them.
 
 **Vocabulary.** Three sorts beside `JPath`, and every constructor unextractable: nothing here is a term to execute. The
 terms, `point`, `reads`, `atom` and the analysis are `PredicateVocabulary`'s (the paths `PathVocabulary`'s), which the
-rendering graph defines too, and `PredicateWriter` writes them.
+rendering graph defines too, but for the rule that a comparison with a parameter is an atom of what it reads, which is
+this theory's alone; `PredicateWriter` writes them.
 
 | term | means |
 | --- | --- |

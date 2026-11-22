@@ -34,7 +34,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             // What Calcite makes of each reading, the facts graph's vocabulary too (G7), and the rows of G8 the shared
             // vocabulary's rules read beside the terms.
             Calcite = new ReadingVocabulary(Graph, TestKinds, TestReads);
-            Ir = new PredicateVocabulary(Graph, Paths, Calcite);
+            Ir = new PredicateVocabulary(Graph, Paths, Calcite, parameterAtoms: false);
 
             Outcome = Graph.DefineFunction<MeasuredKey, RenderingTarget, CosmosAnswer>("outcome");
             Cites = Graph.DefineFunction<MeasuredKey, RenderingTarget, ValueSet<string>>("cites", ValueLattice.Union<string>());

@@ -20,9 +20,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
     internal static class RenderingTemplates
     {
 
-        /// <summary>A parameter atom's shape, which no <c>fits</c> row names: its value is unknown, so only strictness reads it.</summary>
-        public const string ParameterShape = "parameter";
-
         /// <summary>
         /// A type test's test, a shape's middle part, whichever test it is: one the vocabulary read kinds of (<c>testkinds</c>),
         /// which the service writes by the test's name.
@@ -42,10 +39,10 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// An atom's shape, read off it: its reader, a raw column apart since a template only proposes, its test, any type
-        /// test's <see cref="TypeTestShape"/>, and its operand's kind; <see cref="ParameterShape"/> for a parameter.
+        /// test's <see cref="TypeTestShape"/>, and its operand's kind.
         /// </summary>
-        public static string ShapeOf(PredicateAtom atom) => atom.Parameter ? ParameterShape
-            : PredicateAtom.Columnless(atom.Reader) + "/" + (atom.Kinds is null ? atom.Test : TypeTestShape) + "/" + KindOf(atom);
+        public static string ShapeOf(PredicateAtom atom) =>
+            PredicateAtom.Columnless(atom.Reader) + "/" + (atom.Kinds is null ? atom.Test : TypeTestShape) + "/" + KindOf(atom);
 
         static string KindOf(PredicateAtom atom) => atom.Against is { } right ? ReadingKind + PredicateAtom.Columnless(right)
             : atom.Test == PredicateAtom.InTest ? PointsKind : atom.Operand is { } literal ? KindOf(literal) : NoOperand;
@@ -68,7 +65,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// reader (<see cref="ServiceForm.Read"/>); the sentinel where it proposes none.
         /// </summary>
         public static ServiceForm Spell(TemplateId id, RenderPosition pos, (PredicateAtom Atom, ReadingTable Readings) read, string path) =>
-            (read.Atom.Parameter ? null : Write(id, pos == RenderPosition.Pos, read.Atom, read.Readings.Units, path)) is { } form ? ServiceForm.Read(form, read.Atom.Reader) : Unspelled;
+            Write(id, pos == RenderPosition.Pos, read.Atom, read.Readings.Units, path) is { } form ? ServiceForm.Read(form, read.Atom.Reader) : Unspelled;
 
         static ServiceForm? Write(TemplateId id, bool pos, PredicateAtom atom, ValueSet<LikeUnit> units, string path)
         {

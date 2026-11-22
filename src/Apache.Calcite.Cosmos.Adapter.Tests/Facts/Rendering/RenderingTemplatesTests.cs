@@ -35,16 +35,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// reader, test and position no one-atom conjunct of the check run sends, which the run's own conjuncts hold the rest of.
         /// </summary>
         /// <summary>
-        /// Every template at both positions over every atom the inputs load, a synthetic atom of every shape and literal
-        /// beside them, and a parameter atom, spells without throwing; and every pair the rows ask spells a form, not the
-        /// sentinel, over a plain atom of the shape.
+        /// Every template at both positions over every atom the inputs load and a synthetic atom of every shape and literal
+        /// beside them spells without throwing; and every pair the rows ask spells a form, not the sentinel, over a plain
+        /// atom of the shape.
         /// </summary>
         [Fact]
         public void SpellIsTotal()
         {
             var loaded = AtomsOf(RenderingCheckRun.PerPullRequest.Value.Irs.Values);
             loaded.Should().NotBeEmpty();
-            var atoms = loaded.Concat(Synthetic(plain: false).Select(a => (a, Path))).Append((PredicateAtom.CompareParameter(PredicateAtom.TextReader, "<>"), Path)).ToList();
+            var atoms = loaded.Concat(Synthetic(plain: false).Select(a => (a, Path))).ToList();
             var thrown = new List<string>();
             foreach (var (atom, path) in atoms)
                 foreach (var id in System.Enum.GetValues<TemplateId>())
@@ -73,27 +73,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             TestContext.Current.TestOutputHelper?.WriteLine($"{loaded.Count} atoms loaded, {atoms.Count} in all; {asked.Count()} pairs asked of plain atoms; {Measured.Fits.Count} fits rows");
         }
 
-        /// <summary>A parameter atom has its own shape, which no row names, and every template spells the sentinel for it.</summary>
+        /// <summary>
+        /// S reads no atom of a comparison with a parameter, by any operator, over the text, a <c>RETURNING</c> or a raw value,
+        /// where the facts graph's vocabulary reads one of its path: so no template is asked of it, and a residual holding
+        /// one weakens to what strictness gives (<see cref="RenderingSentTests.AParameterAtomsWeakeningIsPresenceAlone"/>).
+        /// </summary>
         [Fact]
-        public void NoTemplateFitsAParameterAtom()
+        public void SReadsNoAtomOfAComparisonWithAParameter()
         {
-            var parameters = Synthetic(plain: true).Select(a => a with { Operand = null, Points = null, Parameter = true }).ToList();
-            parameters.Select(RenderingTemplates.ShapeOf).Should().OnlyContain(s => s == RenderingTemplates.ParameterShape);
-            Measured.Fits.Should().NotContain(f => f.Shape == RenderingTemplates.ParameterShape);
-            parameters
-                .SelectMany(atom => System.Enum.GetValues<TemplateId>()
-                    .SelectMany(id => System.Enum.GetValues<RenderPosition>()
-                        .Select(pos => ProbeRows.Spell(id, pos, atom, Path))))
-                .Should().OnlyContain(f => f.Kind == ServiceFormKind.Opaque);
+            foreach (var op in new[] { "=", "<>", "<", "<=", ">", ">=" })
+                foreach (var (value, type) in new[] { (Text(LabelPath), "VARCHAR"), (Typed(LabelPath, "BIGINT"), "BIGINT"), (Raw(LabelPath), "VARCHAR") })
+                {
+                    var compared = Cmp(value, op, Param(0, type));
+                    Saturation.PredicateVocabularyTests.AtomsIn(compared).Should().ContainSingle(compared.ToString()).Which.Parameter.Should().BeTrue();
+                    AtomsOf([compared]).Should().BeEmpty(compared.ToString());
+                }
         }
 
         /// <summary>
         /// Every one-atom conjunct the check run's statements send — S's print — is the form some template spells for that
         /// atom, most of them the one the translator wrote it by, A1–A4, beneath its <c>NOT</c> where an atom stands at
-        /// <c>Neg</c>. Since the switch (h15) the translator writes no atom S reads: a parameter's atom spells the sentinel
-        /// (<see cref="NoTemplateFitsAParameterAtom"/>), and an opaque conjunct holds none. S sends a <c>CASE</c>, a constant,
-        /// a comparison of two readings and an atom over a computed place too, which hold no one atom of one path a template
-        /// spells: their forms are its rules'.
+        /// <c>Neg</c>. Since the switch (h15) the translator writes no atom S reads: S reads no atom of a comparison with a
+        /// parameter (<see cref="SReadsNoAtomOfAComparisonWithAParameter"/>), and an opaque conjunct holds none. S sends a
+        /// <c>CASE</c>, a constant, a comparison of two readings and an atom over a computed place too, which hold no one atom
+        /// of one path a template spells: their forms are its rules'.
         /// </summary>
         [Fact]
         public void EverySentAtomIsATemplatesForm()

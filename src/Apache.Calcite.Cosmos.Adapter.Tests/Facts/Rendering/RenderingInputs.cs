@@ -68,10 +68,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// A parameter atom left residual beside an admitted equality (spec g05), whose weakening is presence alone: the
-        /// check run's, beside <see cref="All"/>, which the plan digests plan and so does not grow. A text inequality over
-        /// <c>typed</c>'s undeclared label, which the translator does not push against a parameter; over the accessor, whose
-        /// text types the parameter, where a raw accessor's <c>ANY</c> leaves it untyped and the statement fails to plan.
+        /// A comparison with a parameter left residual beside an admitted equality (spec g05), whose weakening is presence
+        /// alone: the check run's, beside <see cref="All"/>, which the plan digests plan and so does not grow. A text
+        /// inequality over <c>typed</c>'s undeclared label, which the translator does not push against a parameter; over the
+        /// accessor, whose text types the parameter, where a raw accessor's <c>ANY</c> leaves it untyped and the statement
+        /// fails to plan.
         /// </summary>
         /// <param name="reasoning">The reasoning every container is bound to, or <c>null</c> for the suite's shared one.</param>
         public static Statement Parameterised(CosmosReasoning? reasoning = null)
