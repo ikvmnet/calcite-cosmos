@@ -253,7 +253,10 @@ translator's own mutation line went with the switch: its faults are planted in t
 
   To see what such a change does to plans, write the gate's digests at its parent and at its tip
   (`PlanDigestTests.WriteDigests`, explicit, to the file `COSMOS_PLAN_DIGESTS` names) and compare the
-  two: every line that differs is a plan the change moved.
+  two: every line that differs is a plan the change moved. The digests plan what the check plans and,
+  after it, what the check leaves out: the differential's statements with parameters, and a calendar
+  date read through a cast and compared with a parameter, each planned with no values, as a prepared
+  statement is.
 
 - **The reports** land in `TestResults/rendering/` beside the test assembly, which CI archives with each
   leg's results: `verdicts.tsv`, every conjunct checked and its verdict; `refutations.tsv`, each

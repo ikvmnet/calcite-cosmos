@@ -6638,6 +6638,15 @@ probe, whose operator the differential's validator does not know. `PlanDigestTes
 statement, at the parent and at the commit, and the two files must be byte-equal. Each input is planned as the test
 that runs it plans it, off that test's own lists, so a statement added there is digested too.
 
+**A statement with parameters is digested too, planned with no values.** The check reads none, since a claim proved
+for the value one execution binds says nothing of the next, but a plan is made before any value arrives, so a commit
+that claims to change no plan is held to it over them as over the rest. After every statement the check reads come the
+differential's 33 with parameters, and 42 over a container of their own declaring `d` a calendar date: `d` read as a
+`DATE` and as a `TIMESTAMP`, compared with a parameter bare, cast to the cast's type and safely cast to it, under each
+comparison and `IN`, whose day `00` the cast reads as the month before's last day where the stored text compares as
+itself. Coming last, they leave every earlier line where a digest taken without them has it. Each slot is spelled as
+the record the statement binds, its type and row count among it, never a value.
+
 **A digest holds what a plan can change without changing its text.** Beside the plan's text: each statement it builds,
 with its parameters' values and where it is sent, since a partition key read under other facts routes a statement
 whose text is the same; and each pushed conjunct's IR digest and the round that admitted it. A conjunct admitted a round

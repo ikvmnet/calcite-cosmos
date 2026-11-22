@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Rel;
@@ -22,13 +23,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
     /// <summary>
     /// Plans every statement the rendering check reads, executes none, and digests each plan: the planner corpus, the
     /// differential's statements without parameters, ternary logic partitioning's, and the one kind probe the
-    /// differential leaves out.
+    /// differential leaves out; and after them the statements with parameters the check does not read.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Each is planned as the test that runs it plans it: the corpus through <see cref="PlannerHarness"/>, the
     /// differential's and the partitions' as <c>CosmosDifferentialTests.Run</c> plans them over every container it
     /// seeds, and the probe as <see cref="CosmosPushdownProbeTests"/> does. The order is fixed, so two runs compare line
     /// by line.
+    /// </para>
+    /// <para>
+    /// <b>A statement with parameters is planned with no values</b>, as a prepared statement is planned before its values
+    /// arrive, so a commit that claims to change no plan is compared over those too: the differential's, and a calendar
+    /// date read through a cast and compared with a parameter (<see cref="DateCasts"/>), which the check does not read.
+    /// They come after every statement it does, so the lines before them compare with a digest taken without them.
+    /// </para>
     /// </remarks>
     internal static class PlanDigests
     {
@@ -40,7 +49,53 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
         /// <param name="reasoning">The reasoning every container is bound to, or <c>null</c> for the suite's shared one.</param>
         /// <param name="target">The service every container's statements are planned for.</param>
         public static IEnumerable<string> All(int partitionedPredicates, CosmosReasoning? reasoning = null, CosmosServiceTarget target = CosmosServiceTarget.Azure) =>
-            Lines(RenderingInputs.All(partitionedPredicates, reasoning, target));
+            Lines(RenderingInputs.All(partitionedPredicates, reasoning, target).Concat(Parameterised(reasoning, target)));
+
+        /// <summary>
+        /// The statements with parameters, each planned with no values: the differential's, over its containers, then the
+        /// date casts over <see cref="Dates"/>.
+        /// </summary>
+        /// <param name="reasoning">The reasoning every container is bound to, or <c>null</c> for the suite's shared one.</param>
+        /// <param name="target">The service every container's statements are planned for.</param>
+        static IEnumerable<RenderingInputs.Statement> Parameterised(CosmosReasoning? reasoning, CosmosServiceTarget target)
+        {
+            var containers = CosmosDifferentialTests.Containers.Select(c => (reasoning is null ? c : c.WithReasoning(reasoning)).WithServiceTarget(target)).ToArray();
+            foreach (var statement in RenderingInputs.Differential("parameters", CosmosDifferentialTests.ParameterisedStatements, containers))
+                yield return statement;
+
+            var dates = (reasoning is null ? Dates : Dates.WithReasoning(reasoning)).WithServiceTarget(target);
+            foreach (var statement in RenderingInputs.Differential("dates", DateCasts, [dates]))
+                yield return statement;
+        }
+
+        /// <summary>
+        /// A container of its own for the date casts, declaring <c>d</c> a calendar date spelled <c>YYYY-MM-DD</c>: the
+        /// stored form a date compared with a parameter is written in.
+        /// </summary>
+        static readonly CosmosContainerMetadata Dates = new CosmosContainerMetadata("dates", new[] { "/category" })
+            .WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
+                """{ "type": "object", "properties": { "d": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } } }""")!));
+
+        /// <summary>
+        /// <c>d</c> read as a <c>DATE</c> and as a <c>TIMESTAMP</c>, compared with a parameter bare, cast to the cast's
+        /// type and safely cast to it, under each comparison and <c>IN</c>: forty-two statements.
+        /// </summary>
+        /// <remarks>
+        /// The cast reads day <c>00</c> as the month before's last day, where the stored text compares as itself, so what
+        /// the comparison is written as at the service is a plan worth holding whichever writes it.
+        /// </remarks>
+        static IReadOnlyList<string> DateCasts =>
+        [
+            .. new[] { "DATE", "TIMESTAMP" }.SelectMany(type =>
+            {
+                var read = $"CAST(JSON_VALUE(c.\"DOC\", '$.d') AS {type})";
+                return new[] { "?", $"CAST(? AS {type})", $"SAFE_CAST(? AS {type})" }.SelectMany(parameter =>
+                    Comparisons.Select(op => $"{read} {op} {parameter}").Append($"{read} IN ({parameter}, {parameter})"));
+            }).Select(predicate => "SELECT c.\"id\" FROM dates AS c WHERE " + predicate),
+        ];
+
+        /// <summary>The comparisons each date cast is planned under, before its <c>IN</c>.</summary>
+        static readonly string[] Comparisons = ["=", "<>", "<", "<=", ">", ">="];
 
         /// <summary>
         /// The planner corpus's digests, one line a statement.

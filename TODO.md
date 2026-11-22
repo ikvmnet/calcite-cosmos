@@ -2789,9 +2789,6 @@ across documents* and *A join of a container to itself* is the record.
   instead of the statement's projection once produced a null reference inside the join's result
   selector, and which access produced it was never established. Worth knowing whether a malformed
   service response fails loudly or quietly.
-- **The plan digests leave out the parameterised statements** — *small.* `WriteDigests` plans what the rendering
-  check reads, and the check skips the differential's 33 statements with parameters whole, so a commit's "changes no
-  plan" is not compared over them. Planning them needs no values, and adding them is a line.
 - **The raw reading leaves out raises Calcite was measured to make** — *medium, and it touches plans.* A `VARCHAR`
   column's reader fails over anything but a string, an ordering over a `VARIANT` fails to compile, and `ANY` raises on
   an ordering across types (`Calcite.RawNullIsSqlNull`). `PredicateAtom`'s raw reading answers there without
@@ -4784,8 +4781,8 @@ across documents* and *A join of a container to itself* is the record.
   some guarded pairs the gate holds implied*); and a
   parameter compared over a path not declared a string, as presence, where the translator sent an inequality's string
   branch (a parameter atom is presence and no candidate to S). Each the gate plans is held in the listing by its
-  statement. The listing digests no statement with a parameter, so the last is held by `CosmosParameterPlanningTests`
-  alone, and the cast of a cast by `CosmosPlannerTests`.
+  statement. The listing digests no inequality with a parameter over such a path, so the last is held by
+  `CosmosParameterPlanningTests` alone, and the cast of a cast by `CosmosPlannerTests`.
 - **The declared-fact rewrite lowers before S** — *medium, Stage 3.* `CosmosFactRewriter` turns a UUID or instant
   comparison into a string one from the declared stored form before any statement is built, so S proves forms for the
   lowered conjunct and the lowering itself is C#'s. Line 33 checks it against S meanwhile (`RenderingRewriteTests`).
