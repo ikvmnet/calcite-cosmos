@@ -328,25 +328,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         static bool Holds(PathCell cell, Held value) => cell switch
         {
             PathCell.Pair p when value.Right is var right && value.Spellings.Count == 0 => p.Left.Contains(PathCellTests.Encode(value.Stored)) && p.Right.Contains(PathCellTests.Encode(right))
-                && (p.Order is not int order || Order(value.Stored, right) == order),
+                && (p.Order is not int order || Order(value.Stored, right) == order) && (p.Doubled is not int doubled || Doubled(value.Stored, right) == doubled),
             PathCell.Pair => false,
             _ => value.Spellings.Count > 0 && value.Spellings.Any(cell.Contains),
         };
 
         /// <summary>
-        /// How a pair's left value lies against its right: by UTF-16 unit for two strings, by value for two numbers, and
-        /// level for two alike, as a place against itself lies on every cell.
+        /// How a pair's left value lies against its right: by UTF-16 unit for two strings, by value for two numbers, false
+        /// below true for two booleans, and level for two alike, as a place against itself lies on every cell.
         /// </summary>
         static int? Order(J? left, J? right) => (left, right) switch
         {
             (J.Str l, J.Str r) => Math.Sign(string.CompareOrdinal(l.Value, r.Value)),
             (J.Num l, J.Num r) => l.Value.CompareTo(r.Value),
             (J.Num or J.Huge, J.Num or J.Huge) => Math.Sign(Double(left!).CompareTo(Double(right!))),
+            (J.Bool l, J.Bool r) => l.Value.CompareTo(r.Value),
             _ when PathCellTests.Encode(left) == PathCellTests.Encode(right) => 0,
             _ => null,
         };
 
-        static double Double(J number) => number is J.Num n ? (double)n.Value : ((J.Huge)number).Value;
+        /// <summary>How a pair's left number's double lies against its right's (3B); <c>null</c> for any other two.</summary>
+        static int? Doubled(J? left, J? right) => left is J.Num or J.Huge && right is J.Num or J.Huge ? Math.Sign(Double(left!).CompareTo(Double(right!))) : null;
+
+        static double Double(J number) => number is J.Num n ? DoubleBound.Of(n.Value) : ((J.Huge)number).Value;
 
         /// <summary>What a place holds: the stored or computed value, its spellings as a cell holds one, and a pair's right side.</summary>
         sealed record Held(J? Stored, IReadOnlyList<string?> Spellings, J? Right = null)

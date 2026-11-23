@@ -331,6 +331,53 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A pair of numbers is placed as the service holds each side (3B), over pairs parted by value and by double: a stored
+        /// whole number within int64 as its order's entry says each comparator reads one, by its value, its double or either,
+        /// and a fraction by its double; a value a parameter's reading reads as the kind its type is sent as, a long by itself
+        /// and a double by its double. So 2^53 + 1 against 2^53 lies above where both are read by value, at it where both are
+        /// read by double, and anywhere where either may be; a stored 2^53 + 1 held as an int64 lies above a <c>DOUBLE</c>
+        /// parameter's 2^53, the witness a reading by Calcite's double alone would call equal; two integers within 2^53 of zero
+        /// lie as they are parted however they are read; and 0.1 lies at 0.10000000000000001, their doubles one.
+        /// </summary>
+        [Fact]
+        public void APairOfNumbersIsPlacedAsTheServiceHoldsEachSide()
+        {
+            var t = SqlValue.Spell(JsonDocumentPath.Root.Property("t"));
+            var rows = new[] { CosmosValueClass.Below, CosmosValueClass.Equal, CosmosValueClass.Above }
+                .Select(side => Row(CosmosServiceTest.Equal, CosmosValueClass.Number, side, side == CosmosValueClass.Equal ? CosmosAnswer.True : CosmosAnswer.False))
+                .Append(Row(CosmosServiceTest.Order, CosmosValueClass.Number, CosmosValueClass.None, CosmosAnswer.Numeric));
+            var equal = ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, S, t);
+
+            ServiceOutcomes[] Placed(PathValues left, PathValues right, (string?, string?) readings, Func<PathCell.Pair, bool> cell, params string[] reads)
+            {
+                var table = ProbeRows.TableOf(ProbeRows.Planted([.. rows]) with { WholeReadings = [.. reads.Select(r => (CosmosAnswer.Numeric, r))] }, RenderingSet.Emulator);
+                var cells = PathCell.Split(PlaceSpellings.Of(S, t), PathValues.Product(left, NoBand, right, NoBand), NoBand, ValueSet<CutPoint>.Empty);
+                var vector = ServiceLeaf.On(equal, cells, table, LeafReads.None with { Readings = readings });
+                return [.. cells.Cells.Select((c, i) => (Cell: (PathCell.Pair)c, vector.Outcomes[i].Outcomes)).Where(x => cell(x.Cell)).Select(x => x.Outcomes)];
+            }
+
+            PathValues Points(params decimal[] values) => PathValues.Meet(PathValues.OfKinds(Numbers), PathValues.OneOf(ValueSet.From(values.Select(Of))));
+            var (big, power) = (Points(9007199254740993m), Points(9007199254740992m));
+            bool Any(PathCell.Pair _) => true;
+            (string?, string?) stored = (PredicateAtom.TypedReader("BIGINT"), PredicateAtom.TypedReader("BIGINT"));
+
+            Placed(big, power, stored, Any, "value").Should().Equal([ServiceOutcomes.False], "by value 2^53 + 1 lies above 2^53");
+            Placed(big, power, stored, Any, "double").Should().Equal([ServiceOutcomes.True], "their doubles are one");
+            Placed(big, power, stored, Any, "value", "double").Should().Equal([ServiceOutcomes.True | ServiceOutcomes.False], "either may be written with a point");
+            Placed(big, power, (PredicateAtom.TypedReader("BIGINT"), PredicateAtom.ParameterReader("BIGINT")), Any, "value").Should().Equal([ServiceOutcomes.False],
+                "a BIGINT parameter is sent as a long");
+            Placed(big, power, (PredicateAtom.TypedReader("DOUBLE"), PredicateAtom.ParameterReader("DOUBLE")), Any, "value").Should().Equal([ServiceOutcomes.False],
+                "a DOUBLE parameter is sent as a double, which an int64 held as itself lies above by value");
+            Placed(big, power, (PredicateAtom.TypedReader("DOUBLE"), PredicateAtom.ParameterReader("DOUBLE")), Any, "double").Should().Equal([ServiceOutcomes.True],
+                "read by its double, the stored number is the parameter's");
+
+            var small = PathValues.Meet(PathValues.OfKinds(ValueSet.Of(IntegerType)), PathValues.Meet(PathValues.Above(Bound.AtLeast(-10)), PathValues.Below(Bound.AtMost(100))));
+            Placed(small, small, stored, c => c.Order == 0, "value", "double").Should().OnlyContain(o => o == ServiceOutcomes.True);
+            Placed(small, small, stored, c => c.Order != 0, "value", "double").Should().OnlyContain(o => o == ServiceOutcomes.False).And.NotBeEmpty();
+            Placed(Points(0.1m), Points(0.10000000000000001m), stored, Any, "value", "double").Should().Equal([ServiceOutcomes.True], "two fractions are held as their doubles");
+        }
+
+        /// <summary>
         /// An order entry naming a comparator of another kind's order has no reader, S's roles rule reading each order's
         /// comparators by its operand's class (<see cref="AnswerMeanings.ReadBy"/>, G2), so its leaf answers anything: a
         /// string under a number's comparator and a number under a string's are placed by neither. The table is S's own,

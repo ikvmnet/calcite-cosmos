@@ -130,6 +130,150 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         static PathCell.Numbers Fractions(Bound lower, Bound upper) => new(false, lower, upper, ValueSet<string>.Empty);
 
+        /// <summary>The numbers a pair is asked of: 0, ±2^31, ±2^53 and ±(2^53 + 1) beside, 2^63 - 1, -2^63, and fractions two of which share a double.</summary>
+        static readonly decimal[] Boundaries =
+        [
+            0m, 1m, -1m, 2147483647m, 2147483648m, -2147483648m, -2147483649m, 9007199254740991m, 9007199254740992m, 9007199254740993m, 9007199254740994m,
+            -9007199254740992m, -9007199254740993m, 9223372036854775807m, -9223372036854775808m, 0.1m, 0.10000000000000001m, 1.5m, 2.5m, -2.5m, 6m,
+            6.0000000000000001m, 9007199254740992.5m, 9007199254740993.5m,
+        ];
+
+        /// <summary>The imports a pair's sides are drawn from: every integer, every fraction, every number, integers within 2^53 of zero, a few about 2^53, and two points.</summary>
+        static readonly PathValues[] NumberImports =
+        [
+            PathValues.OfKinds(ValueSet.Of(IntegerType)),
+            PathValues.OfKinds(ValueSet.Of(FractionType)),
+            PathValues.OfKinds(Numbers),
+            PathValues.Meet(PathValues.OfKinds(ValueSet.Of(IntegerType)), PathValues.Meet(PathValues.Above(Bound.AtLeast(-9007199254740992m)), PathValues.Below(Bound.AtMost(9007199254740992m)))),
+            PathValues.Meet(PathValues.OfKinds(Numbers), PathValues.Meet(PathValues.Above(Bound.AtLeast(9007199254740990m)), PathValues.Below(Bound.AtMost(9007199254740995m)))),
+            PathValues.Meet(PathValues.OfKinds(Numbers), PathValues.OneOf(ValueSet.Of(Of(9007199254740992m), Of(9007199254740993m)))),
+        ];
+
+        /// <summary>
+        /// A pair of numbers is parted by value and by double at once (3B): over every two imports of numbers, cut at the
+        /// boundaries or at none, each two numbers both sides admit lie in exactly one cell, the one whose order is how the
+        /// left lies against the right and whose doubles' order is how their doubles lie; and each cell's comparison, where
+        /// it gives one way, is the way every inhabitant lies however each side is read, by value, by double or either.
+        /// </summary>
+        [Fact]
+        public void APairOfNumbersIsPartedByValueAndByDouble()
+        {
+            (bool, bool)[] ways = [(true, false), (false, true), (true, true)];
+            var cutsets = new[] { ValueSet<CutPoint>.Empty, ValueSet.From(Boundaries.Select(b => new CutPoint(Of(b), CutKind.Literal))) };
+            var (faults, pairs, placed) = (new List<string>(), 0, 0);
+            foreach (var left in NumberImports)
+                foreach (var right in NumberImports)
+                    foreach (var cuts in cutsets)
+                    {
+                        var cells = PathCell.Split(PlaceSpellings.Of("$[\"a\"]", "$[\"b\"]"), PathValues.Product(left, AllBands, right, AllBands), AllBands, cuts).Cells.Cast<PathCell.Pair>().ToList();
+                        foreach (var x in Boundaries.Where(x => PopulationD.Admits(left, new J.Num(x))))
+                            foreach (var y in Boundaries.Where(y => PopulationD.Admits(right, new J.Num(y))))
+                            {
+                                pairs++;
+                                var (order, doubled) = (x.CompareTo(y), Math.Sign(DoubleBound.Of(x).CompareTo(DoubleBound.Of(y))));
+                                var holding = cells.Where(c => c.Left.Contains(Of(x)) && c.Right.Contains(Of(y)) && c.Order == order && c.Doubled == doubled).ToList();
+                                if (holding.Count != 1)
+                                {
+                                    faults.Add($"{x} against {y} lies in [{string.Join("; ", cells.Where(c => c.Left.Contains(Of(x)) && c.Right.Contains(Of(y))))}] of {left} x {right}");
+                                    continue;
+                                }
+
+                                foreach (var l in ways)
+                                    foreach (var r in ways)
+                                        if (holding[0].Compared(l, r) is int sign)
+                                        {
+                                            placed++;
+                                            foreach (var a in Read(x, l))
+                                                foreach (var b in Read(y, r))
+                                                    if (a.CompareTo(b) != sign)
+                                                        faults.Add($"{holding[0]} read {l} against {r} lies {sign}, where {x} read as {a} lies {a.CompareTo(b)} against {y} read as {b}");
+                                        }
+                            }
+                    }
+
+            TestContext.Current.TestOutputHelper?.WriteLine($"{pairs} pairs, {placed} placed readings");
+            faults.Should().BeEmpty();
+            placed.Should().BePositive();
+
+            // A number read by value is itself, and by double its double, exactly.
+            static IEnumerable<decimal> Read(decimal x, (bool Value, bool Double) way) =>
+                new[] { way.Value ? x : (decimal?)null, way.Double && JsonValues.TryExactly(DoubleBound.Of(x), out var d) ? (decimal?)d : null }.OfType<decimal>();
+        }
+
+        /// <summary>
+        /// Two integers within 2^53 of zero are never level by double where they are not by value, so a pair of them is parted
+        /// three ways; two past it, or a fraction beside them, may be, and is parted five: below and above each with its doubles
+        /// apart or level.
+        /// </summary>
+        [Fact]
+        public void TwoNumbersArePartedLevelByDoubleOnlyWhereTheirDoublesMayTie()
+        {
+            static ValueSet<(int?, int?)> Orders(PathValues left, PathValues right) => ValueSet.From(PathCell.Split(PlaceSpellings.Of("$[\"a\"]", "$[\"b\"]"),
+                PathValues.Product(left, AllBands, right, AllBands), AllBands, ValueSet<CutPoint>.Empty).Cells.Cast<PathCell.Pair>().Select(c => (c.Order, c.Doubled)));
+
+            Orders(NumberImports[3], NumberImports[3]).Should().BeEquivalentTo(new (int?, int?)[] { (-1, -1), (0, 0), (1, 1) });
+            Orders(NumberImports[0], NumberImports[0]).Should().BeEquivalentTo(new (int?, int?)[] { (-1, -1), (-1, 0), (0, 0), (1, 0), (1, 1) });
+            Orders(NumberImports[3], NumberImports[1]).Should().BeEquivalentTo(new (int?, int?)[] { (-1, -1), (-1, 0), (1, 0), (1, 1) });
+            Orders(NumberImports[5], NumberImports[5]).Should().BeEquivalentTo(new (int?, int?)[] { (-1, 0), (0, 0), (1, 0) }, "2^53 and 2^53 + 1 share a double");
+        }
+
+        /// <summary>
+        /// A fraction's double is whole only where the fraction rounds onto it, which none does onto 0: a cell of fractions an
+        /// open bound at 0 holds, from 0 to 0.5, from -0.5 to 0, from -0.5 to 0.5 or from 0 to 0.9, holds no whole double
+        /// within an <c>INTEGER</c>'s range, though its bound's double is the one its values' doubles reach
+        /// (<see cref="PathCell.Numbers.WholeDoubles"/>, which reads the bound's double inclusive for the truths it feeds); from
+        /// 0.5 to 1 it holds 0.99999999999999999, whose double is 1, and beside 2^31 - 1 one rounding onto it; a cell of
+        /// integers is read as before.
+        /// </summary>
+        [Fact]
+        public void AFractionsDoubleIsWholeOnlyWhereOneRoundsOntoIt()
+        {
+            static PathCell.Numbers Fractions(Bound lower, Bound upper) => new(false, lower, upper, ValueSet<string>.Empty);
+            var (least, most) = ((double)int.MinValue, Math.BitDecrement((double)int.MaxValue + 1));
+            foreach (var (cell, holds) in new (PathCell.Numbers Cell, bool Holds)[]
+            {
+                (Fractions(Bound.Above(0m), Bound.Below(0.5m)), false),
+                (Fractions(Bound.Above(-0.5m), Bound.Below(0m)), false),
+                (Fractions(Bound.Above(-0.5m), Bound.Below(0.5m)), false),
+                (Fractions(Bound.Above(0m), Bound.AtMost(0.9m)), false),
+                (Fractions(Bound.AtLeast(0.25m), Bound.AtMost(0.75m)), false),
+                (Fractions(Bound.Above(2147483647.5m), Bound.Below(2147483648m)), false),
+                (Fractions(Bound.Above(0.5m), Bound.Below(1m)), true),
+                (Fractions(Bound.Above(-1m), Bound.Below(-0.5m)), true),
+                (Fractions(Bound.Above(1m), Bound.Below(1.5m)), true),
+                (Fractions(Bound.Above(-0.5m), Bound.Below(1.5m)), true),
+                (Fractions(Bound.Above(2147483647m), Bound.Below(2147483648m)), true),
+                (new PathCell.Numbers(true, Bound.AtLeast(1m), Bound.AtMost(10m), ValueSet<string>.Empty), true),
+                (new PathCell.Numbers(true, Bound.AtLeast(3000000000m), Bound.AtMost(4000000000m), ValueSet<string>.Empty), false),
+            })
+                cell.HoldsWholeDouble(least, most).Should().Be(holds, $"{cell}");
+
+            Fractions(Bound.Above(0m), Bound.Below(0.5m)).WholeDoubles(least, most).Should().Be((0d, 0d), "the open bound's double is read inclusive");
+            Fractions(Bound.Above(0.5m), Bound.Below(1m)).Contains(Of(0.99999999999999999m)).Should().BeTrue();
+            DoubleBound.Of(0.99999999999999999m).Should().Be(1d);
+            DoubleBound.Of(2147483647.0000001m).Should().Be(2147483647d);
+        }
+
+        /// <summary>Two booleans are parted equal or unequal, false below true; a place against itself lies on its diagonal, one value both sides.</summary>
+        [Fact]
+        public void TwoBooleansArePartedEqualOrUnequal()
+        {
+            var booleans = PathValues.OfKinds(ValueSet.Of(BooleanType));
+            var cells = PathCell.Split(PlaceSpellings.Of("$[\"a\"]", "$[\"b\"]"), PathValues.Product(booleans, AllBands, booleans, AllBands), AllBands, ValueSet<CutPoint>.Empty).Cells
+                .Cast<PathCell.Pair>().ToList();
+            cells.Select(c => (((PathCell.Point)c.Left).Value, ((PathCell.Point)c.Right).Value, c.Order)).Should().BeEquivalentTo(new[]
+            {
+                (Of(true), Of(true), (int?)0), (Of(true), Of(false), 1), (Of(false), Of(true), -1), (Of(false), Of(false), 0),
+            });
+            cells.Should().OnlyContain(c => c.Doubled == null);
+            cells.Where(c => c.Order == 0).Should().OnlyContain(c => c.OneValue, "two equal booleans are one value");
+
+            var diagonal = PathCell.Split(PlaceSpellings.Of("$[\"a\"]", "$[\"a\"]"), PathValues.Product(NumberImports[0], AllBands, NumberImports[0], AllBands), AllBands, ValueSet<CutPoint>.Empty).Cells;
+            diagonal.Cast<PathCell.Pair>().Should().OnlyContain(c => c.OneValue, "a place against itself is one value on both sides");
+            PathCell.Split(PlaceSpellings.Of("$[\"a\"]", "$[\"b\"]"), PathValues.Product(NumberImports[0], AllBands, NumberImports[0], AllBands), AllBands, ValueSet<CutPoint>.Empty).Cells
+                .Cast<PathCell.Pair>().Should().OnlyContain(c => c.OneValue == false, "two numbers off the diagonal may be written apart");
+        }
+
         /// <summary>Imports, classes and cuts, drawn as population D draws a declaration: from its values and edges.</summary>
         static IEnumerable<(Import Facts, ValueSet<CutPoint> Cuts)> Cases()
         {

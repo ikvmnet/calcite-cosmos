@@ -57,7 +57,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         {
 
             /// <summary>The bounds, an integer's held at the least and the most integer within them.</summary>
-            (Bound? Lower, Bound? Upper) Held => Integral
+            internal (Bound? Lower, Bound? Upper) Held => Integral
                 ? (Lower is Bound l ? Bound.AtLeast(l.Open && Math.Floor(l.Value) == l.Value ? l.Value + 1 : Math.Ceiling(l.Value)) : null,
                     Upper is Bound u ? Bound.AtMost(u.Open && Math.Ceiling(u.Value) == u.Value ? u.Value - 1 : Math.Floor(u.Value)) : null)
                 : (Lower, Upper);
@@ -105,6 +105,28 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             /// <summary>Whether some value's double may be whole from <paramref name="least"/> to <paramref name="most"/> (<see cref="WholeDoubles"/>).</summary>
             internal bool MayRoundToWhole(double least, double most) => WholeDoubles(least, most) is not null;
 
+            /// <summary>
+            /// Whether some value of the cell has a whole double from <paramref name="least"/> to <paramref name="most"/>, where
+            /// <see cref="WholeDoubles"/> reads an open bound's double as one the cell may hold. A cell of integers is read as
+            /// it reads one. A fraction's double is whole only where the fraction rounds onto it, which no fraction does onto
+            /// 0: so of the whole doubles it gives, one other than 0 lying inside the bounds' doubles is some fraction's, and
+            /// one at a bound's double is held where a fraction of the cell is found whose double it is, as a tie is
+            /// (<c>MayTie</c>'s <c>AtDouble</c>). Every whole double strictly between the least and the greatest lies inside,
+            /// and of two or more there one is not 0, so the ends and the two beside them are all that is asked.
+            /// </summary>
+            internal bool HoldsWholeDouble(double least, double most)
+            {
+                if (WholeDoubles(least, most) is not var (low, high))
+                    return false;
+                if (Integral)
+                    return true;
+
+                var (lower, upper) = (Lower is Bound l ? DoubleBound.Of(l.Value) : double.NegativeInfinity, Upper is Bound u ? DoubleBound.Of(u.Value) : double.PositiveInfinity);
+                return new[] { low, Math.Ceiling(Math.BitIncrement(low)), Math.Floor(Math.BitDecrement(high)), high }
+                    .Where(d => d >= low && d <= high && d != 0).Distinct()
+                    .Any(d => (d > lower && d < upper) || (this with { DoubleLow = d, DoubleHigh = d }).Witness() is not null);
+            }
+
             /// <summary>Whether a number's double lies within the double bounds.</summary>
             internal bool Rounds(string value) => DoubleBound.Of(value) is var d && d >= (DoubleLow ?? d) && d <= (DoubleHigh ?? d);
 
@@ -114,11 +136,52 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         public sealed record Unknown : PathCell;
 
         /// <summary>
-        /// A cell of a pair's product (S's alone, h11): a cell of each place, and where both are strings or both numbers, how
-        /// the left value lies against the right, -1, 0 or 1, by UTF-16 unit or by value, which parts the product where
-        /// a comparison of the two turns. <c>null</c> where the two are not parted so.
+        /// A cell of a pair's product (S's alone, h11): a cell of each place, and how the left value lies against the right,
+        /// -1, 0 or 1, which parts the product where a comparison of the two turns: two strings by UTF-16 unit, two numbers by
+        /// value and two booleans as false below true (3B); <c>null</c> where the two are not parted so. Two numbers parted off
+        /// a place's diagonal are parted by how their doubles lie too (<paramref name="Doubled"/>), so that a reading or the
+        /// service comparing doubles is one way on each; on the diagonal the two are one value, and its cells leave that
+        /// <c>null</c>, as every pair but two numbers does.
         /// </summary>
-        public sealed record Pair(PathCell Left, PathCell Right, int? Order = null) : PathCell;
+        public sealed record Pair(PathCell Left, PathCell Right, int? Order = null, int? Doubled = null) : PathCell
+        {
+
+            /// <summary>
+            /// Whether the cell holds one value on both sides: a place's diagonal, or two strings or booleans that are equal.
+            /// Two numbers off the diagonal that are equal may be written apart, with a point and without, which a cell keeps
+            /// no spelling of.
+            /// </summary>
+            public bool OneValue => Order == 0 && Doubled is null;
+
+            /// <summary>
+            /// The one way the left number lies against the right on every inhabitant, each side read as one of the ways it
+            /// is handed, by its value or by its double; <c>null</c> where the cell is not parted by both, or where the ways
+            /// may part. Two read alike lie as the cell's order says, by value or by double; read apart, they lie so where
+            /// both orders agree and are not level, since a number lies within half a unit of its double, and otherwise only
+            /// where the side read one way is a value its double is (<see cref="Representable"/>), which reads it either way.
+            /// The order of two concrete readings on a cell (d), which the facts graph's Calcite side and the service's both
+            /// read with the ways their rows give.
+            /// </summary>
+            /// <param name="left">How the left side's value is read: by itself, by its double, or either.</param>
+            /// <param name="right">How the right side's value is read.</param>
+            public int? Compared((bool Value, bool Double) left, (bool Value, bool Double) right)
+            {
+                if (Order is not int order || Doubled is not int doubled || left is (false, false) || right is (false, false))
+                    return null;
+
+                var (leftExact, rightExact) = (Representable(Left), Representable(Right));
+                int? Apart(bool valueSideExact, bool doubleSideExact) =>
+                    order == doubled ? (order != 0 || valueSideExact || doubleSideExact ? order : null) : doubleSideExact ? order : valueSideExact ? doubled : null;
+
+                var signs = new HashSet<int?>();
+                foreach (var l in new[] { true, false }.Where(byValue => byValue ? left.Value : left.Double))
+                    foreach (var r in new[] { true, false }.Where(byValue => byValue ? right.Value : right.Double))
+                        signs.Add(l == r ? (l ? order : doubled) : l ? Apart(leftExact, rightExact) : Apart(rightExact, leftExact));
+
+                return signs.Count == 1 ? signs.Single() : null;
+            }
+
+        }
 
         /// <summary>
         /// The cell that is a state whole, every value it stands for: a string of every character class, cut by no affix, and
@@ -165,7 +228,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 + (n.Upper is Bound h ? (h.Open ? " < " : " <= ") + Number(h.Value) : "")
                 + (n.DoubleLow is double dl ? " double >= " + dl.ToString("R", CultureInfo.InvariantCulture) : "")
                 + (n.DoubleHigh is double dh ? " double <= " + dh.ToString("R", CultureInfo.InvariantCulture) : "") + But(n.Except),
-            Pair p => "(" + p.Left.Text + ") x (" + p.Right.Text + ")" + (p.Order is int o ? " " + OrderNames[o + 1] : ""),
+            Pair p => "(" + p.Left.Text + ") x (" + p.Right.Text + ")" + (p.Order is int o ? " " + OrderNames[o + 1] : "")
+                + (p.Doubled is int d && d != p.Order ? ", doubles " + OrderNames[d + 1] : ""),
             _ => "unknown",
         };
 
@@ -363,26 +427,155 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 return new CellPartition(path, ValueSet.From(left.Select(cell => (PathCell)new Pair(cell, cell, 0))));
 
             var right = Split(sides?.Right ?? path, pair.Right, pair.RightClasses, cuts).Cells;
-            return new CellPartition(path, ValueSet.From(left.SelectMany(a => right.SelectMany(b => Orders(a, b).Select(order => (PathCell)new Pair(a, b, order))))));
+            return new CellPartition(path, ValueSet.From(left.SelectMany(a => right.SelectMany(b => Orders(a, b).Select(order => (PathCell)new Pair(a, b, order.Order, order.Doubled))))));
         }
 
         /// <summary>
-        /// How two cells of strings may lie, by UTF-16 unit: one way for two strings, the ways an inhabitant may take for an
-        /// interval; and none of these for any other two, which are not parted.
+        /// How two cells may lie: two of strings by UTF-16 unit, one way for two strings, the ways an inhabitant may take for
+        /// an interval; two of numbers by value and by double together (<see cref="NumberOrders"/>); two booleans as false
+        /// below true; and none of these for any other two, which are not parted.
         /// </summary>
-        static IEnumerable<int?> Orders(PathCell a, PathCell b)
+        static IEnumerable<(int? Order, int? Doubled)> Orders(PathCell a, PathCell b)
         {
+            if (a is Point { Value: var p } && b is Point { Value: var q } && TypeOf(p) == BooleanType && TypeOf(q) == BooleanType)
+                return [(p == q ? 0 : p == JsonValues.Of(false) ? -1 : 1, null)];
+
+            if (IsNumberCell(a) && IsNumberCell(b))
+                return NumberOrders(a, b);
+
             // An affix's cell has no least string the interval's is.
             if (a is Strings { Affixed: true } || b is Strings { Affixed: true } || Least(a) is not { } x || Least(b) is not { } y)
-                return [null];
+                return [(null, null)];
 
             if (a is Point && b is Point)
-                return [Math.Sign(string.CompareOrdinal(x, y))];
+                return [(Math.Sign(string.CompareOrdinal(x, y)), null)];
 
             var equal = a is Point { Value: var u } ? b.Contains(u) : b is Point { Value: var v } ? a.Contains(v)
                 : Meet((Strings)a, (Strings)b) is { } meet && meet.Witness() is not null;
-            return new int?[] { -1, 0, 1 }.Where(o => o == 0 ? equal : o < 0 ? Rises(b, x) : Rises(a, y));
+            return new int?[] { -1, 0, 1 }.Where(o => o == 0 ? equal : o < 0 ? Rises(b, x) : Rises(a, y)).Select(o => (o, (int?)null));
         }
+
+        /// <summary>A cell of numbers, or a point holding one whose value is known.</summary>
+        static bool IsNumberCell(PathCell cell) => cell is Numbers || cell is Point { Value: var v } && IsExactNumber(v);
+
+        /// <summary>
+        /// How two cells of numbers may lie, by value and by double at once (3B): one way for two points; for any other two,
+        /// each of below, level and above by value an inhabitant may take, and beside below and above, whether the doubles lie
+        /// so too or are level, which a number past 2^53 or a fraction may be with one apart from it. Rounding never falls as
+        /// a number rises, so the doubles lie no other way. A way is kept where an inhabitant may lie in it, read off the
+        /// cells' bounds, their double bounds and a witness found: a way kept that none lies in is answered as any other, and
+        /// costs a proof, never a wrong one.
+        /// </summary>
+        static IEnumerable<(int? Order, int? Doubled)> NumberOrders(PathCell a, PathCell b)
+        {
+            if (a is Point { Value: var u } && b is Point { Value: var v })
+                return [(NumberOf(u).CompareTo(NumberOf(v)), Math.Sign(DoubleBound.Of(NumberOf(u)).CompareTo(DoubleBound.Of(NumberOf(v)))))];
+
+            var orders = new List<(int?, int?)>();
+            if (MayLieBelow(a, b))
+            {
+                if (DoublesOf(a).Low < DoublesOf(b).High)
+                    orders.Add((-1, -1));
+                if (MayTie(a, b))
+                    orders.Add((-1, 0));
+            }
+
+            if (MayMeet(a, b))
+                orders.Add((0, 0));
+
+            if (MayLieBelow(b, a))
+            {
+                if (DoublesOf(b).Low < DoublesOf(a).High)
+                    orders.Add((1, 1));
+                if (MayTie(b, a))
+                    orders.Add((1, 0));
+            }
+
+            return orders.Count > 0 ? orders : [(null, null)];
+        }
+
+        /// <summary>The bounds every number of a cell lies within: a point's its value, an interval's held bounds.</summary>
+        static (Bound? Lower, Bound? Upper) BoundsOf(PathCell cell) => cell switch
+        {
+            Point { Value: var v } => (Bound.AtLeast(NumberOf(v)), Bound.AtMost(NumberOf(v))),
+            Numbers n => n.Held,
+            _ => (null, null),
+        };
+
+        /// <summary>
+        /// The least and the greatest double a cell's numbers' doubles may be: a point's its own, an interval's its bounds'
+        /// doubles within its double bounds, rounding never falling as a number rises.
+        /// </summary>
+        static (double Low, double High) DoublesOf(PathCell cell)
+        {
+            if (cell is Point { Value: var v })
+                return (DoubleBound.Of(NumberOf(v)), DoubleBound.Of(NumberOf(v)));
+
+            var n = (Numbers)cell;
+            var (lower, upper) = n.Held;
+            return (Math.Max(lower is Bound l ? DoubleBound.Of(l.Value) : double.NegativeInfinity, n.DoubleLow ?? double.NegativeInfinity),
+                Math.Min(upper is Bound u ? DoubleBound.Of(u.Value) : double.PositiveInfinity, n.DoubleHigh ?? double.PositiveInfinity));
+        }
+
+        /// <summary>Whether a number of one cell may lie below one of another: by their bounds, and by their doubles, which never part the other way.</summary>
+        static bool MayLieBelow(PathCell a, PathCell b) =>
+            (BoundsOf(a).Lower is not Bound low || BoundsOf(b).Upper is not Bound high || low.Value < high.Value) && DoublesOf(a).Low <= DoublesOf(b).High;
+
+        /// <summary>Whether two cells of numbers may hold one number: a point the other holds, or two intervals of one kind that meet.</summary>
+        static bool MayMeet(PathCell a, PathCell b) => (a, b) switch
+        {
+            (Point { Value: var u }, _) => b.Contains(u),
+            (_, Point { Value: var v }) => a.Contains(v),
+            (Numbers m, Numbers n) => m.Integral == n.Integral && new Numbers(m.Integral, Stricter(m.Lower, n.Lower, Bound.StricterLower), Stricter(m.Upper, n.Upper, Bound.StricterUpper),
+                m.Except.Union(n.Except), Tighter(m.DoubleLow, n.DoubleLow, Math.Max), Tighter(m.DoubleHigh, n.DoubleHigh, Math.Min)).Witness() is not null,
+            _ => false,
+        };
+
+        /// <summary>
+        /// Whether a number of one cell may lie below a number of another whose double is its own: never where both cells hold
+        /// only values their doubles are, nor where their doubles do not meet; a point against the other cell by a witness of
+        /// the numbers past it of its double; and two intervals wherever their doubles meet, but where those are integers
+        /// within 2^53 of zero, which no other integer shares a double with.
+        /// </summary>
+        static bool MayTie(PathCell a, PathCell b)
+        {
+            if (Representable(a) && Representable(b))
+                return false;
+
+            var (low, high) = (Math.Max(DoublesOf(a).Low, DoublesOf(b).Low), Math.Min(DoublesOf(a).High, DoublesOf(b).High));
+            if (low > high)
+                return false;
+
+            return (a, b) switch
+            {
+                (Point { Value: var u }, Point { Value: var v }) => NumberOf(u) < NumberOf(v) && DoubleBound.Of(NumberOf(u)) == DoubleBound.Of(NumberOf(v)),
+                (Point { Value: var u }, Numbers n) => AtDouble(n with { Lower = Stricter(n.Lower, Bound.Above(NumberOf(u)), Bound.StricterLower) }, DoubleBound.Of(NumberOf(u))),
+                (Numbers m, Point { Value: var v }) => AtDouble(m with { Upper = Stricter(m.Upper, Bound.Below(NumberOf(v)), Bound.StricterUpper) }, DoubleBound.Of(NumberOf(v))),
+                (Numbers m, Numbers n) => m.Integral == false || n.Integral == false || low <= -OwnDoubles || high >= OwnDoubles,
+                _ => true,
+            };
+
+            static bool AtDouble(Numbers n, double d) => n with { DoubleLow = Tighter(n.DoubleLow, d, Math.Max), DoubleHigh = Tighter(n.DoubleHigh, d, Math.Min) } is var at
+                && (at.DoubleLow > at.DoubleHigh == false) && at.Witness() is not null;
+        }
+
+        /// <summary>
+        /// Whether every number of a cell is the value its double is, so that read by its value or by its double it is one
+        /// number: a point whose double is it, and integers within 2^53 of zero.
+        /// </summary>
+        static bool Representable(PathCell cell) => cell switch
+        {
+            Point { Value: var v } => TryNumberOf(v, out var x) && DoubleBound.Compare(DoubleBound.Of(x), x) == 0,
+            Numbers { Integral: true } n => n.Side(-OwnDoubles - 1) == 1 && n.Side(OwnDoubles + 1) == -1,
+            _ => false,
+        };
+
+        /// <summary>2^53: every integer from its negative to it is its own double, and the next one past it is not.</summary>
+        const long OwnDoubles = 1L << 53;
+
+        static Bound? Stricter(Bound? a, Bound? b, Func<Bound, Bound, Bound> stricter) => a is Bound x ? b is Bound y ? stricter(x, y) : x : b;
+
+        static double? Tighter(double? a, double? b, Func<double, double, double> tighter) => a is double x ? b is double y ? tighter(x, y) : x : b;
 
         /// <summary>A string cell's least string, or <c>null</c> for any other cell.</summary>
         static string? Least(PathCell cell) => cell switch

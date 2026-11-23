@@ -1789,7 +1789,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Where(RenderingPrimitives.FormIsLeaf.Of(g));
                 // A leaf whose reading leans on a test's licence is read only under a set whose rows license it (G3).
                 r.Where(Primitives.IsSubsetOf<CosmosServiceTest>().Of(RenderingPrimitives.FormLeansOn.Of(g), lic));
-                var reads = Compute.Of(Compute.Of(q, un, uk, LeafReads.Places), Compute.Of(ur, uc, bl, LeafReads.Matches), Compute.Of(de, mv, lr, LeafReads.Pairs), LeafReads.Of);
+                var reads = Compute.Of(Compute.Of(q, un, uk, LeafReads.Places), Compute.Of(ur, uc, bl, LeafReads.Matches), Compute.Of(de, mv, lr, a, LeafReads.Pairs), LeafReads.Of);
                 r.Then(Svc.Of(z, g).Is(Compute.Of(g, z, tv, reads, definition.Leaf)));
             });
 

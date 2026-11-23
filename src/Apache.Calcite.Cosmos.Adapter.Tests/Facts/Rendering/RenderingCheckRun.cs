@@ -463,7 +463,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 l = nudged.Select(JsonValues.Of).FirstOrDefault(pair.Left.Contains) ?? l;
             }
 
+            // Two numbers parted by value and by double (3B): where the witnesses miss the cell's two orders, two values found
+            // about them and about 2^53 that each side holds and that lie as the cell says.
+            if (pair is { Order: int o, Doubled: int d } && l is not null && r is not null && JsonValues.TryNumberOf(l, out var x) && JsonValues.TryNumberOf(r, out var y)
+                && Lies(x, y, o, d) == false)
+            {
+                decimal[] steps = [0m, 1m, -1m, 2m, -2m, 0.5m, -0.5m, 0.00000000000000001m, -0.00000000000000001m];
+                var about = new[] { x, y, 9007199254740992m, -9007199254740992m }.SelectMany(v => steps.Select(s => v + s)).Distinct().ToList();
+                if (about.SelectMany(a => about.Select(b => ((decimal A, decimal B)?)(a, b)))
+                    .FirstOrDefault(p => pair.Left.Contains(JsonValues.Of(p!.Value.A)) && pair.Right.Contains(JsonValues.Of(p.Value.B)) && Lies(p.Value.A, p.Value.B, o, d)) is { } found)
+                    (l, r) = (JsonValues.Of(found.A), JsonValues.Of(found.B));
+            }
+
             return left == right ? [(left, l)] : [(left, l), (right, r)];
+
+            static bool Lies(decimal a, decimal b, int order, int doubled) => a.CompareTo(b) == order && Math.Sign(DoubleBound.Of(a).CompareTo(DoubleBound.Of(b))) == doubled;
         }
 
         internal static string? Skip(CaptureRecord record, ReadForm read, bool rechecked) =>

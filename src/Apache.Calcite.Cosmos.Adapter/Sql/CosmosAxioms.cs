@@ -568,6 +568,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader),
                 }.Concat(PredicateAtom.RawColumns.Select(column => PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), column)))
                 .Select(reader => new CosmosReaderOrder(reader, CosmosReaderOrder.Reflexive))]),
+            new("Calcite.ScalarsCompareByValue",
+                "Two scalars read as their type compare by the value each reads. A SMALLINT, INTEGER or BIGINT column, RETURNING INTEGER and BIGINT and the text cast to INTEGER or BIGINT compare the integers they read, across the type's range, 2^53 + 1 above 2^53 and 2^63 - 1 above 2^63 - 2. RETURNING and the casts read an integer written as digits within the type, RETURNING BIGINT one past an INTEGER's, and raise on any other number; a column reads a number written with a point as its whole double, so 9007199254740993.0 is equal to 2^53 and below 2^53 + 1, and raises on one past its range or whose double is not whole. A DOUBLE or FLOAT column and RETURNING DOUBLE and FLOAT compare doubles, 16777217 above 16777216, which a float ties, 2^53 + 1 equal to 2^53, 0.10000000000000001 to 0.1 and -0.0 to 0. A BOOLEAN column, RETURNING BOOLEAN and the text cast to BOOLEAN compare a boolean as itself, true equal to true alone and false below true. Two TINYINT values compare as unsigned bytes, -1 above 0 and -128 above 127, though one is compared with a literal by its value.",
+                CosmosAxiomTarget.Calcite, new(2026, 11, 22), "Measurements.CalciteReaderOrderMeasurementTests.ScalarsReadAsTheirTypeCompareByValue",
+                // By what value two scalars a reading reads compare, which S's product parts a pair of numbers or booleans by (3B):
+                // an integer type's readings the integers they read, a double's doubles, a boolean's the boolean. None for TINYINT,
+                // whose two values compare unsigned; REAL, which compares floats; DECIMAL, exact in Calcite and a double at the
+                // service; or any reading the measurement does not compare two of.
+                ReaderOrders:
+                [
+                    .. new[] { PredicateAtom.TypedReader("SMALLINT"), PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("BIGINT"),
+                        PredicateAtom.CastReader("INTEGER", PredicateAtom.TextReader), PredicateAtom.CastReader("BIGINT", PredicateAtom.TextReader) }
+                        .Select(reader => new CosmosReaderOrder(reader, CosmosReaderOrder.ExactValue)),
+                    new(PredicateAtom.TypedReader("DOUBLE"), CosmosReaderOrder.DoubleValue), new(PredicateAtom.TypedReader("FLOAT"), CosmosReaderOrder.DoubleValue),
+                    new(PredicateAtom.TypedReader("BOOLEAN"), CosmosReaderOrder.BooleanValue), new(PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader), CosmosReaderOrder.BooleanValue),
+                ]),
             new("Calcite.ANaNComparesAsNothingAlike",
                 "A double that is NaN, the text 'NaN' cast to DOUBLE, SQRT or POWER of a negative over any numeric reading, 0/0 over a FLOAT, REAL or DOUBLE column, compares as nothing alike, itself included: = < <= > >= FALSE and <> TRUE.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 7), "Measurements.CalciteReaderOrderMeasurementTests.ANaNComparesAsNothingAlike"),

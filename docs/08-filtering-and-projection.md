@@ -225,6 +225,30 @@ WHERE JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > 1000
 → WHERE (c.price > @p0)
 ```
 
+Two typed accessors of one type compared with each other — `INTEGER` or `BIGINT`, `DOUBLE` or `FLOAT`, or
+`BOOLEAN` under `=` and `<>` — are sent as the comparison of the two properties where the schema declares
+both of that kind, numbers or booleans (Chapter 14), and every number the two readings read, they and the
+service read alike: an integer within 2^53 of zero, and a fraction by its double; so is the text's cast to
+`INTEGER`, `BIGINT` or `BOOLEAN` against such an accessor of its type or another such cast. `INTEGER` reads
+no number past its range, so it is sent over any numbers; `BIGINT`, `DOUBLE` and `FLOAT` over numbers the
+schema bounds within 2^53 of zero. Over integers it declares within an `INTEGER`'s range, two
+`RETURNING INTEGER` read every document as the service does:
+
+```sql
+WHERE JSON_VALUE(c."DOC", '$.stock' RETURNING INTEGER) < JSON_VALUE(c."DOC", '$.reorder' RETURNING INTEGER)
+→ WHERE (c.stock < c.reorder)
+```
+
+Past 2^53 a `DOUBLE` or `FLOAT` reading reads every integer as its double, and `BIGINT` one written with a
+point, where the service may hold the integer it is, so over integers nothing bounds a `BIGINT`, `DOUBLE`
+or `FLOAT` comparison is made in process (Chapter 23). So is one where one of the two properties holds, in
+every document, a number its reading's type does not read, past its range or a fraction whose double is not
+whole within it, which fails as Calcite does. Elsewhere the service's answer stands on a document Calcite
+fails on, and that can be every document: a `RETURNING` is read as a column of its type, which reads what
+the `RETURNING` does not box (Chapter 7.4), so two `RETURNING SMALLINT` compared are sent, and so are two
+`RETURNING BIGINT` over integers within an `INTEGER`'s range and two `RETURNING DOUBLE` or `FLOAT` over
+integers bounded as above, though Calcite fails on every document (Chapter 23).
+
 This is the spelling to use for numbers that are stored as numbers. **Except `RETURNING DECIMAL`**,
 which parses a stored string — `"2"` is 2 to it (Chapter 7) — as the cast to a number below does: only
 the property's presence is sent, and the comparison rechecked in process.

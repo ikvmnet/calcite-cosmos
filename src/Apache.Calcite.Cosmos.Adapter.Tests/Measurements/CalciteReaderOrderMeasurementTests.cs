@@ -132,6 +132,106 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             Alike(Columns(SqlTypeName.VARCHAR, "\"bikes\"", "\"\"", "\"NaN\""), 3, p => $"CAST(\"{p}\" AS VARCHAR)");
         }
 
+        /// <summary>A row a pair, its two values in columns <c>a</c> and <c>b</c> of a type.</summary>
+        static MaterialisedTable Pairs(SqlTypeName type, params (string A, string B)[] pairs) =>
+            new([("a", type), ("b", type)], pairs.Select(p => ("{}", new string?[] { p.A, p.B })).ToArray());
+
+        /// <summary>A document a pair, its two values at <c>a</c> and <c>b</c>.</summary>
+        static MaterialisedTable Documents(params (string A, string B)[] pairs) => MaterialisedTable.Of(pairs.Select(p => $"{{\"a\":{p.A},\"b\":{p.B}}}").ToArray());
+
+        /// <summary>What each operator answers of rows whose left value lies as each sign says against its right.</summary>
+        static string[] Ordered(params int[] signs) => [.. new Func<int, bool>[] { s => s == 0, s => s != 0, s => s < 0, s => s <= 0, s => s > 0, s => s >= 0 }
+            .Select(holds => new string([.. signs.Select(s => holds(s) ? 'T' : 'F')]))];
+
+        /// <summary>
+        /// Two scalars read as their type compare by the value both readings read, the order <c>Calcite.ScalarsCompareByValue</c>
+        /// claims for each and S parts a pair of numbers or booleans by (3B):
+        /// <list type="bullet">
+        /// <item><b>The integers it reads</b>, under a <c>SMALLINT</c>, <c>INTEGER</c> or <c>BIGINT</c> column, <c>RETURNING
+        /// INTEGER</c> and <c>BIGINT</c>, and the text cast to <c>INTEGER</c> or <c>BIGINT</c>: across each type's range, past
+        /// 2^31 and 2^53, 2^53 + 1 above 2^53 and 2^63 - 1 above 2^63 - 2; <c>RETURNING</c> and the casts raising on any
+        /// number but an integer written as digits within the type, and a column reading a number written with a point as
+        /// its whole double (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>), 9007199254740993.0 equal to 2^53 and below
+        /// 2^53 + 1, and raising on one past its range or whose double is not whole.
+        /// <c>TINYINT</c> is not so: two <c>TINYINT</c> values compare as unsigned bytes, -1 above 0 and -128 above 127, though
+        /// one compares with a literal by its value.</item>
+        /// <item><b>Doubles</b>, under a <c>DOUBLE</c> or <c>FLOAT</c> column and <c>RETURNING DOUBLE</c> and <c>FLOAT</c>:
+        /// 2^53 + 1 equal to 2^53, 2^63 - 1 to 2^63, 0.10000000000000001 to 0.1, and -0.0 to 0, while 16777217 lies above
+        /// 16777216 and 0.1 below 0.10000000149011612, which a float ties, as a <c>REAL</c> column does.</item>
+        /// <item><b>A boolean as itself</b>, under a <c>BOOLEAN</c> column, <c>RETURNING BOOLEAN</c> and the text cast to
+        /// <c>BOOLEAN</c>: true equal to true alone, false below true.</item>
+        /// </list>
+        /// </summary>
+        [Fact, CosmosPins("Calcite.ScalarsCompareByValue")]
+        public void ScalarsReadAsTheirTypeCompareByValue()
+        {
+            using var connection = MaterialisedTable.Open();
+            void Compares(MaterialisedTable table, Func<string, string> reading, int[] signs, string because) =>
+                Compared(connection, table, reading).Should().Equal(Ordered(signs), because);
+
+            static string Column(string place) => $"\"{place}\"";
+
+            // The integers each reading reads, by value, across its type's range.
+            (string, string)[] small = [("0", "1"), ("-1", "0"), ("0", "-1"), ("-32768", "32767"), ("32767", "-32768"), ("7", "7")];
+            int[] smallSigns = [-1, -1, 1, -1, 1, 0];
+            (string, string)[] wide = [("-2147483648", "2147483647"), ("2147483647", "-2147483648"), ("2147483647", "2147483646")];
+            int[] wideSigns = [-1, 1, 1];
+            (string, string)[] longs = [("2147483647", "2147483648"), ("-2147483649", "-2147483648"), ("9007199254740992", "9007199254740993"),
+                ("-9007199254740993", "-9007199254740992"), ("9223372036854775806", "9223372036854775807"), ("-9223372036854775808", "-9223372036854775807"),
+                ("9223372036854775807", "-9223372036854775808"), ("9007199254740993", "9007199254740993")];
+            int[] longSigns = [-1, -1, -1, -1, -1, -1, 1, 0];
+            // Written with a point, a number is read as its whole double.
+            (string, string)[] pointed = [("9007199254740993.0", "9007199254740992"), ("9007199254740993.0", "9007199254740993"), ("6.0000000000000001", "6"), ("-0.0", "0")];
+            int[] pointedSigns = [0, -1, 0, 0];
+
+            Compares(Pairs(SqlTypeName.SMALLINT, [.. small, .. pointed[2..]]), Column, [.. smallSigns, .. pointedSigns[2..]], "SMALLINT");
+            Compares(Pairs(SqlTypeName.INTEGER, [.. small, .. wide, .. pointed[2..]]), Column, [.. smallSigns, .. wideSigns, .. pointedSigns[2..]], "INTEGER");
+            Compares(Pairs(SqlTypeName.BIGINT, [.. small, .. wide, .. longs, .. pointed]), Column, [.. smallSigns, .. wideSigns, .. longSigns, .. pointedSigns], "BIGINT");
+            Compares(Documents([.. small, .. wide]), p => $"JSON_VALUE(\"d\", '$.{p}' RETURNING INTEGER)", [.. smallSigns, .. wideSigns], "RETURNING INTEGER");
+            Compares(Documents([.. longs[2..]]), p => $"JSON_VALUE(\"d\", '$.{p}' RETURNING BIGINT)", [.. longSigns[2..]], "RETURNING BIGINT, over numbers an int does not hold");
+            Compares(Documents([.. small, .. wide, ("\"7\"", "\"8\""), ("\" 7\"", "7")]), p => $"CAST({Text(p)} AS INTEGER)", [.. smallSigns, .. wideSigns, -1, 0], "the text cast to INTEGER");
+            Compares(Documents([.. small, .. wide, .. longs, ("\"9007199254740993\"", "\"9007199254740992\"")]), p => $"CAST({Text(p)} AS BIGINT)",
+                [.. smallSigns, .. wideSigns, .. longSigns, 1], "the text cast to BIGINT");
+
+            // RETURNING and the text casts read an integer written as digits within the type and raise on any other number,
+            // and a column on a number past its range or one whose double is not whole.
+            foreach (var (name, reading, other, values) in new (string, Func<string, string>, string, string[])[]
+            {
+                ("RETURNING INTEGER", p => $"JSON_VALUE(\"d\", '$.{p}' RETURNING INTEGER)", "1", ["42.0", "0.5", "2147483648"]),
+                ("RETURNING BIGINT", p => $"JSON_VALUE(\"d\", '$.{p}' RETURNING BIGINT)", "4294967297", ["4294967296.0", "0.5", "9223372036854775808"]),
+                ("the text cast to INTEGER", p => $"CAST({Text(p)} AS INTEGER)", "1", ["42.0", "0.5", "2147483648"]),
+                ("the text cast to BIGINT", p => $"CAST({Text(p)} AS BIGINT)", "1", ["4294967296.0", "0.5", "9223372036854775808"]),
+            })
+                foreach (var value in values)
+                    Documents((value, other)).Values(connection, $"{reading("a")} < {reading("b")}").Should().AllBeAssignableTo<Exception>($"{name} over {value}");
+            foreach (var (type, value) in new[] { (SqlTypeName.SMALLINT, "32768"), (SqlTypeName.INTEGER, "2147483648"), (SqlTypeName.INTEGER, "0.5"), (SqlTypeName.BIGINT, "9223372036854775808") })
+                Pairs(type, (value, "1")).Values(connection, "\"a\" < \"b\"").Should().AllBeAssignableTo<Exception>($"a {type.getName()} column over {value}");
+
+            // Two TINYINT values compare as unsigned bytes, one against a literal by its value.
+            var tiny = Pairs(SqlTypeName.TINYINT, ("-1", "0"), ("0", "-1"), ("-128", "127"), ("-2", "-1"), ("5", "-5"), ("7", "7"));
+            Compares(tiny, Column, [1, -1, 1, -1, -1, 0], "two TINYINT values compare as unsigned bytes");
+            tiny.Ask(connection, "\"a\" < 0", "CAST(\"a\" AS INTEGER) < CAST(\"b\" AS INTEGER)").Should().Equal(["TFTTFF", "TFTTFF"], "against a literal, or cast, by value");
+
+            // Doubles, not floats: a float ties 16777217 with 16777216 and 0.1 with 0.10000000149011612, which a double parts.
+            (string, string)[] doubles = [("0", "1"), ("1.5", "2.5"), ("9007199254740992", "9007199254740993"), ("-9007199254740993", "-9007199254740992"),
+                ("9223372036854775807", "9223372036854775808"), ("0.1", "0.10000000000000001"), ("-0.0", "0"), ("9007199254740993.0", "9007199254740993"),
+                ("16777217", "16777216"), ("0.1", "0.10000000149011612")];
+            int[] doubleSigns = [-1, -1, 0, 0, 0, 0, 0, 0, 1, -1];
+            foreach (var type in new[] { SqlTypeName.DOUBLE, SqlTypeName.FLOAT })
+                Compares(Pairs(type, doubles), Column, doubleSigns, type.getName());
+            foreach (var type in new[] { "DOUBLE", "FLOAT" })
+                Compares(Documents(("0.1", "0.1"), ("1.5", "2.5"), ("2.5", "1.5"), ("0.1", "0.10000000000000001"), ("0.1", "0.10000000149011612"), ("1.0000001", "1.00000011920928955078125")),
+                    p => $"JSON_VALUE(\"d\", '$.{p}' RETURNING {type})", [0, -1, 1, 0, -1, -1], $"RETURNING {type}, over numbers written with a point");
+            Compares(Pairs(SqlTypeName.REAL, ("16777217", "16777216"), ("0.1", "0.10000000149011612")), Column, [0, 0], "REAL, which compares floats");
+
+            // A boolean as itself.
+            (string, string)[] booleans = [("true", "true"), ("true", "false"), ("false", "true"), ("false", "false")];
+            int[] booleanSigns = [0, 1, -1, 0];
+            Compares(Pairs(SqlTypeName.BOOLEAN, booleans), Column, booleanSigns, "BOOLEAN");
+            Compares(Documents(booleans), p => $"JSON_VALUE(\"d\", '$.{p}' RETURNING BOOLEAN)", booleanSigns, "RETURNING BOOLEAN");
+            Compares(Documents([.. booleans.Select(b => (b.Item1, $"\"{b.Item2}\""))]), p => $"CAST({Text(p)} AS BOOLEAN)", booleanSigns, "the text cast to BOOLEAN");
+        }
+
         /// <summary>
         /// A double that is NaN compares as nothing alike, itself included: <c>=</c>, <c>&lt;</c>, <c>&lt;=</c>,
         /// <c>&gt;</c> and <c>&gt;=</c> FALSE and <c>&lt;&gt;</c> TRUE, whether the text <c>'NaN'</c> cast to <c>DOUBLE</c>,

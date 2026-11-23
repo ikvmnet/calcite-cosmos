@@ -165,6 +165,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             ("Facts.JsonScopeTables", ["Asking"], Infra, "the engine's limits for asking a context"),
             ("Facts.OracleLicence", ["Declaration", "GroupBy", "Kept", "Key", "OrderBy", "Raises", "Reduce", "Select"], StaticFact, "licences, immutable"),
             ("Facts.OracleVerdict", ["Always", "Contradicted", "Unknown"], StaticFact, "verdicts, immutable"),
+            ("Facts.ParameterValueKinds", ["ByType"], StaticFact, "the kind of value each SQL type's parameter is sent as, a constant of the bind"),
             ("Facts.StatementTerms", ["Default"], Infra, "the engine's limits for a statement's runs"),
             ("Facts.StatementTerms.Contradiction", ["Tables"], StaticFact, "a singleton with no fields"),
             ("Facts.StatementTerms.Node", ["Nothing"], StaticFact, "the empty set"),

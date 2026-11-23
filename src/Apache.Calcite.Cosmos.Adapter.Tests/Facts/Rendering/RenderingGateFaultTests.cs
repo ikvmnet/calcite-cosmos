@@ -711,6 +711,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>S's plants of M8 and M9: a boolean's <c>!=</c> and orderings with a string answered by its rendering.</summary>
         static RenderingDefinition ByRendering(RenderingDefinition definition) => RenderingGenerateMutationTests.Plants["M9"].Define(RenderingGenerateMutationTests.Plants["M8"].Define(definition));
 
+        /// <summary>
+        /// G24's plant (3B): a pair of numbers two doubles' readings compare placed by the numbers' exact values, as though
+        /// Calcite compared them so, where it compares their doubles. Kept switched off: nothing here asserts its catch, the
+        /// spec's witness of 2^53 + 1 against a <c>DOUBLE</c> parameter's 2^53, which line 35 finds from b11;
+        /// <c>RenderingNumberTests</c> holds that the plant proves what the honest graph does not.
+        /// </summary>
+        internal static RenderingDefinition G24(RenderingDefinition definition) => definition with
+        {
+            Pair = (atom, columns, vector, readings) =>
+            {
+                var real = CellOutcomes.Of(atom, columns, vector, readings);
+                var cells = ValueSet.From(real.Cells.Select(c => c.Cell is PathCell.Pair { Order: int order, Doubled: int } pair && atom.LeftOrders.Contains(PredicateAtom.DoubleValue)
+                    ? c with { Class = c.Class with { Calcite = atom.OnCell(pair with { Doubled = order }, columns, readings) } } : c));
+                return real with { Cells = cells, Classes = ValueSet.From(cells.Select(c => c.Class)) };
+            },
+        };
+
         /// <summary>G3's mutation: the service's <c>!=</c> over a null answered false.</summary>
         static Func<ServiceForm, CellPartition, ServiceTable, LeafReads, OutcomeVector> NullUnequalIsFalse(Func<ServiceForm, CellPartition, ServiceTable, LeafReads, OutcomeVector> leaf) =>
             (form, cells, table, reads) => leaf(form, cells, table, reads) is var vector && form.Test == CosmosServiceTest.NotEqual

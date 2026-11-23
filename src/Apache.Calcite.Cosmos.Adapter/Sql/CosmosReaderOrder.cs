@@ -6,7 +6,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// <summary>
     /// What a reading's order holds in process, a <c>Calcite</c> row's (F3): <see cref="Itself"/>, the reading of a string
     /// is that string, so two strings read so compare as the strings do; <see cref="Reflexive"/>, two equal values read so
-    /// compare equal. Read by <see cref="CosmosAxiomRows.ReadReaderOrders"/> into S's <c>readerorder</c>, every claim a row
+    /// compare equal; and <see cref="ExactValue"/>, <see cref="DoubleValue"/> and <see cref="BooleanValue"/>, by what value two
+    /// scalars read so compare (3B). Read by <see cref="CosmosAxiomRows.ReadReaderOrders"/> into S's <c>readerorder</c>, every claim a row
     /// of its own, so that a reading no row names claims nothing; S's pair rule hands a comparison of two readings what
     /// each one's holds (G3).
     /// </summary>
@@ -20,6 +21,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
         /// <summary>Two equal values read compare equal.</summary>
         public const string Reflexive = PredicateAtom.Reflexive;
+
+        /// <summary>Two numbers read compare as the integers the reading reads.</summary>
+        public const string ExactValue = PredicateAtom.ExactValue;
+
+        /// <summary>Two numbers read compare as their doubles.</summary>
+        public const string DoubleValue = PredicateAtom.DoubleValue;
+
+        /// <summary>Two booleans read are equal exactly where they are the same boolean.</summary>
+        public const string BooleanValue = PredicateAtom.BooleanValue;
 
     }
 

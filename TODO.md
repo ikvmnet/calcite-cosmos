@@ -4349,14 +4349,31 @@ across documents* and *A join of a container to itself* is the record.
   holding one is not built. S owns a pair since the switch (h15), and none of the pull request's 915 weakenings holds
   one (line 13), so the grammar's row and the builder's arm, held by the printer's round trip, land with the first that
   does.
-- **Two numbers are not parted by order** — *small.* `PathCell.Split` parts a pair of string cells by their order, but a
-  pair of number cells is paired with no order, so `n < m` and `n = m` over numbers are Unproven off the diagonal. Parting
-  number cells by `DoubleBound` order, as the string cells are by unit, is the change, with the service's int64 and
-  double holdings read as `Numeric` reads them.
+- **`DECIMAL`, `REAL` and `TINYINT` read no value claim** — *small, a measurement each.* Since 3B a pair of two numbers
+  is parted by value and by double and placed by the value both readings compare it by
+  (`Calcite.ScalarsCompareByValue`), but three numeric readings claim none: `DECIMAL` reads a number's text exactly
+  where the service compares its double, `REAL` compares floats where the service compares the double it holds or is
+  sent, and two `TINYINT` values compare as unsigned bytes in process, -1 above 0, though one is compared with a literal
+  by its value. No order proves two of them compared, nor one compared with a parameter once the rendering graph reads
+  parameters. A claim each waits on its measurement: how a `DECIMAL`'s exact text meets the service's double past a
+  double's digits, how a `REAL`'s float meets a double, and the unsigned order as a claim of its own, which the leaf's
+  service side would need too.
+- **A `RETURNING` of an integer type compared with itself is sent over a number it reads none of** — *small, a row and a
+  reading; older than 3B.* S places one reading compared with itself, `x = x` or `x < x`, by the reflexive order on its
+  diagonal, beside the reading's raise, which decision 2 sets aside, so it is sent as the property compared with itself.
+  Calcite plans such a comparison as the value's null test, true or unknown under `=`, `<=` and `>=` and false or
+  unknown under the rest: through a text cast to `INTEGER` or `BIGINT` it tests the text, so the placement is right
+  there; through `RETURNING INTEGER` it tests the `RETURNING`, failing under `=`, `<=` and `>=` on every row holding a
+  number it reads none of (3,000,000,001, 0.5), where the service answers. Two readings compared raise alone where a
+  side reads no number (3B). The fix reads one value compared with itself as Calcite plans it, through a row measuring
+  it for each reading.
 - **The column reader has no reading of its own in the IR** — *medium, and it touches plans; decision D12.* `typed:T` is
   `RETURNING` and a column the reader types at once, and the cells read the union, which is sound for both and costs two
-  verdicts above: a bound one off under an int, and X2's structure. Giving the column its own reading changes F's terms
-  and the oracle's memo keys, which Stage 1 promised not to touch.
+  verdicts above: a bound one off under an int, and X2's structure. Under decision 2 it also sends what Calcite fails on
+  for every document, where the column reads numbers the `RETURNING` does not box: two typed accessors compared, of
+  `SMALLINT`, of `BIGINT` over integers within an `INTEGER`'s range or of `DOUBLE` or `FLOAT` over integers (3B), and
+  one `RETURNING DOUBLE` or `FLOAT` over integers compared with itself (`docs/23`). Giving the column its own reading
+  changes F's terms and the oracle's memo keys, which Stage 1 promised not to touch.
 - **M22's `Window` half is caught by its loss** — *small.* Dropping `NOT IS_NUMBER` from `Window` at `Pos` leaves a form
   keeping fewer rows than Calcite, which is never a weakening, and the gate declines it without a refutation row; what
   shows is the guarded weakening the switched tip holds and the plant does not. `KindRestrictedNumber`'s half is refuted

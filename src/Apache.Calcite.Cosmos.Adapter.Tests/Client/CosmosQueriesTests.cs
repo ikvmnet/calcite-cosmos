@@ -187,6 +187,56 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
+        /// A value of each type the rendering graph's leaf reads a kind for (<see cref="Cosmos.Facts.ParameterValueKinds"/>,
+        /// 3B) is sent as that kind, through a slot with no stored form, whichever class the data context holds: an integer
+        /// type's a long, an approximate type's a double, a character type's a string, <c>BOOLEAN</c>'s a boolean. The leaf
+        /// places a pair of a stored value and a parameter's by the kind the table gives, so the bind is held to it here; a
+        /// slot carrying a stored form is sent as its spelling, a string, and no slot the leaf places carries one. Of the
+        /// types the table gives no kind nothing is asserted: the leaf places no comparison of one.
+        /// </summary>
+        [Fact]
+        public void AValueIsSentAsTheKindTheRenderingGraphReadsItsTypeAs()
+        {
+            var families = new Dictionary<string, java.util.List>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = SqlTypeName.INT_TYPES,
+                [Cosmos.Facts.ParameterValueKinds.Double] = SqlTypeName.APPROX_TYPES,
+                [Cosmos.Facts.ParameterValueKinds.String] = SqlTypeName.CHAR_TYPES,
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = SqlTypeName.BOOLEAN_TYPES,
+            };
+            var held = new Dictionary<string, object[]>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = [java.lang.Long.valueOf(7L), java.lang.Integer.valueOf(7), java.lang.Double.valueOf(1.5), "7"],
+                [Cosmos.Facts.ParameterValueKinds.Double] = [java.lang.Long.valueOf(9007199254740993L), java.lang.Double.valueOf(0.1), java.lang.Float.valueOf(0.5f), "2.5"],
+                [Cosmos.Facts.ParameterValueKinds.String] = [java.lang.Long.valueOf(30L), "x", java.lang.Double.valueOf(1e20)],
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = [java.lang.Boolean.TRUE, java.lang.Boolean.FALSE],
+            };
+            var sentAs = new Dictionary<string, Type>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = typeof(long),
+                [Cosmos.Facts.ParameterValueKinds.Double] = typeof(double),
+                [Cosmos.Facts.ParameterValueKinds.String] = typeof(string),
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = typeof(bool),
+            };
+
+            using var scope = new AssertionScope();
+            Cosmos.Facts.ParameterValueKinds.ByType.Should().NotBeEmpty();
+            foreach (var (name, kind) in Cosmos.Facts.ParameterValueKinds.ByType)
+            {
+                var type = SqlTypeName.get(name);
+                families[kind].contains(type).Should().BeTrue($"{name} is of the family its kind is");
+                foreach (var value in held[kind])
+                    BindAs(type, value).Should().BeOfType(sentAs[kind], $"{name} bound to {value} ({value.GetType().Name})");
+            }
+
+            foreach (var name in new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "CHAR", "VARCHAR", "BOOLEAN" })
+                Cosmos.Facts.ParameterValueKinds.Of(name).Should().NotBeNull($"{name}, a type a parameter of which the leaf may place, has a kind");
+
+            CosmosQueries.Bind(Query(new CosmosParameter("@p0", new CosmosDynamicValue(0) { Form = CosmosTemporalForms.Iso8601UtcMilliseconds, TypeName = SqlTypeName.TIMESTAMP })),
+                new Context(("?0", java.lang.Long.valueOf(1785672000000L)))).Parameters[0].Value.Should().BeOfType<string>("a slot carrying a stored form is sent as its spelling");
+        }
+
+        /// <summary>
         /// A value Calcite cannot convert to the parameter's type fails the statement by name, as Calcite's own plan fails
         /// reading it: a NaN bound to a <c>BIGINT</c> or a <c>DOUBLE</c> parameter, an infinity bound to a <c>DOUBLE</c>,
         /// a string that spells no number bound to a <c>BIGINT</c>, and a value of another class than the one Calcite holds

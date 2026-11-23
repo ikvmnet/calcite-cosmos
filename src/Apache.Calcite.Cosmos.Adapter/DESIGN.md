@@ -9216,11 +9216,13 @@ places' imports there, each with its strings' classes (`PathPair`); at the root 
 relate, so `PathCell.Split` parts each pair of string cells by the order Calcite gives them, by UTF-16 unit: below, equal
 or above, each kept only where some two values of the cells can stand so (a point against a point gives one; equal only
 where the cells meet). A path against itself is the diagonal, each cell paired with itself as equal (`Paired(p, p)`, what
-h32's grouping keys read). Anything but two strings is paired with no order.
+h32's grouping keys read). Anything but two strings was paired with no order; since 3B two numbers are parted by value
+and by double, and two booleans equal or unequal (*Two scalars are parted by the value both readings compare them by*).
 
 **What each side answers.** Calcite's: raises where either reading raises, UNKNOWN where either reads null, and where
 both read a value the comparison of the order, but only where both readings read strings as themselves, or on the
-diagonal where equal values read alike compare equal; otherwise TRUE or FALSE, which proves nothing. Which readings do
+diagonal where equal values read alike compare equal, or since 3B where both hold one claim of how two scalars compare;
+otherwise TRUE or FALSE, which proves nothing. Which readings do
 either is a row of each since G3 (`readerorder`), where h11 placed every diagonal and read strings as themselves of the
 text accessor alone. The service's
 (`ServiceLeaf.Paired`): within one type the literal comparison's rows, the side read from the set's `Order` comparator,
@@ -9270,8 +9272,8 @@ its bundles holds a pair yet.
 **What does not move.** Production's S reads the legacy loader until h15, which keeps two readings opaque, F's loading
 reads no pair either (`places`, as h10's calls), and no production conjunct holds a pair S owns (`Owns` reads a literal
 on the right): the digests are byte-equal, the IR column with them, where as first built it moved on the one diagonal
-F then read as the comparison. Numbers off the diagonal are not parted by order,
-so a comparison of two numbers is Unproven.
+F then read as the comparison. Numbers off the diagonal were not parted by order, so a comparison of two numbers was
+Unproven until 3B.
 
 ### The raw columns' union is a rule (h12)
 
@@ -10424,6 +10426,9 @@ definition (`CosmosRendering.Definition`), and S's root assumes it into a relati
   `measuredcast(target, reader, row)`, each citing its row.
 - `Calcite.JsonValueRendersScalarsAsText`: `readerorder(text) ∋ itself`, the text reader's string being the string. G3
   measured the rest: `itself` of typed `VARCHAR` and `CHAR`, and `reflexive` of every reading S pairs that holds no NaN.
+  3B's `Calcite.ScalarsCompareByValue` adds `exact` of the `SMALLINT`, `INTEGER` and `BIGINT` readings and the text's
+  casts to `INTEGER` and `BIGINT`, `double` of the `DOUBLE` and `FLOAT` readings, and `boolean` of the `BOOLEAN` reading
+  and the text's cast to it.
 - `Calcite.TypeTestsAreTheirBodies`: `testkinds(test)`, the classes each type test is true of in process, read off its
   vector; since G7 the readings vocabulary's rule keys them by the test's name and JSON kind, in F's root and S's, for
   the shared vocabulary's type-test rule. Since G8 `testreads(reader, as)` too, the readings its body takes apart.
@@ -10686,8 +10691,9 @@ cast's target. The raw value through no column has none, and one through a colum
 in the rendering graph*). The atom carries each side's `readerorder` (`PredicateAtom.OrderedBy`). The
 loader's `KindOf` is gone, and its `Bare` reads a truth by the Rex's `BOOLEAN` type. `PredicateAtom.OnPair` places a
 pair by the order the cell parts its strings by only where both readings' orders hold `itself` and both sides hold
-strings, and on the diagonal only where the reading's order holds `reflexive`. It read `ReadsStrings`, the `Text`
-reading's, and placed every diagonal. `Reading.Parse` reads five readers as `Text`: the text, typed `VARCHAR` and
+strings, and on the diagonal only where the reading's order holds `reflexive`; since 3B two numbers or two booleans too,
+where both orders hold one claim of how two scalars compare (`exact`, `double`, `boolean`). It read `ReadsStrings`, the
+`Text` reading's, and placed every diagonal. `Reading.Parse` reads five readers as `Text`: the text, typed `VARCHAR` and
 `CHAR`, and a cast of the text to `VARCHAR` or `CHAR` (a cast of the raw value to `CHAR` too, read with its structures,
 which `ReadsStrings` refused). The `itself` rows hold the first three. The loader writes none of the casts, reading a
 cast of the text to an unbounded `VARCHAR` as the text itself (`CosmosRexShapes.TryTextCastValue`) and no cast to
@@ -11253,6 +11259,93 @@ strings compared beside a `status` the declaration contradicts were split on the
 comparison left to Calcite over no rows, and are now sent whole as on Azure, one request that finds nothing, the rows
 kept the same (`CosmosDeclaredFactPlanningTests.TwoDeclaredStringsComparedBesideAContradictionAreSent`). S still has
 205 rules: the rule gained a premise and was renamed for it.
+
+### Two scalars are parted by the value both readings compare them by
+
+**What moved.** A new row, `Calcite.ScalarsCompareByValue`, measured in process
+(`CalciteReaderOrderMeasurementTests.ScalarsReadAsTheirTypeCompareByValue`), gives three claims of how two scalars a
+reading reads compare, which `CosmosAxiomRows.ReadReaderOrders` reads into `readerorder` beside `itself` and
+`reflexive`: `exact` of a `SMALLINT`, `INTEGER` or `BIGINT` reading and the text's casts to `INTEGER` and `BIGINT`,
+which compare the integers they read within the type's range, a column reading a number written with a point as its
+whole double, so 9007199254740993.0 is equal to 2^53, where `RETURNING` and the casts raise; `double` of a `DOUBLE` or
+`FLOAT` reading, which compare doubles, 2^53 + 1 equal to 2^53 and -0.0 to 0; and `boolean` of a `BOOLEAN` reading and
+the text's cast to it. No other reading claims one: two `TINYINT` values compare as unsigned bytes in process, -1 above
+0, which the measurement holds, though one compares with a literal by its value; `REAL` compares floats and `DECIMAL` a
+number's text, where the service compares doubles (`TODO.md`).
+
+`PathCell.Product` parts a pair of number cells by value and by double at once: below, level and above by value, each
+kept where an inhabitant may stand so, and beside below and above whether the doubles lie so too or are level, rounding
+never falling as a number rises. Doubles level beside values apart are kept only where they may tie: never over two
+cells of integers within 2^53 of zero, each its own double, nor where the cells' doubles do not meet, and a point
+against a cell by a witness. Two boolean points are parted equal or not, false below true. A cell carries the doubles'
+order (`Pair.Doubled`) beside its order; a place's diagonal leaves it null, its cells one value on both sides
+(`Pair.OneValue`), which is where the reflexive placement reads two numbers, as before.
+
+`PathCell.Pair.Compared` gives the one way a cell's two numbers lie however each side is read, by its value, by its
+double or either: read alike, as the matching order says; read apart, as both orders say where they agree and are not
+level, and otherwise only where the side read the other way is a value its double is. `PredicateAtom.OnPair` places a
+cell by it where both readings hold one claim: under `exact` each side by the ways its reading reads it
+(`Reading.NumbersOn`), an integer type's an integer by its value within the type's range and any number by its double
+where that is whole within it, as it reads one against a literal (`Calcite.ColumnReadsWholeNumbersAsItsType`,
+`Calcite.CastOfTheAccessorParsesTheRendering`), under `double` both by double; one value on both sides read alike is
+level; and two booleans are placed under `=` and `<>` by their order, their ordering not at all.
+
+**A side its reading reads no number of raises alone.** An integer type's reading of a number past its range, or of a
+fraction whose double is not whole within it, raises, and Calcite reads both sides of a comparison whatever either
+holds, a null among them, so `OnPair` answers such a cell's raise alone before the null tests, as it does a column's
+failure (`RenderingNumberTests.APairSideAnIntegerTypeReadsNoNumberOfRaisesAlone`, measured in process). That it reads
+none is asked of the cell's values, not its bounds' doubles (`Reading.ReadsNoNumberOf`): fractions an open bound at 0
+holds, from 0 to 0.5, reach the whole double 0 at the bound alone, which none rounds onto, so they read none, as an
+`enum` of them does; from 0.5 to 1 the cell holds 0.99999999999999999, whose double 1 a column reads, and is read
+(`PathCell.Numbers.HoldsWholeDouble`). The cell's truths and its placement still read the bound's double. A comparison
+every cell of which raises is vacuous and stays in Calcite, failing as Calcite does; one whose other cells are read
+takes decision 2's box, and the service answers the documents Calcite fails on. A `RETURNING` is read as the column of
+its type (decision D12), which reads what the `RETURNING` does not box, so its cells are read and none raises alone: two
+`RETURNING SMALLINT`, two `RETURNING BIGINT` over integers within an `INTEGER`'s range and two `RETURNING DOUBLE` or
+`FLOAT` over integers within 2^53 of zero compared, and one `RETURNING DOUBLE` or `FLOAT` of an integer compared with
+itself, are sent though Calcite fails on every document
+(`CosmosDeclaredFactPlanningTests.TwoTypedAccessorsCalciteFailsOnForEveryDocumentAreSentAsTheirColumnsCompare`,
+`docs/23`, `TODO.md`). One reading's diagonal is not asked so: Calcite reads a value compared with itself as its null
+test, which through a text cast reads the text, so the reflexive order places it right, and through a `RETURNING` fails
+under `=`, `<=` and `>=` where the reading does (`TODO.md`). `ServiceLeaf.Sides` places the cell by it as the service
+holds each side: a stored whole number within int64 by its value, its double or both as the comparator's readings say
+(`Service.IntegersOrderExactly`, `Service.IntegralNumbersReadBackAsHeld`), any other number by its double
+(`Service.NumbersBeyondLongCompareAsDoubles`), and a value a parameter's reading (`param:T`) reads as the kind its type
+is sent as, a long by itself and a double by its double (`Facts/ParameterValueKinds.cs`), read off the atom's readings
+the evaluation rule now hands the leaf (`LeafReads.Readings`). No reading is a parameter's until the rendering graph
+reads one, so nothing reads that kind yet but the leaf's tests; the bind is held to the table
+(`CosmosQueriesTests.AValueIsSentAsTheKindTheRenderingGraphReadsItsTypeAs`).
+
+**Why it is sound.** Of two numbers a < b, d(a) ≤ d(b). Read alike, two numbers lie as their values or as their doubles
+do, which the cell's two orders say. Read apart, a by its value and b by its double: where both orders say below, a lies
+below d(b), since a lies within half a unit of d(a) and d(b) is a unit or more above d(a); where the values are level,
+or apart while the doubles are level, they lie as one order says only where the side read the other way is its own
+double, an integer within 2^53 of zero or a point whose double it is. `PathCellTests` holds the parting and the
+comparison over 0, ±2^31, ±2^53, ±(2^53 + 1), 2^63 - 1, -2^63 and fractions two of which share a double: every two
+numbers the imports admit lie in exactly one cell, and every way of reading them lies as the comparison says. The spec's
+witness is 2^53 + 1 against 2^53 read by a double's reading: Calcite reads them level, a service holding both as int64s
+apart, and the cell is placed so on both sides, so `=` is not proved there; G24's plant, placing it by the exact values,
+proves it (`RenderingNumberTests`), which line 35 finds once it is built.
+
+**What plans moved.** None the plan digests hold: their comparisons of two numeric readings are of two `DECIMAL`
+readings, which claim nothing, and of a path's `INTEGER` reading against itself, which the reflexive order placed
+already, and all eight are byte-equal. Of the order differential's comparisons of two of `k`, `w` and `d`, each against
+itself among them, read `RETURNING BIGINT`, `INTEGER` and `DOUBLE`, and of `b` against itself read `RETURNING BOOLEAN`,
+under `=`, `<>`, `<` and `>=` and beneath a `NOT` of `=`, `<>` and `<`, over its three containers and both targets, 68
+of 399 lines a target move, alike under both, each a gain (42) or a tighter `WHERE` (26), none looser. Over
+`orders_declared` and `orders_ascii`, which declare `k` an integer or null, `w` an integer and `d` a number within
+±10^15, a path compared with itself through `RETURNING DOUBLE` is now sent as the comparison, `(c.d = c.d)`, a stored
+number's double being no NaN, and two of them compared through `RETURNING INTEGER`, `(c.w < c.d)`, where before nothing
+or `k`'s presence was sent. The listing calls them gains and tighter lines, but on Calcite's side they are pushes it
+fails on, decision 2's box over the union: `RETURNING DOUBLE` fails on every integer `w` and `k` hold and every whole
+number `d` does, and `RETURNING INTEGER` on a number past its range or a fraction. Two compared through `BIGINT` or
+`DOUBLE` are not, `w` and `k` having no bound; over a declaration bounding both within 2^53 of zero they are sent as the
+two paths' comparison (`CosmosDeclaredFactPlanningTests.TwoTypedAccessorsAreSentWhereEveryNumberTheyMayHoldCompares`),
+and two `BOOLEAN` readings under `=` and `<>` are proved too (`RenderingNumberTests`). Two readings of an integer type
+compared where one of the two properties holds, in every document, a number its reading does not read are made in
+process (`CosmosDeclaredFactPlanningTests.TwoReadingsOfAnIntegerTypeAreMadeInProcessWhereNeitherReadsANumber`,
+`TwoReadingsOfAnIntegerTypeAreSentWhereTheSideReadingNoNumberMayBeNullOrAbsent`), and sent where that property may be
+null or absent. S still has 205 rules: the parting, the placements and the table add none.
 
 ## Differential testing
 

@@ -461,13 +461,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// Two numbers, and two paths that may hold anything, are not proven: S parts no pair of numbers by order, and a value
-        /// of one kind against another's is not the literal's row.
+        /// Two integers past 2^53, and two paths that may hold anything, are not proven: S parts a pair of numbers by value and
+        /// by double (3B), and two <c>BIGINT</c> readings of two numbers past 2^53 that share a double may be read by value or
+        /// by double, a whole number written with a point being read as its double, which a cell keeps no spelling of
+        /// (<c>RenderingNumberTests</c> proves them within 2^53 of zero); and a value of one kind against another's is not the
+        /// literal's row.
         /// </summary>
         [Fact]
-        public void TwoNumbersAndTwoAnythingsAreNotProven()
+        public void TwoIntegersPast2To53AndTwoAnythingsAreNotProven()
         {
-            var numbers = new SqlPredicate.Compare(PredicateAtom.Less, new SqlValue.Typed(NamePath, "INTEGER"), new SqlValue.Typed(OtherPath, "INTEGER"));
+            var numbers = new SqlPredicate.Compare(PredicateAtom.Less, new SqlValue.Typed(NamePath, "BIGINT"), new SqlValue.Typed(OtherPath, "BIGINT"));
             Generate(numbers, RenderingSet.Emulator, PathValues.OfKinds(ValueSet.Of(IntegerType)), Ascii).Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven);
             Generate(Pair(PredicateAtom.Equal, NamePath, OtherPath), RenderingSet.Emulator, PathValues.Anything, AllBands).Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven);
         }
