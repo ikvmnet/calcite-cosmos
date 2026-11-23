@@ -144,6 +144,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .Distinct()];
 
         /// <summary>
+        /// One row per string comparator a bound row names, the order exception's lemma holding of it (3B), S's
+        /// <c>boundedcomparators</c>. It merges nothing.
+        /// </summary>
+        public static IReadOnlyList<CosmosAnswer> ReadBounds(IEnumerable<CosmosAxiom> axioms) => [.. axioms.SelectMany(axiom => axiom.Bounds ?? []).Distinct()];
+
+        /// <summary>
         /// One row per class a parameter holding a character of is never sent, on each target the row was measured on (G1),
         /// S's <c>unsent</c>. It merges nothing.
         /// </summary>

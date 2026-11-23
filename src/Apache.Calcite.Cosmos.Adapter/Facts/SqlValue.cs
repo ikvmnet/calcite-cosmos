@@ -123,6 +123,16 @@ namespace Apache.Calcite.Cosmos.Facts
         }
 
         /// <summary>
+        /// A parameter read where only an anchor may be bound (3B, <c>DESIGN.md</c>, <i>The anchored copy</i>): the value a
+        /// conjunct's anchored root compares, which the rendering graph reads over a place holding the parameter's values but
+        /// those the set's string order parts or moves. Only that graph reads one; the facts graph never meets it.
+        /// </summary>
+        public sealed record Anchored(Parameter Plain) : SqlValue
+        {
+            public override string ToString() => "?" + Plain.Ordinal + "!:" + Plain.Type;
+        }
+
+        /// <summary>
         /// A function of values, as the loader reads one: the operator's name, and the operands that are values. A
         /// <c>TRIM</c>'s flag is spelled in its name. What characters it holds the theory says, of the functions it knows
         /// (<c>StringCalls</c>), and of no other.

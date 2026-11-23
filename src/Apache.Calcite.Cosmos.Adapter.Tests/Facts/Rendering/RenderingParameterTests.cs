@@ -374,6 +374,406 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             loading.Read(conditions[0]).Should().Be(Cmp(Text(P("t")), PredicateAtom.Equal, Param(0)), "a comparison is mirrored to stand with its place on the left");
         }
 
+        static readonly JsonDocumentPath AsciiPath = P("ascii"), BandsPath = P("bands"), MixedPath = P("mixed"), SeekPath = P("s"), CountPath = P("n");
+
+        /// <summary>Every band a stored string may hold: a lone surrogate is stored as U+FFFD, and the emulator refuses it.</summary>
+        static readonly ValueSet<string> Stored = ValueSet.From(AllBands.Where(b => b != UnpairedClass));
+
+        /// <summary>What each path of the anchored copy's tests holds, by its name: ASCII strings, strings in every band, strings or numbers.</summary>
+        static (PathValues Values, ValueSet<string> Chars) Held(JsonDocumentPath path) =>
+            path == AsciiPath ? (Strings, Ascii) : path == MixedPath ? (PathValues.OfKinds(ValueSet.Of(StringType, IntegerType, FractionType)), Ascii)
+            : path == CountPath ? (Integers, Ascii) : path == SeekPath ? (NullableStrings, Stored) : (Strings, Stored);
+
+        /// <summary>
+        /// What S generates for each root in one bundle under a set, each path imported as <see cref="Held"/> says, the run held
+        /// under <see cref="RenderingBundle.RowLimit"/> (kill line 39), with the bundle's answer of each root by its digest and
+        /// what <paramref name="read"/> reads of the bundle after it.
+        /// </summary>
+        static (RenderingOracle.RenderingBundleAnswer Answer, T Read) GenerateAll<T>(IReadOnlyList<SqlPredicate> roots, RenderingSet set, Func<RenderingBundle, IReadOnlyList<Pred>, T> read)
+        {
+            using var bundle = ProbeTheory.Open(set);
+            var asked = roots.DistinctBy(r => r.Digest).ToList();
+            var terms = asked.Select(r => bundle.Write(r)).ToList();
+            foreach (var path in asked.SelectMany(r => r.Places).Distinct())
+                bundle.Import(Source, path, Held(path).Values, Held(path).Chars);
+
+            foreach (var term in terms)
+                bundle.Generate(term);
+
+            var run = bundle.RunGenerate(RenderingBundle.WidthOf(asked));
+            (bundle.Failure, run.StopReason).Should().Be((null, RunStopReason.Completed), string.Join("; ", asked));
+            bundle.Rows.Should().BeLessThan(RenderingBundle.RowLimit / 25, "a statement's two roots are a small bundle");
+            var answers = asked.Select((r, i) => (r.Digest, Answer: bundle.ReadBest(terms[i]))).ToDictionary(a => a.Digest, a => a.Answer);
+            return (new(answers, null, null, RenderingCost.None), read(bundle, terms));
+        }
+
+        static RenderingOracle.RenderingBundleAnswer GenerateAll(IReadOnlyList<SqlPredicate> roots, RenderingSet set) => GenerateAll(roots, set, (_, _) => 0).Answer;
+
+        /// <summary>The anchored root the admission writes beside a conjunct (<see cref="CosmosFilterRendering.AnchoredRootOf"/>).</summary>
+        static SqlPredicate? AnchoredOf(SqlPredicate conjunct) => CosmosFilterRendering.AnchoredRootOf(conjunct, CosmosRendering.HoldsStrings);
+
+        /// <summary>A conjunct with every parameter a comparison compares read as an anchor, whatever its type: the anchored root asked anyway.</summary>
+        static SqlPredicate AnchoredAnyway(SqlPredicate p) => p switch
+        {
+            SqlPredicate.And a => new SqlPredicate.And([.. a.Arms.Select(AnchoredAnyway)]),
+            SqlPredicate.Or o => new SqlPredicate.Or([.. o.Arms.Select(AnchoredAnyway)]),
+            SqlPredicate.Not n => new SqlPredicate.Not(AnchoredAnyway(n.Operand)),
+            SqlPredicate.Compare { Right: SqlValue.Parameter parameter } c => new SqlPredicate.Compare(c.Op, c.Left, new SqlValue.Anchored(parameter)),
+            _ => p,
+        };
+
+        static string Anchor(long ordinal) => PlaceSpellings.Anchor(ordinal);
+
+        /// <summary>
+        /// The three verdicts, from one bundle (spec §3.4): an ordering against a parameter over ASCII strings is exact for
+        /// every value, its own root proven; over strings in every band its own root is unproven, the pair parting at the
+        /// high band and the surrogates, and its anchored copy proven, exact for every value holding neither, its anchored
+        /// comparison standing beneath no <c>NOT</c>; over a path that may hold a number neither is, Calcite rendering the
+        /// number its text reading compares. The admission's read takes the first's own root, the second's copy, and
+        /// neither of the third.
+        /// </summary>
+        [Fact]
+        public void TheThreeVerdictsComeFromOneBundle()
+        {
+            var (exact, anchored, neither) = (Cmp(Text(AsciiPath), PredicateAtom.Less, Param(0)), Cmp(Text(BandsPath), PredicateAtom.Greater, Param(1)), Cmp(Text(MixedPath), PredicateAtom.Less, Param(2)));
+            var copies = new[] { exact, anchored, neither }.Select(c => AnchoredOf(c)!).ToList();
+            copies.Should().OnlyContain(c => c != null);
+            copies[1].Should().Be(Cmp(Text(BandsPath), PredicateAtom.Greater, new SqlValue.Anchored(new SqlValue.Parameter(1, "VARCHAR"))));
+            copies[1].ToString().Should().Contain("?1!:VARCHAR", "an anchored parameter spells its ordinal and type apart from the parameter's");
+
+            var answer = GenerateAll([exact, anchored, neither, .. copies], RenderingSet.Production);
+            var bare = ServiceForm.ComparePathsOf(CosmosServiceTest.Less, SqlValue.Spell(AsciiPath), PlaceSpellings.Parameter(0));
+            answer.Of(exact).Best.Should().Be(bare, answer.Of(exact).Reason);
+            answer.Of(anchored).Kind.Should().Be(RenderingVerdictKind.Unproven, "the pair parts at the high band and the surrogates");
+            answer.Of(copies[1]).Best.Should().Be(ServiceForm.ComparePathsOf(CosmosServiceTest.Greater, SqlValue.Spell(BandsPath), Anchor(1)), answer.Of(copies[1]).Reason);
+            (answer.Of(neither).Kind, answer.Of(copies[2]).Kind).Should().Be((RenderingVerdictKind.Unproven, RenderingVerdictKind.Unproven), "Calcite renders a number its text reading compares");
+
+            CosmosFilterRendering.Read(exact, copies[0], answer, _ => true).Should().Be((exact, bare));
+            CosmosFilterRendering.Read(anchored, copies[1], answer, _ => true).Should().Be((copies[1], answer.Of(copies[1]).Best!));
+            CosmosFilterRendering.Read(neither, copies[2], answer, _ => true).Should().BeNull();
+            CosmosFilterRendering.Read(anchored, copies[1], answer, _ => false).Should().BeNull("a form the printer does not write is never admitted");
+        }
+
+        /// <summary>
+        /// An anchored conjunct beside an exact one (review M1): the composite is asked of the roots the admissions stand on,
+        /// the exact conjunct's own and the anchored conjunct's copy, and is proven, the join of the two bests; asked of the
+        /// two conjuncts' own roots it would be unproven, and would void both admissions.
+        /// </summary>
+        [Fact]
+        public void AnAnchoredConjunctBesideAnExactOneStandsInTheirComposite()
+        {
+            var (exact, anchored) = (Cmp(Text(AsciiPath), PredicateAtom.LessOrEqual, Param(0)), Cmp(Text(BandsPath), PredicateAtom.GreaterOrEqual, Param(1)));
+            var copy = AnchoredOf(anchored)!;
+            var (composite, plain) = (And(exact, copy), And(exact, anchored));
+            var answer = GenerateAll([exact, anchored, copy, composite, plain], RenderingSet.Production);
+            var (own, standing) = (CosmosFilterRendering.Read(exact, AnchoredOf(exact), answer, _ => true), CosmosFilterRendering.Read(anchored, copy, answer, _ => true));
+            (own?.Root, standing?.Root).Should().Be((exact, copy));
+            answer.Of(composite).Kind.Should().Be(RenderingVerdictKind.Proven, answer.Of(composite).Reason);
+            answer.Of(composite).Best!.Flat.Should().BeEquivalentTo(new[] { own!.Value.Form, standing!.Value.Form }.SelectMany(f => f.Kind == ServiceFormKind.And ? f.Flat : [f]),
+                "the composite is the conjunction of what is sent");
+            answer.Of(plain).Kind.Should().Be(RenderingVerdictKind.Unproven, "the anchored conjunct's own root is unproven");
+        }
+
+        /// <summary>
+        /// The keyset seek's anchored root (review S6, graph-native G5): its equality is exact for every value, so its leaf in
+        /// the anchored copy takes its plain twin's form, agreement and vacuity, and is lifted, so the seek is proven with
+        /// the equality written over the parameter's own place, which the printer answers as the service does, and only its
+        /// orderings over the anchor place, which carry the bound. Of two forms of one size, the one reading no anchored
+        /// spelling is the cheaper.
+        /// </summary>
+        [Fact]
+        public void TheSeeksTwinKeepsItsEqualityPlainAndLifted()
+        {
+            var id = new SqlValue.Raw(IdPath) { Column = "VARCHAR" };
+            var equal = Cmp(Text(SeekPath), PredicateAtom.Equal, Param(1));
+            var seek = Or(Cmp(Text(SeekPath), PredicateAtom.Greater, Param(0)), And(equal, Cmp(id, PredicateAtom.Greater, Param(2))));
+            var copy = AnchoredOf(seek)!;
+            var anchoredEqual = Cmp(Text(SeekPath), PredicateAtom.Equal, new SqlValue.Anchored(new SqlValue.Parameter(1, "VARCHAR")));
+            copy.Subterms.Should().Contain(anchoredEqual, "the anchored root reads every character parameter a comparison compares as an anchor");
+            RenderingBundle.TwinOf(anchoredEqual)!.Digest.Should().Be(equal.Digest);
+            copy.Digest.Should().NotBe(seek.Digest, "the copy spells its anchors, though the seek's arms were spelled before it was made");
+
+            using var bundle = ProbeTheory.Open(RenderingSet.Production);
+            var (seekTerm, copyTerm, leaf, plain) = (bundle.Write(seek), bundle.Write(copy), bundle.Write(anchoredEqual), bundle.Write(equal));
+            foreach (var path in seek.Places)
+                bundle.Import(Source, path, Held(path).Values, Held(path).Chars);
+
+            bundle.Generate(seekTerm);
+            bundle.Generate(copyTerm);
+            bundle.RunGenerate(RenderingBundle.WidthOf([seek, copy])).StopReason.Should().Be(RunStopReason.Completed);
+            var answer = new RenderingOracle.RenderingBundleAnswer(new Dictionary<string, RenderingAnswer> { [seek.Digest] = bundle.ReadBest(seekTerm), [copy.Digest] = bundle.ReadBest(copyTerm) },
+                null, null, RenderingCost.None);
+            var lifted = bundle.Scope.Rows(ProbeTheory.Lifted).Where(row => leaf.Id.Equals(row.Keys[0]) && RenderPosition.Pos.Equals(row.Keys[1])).Select(row => (ServiceForm)row.Keys[2]).ToList();
+            var twin = bundle.Scope.Check(ProbeTheory.Twin.Of(leaf, plain));
+
+            twin.Should().BeTrue("the bundle writes each anchored leaf's plain twin");
+            answer.Of(seek).Kind.Should().Be(RenderingVerdictKind.Unproven, "its orderings over every band are not exact for every value");
+            var best = answer.Of(copy).Best;
+            best.Should().NotBeNull(answer.Of(copy).Reason);
+            var guardedEqual = All(Negated(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(1))), ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, SqlValue.Spell(SeekPath), PlaceSpellings.Parameter(1)));
+            lifted.Should().Contain(guardedEqual, "the anchored equality takes its twin's guarded form, lifted");
+            best!.Subforms.Should().Contain(ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, SqlValue.Spell(SeekPath), PlaceSpellings.Parameter(1)), "the equality is written over the parameter's own place");
+            best.Subforms.Where(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right)).Select(f => f.Test)
+                .Should().BeEquivalentTo(new[] { CosmosServiceTest.Greater, CosmosServiceTest.Greater }, "only the orderings read the anchor place");
+            CosmosFilterRendering.AnchorsStand(best).Should().BeTrue("every anchored ordering stands beneath AND and OR alone");
+
+            var (plainForm, anchoredForm) = (ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, SqlValue.Spell(SeekPath), PlaceSpellings.Parameter(1)),
+                ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, SqlValue.Spell(SeekPath), Anchor(1)));
+            Priced.Of(plainForm).CompareTo(Priced.Of(anchoredForm)).Should().BeNegative("of two forms of one size the plain one is kept");
+            var beneathNot = Negated(ServiceForm.ComparePathsOf(CosmosServiceTest.Less, SqlValue.Spell(SeekPath), Anchor(0)));
+            CosmosFilterRendering.AnchorsStand(beneathNot).Should().BeFalse("beneath a NOT the reader cannot recheck it");
+            CosmosFilterRendering.AnchorsStand(Negated(ServiceForm.TestOf(CosmosServiceTest.IsNull, Anchor(0)))).Should().BeTrue("the guard reads the slot's presence alone");
+            CosmosFilterRendering.AnchorsStand(ServiceForm.TestOf(CosmosServiceTest.IsString, Anchor(0))).Should().BeFalse("no other test of an anchor place stands");
+            CosmosFilterRendering.AnchorsStand(Negated(ServiceForm.TestOf(CosmosServiceTest.IsString, Anchor(0)))).Should().BeFalse("no other test of an anchor place stands");
+
+            // What is sent of a copy, from the round's bundle or the composite's, is held to the same rule.
+            (CosmosFilterRendering.Sent(seek, copy, best, _ => true), CosmosFilterRendering.Sent(seek, copy, beneathNot, _ => true), CosmosFilterRendering.Sent(seek, copy, best, _ => false))
+                .Should().Be((true, false, false));
+        }
+
+        /// <summary>
+        /// Under the emulator's set no anchor place is written (spec §3.4, §7.4): its string order moves U+0000 and has no
+        /// bound row, so the set is not bounded, the anchor place has no characters, its pair no import, and the anchored
+        /// copy is unproven. Production is bounded, and moves no band; the emulator's moved band is U+0000's.
+        /// </summary>
+        [Fact]
+        public void TheEmulatorWritesNoAnchorPlace()
+        {
+            var theory = ProbeTheory.Theory;
+            (theory.Get(ProbeTheory.MovedBands.Of(RenderingSet.Production)), theory.Get(ProbeTheory.MovedBands.Of(RenderingSet.Emulator)))
+                .Should().Be((ValueSet<string>.Empty, ValueSet.Of(NulClass)));
+            System.Enum.GetValues<RenderingSet>().Where(set => theory.Check(ProbeTheory.Bounded.Of(set))).Should().Equal(RenderingSet.Production);
+
+            var conjunct = Cmp(Text(BandsPath), PredicateAtom.Greater, Param(1));
+            var copy = AnchoredOf(conjunct)!;
+            var anchor = ProbeTheory.AnchorPlace.Of(ProbeTheory.Ir.Parameter.Of(1L, "VARCHAR"));
+            foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+            {
+                var (answer, (chars, imported)) = GenerateAll([conjunct, copy], set, (bundle, _) =>
+                    (bundle.Scope.TryGet(ProbeTheory.ImportedChars.Of(anchor), out ValueSet<string> held) ? held : null,
+                     bundle.Scope.TryGet(ProbeTheory.ArmImport.Of(0L, ProbeTheory.Paired.Of(JsonFactEncoding.Path(BandsPath).ToTerm(ProbeTheory.Paths), anchor)), out PathValues pair) ? pair : null));
+                if (set == RenderingSet.Production)
+                    (chars is not null, imported is not null, answer.Of(copy).Kind).Should().Be((true, true, RenderingVerdictKind.Proven), set.ToString());
+                else
+                    (chars, imported, answer.Of(copy).Kind).Should().Be(((ValueSet<string>?)null, (PathValues?)null, RenderingVerdictKind.Unproven), set.ToString());
+            }
+        }
+
+        /// <summary>
+        /// The cost cut (review m5): the admission writes no anchored root beside the census's equality-only text conjuncts
+        /// nor beside a numeric one, and the anchored root, asked anyway, gives the plain root's verdict and form, an equality
+        /// over the anchor place agreeing exactly where it agrees over the parameter's own and the twin keeping the plain form,
+        /// and a parameter of a type that holds no string having an anchor place of the parameter's own values.
+        /// </summary>
+        [Fact]
+        public void TheAnchoredRootAskedAnywayGivesThePlainRootsVerdictWhereNoneIsWritten()
+        {
+            var id = new SqlValue.Raw(IdPath) { Column = "VARCHAR" };
+            SqlPredicate[] conjuncts =
+            [
+                Cmp(Text(SeekPath), PredicateAtom.Equal, Param(0)), Cmp(Text(BandsPath), PredicateAtom.Equal, Param(0)), Cmp(id, PredicateAtom.Equal, Param(0)),
+                And(Cmp(Text(SeekPath), PredicateAtom.Equal, Param(0)), Cmp(Text(BandsPath), PredicateAtom.Equal, Param(1))),
+                Or(Cmp(Text(BandsPath), PredicateAtom.Equal, Param(0)), Cmp(Text(BandsPath), PredicateAtom.Equal, Param(1))),
+                Cmp(Text(SeekPath), PredicateAtom.NotEqual, Param(0)), Not(Cmp(Text(SeekPath), PredicateAtom.Equal, Param(0))), Cmp(Text(MixedPath), PredicateAtom.Equal, Param(0)),
+                Cmp(OracleFixture.Typed(CountPath, "BIGINT"), PredicateAtom.Less, Param(0, "BIGINT")), Cmp(OracleFixture.Typed(CountPath, "INTEGER"), PredicateAtom.GreaterOrEqual, Param(0, "INTEGER")),
+            ];
+            foreach (var conjunct in conjuncts)
+            {
+                AnchoredOf(conjunct).Should().BeNull(conjunct.ToString());
+                var anyway = AnchoredAnyway(conjunct);
+                var answer = GenerateAll([conjunct, anyway], RenderingSet.Production);
+                (answer.Of(anyway).Kind, answer.Of(anyway).Best).Should().Be((answer.Of(conjunct).Kind, answer.Of(conjunct).Best), conjunct.ToString());
+            }
+
+            AnchoredOf(Not(Cmp(Text(SeekPath), PredicateAtom.Less, Param(0)))).Should().BeNull("an ordering beneath a NOT is no row the reader can recheck");
+            AnchoredOf(And(Cmp(Text(SeekPath), PredicateAtom.Less, Param(0)), Not(Cmp(Text(BandsPath), PredicateAtom.Greater, Param(1))))).Should().BeNull("every such ordering stands beneath AND and OR alone, or none is anchored");
+        }
+
+        /// <summary>
+        /// Under every bounded set, the bands the anchor place leaves out of the parameter's place are exactly those the bound
+        /// cuts a value before (review m15): a class is left out where <see cref="Adapter.Metadata.CosmosServiceOrder.LowerBound"/>
+        /// cuts a value before its character and <see cref="Adapter.Metadata.CosmosServiceOrder.UpperBound"/> raises the cut,
+        /// so a change to the rows cannot part them unnoticed. Under Production those are the high band and the surrogates,
+        /// U+FDD0 and U+FFFD within them.
+        /// </summary>
+        [Fact]
+        public void TheAnchorLeavesOutTheBandsTheBoundCutsBefore()
+        {
+            var samples = new Dictionary<string, string>
+            {
+                [SurrogateBand] = "\U0001F600", [HighBand] = "\uE000", [NonAsciiBand] = "\u00E9", [TrimmedClass] = "\u0009", [NulClass] = "\u0000",
+                [ReplacementClass] = "\uFFFD", [EscapeClass] = "\uFDD0", [UnpairedClass] = "\uD800", [LineTerminatorClass] = "\u2028",
+            };
+            samples.Keys.Should().BeEquivalentTo(AllBands, "a sample of every class");
+            foreach (var (member, sample) in samples)
+                BandsOfText(sample).Should().Contain(member, member);
+
+            var conjunct = Cmp(Text(BandsPath), PredicateAtom.Less, Param(0));
+            var (place, anchor) = (PlaceOf(0, "VARCHAR"), ProbeTheory.AnchorPlace.Of(ProbeTheory.Ir.Parameter.Of(0L, "VARCHAR")));
+            var bounded = System.Enum.GetValues<RenderingSet>().Where(set => ProbeTheory.Theory.Check(ProbeTheory.Bounded.Of(set))).ToList();
+            bounded.Should().NotBeEmpty();
+            foreach (var set in bounded)
+            {
+                var (_, (own, anchored)) = GenerateAll([conjunct, AnchoredOf(conjunct)!], set, (bundle, _) =>
+                    (bundle.Scope.Get(ProbeTheory.ImportedChars.Of(place)), bundle.Scope.Get(ProbeTheory.ImportedChars.Of(anchor))));
+                var left = own.Where(c => anchored.Contains(c) == false).ToHashSet();
+                foreach (var member in own)
+                {
+                    var cut = Adapter.Metadata.CosmosServiceOrder.LowerBound("a" + samples[member]) == "a";
+                    (Adapter.Metadata.CosmosServiceOrder.UpperBound("a" + samples[member]) == "b").Should().Be(cut, member);
+                    left.Contains(member).Should().Be(cut, $"{member} under {set}");
+                }
+            }
+
+            ValueSet.From(samples.Keys.Where(m => Adapter.Metadata.CosmosServiceOrder.LowerBound("a" + samples[m]) == "a"))
+                .Should().BeEquivalentTo(ClassSet(JsonValues.Closed(JsonCharacterBand.FromD800)), "the bound's line is U+D800's");
+        }
+
+        /// <summary>
+        /// An anchored parameter spells its ordinal and type apart from the parameter's (<c>?0!:VARCHAR</c>), so the memo's key
+        /// tells the two roots apart and holds no value; a path compared with one is read as one compared with the parameter
+        /// is, beneath an arm or a later round as its path's narrowing there, its twin the comparison with the parameter; and
+        /// the facts graph never reads one, its writer refusing it.
+        /// </summary>
+        [Fact]
+        public void AnAnchoredParameterIsTheRenderingGraphsAlone()
+        {
+            var anchored = new SqlValue.Anchored(new SqlValue.Parameter(0, "VARCHAR"));
+            anchored.ToString().Should().Be("?0!:VARCHAR");
+            var compared = Cmp(Text(NamePath), PredicateAtom.Less, anchored);
+            (RenderingBundle.IsComputed(compared), RenderingBundle.ReadsAParameter(compared), RenderingBundle.ReadsAParameter(new SqlPredicate.Beneath(1, compared))).Should().Be((true, true, true));
+            RenderingBundle.TwinOf(new SqlPredicate.Beneath(1, compared)).Should().Be(new SqlPredicate.Beneath(1, Cmp(Text(NamePath), PredicateAtom.Less, Param(0))));
+            RenderingBundle.TwinOf(Cmp(Text(NamePath), PredicateAtom.Less, Param(0))).Should().BeNull("a leaf with no anchor has no twin");
+            using (var bundle = ProbeTheory.Open(RenderingSet.Production))
+            {
+                var root = bundle.Write(compared);
+                bundle.Import(Source, NamePath, NullableStrings, Stored);
+                bundle.AssumeComputed(Source with { Round = 1 }, compared, [(NamePath, Strings, null)]);
+                bundle.Generate(root);
+                bundle.RunGenerate(RenderingBundle.WidthOf([compared])).StopReason.Should().Be(RunStopReason.Completed);
+                bundle.ReadBest(root).Best.Should().Be(ServiceForm.ComparePathsOf(CosmosServiceTest.Less, SqlValue.Spell(NamePath), Anchor(0)),
+                    "beneath the round the path is never null, and over the anchor place it parts from no value");
+            }
+
+            var writer = new PredicateWriter(ProbeTheory.Ir, path => JsonFactEncoding.Path(path).ToTerm(ProbeTheory.Paths));
+            writer.Invoking(w => w.Value(anchored)).Should().Throw<NotSupportedException>("only the rendering graph reads a parameter as an anchor");
+            writer.Value(new SqlValue.Parameter(0, "VARCHAR")).Should().NotBeNull();
+        }
+
+        /// <summary>The anchored comparisons of a predicate, each with whether it stands beneath <c>AND</c> and <c>OR</c> alone.</summary>
+        static IEnumerable<(SqlPredicate.Compare Compare, bool Standing)> AnchorsOf(SqlPredicate predicate, bool standing = true) => predicate switch
+        {
+            SqlPredicate.And a => a.Arms.SelectMany(x => AnchorsOf(x, standing)),
+            SqlPredicate.Or o => o.Arms.SelectMany(x => AnchorsOf(x, standing)),
+            SqlPredicate.Not n => AnchorsOf(n.Operand, false),
+            SqlPredicate.Case c => new[] { c.Condition, c.Then, c.Else }.SelectMany(x => AnchorsOf(x, false)),
+            SqlPredicate.Beneath b => AnchorsOf(b.Leaf, false),
+            SqlPredicate.Compare { Right: SqlValue.Anchored } c => [(c, standing)],
+            _ => [],
+        };
+
+        /// <summary>
+        /// The anchored copy anchors only a comparison standing beneath <c>AND</c> and <c>OR</c> alone, the one place an anchor
+        /// can stand: a comparison beneath a <c>NOT</c> or in a <c>CASE</c> keeps its parameter, so no arm's condition, which
+        /// the facts graph is asked of, holds an anchor, and the leaf is read as the conjunct's own. Its junctions are in
+        /// digest order, which an anchor may change: <c>?1!:</c> sorts before <c>?10!:</c>, where <c>?1:</c> sorts after
+        /// <c>?10:</c>.
+        /// </summary>
+        [Fact]
+        public void TheCopyAnchorsOnlyTheComparisonsThatStand()
+        {
+            SqlValue Anchored(long ordinal) => new SqlValue.Anchored(new SqlValue.Parameter(ordinal, "VARCHAR"));
+            var id = new SqlValue.Raw(IdPath) { Column = "VARCHAR" };
+            var (beneathNot, inCondition, inArm) = (Not(Cmp(Text(SeekPath), PredicateAtom.Equal, Param(1))), Cmp(Text(SeekPath), PredicateAtom.Equal, Param(2)), Cmp(Text(SeekPath), PredicateAtom.NotEqual, Param(3)));
+            var conjunct = Or(Cmp(Text(SeekPath), PredicateAtom.Greater, Param(0)), beneathNot, new SqlPredicate.Case(inCondition, inArm, Eq(id, "a")));
+            var copy = AnchoredOf(conjunct)!;
+
+            copy.Should().Be(SqlPredicate.AnyOf([Cmp(Text(SeekPath), PredicateAtom.Greater, Anchored(0)), beneathNot, new SqlPredicate.Case(inCondition, inArm, Eq(id, "a"))]));
+            AnchorsOf(copy).Should().OnlyContain(a => a.Standing).And.HaveCount(1);
+            RenderingBundle.ArmsOf(copy).SelectMany(a => a.Conditions).SelectMany(c => c.Subterms).OfType<SqlPredicate.Compare>().Should().NotContain(c => c.Right is SqlValue.Anchored,
+                "the facts graph is asked of an arm's conditions, and reads no anchor");
+            RenderingBundle.ArmsOf(copy).Select(a => (a.Leaf.Digest, RenderingBundle.KeyOf(a.Conditions))).Should().Equal(RenderingBundle.ArmsOf(conjunct).Select(a => (a.Leaf.Digest, RenderingBundle.KeyOf(a.Conditions))),
+                "a leaf in a CASE is read as the conjunct's own");
+
+            var tens = Or(Cmp(Text(SeekPath), PredicateAtom.Greater, Param(1)), Cmp(Text(SeekPath), PredicateAtom.Greater, Param(10)));
+            ((SqlPredicate.Or)tens).Arms.Select(a => a.Digest).Should().BeInAscendingOrder(StringComparer.Ordinal);
+            var anchored = (SqlPredicate.Or)AnchoredOf(tens)!;
+            anchored.Arms.Select(a => a.Digest).Should().BeInAscendingOrder(StringComparer.Ordinal, "a junction spells one meaning one way");
+            anchored.Arms.Should().Equal(Cmp(Text(SeekPath), PredicateAtom.Greater, Anchored(1)), Cmp(Text(SeekPath), PredicateAtom.Greater, Anchored(10)));
+        }
+
+        /// <summary>A schema's probe that keeps each statement whose bundle S opened, and asks no set beside the statement's own.</summary>
+        sealed class StatementsOpened : ICosmosRenderingProbe
+        {
+
+            public System.Collections.Concurrent.ConcurrentQueue<CosmosFilterStatement> Seen { get; } = new();
+
+            public IReadOnlyList<RenderingSet> Sets => [];
+
+            public Func<SqlPredicate, bool>? ReadExactly => null;
+
+            public Func<CosmosStatementScope, int, (Scope? Context, PredicateRules? Rules)?>? RenderedFrom => null;
+
+            public Func<string, string>? Signature => null;
+
+            void ICosmosRenderingProbe.Opened(CosmosFilterStatement statement, CosmosFilterRendering.Question question, RenderingBundle bundle, IReadOnlyList<Pred> terms,
+                ImportReport import, RenderingRun run, TimeSpan elapsed) => Seen.Enqueue(statement);
+
+        }
+
+        /// <summary>
+        /// The admission's question beside a planned statement's conjuncts, every one taken as owned, as the switch will own
+        /// it: each conjunct holding a standing ordering against a character parameter is asked with its anchored copy in one
+        /// bundle, beside a <c>CASE</c> whose condition compares a character parameter too, whose arms are read beneath the
+        /// conditions the facts graph reads exactly and so must hand it no anchor (check b08, round 1, where this failed to
+        /// plan). The seek's copy is proven under Production and not under the emulator's set, which writes no anchor
+        /// place. The printer writes no parameter's spelling yet, so nothing is admitted, and the residuals' weakenings are
+        /// read from the round: the admissions, their composite and what stands are held at the step that prints one.
+        /// </summary>
+        [Fact]
+        public void TheAdmissionAsksTheCopyAndHandsTheFactsGraphNoAnchor()
+        {
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')";
+            string[] sql =
+            [
+                $"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR ({S} = ? AND c.\"id\" > ?)",
+                $"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? AND c.\"id\" = ?",
+                $"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR NOT ({S} = ?)",
+                $"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR CASE WHEN {S} = ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END",
+                $"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR CASE WHEN CHAR_LENGTH({S}) > 2 AND {S} <> ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END",
+                "SELECT c.\"id\" FROM typed AS c WHERE JSON_VALUE(c.\"DOC\", '$.label') > ? OR CASE WHEN CAST(JSON_VALUE(c.\"DOC\", '$.price') AS DOUBLE) > 8E0 AND JSON_VALUE(c.\"DOC\", '$.label') = ? "
+                    + "THEN c.\"$.category\" = 'b' ELSE c.\"$.category\" = 'a' END",
+            ];
+            var probe = new StatementsOpened();
+            var reasoning = new CosmosReasoning(new JsonFactGenerations(CosmosReasoning.Rows), probe: probe);
+            var containers = RenderingInputs.Built([.. EndToEnd.CosmosDifferentialTests.Containers.Select(c => c.WithReasoning(reasoning))]);
+            for (var n = 0; n < sql.Length; n++)
+            {
+                probe.Seen.Clear();
+                RenderingInputs.Differential("anchored", [sql[n]], containers).Single().Plan();
+                var statement = probe.Seen.First(s => s.Statement.Conjuncts.Any(c => AnchoredOf(c) is not null));
+                var (scope, conjuncts) = (statement.ScopeForCheck, statement.Statement.Conjuncts);
+                var copies = conjuncts.Select(AnchoredOf).OfType<SqlPredicate>().ToList();
+                foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                {
+                    var rendering = new CosmosFilterRendering(statement, set, null, [.. conjuncts.Select(_ => true)], null);
+                    var all = Enumerable.Range(0, conjuncts.Count).ToList();
+                    rendering.Invoking(r => r.Answer(new AdmissionRound(1, scope.Terms.Root, all, _ => scope.Terms.Root), scope)).Should().NotThrow($"{sql[n]} under {set}")
+                        .Which.Should().BeEmpty("the printer writes no parameter's spelling yet");
+                    var round = rendering.Rounds.Single();
+                    round.Answer.Declined.Should().BeNull($"{sql[n]} under {set}");
+                    round.Question.Roots.Should().Contain(copies, $"{sql[n]} under {set}");
+                    copies.Should().OnlyContain(c => round.Answer.Roots.ContainsKey(c.Digest), $"{sql[n]} under {set}");
+                    if (n == 0)
+                        round.Answer.Roots[copies[0].Digest].Kind.Should().Be(set == RenderingSet.Production ? RenderingVerdictKind.Proven : RenderingVerdictKind.Unproven, set.ToString());
+
+                    rendering.Resolve(scope).Should().Match<CosmosFilterRendering.Resolution>(r => r.Voided == false && r.Residual.Count == conjuncts.Count, $"{sql[n]} under {set}");
+                }
+
+                copies.SelectMany(c => AnchorsOf(c)).Should().OnlyContain(a => a.Standing, sql[n]);
+            }
+        }
+
         /// <summary>What a predicate tests: a comparison's left, a one-place test's value; none for a junction or an opaque term.</summary>
         static SqlValue? SubjectOf(SqlPredicate term) => term switch
         {

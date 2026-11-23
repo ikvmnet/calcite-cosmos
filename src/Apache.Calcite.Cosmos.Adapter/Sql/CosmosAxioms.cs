@@ -1070,7 +1070,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // ── The service's order (CosmosServiceOrder, CosmosContainerMetadata.IsSortSupported) ───
 
             new("Service.StringOrderIsCodePoint",
-                "A document's strings are ordered, compared and extremed by code point, which is UTF-8 byte order, with no collation and no normalisation: U+E000 below U+1F600, which UTF-16 order puts above. The emulator stores U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1 (EmulatorStoredText) and orders and compares what it stores, so it puts U+0000 above every unit from U+0001 to U+FDCF, U+E000 among them, and U+FDD0 where code point order does (TheEmulatorEscapesUFDD0Too); Azure orders and compares U+0000 by code point, the least, and reads past it.",
+                "A document's strings are ordered, compared and extremed by code point, which is UTF-8 byte order, with no collation and no normalisation: U+E000 below U+1F600, which UTF-16 order puts above. The emulator stores U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1 (EmulatorStoredText) and orders and compares what it stores, so it puts U+0000 above every unit from U+0001 to U+FDCF, U+E000 among them, and U+FDD0 where code point order does (TheEmulatorEscapesUFDD0Too); Azure orders and compares U+0000 by code point, the least, and reads past it. So under Azure's order a value cut before its first unit at or above U+D800, where the two orders part, is at most every string Calcite keeps at or above the value, and the cut with its last unit raised by one is above every string Calcite keeps at or below it (CosmosServiceOrder.LowerBound and UpperBound, TheBoundsKeepEveryStringCalciteKeeps); the emulator's stored order was never checked against those bounds.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Orders, "Measurements.CosmosServiceOrderMeasurementTests.ADocumentsStringsOrderByCodePoint",
                 [
                     new(Test.Order, Class.String, Emulator, "none=storedcodepoint"),
@@ -1084,7 +1084,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(CosmosAnswer.CodePoint, JsonValues.SurrogateBand, JsonValues.HighBand), new(CosmosAnswer.CodePoint, JsonValues.HighBand, JsonValues.SurrogateBand),
                     new(CosmosAnswer.StoredCodePoint, JsonValues.SurrogateBand, JsonValues.HighBand), new(CosmosAnswer.StoredCodePoint, JsonValues.HighBand, JsonValues.SurrogateBand),
                 ],
-                Moves: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass)]),
+                Moves: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass)],
+                // The order exception's lemma, a property of code point order against UTF-16's over the bands it parts, pinned in
+                // process over every pair of 585 strings by Metadata.CosmosServiceOrderTests.TheBoundsKeepEveryStringCalciteKeeps,
+                // which carries this row's id: what S's anchor place rests on (3B). The stored order, which moves U+0000, has none.
+                Bounds: [CosmosAnswer.CodePoint]),
             new("Service.LoneSurrogateIsStoredAsReplacement",
                 "A lone surrogate written as a JSON escape is stored as U+FFFD, a unit of the high band, where a surrogate pair is stored as written; the emulator refuses the write. Read as data by the rules of JSON (CosmosAxiomRows.ReadStored, the rule of what a string written in some classes holds stored): a string written with an unpaired surrogate may be stored holding the high band and U+FFFD, and one written of pairs alone is stored holding them.",
                 CosmosAxiomTarget.Azure, Orders, "Measurements.CosmosServiceOrderMeasurementTests.ALoneSurrogateIsStoredAsTheReplacementCharacter",

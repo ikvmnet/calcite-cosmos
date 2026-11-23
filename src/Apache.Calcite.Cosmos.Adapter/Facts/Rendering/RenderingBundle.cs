@@ -125,7 +125,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 ? values.Select(v => theory.Over.Of(leaf, v)).Prepend(theory.Leaf.Of(leaf))
                 : values.Select(v => theory.CallArg.Of((ConstructorTerm<Val>)term, v)), opaques: opaques,
                 beneath: (stratum, leaf) => theory.Beneath.Of(stratum, leaf),
-                @case: (stratum, chosen, bookkeeping) => Chosen(writer!, stratum, chosen, bookkeeping), computed: Computed);
+                @case: (stratum, chosen, bookkeeping) => Chosen(writer!, stratum, chosen, bookkeeping), computed: Computed,
+                anchored: parameter => theory.Anchored.Of(parameter));
 
             var term = writer.Term(predicate, facts);
             return Guard(() =>
@@ -240,8 +241,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         }
 
         /// <summary>
-        /// Whether an atom compares a computed place, or two readings (h11), a parameter one of them (3B): its <c>Assumed</c>
-        /// is the assume rule's, not the bundle's.
+        /// Whether an atom compares a computed place, or two readings (h11), a parameter one of them, read as it is or as an
+        /// anchor (3B): its <c>Assumed</c> is the assume rule's, not the bundle's.
         /// </summary>
         internal static bool IsComputed(SqlPredicate atom) => atom switch
         {
@@ -257,28 +258,50 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         static bool IsPlace(SqlValue value) => value is SqlValue.Call { Type: not null };
 
-        /// <summary>Whether a comparison reads a place on each side, a pair's atom: a path read, a computed place or a parameter's place.</summary>
+        /// <summary>Whether a comparison reads a place on each side, a pair's atom: a path read, a computed place, or a parameter's place or anchor place.</summary>
         static bool IsPair(SqlPredicate.Compare compare) => IsReading(compare.Left) && IsReading(compare.Right);
 
-        static bool IsReading(SqlValue value) => value.PathRead is not null || IsPlace(value) || value is SqlValue.Parameter;
+        static bool IsReading(SqlValue value) => value.PathRead is not null || IsPlace(value) || value is SqlValue.Parameter or SqlValue.Anchored;
 
         /// <summary>
-        /// Whether an atom compares a path's reading with a parameter (3B): a pair's whose right place is the parameter's and
-        /// whose left is a path read, which an arm's or a later round's stratum narrows as it narrows the path
-        /// (<see cref="AssumeComputed"/>). A computed place compared with a parameter is a computed atom, read as one compared
-        /// with a literal is.
+        /// Whether an atom compares a path's reading with a parameter (3B): a pair's whose right place is the parameter's, or
+        /// its anchor place, and whose left is a path read, which an arm's or a later round's stratum narrows as it narrows the
+        /// path (<see cref="AssumeComputed"/>). A computed place compared with a parameter is a computed atom, read as one
+        /// compared with a literal is.
         /// </summary>
         internal static bool ReadsAParameter(SqlPredicate atom) => atom switch
         {
             SqlPredicate.Beneath b => ReadsAParameter(b.Leaf),
-            SqlPredicate.Compare { Right: SqlValue.Parameter } c => c.Left.PathRead is not null,
+            SqlPredicate.Compare { Right: SqlValue.Parameter or SqlValue.Anchored } c => c.Left.PathRead is not null,
             _ => false,
+        };
+
+        /// <summary>
+        /// The plain twin of a leaf that compares a reading with a parameter read as an anchor (3B): the leaf with the anchor
+        /// read as its parameter, beneath the stratum the leaf is tagged with; none for any other atom. Built anew, since a
+        /// record's copy would carry the digest the leaf spelled.
+        /// </summary>
+        internal static SqlPredicate? TwinOf(SqlPredicate atom) => atom switch
+        {
+            SqlPredicate.Beneath b => TwinOf(b.Leaf) is { } leaf ? new SqlPredicate.Beneath(b.Stratum, leaf) : null,
+            SqlPredicate.Compare { Right: SqlValue.Anchored anchored } c => new SqlPredicate.Compare(c.Op, c.Left, anchored.Plain),
+            _ => null,
         };
 
         /// <summary>A reading's place and spelling: a path's, or a computed place's the bundle wrote; none otherwise.</summary>
         (Term<JPath> Term, string Spelling)? PlaceOf(SqlValue value) => value.PathRead is { } path
             ? (JsonFactEncoding.Path(path).ToTerm(_theory.Paths), SqlValue.Spell(path))
             : value is SqlValue.Call { Spelled: { } spelled } call && _computed.TryGetValue(call, out var term) ? (_theory.Valued.Of(term), spelled) : null;
+
+        /// <summary>
+        /// A parameter's place and spelling, or its anchor place's where it is read as an anchor (3B); none for any other value.
+        /// </summary>
+        (Term<JPath> Place, string Spelling)? ParameterPlaceOf(SqlValue value) => value switch
+        {
+            SqlValue.Parameter p => (_theory.ParamPlace.Of(_theory.Ir.Parameter.Of(p.Ordinal, p.Type)), PlaceSpellings.Parameter(p.Ordinal)),
+            SqlValue.Anchored { Plain: var p } => (_theory.AnchorPlace.Of(_theory.Ir.Parameter.Of(p.Ordinal, p.Type)), PlaceSpellings.Anchor(p.Ordinal)),
+            _ => null,
+        };
 
         /// <summary>
         /// A case beneath a stratum as S's <c>chosen</c>: the condition read where the case is, the then-arm beneath the
@@ -581,8 +604,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// What the host writes for the computed places at the run (h10): each atom's stratum, each imported path's import
         /// and characters beneath every stratum (the arm's or the round's where F read one, else the root's, a superset), each
         /// computed place's characters likewise (G6), and each literal operand as its own single cell; and of each pair (h11),
-        /// its spelling and its places' characters, once both are known; of a pair with a parameter's place (3B), its spelling,
-        /// the parameter's own and the path's names, the characters being a rule's.
+        /// its spelling and its places' characters, once both are known; of a pair with a parameter's place or its anchor place
+        /// (3B), its spelling, the place's own and the path's names, the characters being a rule's.
         /// </summary>
         IEnumerable<Fact> Places()
         {
@@ -595,12 +618,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                     yield return _theory.PartedLiterals.Of(pair).Is(ValueSet<string>.Empty);
                     yield return _theory.NameChars.Of(pair).Is(_names.GetValueOrDefault(ls, JsonValues.NoBand).Union(_names.GetValueOrDefault(rs, JsonValues.NoBand)));
                 }
-                else if (PlaceOf(compare.Left) is (var path, var spelled) && compare.Right is SqlValue.Parameter parameter)
+                else if (PlaceOf(compare.Left) is (var path, var spelled) && ParameterPlaceOf(compare.Right) is (var place, var own))
                 {
-                    var place = _theory.ParamPlace.Of(_theory.Ir.Parameter.Of(parameter.Ordinal, parameter.Type));
                     var pair = _theory.Paired.Of(path, place);
-                    yield return _theory.Spelling.Of(place).Is(PlaceSpellings.Parameter(parameter.Ordinal));
-                    yield return _theory.Spelling.Of(pair).Is(PlaceSpellings.Of(spelled, PlaceSpellings.Parameter(parameter.Ordinal)));
+                    yield return _theory.Spelling.Of(place).Is(own);
+                    yield return _theory.Spelling.Of(pair).Is(PlaceSpellings.Of(spelled, own));
                     yield return _theory.PartedLiterals.Of(pair).Is(ValueSet<string>.Empty);
                     yield return _theory.NameChars.Of(pair).Is(_names.GetValueOrDefault(spelled, JsonValues.NoBand));
                 }
@@ -637,12 +659,16 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         RenderingRun Run(Schedule schedule, int iterationLimit)
         {
+            // Each leaf an anchored root holds beside its plain twin (3B), each written, so the twin rule copies the plain
+            // leaf's agreements where a root the bundle asks reads it.
+            var twins = _atoms.Keys.Select(atom => (Atom: atom, Twin: TwinOf(atom))).Where(t => t.Twin is not null).ToList()
+                .Select(t => (Fact)_theory.Twin.Of(Write(t.Atom), Write(t.Twin!))).ToList();
             var assumed = _atoms.ToList().Where(a => IsComputed(a.Key) == false).Select(a => _theory.Assumed.Of(Write(a.Key)).Is(a.Value ?? PathValues.Anything)).ToList();
             if (_computed.Count > 0 || _atoms.Keys.Any(IsComputed))
                 assumed.AddRange(Places());
             return _run = Guard(() =>
             {
-                Scope.Assume([.. assumed]);
+                Scope.Assume([.. assumed, .. twins]);
                 return Ran(schedule, iterationLimit);
             }) ?? new RenderingRun(null, true, false);
         }

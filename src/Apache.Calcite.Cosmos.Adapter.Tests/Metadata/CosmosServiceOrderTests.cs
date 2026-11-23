@@ -172,8 +172,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// three characters from either side of the line, as the plan's <c>anchors.py</c> and <c>keyset_mirror.py</c>
         /// check them.
         /// </para>
+        /// <para>
+        /// So it pins <c>Service.StringOrderIsCodePoint</c>'s bounds, the comparator the lemma holds of, which the rendering
+        /// graph's anchor place rests on (3B).
+        /// </para>
         /// </remarks>
-        [Fact]
+        [Fact, Sql.CosmosPins("Service.StringOrderIsCodePoint")]
         public void TheBoundsKeepEveryStringCalciteKeeps()
         {
             CosmosServiceOrder.LowerBound("ab\uE000c").Should().Be("ab");

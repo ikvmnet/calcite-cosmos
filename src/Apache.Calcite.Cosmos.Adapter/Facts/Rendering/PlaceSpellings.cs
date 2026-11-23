@@ -25,6 +25,15 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// </summary>
         public static string Parameter(long ordinal) => "?" + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+        /// <summary>
+        /// A parameter's anchor place's spelling (3B), by its ordinal: <c>?0!</c>, the parameter's read where only an anchor
+        /// may be bound, which a form over it reads as the parameter's value too.
+        /// </summary>
+        public static string Anchor(long ordinal) => Parameter(ordinal) + "!";
+
+        /// <summary>Whether a spelling is an anchor place's (<see cref="Anchor"/>).</summary>
+        public static bool IsAnchor(string? spelling) => spelling is ['?', .., '!'];
+
         /// <summary>A pair's two places, or <c>null</c> for any other spelling.</summary>
         public static (string Left, string Right)? Sides(string spelling) =>
             spelling.StartsWith('[') && JsonSerializer.Deserialize<string[]>(spelling) is [var left, var right] ? (left, right) : null;

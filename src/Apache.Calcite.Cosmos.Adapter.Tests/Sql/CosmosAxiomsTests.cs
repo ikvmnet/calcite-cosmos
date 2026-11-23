@@ -204,7 +204,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// the comparisons that see into one, the function that answers a structure alone, the boolean parse with the
         /// classes its witnesses held, the casts each citing its row, the text reader's order, the classes each type test is
         /// true of in process, and the readings an index reads as of a path, its raw value among them; and G1's, the two characters the emulator's spelling rewrites and the unpaired
-        /// surrogate no parameter is sent holding on either target; and the comparisons that spelling keeps (3B).
+        /// surrogate no parameter is sent holding on either target; and the comparisons that spelling keeps, and the comparator
+        /// the order exception's lemma holds of, its bound row pinned in process by the lemma's own test (3B).
         /// </summary>
         [Fact]
         public void TheFoundationsRowsReadBackAsWritten()
@@ -226,6 +227,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             });
             CosmosAxiomRows.ReadRewrites(all).Should().BeEquivalentTo(new[] { (CosmosAnswer.StoredCodePoint, JsonValues.NulClass), (CosmosAnswer.StoredCodePoint, JsonValues.EscapeClass) });
             CosmosAxiomRows.ReadKeeps(all).Should().BeEquivalentTo(new[] { (CosmosAnswer.StoredCodePoint, Test.Equal), (CosmosAnswer.StoredCodePoint, Test.NotEqual), (CosmosAnswer.StoredCodePoint, Test.In) });
+            CosmosAxiomRows.ReadBounds(all).Should().Equal(CosmosAnswer.CodePoint);
+            var lemma = typeof(Metadata.CosmosServiceOrderTests).GetMethod(nameof(Metadata.CosmosServiceOrderTests.TheBoundsKeepEveryStringCalciteKeeps))!;
+            foreach (var bounded in all.Where(a => a.Bounds is not null))
+                lemma.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id).Should().Contain(bounded.Id, "the lemma's test pins every bound row");
             CosmosAxiomRows.ReadFolds(all).Should().BeEquivalentTo(new[] { RenderingTarget.Azure, RenderingTarget.Emulator }
                 .SelectMany(target => new[] { Test.StartsWith, Test.EndsWith, Test.Contains }
                     .SelectMany(test => new[] { "UPPER", "LOWER" }

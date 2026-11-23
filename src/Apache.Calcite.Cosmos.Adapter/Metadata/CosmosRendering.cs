@@ -46,6 +46,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             Folds = CosmosAxiomRows.ReadFolds(CosmosAxioms.All),
             Rewrites = CosmosAxiomRows.ReadRewrites(CosmosAxioms.All),
             Keeps = CosmosAxiomRows.ReadKeeps(CosmosAxioms.All),
+            Bounds = CosmosAxiomRows.ReadBounds(CosmosAxioms.All),
             Unsent = CosmosAxiomRows.ReadUnsent(CosmosAxioms.All),
             PairReadings = CosmosAxiomRows.ReadPairReadings(CosmosAxioms.All),
             WholeReadings = CosmosAxiomRows.ReadWholeReadings(CosmosAxioms.All),
@@ -125,6 +126,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
         /// <summary>The registry's S, read on first use, the first build's thread in production: what every schema's generations, and the tests, are defined from.</summary>
         public static RenderingDefinition Definition => Defined.Value;
+
+        /// <summary>
+        /// Whether a SQL type's values are strings, as S's type kinds say (<see cref="ReadTypeKinds"/>): a parameter of such a
+        /// type is the one the anchored root reads as an anchor (3B, <see cref="CosmosFilterRendering.AnchoredRootOf"/>).
+        /// </summary>
+        internal static bool HoldsStrings(string type) => Definition.TypeKinds.Contains((type, JsonValues.StringType));
 
         /// <summary>
         /// What a generation's warm-up answer prints as, printed on its build's thread so that a plan pays neither S's first

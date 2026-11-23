@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using Apache.Calcite.Cosmos.Facts.Rendering;
+
 namespace Apache.Calcite.Cosmos.Adapter.Sql
 {
 
@@ -62,6 +64,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// test's body over each among it (<see cref="CosmosAxiomRows.ReadAsOfAPath"/>).</param>
     /// <param name="ParametersAs">Each raw column a <c>Calcite</c> row says compares with a parameter as another column does, by
     /// its class (<see cref="CosmosAxiomRows.ReadParametersAs"/>).</param>
+    /// <param name="Bounds">The string comparators a <c>Service</c> order row says the order exception's lemma holds of: a bound
+    /// cut before a string's first unit in a band the comparator parts keeps every string Calcite keeps
+    /// (<see cref="CosmosAxiomRows.ReadBounds"/>), where the rendering graph writes an anchor place (3B). The lemma is a
+    /// property of the comparator's order the row measured, pinned in process by
+    /// <c>Metadata.CosmosServiceOrderTests.TheBoundsKeepEveryStringCalciteKeeps</c>, which carries the row's id.</param>
     /// <param name="KeptCasts">The casts of a parameter a <c>Calcite</c> row says keep the value it carries, which the predicate
     /// loader reads as the parameter (<see cref="CosmosAxiomRows.ReadKeptCasts"/>).</param>
     /// <param name="Yields">What a <c>Calcite</c> row says a traversal of an array of an element type, written in a form, yields,
@@ -78,6 +85,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         IReadOnlyList<CosmosFold>? Folds = null, IReadOnlyList<CosmosCalciteReadAs>? ReadAs = null, IReadOnlyList<CosmosCalciteThrough>? Through = null,
         IReadOnlyList<CosmosLikeUnit>? LikeUnits = null, IReadOnlyList<CosmosTestRead>? TestReads = null, IReadOnlyList<CosmosExactReading>? ExactReadings = null,
         IReadOnlyList<string>? AsOfAPath = null, IReadOnlyList<(string Column, string As)>? ParametersAs = null, IReadOnlyList<CosmosTraversalYield>? Yields = null,
-        IReadOnlyList<CosmosKeep>? Keeps = null, IReadOnlyList<CosmosKeptCast>? KeptCasts = null);
+        IReadOnlyList<CosmosKeep>? Keeps = null, IReadOnlyList<CosmosKeptCast>? KeptCasts = null, IReadOnlyList<CosmosAnswer>? Bounds = null);
 
 }

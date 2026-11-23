@@ -150,6 +150,14 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public IReadOnlyList<(CosmosAnswer Comparator, CosmosServiceTest Test)> Keeps { get; init; } = [];
 
         /// <summary>
+        /// The string comparators a bound row names (<c>CosmosAxiomRows.ReadBounds</c>, 3B): those for which a bound cut
+        /// before a string's first unit in a band the comparator parts keeps every string Calcite keeps, the order
+        /// exception's lemma. S writes an anchor place only under a set every string comparator of which is among them; none
+        /// in a definition that names none, where no set is bounded.
+        /// </summary>
+        public IReadOnlyList<CosmosAnswer> Bounds { get; init; } = [];
+
+        /// <summary>
         /// The classes a parameter holding a character of is never sent on a target (<c>CosmosAxiomRows.ReadUnsent</c>, G1): what
         /// S's lifts read of each form's literals under a set serving it.
         /// </summary>

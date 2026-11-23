@@ -51,6 +51,15 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             Primitive.Create<ValueSet<string>, ValueSet<string>, ValueSet<string>, ValueSet<string>>("param-chars", (kinds, all, unsendable) =>
                 kinds.Contains(JsonValues.StringType) ? ValueSet.From(all.Where(band => unsendable.Contains(band) == false)) : ValueSet<string>.Empty);
 
+        /// <summary>
+        /// The characters an anchor place may hold (3B): its parameter's, but each class that is one of the bands cut or lies
+        /// within one (<c>within</c>, a class and the band it lies within). Assembles a value from the rows the rule hands it;
+        /// it decides nothing.
+        /// </summary>
+        public static Primitive<ValueSet<string>, ValueSet<string>, ValueSet<(string, string)>, ValueSet<string>> AnchorChars { get; } =
+            Primitive.Create<ValueSet<string>, ValueSet<string>, ValueSet<(string, string)>, ValueSet<string>>("anchor-chars", (chars, cut, within) =>
+                ValueSet.From(chars.Where(c => cut.Contains(c) == false && within.Any(w => w.Item1 == c && cut.Contains(w.Item2)) == false)));
+
         /// <summary>Every truth of the first set is in the second.</summary>
         public static Primitive<Truths, Truths, bool> TruthsWithin { get; } = Primitive.Create<Truths, Truths, bool>("truths-within", (a, b) => (a & ~b) == Truths.None);
 

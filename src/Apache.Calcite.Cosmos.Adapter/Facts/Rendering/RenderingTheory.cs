@@ -184,6 +184,16 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             ParamImport = Graph.DefineFunction<long, JPath, PathValues>("paramimport");
             TypeRange = Graph.DefineFunction<string, PathValues>("typerange");
             AllBands = Graph.DefineFunction<ValueSet<string>>("allbands");
+            // A parameter read where only an anchor may be bound, and its anchor place; the twin of each leaf an anchored root
+            // holds; each set's moved bands, whether it is bounded, the comparators a bound row names, and the band each
+            // character class lies within, constants of the rows and the character table (3B).
+            Anchored = Graph.DefineConstructor<Val, Val>("anchored", options: term);
+            AnchorPlace = Graph.DefineConstructor<Val, JPath>("anchorplace", options: term);
+            Twin = Graph.DefineRelation<Pred, Pred>("twin");
+            MovedBands = Graph.DefineFunction<RenderingSet, ValueSet<string>>("movedbands", ValueLattice.Union<string>());
+            Bounded = Graph.DefineRelation<RenderingSet>("bounded");
+            BoundedComparators = Graph.DefineFunction<ValueSet<CosmosAnswer>>("boundedcomparators");
+            WithinBands = Graph.DefineFunction<ValueSet<(string, string)>>("withinbands");
             SqlType = Graph.DefineFunction<Val, string>("sqltype");
             Arity = Graph.DefineFunction<Val, long>("arity");
             CallArgAt = Graph.DefineRelation<Val, long, Val>("callargat");
@@ -286,6 +296,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             DefineCells(definition, partition, need, parted);
             DefineEvaluation(definition, evaluate);
             DefineGate(definition, classes, gate, conflict);
+            DefineTwin(gate);
             DefineComposition(compose);
 
             var at = Graph.DefineRuleset("at");
@@ -401,6 +412,39 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>Every character class a string may hold (<see cref="JsonValues.CharacterClasses"/>): constant data.</summary>
         public Function<ValueSet<string>> AllBands { get; }
+
+        /// <summary>
+        /// A parameter read where only an anchor may be bound (3B, <see cref="SqlValue.Anchored"/>), S's alone: read by its
+        /// type's parameter reading over its anchor place, which a conjunct's anchored root compares.
+        /// </summary>
+        public Constructor<Val, Val> Anchored { get; }
+
+        /// <summary>
+        /// A parameter's anchor place (3B), S's alone: its type's values and null, and its characters but each class within a
+        /// band its set's string order parts or moves, under a set every string comparator of which has a bound row.
+        /// </summary>
+        public Constructor<Val, JPath> AnchorPlace { get; }
+
+        /// <summary>A leaf of an anchored root and its plain twin, the leaf with each anchor read as its parameter: the bundle's (3B).</summary>
+        public Relation<Pred, Pred> Twin { get; }
+
+        /// <summary>The bands a set's string comparators move in order (<see cref="Moves"/>), each set's; empty where none moves.</summary>
+        public Function<RenderingSet, ValueSet<string>> MovedBands { get; }
+
+        /// <summary>A set every string comparator of which has a bound row (<see cref="BoundedComparators"/>): where an anchor place is written.</summary>
+        public Relation<RenderingSet> Bounded { get; }
+
+        /// <summary>
+        /// The string comparators a bound row names (<c>Service.StringOrderIsCodePoint</c>'s bounds): those for which a bound
+        /// cut before a string's first unit in a band the comparator parts keeps every string Calcite keeps. Constant data.
+        /// </summary>
+        public Function<ValueSet<CosmosAnswer>> BoundedComparators { get; }
+
+        /// <summary>
+        /// Each character class and the band it lies within, itself for a band (<see cref="JsonValues.CharacterClasses"/>'
+        /// third column): constant data, one value, which the anchor place's characters are cut by.
+        /// </summary>
+        public Function<ValueSet<(string, string)>> WithinBands { get; }
 
         /// <summary>A call's SQL type, written by the bundle for a call the loader typed.</summary>
         public Function<Val, string> SqlType { get; }
@@ -1356,6 +1400,28 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Then(PartingBands.Of(s).Is(Primitives.Singleton<string>().Of(u)), PartingBands.Of(s).Is(Primitives.Singleton<string>().Of(w)));
             });
 
+            // An anchor place leaves out what the set's string order parts or moves (3B): Production moves nothing, the
+            // emulator's stored order U+0000 (Service.StringOrderIsCodePoint's moves).
+            sets.DefineRule("a band a set's string comparator moves is one of the set's moved bands", r =>
+            {
+                var (s, o) = r.Vars<RenderingSet, ValueSet<CosmosAnswer>>("s", "o");
+                var (c, u) = r.Vars<CosmosAnswer, string>("c", "u");
+                r.When(o.Is(Final.Of(StringOrder, s)), Moves.Of(c, u));
+                r.Where(Primitives.Contains<CosmosAnswer>().Of(o, c));
+                r.Then(MovedBands.Of(s).Is(Primitives.Singleton<string>().Of(u)));
+            });
+
+            // The order exception's lemma holds of a comparator a bound row names (Service.StringOrderIsCodePoint's bounds,
+            // pinned by TheBoundsKeepEveryStringCalciteKeeps): a set reading any other, the emulator's stored order among them,
+            // has no anchor, which is the owner's cut carried as a missing row (3B).
+            sets.DefineRule("a set is bounded where every string comparator it reads has a bound row", r =>
+            {
+                var (s, o, b) = r.Vars<RenderingSet, ValueSet<CosmosAnswer>, ValueSet<CosmosAnswer>>("s", "o", "b");
+                r.When(o.Is(Final.Of(StringOrder, s)), b.Is(BoundedComparators.Of()));
+                r.Where(Primitives.IsSubsetOf<CosmosAnswer>().Of(o, b));
+                r.Then(Bounded.Of(s));
+            });
+
             sets.DefineRule("a class no parameter is sent holding on a target a set serves is unsendable under it", r =>
             {
                 var (s, d) = r.Vars<RenderingSet, ValueSet<RenderingTarget>>("s", "d");
@@ -2007,6 +2073,26 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.When(At.Of(e, pos), Ir.Atom.Of(e, p, a), Writable.Of(p), n.Is(Spelling.Of(p)), Template.Of(t, pos), sh.Is(Compute.Of(a, RenderingTemplates.ShapeOf)), Fits.Of(t, sh),
                     rr.Is(ReaderRows.Of()));
                 r.Then(Candidate.Of(e, pos, Compute.Of(t, pos, Compute.Of(a, rr, RenderingTemplates.Read), n, RenderingTemplates.Spell)));
+            });
+        }
+
+        // An anchored root's leaf reads its parameter over the anchor place, which holds a subset of the parameter's own
+        // place's values and the same value slot, so an agreement over every cell of the plain twin holds over every cell of
+        // the anchored leaf; and a class that raises on none of the twin's cells raises on none of the leaf's, a raise coming
+        // from the path's side alone (the parameter's reading raises nowhere) and every path cell pairing with some anchor
+        // value. So the leaf takes the twin's form with its agreement and its vacuity, which the lift reads: an equality exact
+        // for every value keeps its plain form in the anchored root, where the printer answers it as the service does (3B).
+        // The agreement and the vacuity are copied as the gate writes them, once a leaf's, in the gate's own stratum, so the
+        // lift and the composition read them alike of both, and the rule reads no vacuity as not yet true where it writes one.
+        void DefineTwin(Ruleset gate)
+        {
+            gate.DefineRule("a leaf of the anchored copy agrees wherever its plain twin agrees, at the same position, with the twin's form and its vacuity", r =>
+            {
+                var (a, e) = r.Vars<Pred, Pred>("a", "e");
+                var (pos, f, p) = r.Vars<RenderPosition, ServiceForm, Proof>("pos", "f", "p");
+                var v = r.Var<bool>("v");
+                r.When(Twin.Of(a, e), p.Is(Agrees.Of(e, pos, f, Verdict.Equal)), v.Is(Vacuous.Of(e, pos, f, Verdict.Equal)));
+                r.Then(Agrees.Of(a, pos, f, Verdict.Equal).Is(p), Vacuous.Of(a, pos, f, Verdict.Equal).Is(v));
             });
         }
 
@@ -2717,6 +2803,48 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.When(m.Is(Paired.Of(p, q)), b.Is(ParamImport.Of(s, q)), kp.Is(ImportedChars.Of(p)), kq.Is(ImportedChars.Of(q)));
                 r.Then(ImportedChars.Of(m).Is(Primitives.Union<string>().Of(kp, kq)));
             });
+
+            // The anchored copy (3B, DESIGN.md "The anchored copy"): a parameter read where only an anchor may be bound is read
+            // as the parameter is, over a place of its own, which holds the parameter's values and null as its own place does,
+            // and its characters but each band the set's string order parts or moves and each class within one, under a set
+            // whose every string comparator has a bound row: under Production that leaves out the high band and the
+            // surrogates, U+FDD0 and U+FFFD within them, the line the bound cuts at; under the emulator's no anchor place is
+            // written. The rules above pair it, and import the pair's product and characters, as they do a parameter's place.
+            pair.DefineRule("a parameter read as an anchor is read by its parameter reading over its anchor place", r =>
+            {
+                var (w, x) = r.Vars<Val, Val>("w", "x");
+                var n = r.Var<long>("n");
+                var t = r.Var<string>("t");
+                r.When(w.Is(Anchored.Of(x)), x.Is(Ir.Parameter.Of(n, t)));
+                r.Then(Ir.Reads.Of(w, AnchorPlace.Of(x), Compute.Of(t, PredicateAtom.ParameterReader)));
+            });
+
+            place.DefineRule("an anchor place holds its parameter's type's values and null, within its type's range, beneath every stratum its pair's other place is read beneath", r =>
+            {
+                var (m, p, q) = r.Vars<JPath, JPath, JPath>("m", "p", "q");
+                var x = r.Var<Val>("x");
+                var (n, s) = r.Vars<long, long>("n", "s");
+                var t = r.Var<string>("t");
+                var (a, g) = r.Vars<PathValues, PathValues>("a", "g");
+                var tk = r.Var<ValueSet<string>>("tk");
+                r.When(m.Is(Paired.Of(p, q)), q.Is(AnchorPlace.Of(x)), x.Is(Ir.Parameter.Of(n, t)), a.Is(ArmImport.Of(s, p)), tk.Is(TypeKinds.Of(t)), g.Is(TypeRange.Of(t)));
+                r.Then(ParamImport.Of(s, q).Is(RenderingPrimitives.ParamValues.Of(tk, g)));
+            });
+
+            place.DefineRule("an anchor place holds its parameter's characters but each band its set's string order parts or moves, and each class within one, under a bounded set", r =>
+            {
+                var (m, p, q) = r.Vars<JPath, JPath, JPath>("m", "p", "q");
+                var x = r.Var<Val>("x");
+                var n = r.Var<long>("n");
+                var t = r.Var<string>("t");
+                var st = r.Var<RenderingSet>("st");
+                var (tk, ab, ub) = r.Vars<ValueSet<string>, ValueSet<string>, ValueSet<string>>("tk", "ab", "ub");
+                var (pb, mb) = r.Vars<ValueSet<string>, ValueSet<string>>("pb", "mb");
+                var wi = r.Var<ValueSet<(string, string)>>("wi");
+                r.When(x.Is(Ir.Parameter.Of(n, t)), q.Is(AnchorPlace.Of(x)), m.Is(Paired.Of(p, q)), tk.Is(TypeKinds.Of(t)), Under.Of(st), Bounded.Of(st), ub.Is(Unsendable.Of(st)),
+                    ab.Is(AllBands.Of()), pb.Is(PartingBands.Of(st)), mb.Is(MovedBands.Of(st)), wi.Is(WithinBands.Of()));
+                r.Then(ImportedChars.Of(q).Is(RenderingPrimitives.AnchorChars.Of(RenderingPrimitives.ParamChars.Of(tk, ab, ub), Primitives.Union<string>().Of(pb, mb), wi)));
+            });
         }
 
         /// <summary>
@@ -3095,7 +3223,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 // a LIKE's pattern among them (G7).
                 foreach (var set in definition.Serves.Keys)
                     w.Assume(PartingBands.Of(set).Is(ValueSet<string>.Empty), Respelled.Of(set).Is(ValueSet<string>.Empty), Unsendable.Of(set).Is(ValueSet<string>.Empty),
-                        LikesOf.Of(set).Is(ValueSet<(LikeUnit, string)>.Empty));
+                        LikesOf.Of(set).Is(ValueSet<(LikeUnit, string)>.Empty), MovedBands.Of(set).Is(ValueSet<string>.Empty));
+
+                // The comparators a bound row names, and the band each character class lies within (3B).
+                w.Assume(BoundedComparators.Of().Is(ValueSet.From(definition.Bounds)),
+                    WithinBands.Of().Is(ValueSet.From(JsonValues.CharacterClasses.Select(c => (c.Member, JsonValues.CharacterClasses.First(b => b.Flag == c.Within).Member)))));
 
                 foreach (var (target, unit, row) in definition.ServiceLikeUnits)
                     w.Assume(LikeReads.Of(target, unit, row));

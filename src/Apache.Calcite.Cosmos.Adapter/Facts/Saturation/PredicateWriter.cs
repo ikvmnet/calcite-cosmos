@@ -24,10 +24,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
     /// truth value is a leaf with no value. Which of those calls is null where an operand is, is rows', never the
     /// writer's. The facts graph passes neither, and the writer then builds what it always built.
     /// <para>
-    /// The rendering graph alone passes two more: how a leaf tagged with an arm's stratum is written, the callback then
-    /// hearing the tagged term in its leaf's place, and how a <c>CASE</c> is written, at the stratum it stands beneath
-    /// (zero for none). The facts graph writes neither shape: a tag reaches it never, and a <c>CASE</c> it writes as the
-    /// shared <c>case</c>.
+    /// The rendering graph alone passes three more: how a leaf tagged with an arm's stratum is written, the callback then
+    /// hearing the tagged term in its leaf's place; how a <c>CASE</c> is written, at the stratum it stands beneath (zero
+    /// for none); and how a parameter read as an anchor is written (<see cref="SqlValue.Anchored"/>, 3B). The facts graph
+    /// writes none of those shapes: a tag and an anchor reach it never, and a <c>CASE</c> it writes as the shared
+    /// <c>case</c>.
     /// </para>
     /// </remarks>
     internal sealed class PredicateWriter
@@ -41,6 +42,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         readonly Func<long, ConstructorTerm<Pred>, ConstructorTerm<Pred>>? _beneath;
         readonly Func<long, SqlPredicate.Case, List<Fact>, ConstructorTerm<Pred>>? _case;
         readonly Func<SqlValue.Call, ConstructorTerm<Val>, IReadOnlyList<ConstructorTerm<Val>>, IEnumerable<Fact>>? _computed;
+        readonly Func<ConstructorTerm<Val>, ConstructorTerm<Val>>? _anchored;
 
         /// <summary>The names a membership, a null test and a presence test are read by as calls: Calcite's operators'.</summary>
         public const string In = "IN", IsNull = "IS NULL", IsDefined = "IS_DEFINED";
@@ -49,13 +51,15 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             Func<ConstructorTerm<Pred>, bool, IReadOnlyList<ConstructorTerm<Pred>>, IEnumerable<Fact>>? junction = null,
             Func<Term, IReadOnlyList<ConstructorTerm<Val>>, IEnumerable<Fact>>? leaf = null, IReadOnlyDictionary<long, SqlValue>? opaques = null,
             Func<long, ConstructorTerm<Pred>, ConstructorTerm<Pred>>? beneath = null, Func<long, SqlPredicate.Case, List<Fact>, ConstructorTerm<Pred>>? @case = null,
-            Func<SqlValue.Call, ConstructorTerm<Val>, IReadOnlyList<ConstructorTerm<Val>>, IEnumerable<Fact>>? computed = null)
+            Func<SqlValue.Call, ConstructorTerm<Val>, IReadOnlyList<ConstructorTerm<Val>>, IEnumerable<Fact>>? computed = null,
+            Func<ConstructorTerm<Val>, ConstructorTerm<Val>>? anchored = null)
         {
             _ir = ir;
             _path = path;
             _junction = junction;
             _leaf = leaf;
             _computed = computed;
+            _anchored = anchored;
             _opaques = opaques;
             _beneath = beneath;
             _case = @case;
@@ -177,6 +181,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 SqlValue.Null n => r.Null.Of(n.Type),
                 SqlValue.Literal l => r.Literal.Of(l.Value),
                 SqlValue.Parameter p => r.Parameter.Of(p.Ordinal, p.Type),
+                SqlValue.Anchored a => _anchored is { } anchor ? anchor(r.Parameter.Of(a.Plain.Ordinal, a.Plain.Type))
+                    : throw new NotSupportedException($"{a}: only the rendering graph reads a parameter as an anchor."),
                 SqlValue.Call c => r.Call.Of(c.Function, Operands(c.Operands, 0)),
                 SqlValue.Case c => r.Call.Of("CASE", Operands(c.Arms, 0)),
                 _ => throw new NotSupportedException(value.GetType().Name),

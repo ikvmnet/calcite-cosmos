@@ -11414,13 +11414,73 @@ so the translator writes each, and S is asked of one only for a residual's weake
 directly, S proves a text equality with a parameter over any band under both sets, an ordering over strings below U+D800
 under `Production`, `id = ?` bare, and a number compared with a parameter of its type over integers within 2^53 of zero
 under every operator (`RenderingParameterTests`); every text ordering under `Emulator` is unproven, the parameter's
-place holding U+0000, which the emulator's order moves; and a `DOUBLE` equality over integers past 2^53 is not proven. S
-has 210 rules.
+place holding U+0000, which the emulator's order moves; and a `DOUBLE` equality over integers past 2^53 is not proven.
+Its five rules brought S to 210.
 
 **What plans moved.** The plan digests' 28 lines a target that compare a calendar date read through a cast with a
 `CAST` or `SAFE_CAST` of a parameter: each conjunct is now the cast comparison with the parameter,
 `(cast(DATE, text($["d"])) = ?0:DATE)`, where it was an opaque term, and the statement each sends is byte-equal, the
 translator still writing it in the stored spelling. No other line moves.
+
+### The anchored copy
+
+**What moved.** S answers a second question beside a conjunct holding an ordering against a parameter of a character
+type: whether it is exact for every value the order exception's bound serves, an anchor. The conjunct's anchored root is
+the conjunct with each such parameter a comparison standing at Pos beneath `AND` and `OR` alone compares written
+`SqlValue.Anchored`, spelled `?0!:VARCHAR` in its digest and the memo's key, and read by a rule as the parameter is, by
+`param:T`, over an anchor place of its own, `AnchorPlace`, which 3A's pair rule pairs with the path's. A comparison
+beneath a `NOT` or in a `CASE` keeps its parameter: no anchor can stand there, and the facts graph, which reads no
+anchor, is asked of a `CASE`'s conditions. Two rules give the anchor place what it holds: its type's values and null
+within its type's range beneath every stratum its pair's other place is read beneath, as the parameter's own place does,
+in `paramimport`; and its characters, the parameter's but each band the set's string order parts or moves and each class
+within one (`withinbands`, read off the character table's third column), written only under a set every string
+comparator of which has a bound row (`bounded`). The rules that give a parameter's pair its product and its characters
+read any place `paramimport` holds, so they serve the anchor place unchanged. The bound row is
+`Service.StringOrderIsCodePoint`'s `Bounds`: the lemma that a value cut before its first unit at or above U+D800 bounds
+every string Calcite keeps holds of code point order, and `TheBoundsKeepEveryStringCalciteKeeps`, which checks it over
+every pair of 585 strings, pins the row. The stored order, which moves U+0000, has no bound row, so under `Emulator` no
+anchor place is written and an ordering there stays unproven: the owner's cut, carried by a missing row. Under
+`Production` the anchor place leaves out the high band and the surrogates, U+FDD0 and U+FFFD within them, exactly the
+line `LowerBound` and `UpperBound` cut at, and a test holds the two equal under every bounded set. Each set's moved
+bands are a rule's (`movedbands`: none under `Production`, U+0000 under `Emulator`).
+
+**The twin.** The bundle writes each leaf of an anchored root beside its plain twin, the leaf with each anchor read as
+its parameter (`twin`), and a rule in the gate's stratum gives the anchored leaf every exact agreement of its twin, with
+its form and its vacuity, which the lift reads. Over the anchor place the leaf reads a subset of the parameter's values
+through the same value slot, so an agreement over every cell of the twin holds over every cell of the leaf; and a raise
+on a pair cell comes from the path's side, the parameter's reading raising nowhere, while every path cell pairs with
+some anchor value, `""` among them, so a vacuity is the twin's too. So the keyset seek's equality, exact for every
+value, keeps its plain form in the anchored root, guard and all, and only its orderings read the anchor place. The
+vacuity is copied as it stands rather than read as false, since the rule writes vacuities in the stratum it reads them.
+`Priced` counts the anchored spellings a form reads after its tests' weights, so of two forms of one size the plain one
+is kept; no form read one before, so no price moved.
+
+**The three-way read.** `CosmosFilterRendering` asks the anchored root in the same bundle as the conjunct, only where
+the conjunct holds an ordering against a character parameter and every such ordering stands at Pos beneath `AND` and
+`OR` alone, where the reader can recheck it. That choice is a cost cut, which can only decline: over the anchor place an
+equality agrees exactly where it agrees over the parameter's place, a pair the set's order parts being placed below or
+above and never equal, and a conjunct holding no such parameter has an anchored root equal to its own; a test asks the
+anchored root anyway of equality-only text conjuncts and of numeric ones and finds the plain root's verdict and form.
+The read takes the conjunct's own root where it is proven, exact for every value; otherwise its anchored root where that
+is proven and every comparison of its best with an anchor place stands beneath `AND` and `OR` alone, exact for every
+anchor value (a null test of the anchor place reads the slot's presence alone, the guard, and stands anywhere; no other
+test of one stands); otherwise neither, and the conjunct's own weakening is site W's. Each is admitted only where the
+printer writes its form, and what is sent of an admission is held to the same conditions in whichever bundle holds the
+composite.
+
+**The composite stands on the admitted roots.** Each admission records the root it stands on, the conjunct's own or its
+anchored copy, and the composite is asked of those roots: `Junction`, the bests `Standing` reads, and the junctions a
+later round or the closing bundle asks are built from them, and a round's composite is read from its own bundle only
+where that bundle asked the junction of the admitted roots, else from the round after's where it asked that junction,
+else from the closing bundle. An anchored conjunct beside an exact one is then proven together, the join of the two
+bests, where the junction of their own roots would be unproven and void both admissions.
+
+**What it decides now.** Nothing sent changes: `RenderingFamily.Owns` still refuses every conjunct holding a parameter,
+so no conjunct with an anchored root is asked, and the printer writes no parameter's spelling until the next step, so no
+form over one is admitted. Asked directly, S proves an ordering against a parameter over strings in every band exact for
+every anchor value under `Production` and nothing of it under `Emulator`, and the keyset seek with its equality plain
+(`RenderingParameterTests`). S has 216 rules: one reads an anchored parameter, two hold what its place holds, two give
+each set its moved bands and whether it is bounded, and one gives an anchored leaf its twin's agreements.
 
 ## Differential testing
 
