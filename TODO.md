@@ -3965,12 +3965,15 @@ across documents* and *A join of a container to itself* is the record.
   reads them. No push of the census held one, and the census and the triage that would have found one went at h16; it
   closes with the loader reading each wrapping as its operator, as it reads `IS_DEFINED`'s, and a planner test planning
   one through a schema's function and finding it read.
-- **A column compared with a text reading is no pair** — *small.* The pair reads two readings of one kind; a raw column
-  against a text (`<=($1, JSON_VALUE($0, '$.e'))`, the order differential's) has none, and S's pair rule makes no atom
-  of it (`readerkind`, G3; the loader kept it opaque before): 3 real pushes
-  under `Emulator`. The owner overrode the 3, and `MOD`'s one (`c.k % 3`), by name under the emulator rule (2026-11-03):
-  a *stopgap*. The census that would show a `Production` push of either shape went at h16, so the stopgap ends with the
-  pair of two kinds or `MOD`'s function row, each held by a planner test of its shape.
+- **`MOD` compared is overridden by name under the emulator rule** — *small.* The owner overrode `MOD`'s one push
+  (`c.k % 3`), and 3 real pushes under `Emulator` of a raw column against a text, by name under the emulator rule
+  (2026-11-03): a *stopgap*. The second shape is a pair since 3B, a raw value read through a column being of the
+  column's type (DESIGN.md, *A raw value read through a column is of the column's type*): the order differential's
+  `<=($1, JSON_VALUE($0, '$.e'))`, `id` against `e`, is proved and sent under both sets over `orders_ascii`, whose
+  declarations keep both strings below U+D800 and free of U+0000, as
+  `CosmosDeclaredFactPlanningTests.ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt` plans it. An `ANY` or a
+  `VARIANT` column against a text is two kinds, and still no pair. The census that would show a `Production` push of
+  `MOD`'s went at h16, so the stopgap ends with `MOD`'s function row, held by a planner test of its shape.
 - **Q3's declines are accepted by name; a magnitude class would recover them** — *medium, after 3A.* The owner accepted
   (2026-11-03) the 43 `Production` and 50 `Emulator` pushes S declines for integer overflow, an `INTEGER` column with a
   small integer added, subtracted or multiplied, then compared or null-tested, a ternary's arm among them, and the one
@@ -4173,8 +4176,10 @@ across documents* and *A join of a container to itself* is the record.
   cast-to-`ANY` marker read the three columns' union as before (h12), and F reads every raw value through the union. A
   raw value under a function over any of them, or an affix's negation over its cast to text, stays Unproven, as the
   union parts them; none reaches the gate's census. S's rules read `CHAR`'s column as the union, no row having measured
-  its padding (`PredicateAtom.UnionColumns`): `Calcite.RawNullIsSqlNull`'s cells measured over a `CHAR` field give it
-  rows of its own, and take it out of `UnionColumns`.
+  its padding (`PredicateAtom.UnionColumns`), and give it no order, so a `CHAR` field compared with a text is a pair
+  placed by none, TRUE or FALSE where both sides hold a string and never proved there, where a `VARCHAR` field's is
+  (3B): `Calcite.RawNullIsSqlNull`'s cells measured over a `CHAR` field, its order against another reading among them,
+  give it rows of its own, and take it out of `UnionColumns`.
 - **No affix S prints has run on the probe account** — *small, the next probe-account run's.* Run 1 ran C6 on the
   switch's subset under `Production` (`Runs/2026-11-04-probe-account-conformance.tsv`, 259 forms, 0 divergences), when
   the switch's run at the gate proved no conjunct's best with an affix there, so what licenses one on Azure is N5–N7's

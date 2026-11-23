@@ -9203,9 +9203,10 @@ the second atom's round; its fix leaves the root image rule the only one that st
 **What a pair is.** A comparison whose both sides read a place, `name < other` or `LOWER(name) = other`, is an atom of
 `Paired(p, q)`, a term made in the rule's head over the two places, read by `PredicateAtom.CompareReadings` (reader,
 test, and the right side's reader as `Against`). A loading that reads places reads any two readings compared, and S's
-pair rule makes an atom of them where both are of one kind, so Calcite compares them as written: a raw reading has no
-kind and is no pair, and since G3 the kind is a row of Calcite's type system and the loader names none (*Answer roles,
-pairs and failure, S's (G2, G3, G4)*). F gets the comparison only
+pair rule makes an atom of them where both are of one kind, so Calcite compares them as written: the raw value through no
+column has no kind and is no pair (one through a column has the column's since 3B, *Parameters in the rendering graph*),
+and since G3 the kind is a row of Calcite's type system and the loader names none (*Answer roles, pairs and failure,
+S's (G2, G3, G4)*). F gets the comparison only
 through such a loading, from h15, and makes no atom of it then, so it learns from it what it learned from the opaque
 term; `ReadExactly` says so.
 
@@ -10679,7 +10680,8 @@ proving less, never more. Two values of one class S placed are still placed by i
 (`CosmosPredicateLoader.Comparison`), and S's pair rule decides: *a comparison of two readings of one kind is an atom of
 their pair, with what each reading's order holds*. Both readings must be of one `readerkind`: the family Calcite's type
 system names the reading's type (`CosmosRendering.ReadReaderKinds`), the text's `VARCHAR`, a typed reading's type, a
-cast's target. A raw reading has none. The atom carries each side's `readerorder` (`PredicateAtom.OrderedBy`). The
+cast's target. The raw value through no column has none, and one through a column the column's since 3B (*Parameters
+in the rendering graph*). The atom carries each side's `readerorder` (`PredicateAtom.OrderedBy`). The
 loader's `KindOf` is gone, and its `Bare` reads a truth by the Rex's `BOOLEAN` type. `PredicateAtom.OnPair` places a
 pair by the order the cell parts its strings by only where both readings' orders hold `itself` and both sides hold
 strings, and on the diagonal only where the reading's order holds `reflexive`. It read `ReadsStrings`, the `Text`
@@ -11157,6 +11159,59 @@ key among it, and its verdicts through `On`. `OnCell` is never asked of one, so 
 column's key as `ParameterOn` does went with the arm. S has 205 rules (`RenderingTheoryTests`,
 `PredicateVocabularyTests.AComparisonWithAParameterIsAnAtomOfTheFactsGraphsVocabularyAlone`,
 `RenderingTemplatesTests.SReadsNoAtomOfAComparisonWithAParameter`).
+
+### A raw value read through a column is of the column's type
+
+**What moved.** `CosmosRendering.ReadReaderKinds` reads the raw value through a column, `raw:C`, as of the column's type
+`C`, as it reads a typed reading's and a cast's off their names: Calcite types a column's value by the column. So
+`raw:VARCHAR` and `raw:CHAR` are of the character kind, the text's, `raw:ANY` of `ANY`'s and `raw:VARIANT` of
+`VARIANT`'s; the raw value through no column, the columns' union an accessor typed `ANY` reads, is of none, as before.
+`Calcite.RawNullIsSqlNull` gives `raw:VARCHAR` the order `itself`: its text says a `VARCHAR` column orders a string by
+its UTF-16 units, and its measurement now orders one against another `VARCHAR` column and against the accessor's text
+as against a literal (U+E000 and U+FFFD above U+1F600). No other column gets an order: an `ANY` orders across types by
+raising, a `VARIANT` has no ordering, and no row measured a `CHAR`'s padding (`PredicateAtom.UnionColumns`).
+
+**Why.** A parameter is to be a place paired with the path's through 3A's pair rule, and `id` is read as
+`raw($["id"] VARCHAR)`, a field typed `VARCHAR`. With no kind it paired with nothing, so `id = ?`, `id > ?` and the
+keyset seek's comparisons, the commonest with a parameter, would have had no atom. A kind read off the reading is more
+facts, not a looser rule: the pair rule stands as it was. The first to gain are 3A's own comparisons of two paths:
+`id` against a text reading is now an atom of their pair, placed on a cell of two strings by the order the cell parts
+them by, and proved as the two paths' comparison wherever the text's own comparison is (`RenderingPairTests`, each
+proof held against Calcite in process either way round). A raw `ANY`, `VARIANT` or `CHAR` pair is an atom too, placed by
+no order, so TRUE or FALSE where both sides hold a value the column compares, and never proved there.
+
+**A column's failure on a pair cell.** `PredicateAtom.OnPair` read only the two sides' null tests and the order, so once
+two `VARIANT` columns pair, their ordering, which Calcite does not compile whatever the rows hold, read UNKNOWN with no
+raise on a cell where a side is null or absent: over two paths that hold nothing else, `name < other` was proved as the
+two paths' comparison, and the statement would have answered where Calcite fails. It now reads, for each side read
+through a column, the column's answer to the test beside any class, the key a comparison with a parameter reads
+(`PredicateAtom.ParameterOn`, `RawKey.Parameter`). Where that answer is a raise and nothing else, the column failing the
+test over the side's class whatever it is compared with, the cell raises alone, as the column's comparison with a
+literal does: every cell of a two-path `VARIANT` ordering is one Calcite raises on alone, so no form is lifted. The rows
+answer so in four places, each measured raising beside a null or an absent other side
+(`CalciteVariantMeasurementTests`): a `VARIANT` ordering; a `VARCHAR` or a `CHAR` column over a number, a boolean or a
+structure, which the reader reads as no string, and the cast of either column to text; and a `VARIANT`'s cast to text
+over a structure. An `ANY` ordering, which raises only across types, is no such answer, and its cells are left as they
+were.
+
+The casts of a raw value to text paired with a text before 3B, so their verdicts move where a side holds a structure
+and the other null or nothing, a cell that read UNKNOWN beside the raise before. A `<>` or a `NOT =` of a `VARIANT`'s
+cast whose path holds structures and null alone, against a path holding null or nothing, is now proved: on the
+structures Calcite fails, which decision 2 lets any answer refine. A comparison of a path holding structures alone with
+one holding null alone is no longer proved, so it is made in process and fails as Calcite does.
+
+**What plans moved.** None the plan digests hold: no statement they plan compares a raw column with another reading, and
+all eight are byte-equal. The order differential's comparisons of `id` with its other paths, which they do not plan,
+move where the schema declares the strings: 31 of the 198 lines that plan `id` against `s`, `t`, `e` and the integers
+`k` and `w` under the six operators, and against `t` beneath a `NOT` of `=`, `<>` and `<`, over its three containers and
+both targets, each line a gain or a tighter `WHERE`, none looser. Under `Production`, `orders_declared`, which declares
+`s` a string, `e` an `enum` of strings and `t` a string or null, sends `id`'s equality and inequality with `s` and `e`,
+and its equality with `t`, `NOT (id <> t)` among them, the order of the strings entering into neither; `orders_ascii`,
+whose patterns keep every string below U+D800, sends `id` against `s` and `e` under every operator, and against `t`
+under every ordering, `=`, `NOT (id <> t)` and `NOT (id < t)`, its `<>` and `NOT =` sending `t`'s presence as before.
+Under `Emulator`, `orders_ascii` sends `id` against `e` under every operator, `e` being the one text there that holds no
+U+0000 (`CosmosDeclaredFactPlanningTests.ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt`). Each was
+computed in process, its presence or nothing sent. S still has 205 rules.
 
 ## Differential testing
 

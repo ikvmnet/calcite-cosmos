@@ -2593,7 +2593,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         // Two readings compared (DESIGN.md, "A comparison of two readings"): an atom of their pair where both are of one
         // kind, which Calcite compares as written, with what each reading's order holds; whose import beneath a stratum is
         // the product of its places' there, each with its strings' classes. The bundle writes the pair's spelling and
-        // characters; PathCell parts the product's cells by order. A pair of two kinds, or of a raw value, is no atom (G3).
+        // characters; PathCell parts the product's cells by order. A pair of two kinds, or of the raw value through no
+        // column, is no atom (G3).
         void DefinePair(Ruleset pair, Ruleset place)
         {
             pair.DefineRule("a comparison of two readings of one kind is an atom of their pair, with what each reading's order holds", r =>

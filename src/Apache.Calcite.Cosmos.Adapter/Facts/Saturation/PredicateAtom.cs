@@ -564,16 +564,22 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         }
 
         /// <summary>
-        /// A comparison of two readings on a cell of their pair: raising where either read raises, UNKNOWN where either reads
-        /// null, and where both read a value, the order the cell parts them by where both readings' orders hold that each
-        /// reads a string as itself and the cell holds strings on both sides, or where one reading reads two values the cell
-        /// holds equal and its order holds that equal values read so compare equal (<see cref="LeftOrders"/>,
-        /// <see cref="RightOrders"/>, which S's rows say, G3); TRUE or FALSE otherwise.
+        /// A comparison of two readings on a cell of their pair: raising alone where a side's column fails the test over the
+        /// side whatever it is compared with (<see cref="FailsBesideAny"/>); otherwise raising where either read raises,
+        /// UNKNOWN where either reads null, and where both read a value, the order the cell parts them by where both readings'
+        /// orders hold that each reads a string as itself and the cell holds strings on both sides, or where one reading reads
+        /// two values the cell holds equal and its order holds that equal values read so compare equal
+        /// (<see cref="LeftOrders"/>, <see cref="RightOrders"/>, which S's rows say, G3); TRUE or FALSE otherwise.
         /// </summary>
         Truths OnPair(PathCell.Pair pair, RawTruths columns, ReadingTable readings)
         {
             if (pair.Left is PathCell.Unknown || pair.Right is PathCell.Unknown)
                 return Truths.Any;
+
+            // A test a column does not compile fails the statement whatever either side holds, as against a literal, so the
+            // pair answers nothing on any cell but the failure, a null's among them.
+            if (FailsBesideAny(Reader, pair.Left, columns) || FailsBesideAny(Against!, pair.Right, columns))
+                return Truths.Raises;
 
             var (left, right) = (EvaluatorOf(Reader, readings, CosmosValueClasses.Of(pair.Left)).Reading, EvaluatorOf(Against!, readings, CosmosValueClasses.Of(pair.Right)).Reading);
             var (l, r) = (left.NullOn(pair.Left, columns), right.NullOn(pair.Right, columns));
@@ -585,6 +591,24 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 || LeftOrders.Contains(Itself) && RightOrders.Contains(Itself) && HoldsStrings(pair.Left) && HoldsStrings(pair.Right));
             return truths | (placed ? Ordered(Test, pair.Order!.Value) : Truths.True | Truths.False);
         }
+
+        /// <summary>
+        /// Whether a side read through a raw column fails the comparison over the class its cell holds whatever it is compared
+        /// with: its column's answer to the test beside any class, the key <see cref="ParameterOn"/> reads
+        /// (<see cref="RawKey.Parameter"/>), is a raise and nothing else, as where the column does not compile the test
+        /// (<c>Calcite.RawNullIsSqlNull</c>'s <c>VARIANT</c> ordering), reads the class as no value of it (a <c>VARCHAR</c>
+        /// or a <c>CHAR</c> column over a number, and its cast to text) or casts it to none (a <c>VARIANT</c> over a structure,
+        /// <c>Calcite.CastOfARawValueToText</c>). A side through no column, or a cell of no one class, reads no such key.
+        /// </summary>
+        bool FailsBesideAny(string reader, PathCell cell, RawTruths columns) =>
+            ColumnOf(reader) is not null && RawKey.On(reader, cell, KeyedBy(Test), null) is { } key && columns[key] is { Whole: Truths.Raises, Compared: Truths.None };
+
+        /// <summary>
+        /// The test a comparison reads a raw column's key by beside no literal, a parameter's or another reading's: an
+        /// ordering's own, and <c>=</c>'s for <c>&lt;&gt;</c>, which no key holds, as a comparison with a literal swaps
+        /// <c>=</c>'s answer for it.
+        /// </summary>
+        static string KeyedBy(string op) => op == NotEqual ? Equal : op;
 
         /// <summary>A cell of strings, or a point holding one.</summary>
         static bool HoldsStrings(PathCell cell) => cell is PathCell.Strings || cell is PathCell.Point { Value: var v } && IsString(v);
@@ -1002,12 +1026,6 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             /// reading's own answer to a parameter, beside its null test's, whose read of the value the comparison makes.
             /// </summary>
             public virtual Truths ParameterOn(PathCell cell, string op, RawTruths columns) => Parameter(cell.Coarse) | ComparedWhereNotNull(NullOn(cell, columns));
-
-            /// <summary>
-            /// The test a comparison with a parameter reads its column's key by: an ordering's own, and <c>=</c>'s for
-            /// <c>&lt;&gt;</c>, which no key holds, as a comparison with a literal swaps <c>=</c>'s answer for it.
-            /// </summary>
-            protected static string KeyedBy(string op) => op == NotEqual ? PredicateAtom.Equal : op;
 
             /// <summary>Whether a comparison holds of a value that compares with the literal as the sign says.</summary>
             static bool Ordered(string op, int sign) => op switch

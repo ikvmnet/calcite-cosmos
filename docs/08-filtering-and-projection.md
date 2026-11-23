@@ -123,7 +123,9 @@ WHERE c."id" > 'bike-1' AND c."_ts" > 1700000000
 A comparison of `id` with a parameter or with another path turns on the characters `id` holds as well:
 Azure allows every character in an `id` but `/` and `\`, and the service orders strings by code point
 where SQL orders them by UTF-16 code unit (Chapter 9.3). Where a schema `pattern` declares them (Chapter
-14.4) it is exact; otherwise it is made in process. `_ts` and `_etag` compare exactly with anything.
+14.4) it is exact; otherwise it is made in process, but for an equality with another path the schema
+declares a string, or a string or null, and an inequality with one it declares a string, each exact on
+Azure. `_ts` and `_etag` compare exactly with anything.
 
 ### `JSON_VALUE`: exact against unambiguous text
 

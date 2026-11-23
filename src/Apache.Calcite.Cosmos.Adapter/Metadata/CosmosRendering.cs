@@ -96,8 +96,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// The kind each reading S cuts compares as (<see cref="ReaderEdgesTable.Of"/>, G3): the family Calcite's type system
         /// names the type the reading is of — the accessor's text <c>VARCHAR</c> (<c>Calcite.JsonValueRendersScalarsAsText</c>),
-        /// a typed reading's its type, a cast's its target. A raw value is of no type, and has none. Read off Calcite once, by
-        /// the definition, a constant of its type system.
+        /// a typed reading's its type, a cast's its target, and a raw value read through a column the column's, since Calcite
+        /// types a column's value by the column. The raw value through no column, the columns' union, is of no type, and has
+        /// none. Read off Calcite once, by the definition, a constant of its type system.
         /// </summary>
         internal static IReadOnlyList<(string Reader, string Kind)> ReadReaderKinds(IEnumerable<string> cut) =>
             [.. cut
@@ -108,10 +109,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 .OrderBy(t => t.reader)
                 .Select(t => (t.reader, t.family!.name()))];
 
-        /// <summary>The SQL type a reading is of, by its name: the text's <c>VARCHAR</c>, <c>typed:T</c>'s and <c>cast:T</c>'s <c>T</c>; none for a raw value.</summary>
+        /// <summary>
+        /// The SQL type a reading is of, by its name: the text's <c>VARCHAR</c>, <c>typed:T</c>'s and <c>cast:T</c>'s <c>T</c>,
+        /// and <c>raw:C</c>'s column <c>C</c>; none for the raw value through no column.
+        /// </summary>
         static string? TypeOf(string outermost) => outermost == PredicateAtom.TextReader ? "VARCHAR"
             : outermost.StartsWith("typed:", StringComparison.Ordinal) ? outermost.Substring("typed:".Length)
             : outermost.StartsWith("cast:", StringComparison.Ordinal) ? outermost.Substring("cast:".Length)
+            : PredicateAtom.IsRaw(outermost) ? PredicateAtom.ColumnOf(outermost)
             : null;
 
         /// <summary>The registry's S, read on first use, the first build's thread in production: what every schema's generations, and the tests, are defined from.</summary>

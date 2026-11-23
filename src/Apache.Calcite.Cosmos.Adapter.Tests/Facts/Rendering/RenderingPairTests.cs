@@ -52,13 +52,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// What S generates for a predicate under a set, each path imported as these values and characters; the rows the run
         /// left, and the most cells a partition holds.
         /// </summary>
-        static (RenderingAnswer Answer, RenderingRun Run, long Rows, int Cells) Generate(SqlPredicate root, RenderingSet set, PathValues values, ValueSet<string> chars, RenderingTheory? theory = null)
+        static (RenderingAnswer Answer, RenderingRun Run, long Rows, int Cells) Generate(SqlPredicate root, RenderingSet set, PathValues values, ValueSet<string> chars, RenderingTheory? theory = null) =>
+            Generate(root, set, _ => values, chars, theory);
+
+        /// <summary>What S generates for a predicate under a set, as above, each path imported as the values it is given.</summary>
+        static (RenderingAnswer Answer, RenderingRun Run, long Rows, int Cells) Generate(SqlPredicate root, RenderingSet set, Func<JsonDocumentPath, PathValues> values, ValueSet<string> chars, RenderingTheory? theory = null)
         {
             var defined = theory ?? ProbeTheory;
             using var bundle = defined.Open(set);
             var term = bundle.Write(root);
             foreach (var path in root.Places)
-                bundle.Import(Source, path, values, chars);
+                bundle.Import(Source, path, values(path), chars);
 
             bundle.Generate(term);
             var run = bundle.RunGenerate(RenderingBundle.WidthOf([root]));
@@ -166,8 +170,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// What makes two readings a pair is S's (G3): each reading's kind, its type's family in Calcite, and what its order
-        /// holds. A raw reading has no kind and a number read against text is two kinds, so S makes no atom of either and
-        /// neither is proven; a text place against another is an atom of their pair. A cast of the text to <c>DOUBLE</c>
+        /// holds. The raw value through no column, the columns' union, has no kind (one through a column has the column's,
+        /// <see cref="ARawValueThroughAVarcharColumnPairsAsItsStrings"/>), and a number read against text is two kinds, so S
+        /// makes no atom of either and neither is proven; a text place against another is an atom of their pair. A cast of
+        /// the text to <c>DOUBLE</c>
         /// reads <c>'NaN'</c> as a NaN, which compares as nothing alike, itself included (<c>Calcite.ANaNComparesAsNothingAlike</c>),
         /// so not even its diagonal is placed, and over strings no comparison of it with itself is proven where the text's
         /// own is; were its order to hold equal values read alike equal, the diagonal would be proven, and wrong on
@@ -208,6 +214,175 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var nan = new PathCell.Pair(new PathCell.Point(Of("NaN")), new PathCell.Point(Of("NaN")), 0);
             PredicateAtom.OrderedBy(PredicateAtom.CompareReadings(doubled, PredicateAtom.Equal, doubled), orders, orders).OnCell(nan, Columns, ReaderRows)
                 .Should().HaveFlag(Truths.False, "two NaNs compare as nothing alike");
+        }
+
+        /// <summary>A path's raw value read through a column, as the loader reads a field its declared type names (rawtyped).</summary>
+        static SqlValue.Raw Through(JsonDocumentPath path, string column) => new(path) { Column = column };
+
+        /// <summary>A comparison of two readings, with what each one's order holds as S's rows give it (G3).</summary>
+        static PredicateAtom Compared(string reader, string op, string against) =>
+            PredicateAtom.OrderedBy(PredicateAtom.CompareReadings(reader, op, against), OrdersOf(reader), OrdersOf(against));
+
+        static ValueSet<string> OrdersOf(string reader) => ProbeTheory.Theory.TryGet(ProbeTheory.ReaderOrder.Of(reader), out ValueSet<string> orders) ? orders : ValueSet<string>.Empty;
+
+        /// <summary>
+        /// A raw value read through a column is of the column's type (3B), as Calcite types a column's value by the column, and
+        /// a <c>VARCHAR</c> column orders a string by its UTF-16 units (<c>Calcite.RawNullIsSqlNull</c>), so it reads a string
+        /// as itself: its comparison with the text is an atom of their pair, placed on a cell of two strings by the order the
+        /// cell parts them by, and over ASCII strings every comparison is Proven under both sets either way round, as the two
+        /// paths' comparison, each Proven form keeping on documents exactly what Calcite keeps.
+        /// </summary>
+        [Fact]
+        public void ARawValueThroughAVarcharColumnPairsAsItsStrings()
+        {
+            var varchar = PredicateAtom.RawIn("VARCHAR");
+            ProbeTheory.Theory.Get(ProbeTheory.ReaderOrder.Of(varchar)).AsEnumerable().Should().Equal(PredicateAtom.Itself);
+            var below = new PathCell.Pair(new PathCell.Point(Of("a")), new PathCell.Point(Of("b")), -1);
+            Compared(varchar, PredicateAtom.Less, PredicateAtom.TextReader).OnCell(below, Columns, ReaderRows).Should().Be(Truths.True);
+            Compared(PredicateAtom.TextReader, PredicateAtom.Equal, varchar).OnCell(below, Columns, ReaderRows).Should().Be(Truths.False);
+
+            // Calcite in process: a VARCHAR column holding the raw path's string, and the accessor's text of the other path's in
+            // the row's document, as the row's measurement asks them.
+            string[] ascii = ["", "a", "ab", "b", "B", "~", "a b"];
+            var rows = ascii.SelectMany(column => ascii.Select(accessor => (Column: column, Accessor: accessor))).ToArray();
+            var table = new Measurements.MaterialisedTable([("v", SqlTypeName.VARCHAR)],
+                rows.Select(r => ($"{{\"w\":{System.Text.Json.JsonSerializer.Serialize(r.Accessor)}}}", new string?[] { System.Text.Json.JsonSerializer.Serialize(r.Column) })).ToArray());
+            using var connection = Measurements.MaterialisedTable.Open();
+            foreach (var set in new[] { RenderingSet.Emulator, RenderingSet.Production })
+                foreach (var op in Comparisons)
+                {
+                    var sql = op == PredicateAtom.NotEqual ? "<>" : op;
+                    var raw = new SqlPredicate.Compare(op, Through(NamePath, "VARCHAR"), new SqlValue.Text(OtherPath));
+                    var text = new SqlPredicate.Compare(op, new SqlValue.Text(NamePath), Through(OtherPath, "VARCHAR"));
+                    foreach (var (ir, rawLeft, calcite) in new[] { (raw, true, $"\"v\" {sql} JSON_VALUE(\"d\", '$.w')"), (text, false, $"JSON_VALUE(\"d\", '$.w') {sql} \"v\"") })
+                    {
+                        Atoms(ir, Strings).Should().Be(1, ir.ToString());
+                        var (answer, run, count, _) = Generate(ir, set, Strings, Ascii);
+                        (answer.Kind, run.StopReason).Should().Be((RenderingVerdictKind.Proven, RunStopReason.Completed), $"{ir} under {set}: {answer.Reason}");
+                        answer.Best!.Kind.Should().Be(ServiceFormKind.ComparePaths);
+                        count.Should().BeLessThan(RenderingBundle.RowLimit);
+
+                        // The form keeps on each document what Calcite keeps, either way round; and, the text on the left, what the
+                        // reader's IR evaluation keeps, which reads a VARCHAR column's value on a comparison's right side alone.
+                        var kept = table.Ask(connection, calcite)[0];
+                        var target = set == RenderingSet.Emulator ? RenderingTarget.Emulator : RenderingTarget.Azure;
+                        for (var i = 0; i < rows.Length; i++)
+                        {
+                            var (name, other) = rawLeft ? (rows[i].Column, rows[i].Accessor) : (rows[i].Accessor, rows[i].Column);
+                            var document = new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["name"] = new J.Str(name), ["other"] = new J.Str(other) });
+                            var sent = CosmosEval.On(answer.Best!, document, target) == ServiceOutcomes.True;
+                            sent.Should().Be(kept[i] == 'T', $"{answer.Best} under {set} on {name}, {other}, against Calcite's {calcite}");
+                            if (rawLeft == false)
+                                sent.Should().Be(IrEval.Truth(ir, document, new World(0)) == Truths.True, $"{answer.Best} under {set} on {name}, {other}");
+                        }
+                    }
+                }
+        }
+
+        /// <summary>
+        /// A raw value read through any other column is a pair of its kind but placed by no order, so over two strings its
+        /// cell is TRUE or FALSE and nothing is proven: an <c>ANY</c> orders across types by raising, a <c>VARIANT</c> has no
+        /// ordering, and no row measured a <c>CHAR</c>'s padding (<c>PredicateAtom.UnionColumns</c>), so none of them reads a
+        /// string as itself.
+        /// </summary>
+        [Fact]
+        public void ARawValueThroughAnyOtherColumnIsUnplaced()
+        {
+            var below = new PathCell.Pair(new PathCell.Point(Of("a")), new PathCell.Point(Of("b")), -1);
+            (string Column, string? Against, string Op)[] pairs =
+            [
+                ("ANY", "ANY", PredicateAtom.Less), ("ANY", "ANY", PredicateAtom.Equal), ("VARIANT", "VARIANT", PredicateAtom.Equal),
+                ("CHAR", null, PredicateAtom.Equal), ("CHAR", null, PredicateAtom.Less),
+            ];
+            foreach (var (column, against, op) in pairs)
+            {
+                var reader = PredicateAtom.RawIn(column);
+                OrdersOf(reader).Contains(PredicateAtom.Itself).Should().BeFalse(column);
+                var other = against is null ? PredicateAtom.TextReader : PredicateAtom.RawIn(against);
+                Compared(reader, op, other).OnCell(below, Columns, ReaderRows).Should().Be(Truths.True | Truths.False, $"{reader} {op} {other}");
+
+                var ir = new SqlPredicate.Compare(op, Through(NamePath, column), against is null ? new SqlValue.Text(OtherPath) : Through(OtherPath, against));
+                Atoms(ir, Strings).Should().Be(1, $"{ir} is a pair of one kind");
+                foreach (var set in new[] { RenderingSet.Emulator, RenderingSet.Production })
+                    Generate(ir, set, Strings, Ascii).Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{ir} under {set}");
+            }
+        }
+
+        /// <summary>
+        /// A <c>VARIANT</c> ordering does not compile, whatever either side holds (<c>Calcite.RawNullIsSqlNull</c>), so a pair
+        /// of two <c>VARIANT</c> columns ordered raises alone on every cell, a null or an absent side among them, as the column
+        /// does against a literal, and is never proven: every class of its cells is one Calcite raises on alone. Its
+        /// equality compiles, and its cells read no raise.
+        /// </summary>
+        [Fact]
+        public void ATwoPathVariantOrderingRaisesOnEveryCellAndIsNeverProven()
+        {
+            var variant = PredicateAtom.RawIn("VARIANT");
+            PathCell[] sides = [new PathCell.Point(Of("x")), new PathCell.Point(Of(30m)), new PathCell.Point(Of(true)), new PathCell.Null(), new PathCell.Absent(),
+                new PathCell.Strings(null, null, ValueSet<string>.Empty, Ascii), new PathCell.Structure(ObjectType)];
+            var cells = sides.SelectMany(left => sides.Select(right => new PathCell.Pair(left, right))).Append(new PathCell.Pair(sides[0], sides[0], 0)).ToList();
+            foreach (var op in new[] { PredicateAtom.Less, PredicateAtom.LessOrEqual, PredicateAtom.Greater, PredicateAtom.GreaterOrEqual })
+            {
+                foreach (var cell in cells)
+                    Compared(variant, op, variant).OnCell(cell, Columns, ReaderRows).Should().Be(Truths.Raises, $"{op} on {cell}");
+
+                var ir = new SqlPredicate.Compare(op, Through(NamePath, "VARIANT"), Through(OtherPath, "VARIANT"));
+                Atoms(ir, PathValues.Anything).Should().Be(1);
+                foreach (var set in new[] { RenderingSet.Emulator, RenderingSet.Production })
+                    foreach (var values in new[] { PathValues.Anything, Strings, PathValues.OfKinds(ValueSet.Of(NullType, PathValues.AbsentKind)) })
+                        Generate(ir, set, values, Ascii).Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{op} under {set} over {values}");
+            }
+
+            foreach (var cell in cells)
+                Compared(variant, PredicateAtom.Equal, variant).OnCell(cell, Columns, ReaderRows).Should().NotHaveFlag(Truths.Raises, $"= on {cell}");
+        }
+
+        /// <summary>
+        /// A side whose column fails every comparison over the class it holds raises alone on each cell of it, whatever the
+        /// other side holds, a null or an absent one among them, as Calcite raises there (<c>CalciteVariantMeasurementTests</c>):
+        /// a <c>VARIANT</c>'s cast to text over a structure (<c>Calcite.CastOfARawValueToText</c>), and a <c>VARCHAR</c> or a
+        /// <c>CHAR</c> column over a number, a boolean or a structure, which the reader reads as no string
+        /// (<c>Calcite.RawNullIsSqlNull</c>), and its cast to text. A <c>VARIANT</c>'s cast of anything else is a string or
+        /// null, and an <c>ANY</c> ordering raises across types alone, so neither raises alone beside a null. So a path holding
+        /// only structures, cast from a <c>VARIANT</c> and compared with one holding only null, is never proven: Calcite fails
+        /// on every row.
+        /// </summary>
+        [Fact]
+        public void ASideItsColumnFailsRaisesAloneWhateverTheOtherHolds()
+        {
+            PathCell[] structures = [new PathCell.Structure(ObjectType), new PathCell.Structure(ArrayType)];
+            PathCell[] scalars = [new PathCell.Point(Of("x")), new PathCell.Point(Of(30m)), new PathCell.Point(Of(true)), new PathCell.Null(), new PathCell.Absent()];
+            PathCell[] others = [.. scalars, .. structures];
+            PathCell[] nonStrings = [new PathCell.Point(Of(30m)), new PathCell.Point(Of(true)), .. structures];
+            string CastOf(string column) => PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), column);
+
+            var failing = structures.Select(side => (Reader: CastOf("VARIANT"), Side: side))
+                .Concat(new[] { "VARCHAR", "CHAR" }.SelectMany(column => nonStrings.SelectMany(side => new[] { (PredicateAtom.RawIn(column), side), (CastOf(column), side) })))
+                .ToList();
+            foreach (var op in Comparisons)
+            {
+                foreach (var (reader, side) in failing)
+                    foreach (var other in others)
+                    {
+                        Compared(reader, op, PredicateAtom.TextReader).OnCell(new PathCell.Pair(side, other), Columns, ReaderRows).Should().Be(Truths.Raises, $"{reader} {op} text on ({side}, {other})");
+                        Compared(PredicateAtom.TextReader, op, reader).OnCell(new PathCell.Pair(other, side), Columns, ReaderRows).Should().Be(Truths.Raises, $"text {op} {reader} on ({other}, {side})");
+                    }
+
+                foreach (var side in scalars)
+                    Compared(CastOf("VARIANT"), op, PredicateAtom.TextReader).OnCell(new PathCell.Pair(side, new PathCell.Null()), Columns, ReaderRows).Should().NotHaveFlag(Truths.Raises, $"{op} on ({side}, null)");
+
+                foreach (var set in new[] { RenderingSet.Emulator, RenderingSet.Production })
+                {
+                    SqlPredicate compare = new SqlPredicate.Compare(op, new SqlValue.Cast("VARCHAR", Through(NamePath, "VARIANT")), new SqlValue.Text(OtherPath));
+                    foreach (var ir in new[] { compare, new SqlPredicate.Not(compare) })
+                        Generate(ir, set, path => PathValues.OfKinds(path == NamePath ? ValueSet.Of(ObjectType, ArrayType) : ValueSet.Of(NullType)), Ascii)
+                            .Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{ir} under {set}");
+                }
+            }
+
+            foreach (var structure in structures)
+                Compared(PredicateAtom.RawIn("ANY"), PredicateAtom.Less, PredicateAtom.RawIn("ANY")).OnCell(new PathCell.Pair(structure, new PathCell.Null()), Columns, ReaderRows)
+                    .Should().Be(Truths.Unknown, "an ANY ordering of a structure against a null is unknown");
         }
 
         /// <summary>

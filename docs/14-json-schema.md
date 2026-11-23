@@ -427,7 +427,8 @@ one between U+E000 and U+FFFF: private use, the CJK compatibility block, the ful
 The service puts the second first and Calcite the first. So where nothing says what characters a
 string holds, a sort over it, its `MIN` and `MAX`, and a comparison of it with a parameter or another
 path run in process — `id` included, since Azure allows every character in an `id` but `/` and `\`
-(Chapter 9.3).
+(Chapter 9.3) — but for an equality with another path declared a string, or a string or null, and an
+inequality with one declared a string, each exact on Azure.
 
 **A `pattern` that rules those characters out is the proof.** Any pattern the adapter can read
 counts, not only the stored forms of 14.3, and the proof is made when the plan is: nothing is

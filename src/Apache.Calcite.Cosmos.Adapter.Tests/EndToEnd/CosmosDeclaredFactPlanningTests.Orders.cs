@@ -417,6 +417,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             Sent(Leading, registered).Should().Contain("ORDER BY c.u ASC, c.k ASC", "one spelling a value ties both ways");
         }
 
+        /// <summary>
+        /// <c>id</c>, a field Calcite types <c>VARCHAR</c>, read raw through its column, is of the column's type, so its
+        /// comparison with the accessor's text is a pair, sent as the two paths' comparison where the declarations prove it:
+        /// here as the order differential's <c>orders_ascii</c> declares them, <c>id</c> an identifier and <c>e</c> an
+        /// <c>enum</c> of strings below U+D800 free of U+0000, under both targets (DESIGN.md, <i>A raw value read through a
+        /// column is of the column's type</i>).
+        /// </summary>
+        [Fact]
+        public void ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt()
+        {
+            var declared = Declaring("""
+                { "type": "object", "required": ["e"],
+                  "properties": { "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }, "e": { "enum": ["a", "B", "é", "一"] } } }
+                """);
+            const string Compared = """SELECT c."id" FROM items AS c WHERE c."id" <= JSON_VALUE(c."DOC", '$.e')""";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = declared.WithServiceTarget(target);
+                var best = PlanToCosmos(Compared, container, out _);
+                PlanText(best).Should().NotContain("ClrCursorFilter", $"the comparison is sent under {target}: {PlanText(best)}").And.NotContain("$condition");
+                Query(FindCosmos(best), container).Sql.Should().EndWith("WHERE (c.id <= c.e)", $"under {target}");
+            }
+        }
+
     }
 
 }
