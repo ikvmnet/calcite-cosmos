@@ -822,7 +822,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (_spelled && _comparing == false && MayHoldText(parameter.getType()))
                 throw new CosmosTranslationException("Under the emulator a parameter that may hold text is computed in process where the service does not compare it: it stores U+0000 and U+FDD0 escaped, and what it does with either sent there was not measured.");
 
-            var name = _parameters.Add(SlotOf(parameter));
+            var name = _parameters.Add(CosmosParameterSlots.Of(parameter));
             if (_spelled)
                 _parameters.Spell(name);
 
@@ -872,33 +872,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             type?.getSqlTypeName() is not SqlTypeName name
             || name == SqlTypeName.CHAR || name == SqlTypeName.VARCHAR || name == SqlTypeName.ANY || name == SqlTypeName.VARIANT
             || name == SqlTypeName.OTHER || name == SqlTypeName.NULL || name == SqlTypeName.UNKNOWN;
-
-        /// <summary>
-        /// Returns the slot a parameter's value is bound into: its ordinal, its type, and the length its type holds a
-        /// value to.
-        /// </summary>
-        /// <remarks>
-        /// Calcite reads a parameter as its type (<c>RexToLixTranslator.visitDynamicParam</c>): its generated code
-        /// converts the value the data context holds to the type, and a <c>CHAR(n)</c> or a <c>VARCHAR(n)</c> holds a
-        /// string to <c>n</c> code units and a <c>BINARY(n)</c> or a <c>VARBINARY(n)</c> its bytes to <c>n</c>, truncated
-        /// (<c>checkExpressionPadTruncate</c>). Only a <c>CHAR</c> is padded: that step pads where what it holds
-        /// is text of no length, which a parameter's string is, and a parameter's bytes are not. The validator gives a
-        /// parameter the type of what it is compared with, so <c>JSON_VALUE(… RETURNING VARCHAR(1)) &lt; ?</c> bound to
-        /// <c>'xa'</c> compares with <c>'x'</c> in Calcite; sent as it was, the service compared with <c>'xa'</c> and kept
-        /// the rows holding <c>'x'</c>. And a long bound to a <c>DOUBLE</c> parameter through Calcite's own driver compares
-        /// as its double. So the slot carries the type and the length, and <see cref="Client.CosmosQueries.Bind"/>
-        /// converts the value and holds it to the length.
-        /// </remarks>
-        internal static CosmosDynamicValue SlotOf(org.apache.calcite.rex.RexDynamicParam parameter)
-        {
-            var type = parameter.getType();
-            var name = type?.getSqlTypeName();
-            var slot = new CosmosDynamicValue(parameter.getIndex()) { TypeName = name };
-
-            return (name == SqlTypeName.CHAR || name == SqlTypeName.VARCHAR || name == SqlTypeName.BINARY || name == SqlTypeName.VARBINARY) && type!.getPrecision() >= 0
-                ? slot with { Length = type.getPrecision(), Padded = name == SqlTypeName.CHAR }
-                : slot;
-        }
 
         void WriteInputRef(StringBuilder builder, RexInputRef inputRef)
         {
@@ -3014,7 +2987,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// (<see cref="CosmosDynamicValue.Presence"/>).
         /// </summary>
         string Guard(org.apache.calcite.rex.RexDynamicParam parameter) =>
-            _parameters.Add(new CosmosDynamicValue(parameter.getIndex()) { Presence = true });
+            _parameters.Add(CosmosParameterSlots.Presence(parameter.getIndex()));
 
         /// <summary>
         /// Returns the parameters a comparison reads through operators that answer null for a null, each once: those
@@ -3393,9 +3366,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             Write(subject, left);
             var expression = subject.ToString();
 
-            var name = _parameters.Add(SlotOf(parameter));
+            var name = _parameters.Add(CosmosParameterSlots.Of(parameter));
             var lower = op is ">" or ">=";
-            var bound = _parameters.Add(SlotOf(parameter) with { Bound = lower ? CosmosAnchorBound.Lower : CosmosAnchorBound.Upper });
+            var bound = _parameters.Add(CosmosParameterSlots.Of(parameter) with { Bound = lower ? CosmosAnchorBound.Lower : CosmosAnchorBound.Upper });
             if (_spelled)
             {
                 _parameters.Spell(name);
@@ -3405,11 +3378,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var exact = $"({expression} {op} {name})";
             builder.Append(exact);
 
+            // The bands a value holding none of is an anchor: U+D800's line, the one the bound cuts at, which the anchor's
+            // test reads (CosmosServiceOrder.IsAnchor) and the rendering graph's anchor place leaves out under every
+            // bounded set; the writer goes with the switch's deletions.
             _compared![call] = _parameters.Recheck(new CosmosOrderComparison(
                 name,
                 bound,
                 op,
                 anchor,
+                Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(JsonCharacterBand.FromD800),
                 expression,
                 exact,
                 lower ? $"({expression} >= {bound})" : $"({expression} < {bound})",

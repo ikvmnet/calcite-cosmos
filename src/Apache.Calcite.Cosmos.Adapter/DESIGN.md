@@ -8316,9 +8316,9 @@ its double another number, then the `long` the service holds exactly past 2^53, 
 Of the numbers the gate's plan digests bind, 238 are decimals, 41 doubles and 16 longs, every long past 2^53. So
 the printer binds the number a form holds through `TryGetExactNumberValue` itself, one rule for both; one held
 approximately, which no decimal is, as its double; and refuses one neither carries, as the translator declines it.
-`CosmosParameterList.Add` refuses a lone surrogate, which S's lifts keep out of every form S sends, reading the
-`unsent` row (G1). There is no
-recheck spine: S owns no parameter.
+`CosmosParameterList.Add` refuses a lone surrogate, which S's lifts keep out of every form S sends, reading the `unsent`
+row (G1). A form over a parameter's place is written with its slots and its recheck spine (*Parameters in the rendering
+graph*, *The printer writes a parameter*); until the switch S owns no parameter, so none is sent.
 
 **What the form cannot say is the type Calcite gave a literal.** A number compared through a reading Calcite types
 approximate, `RETURNING DOUBLE`, is typed `DOUBLE` with it, and the translator binds a double; the form holds the
@@ -11476,11 +11476,83 @@ else from the closing bundle. An anchored conjunct beside an exact one is then p
 bests, where the junction of their own roots would be unproven and void both admissions.
 
 **What it decides now.** Nothing sent changes: `RenderingFamily.Owns` still refuses every conjunct holding a parameter,
-so no conjunct with an anchored root is asked, and the printer writes no parameter's spelling until the next step, so no
-form over one is admitted. Asked directly, S proves an ordering against a parameter over strings in every band exact for
-every anchor value under `Production` and nothing of it under `Emulator`, and the keyset seek with its equality plain
-(`RenderingParameterTests`). S has 216 rules: one reads an anchored parameter, two hold what its place holds, two give
-each set its moved bands and whether it is bounded, and one gives an anchored leaf its twin's agreements.
+so no conjunct with an anchored root is asked, and the printer wrote no parameter's spelling, so no form over one could
+be admitted (*The printer writes a parameter* says what one admits once both are asked). Asked directly, S proves an
+ordering against a parameter over strings in every band exact for every anchor value under `Production` and nothing of
+it under `Emulator`, and the keyset seek with its equality plain (`RenderingParameterTests`). S has 216 rules: one reads
+an anchored parameter, two hold what its place holds, two give each set its moved bands and whether it is bounded, and
+one gives an anchored leaf its twin's agreements.
+
+### The printer writes a parameter
+
+**What moved.** `RenderingPrinter.Print` writes a form over a parameter's place. A comparison with `?0` on its right
+side binds a value slot, `CosmosDynamicValue` of the parameter's ordinal and SQL type and the length a sized type holds
+it to (`Length`, and a `CHAR`'s `Padded`), built by `CosmosParameterSlots`, to which the translator's `SlotOf` moved and
+which both writers call. A null test of `?0` or `?0!` binds the presence slot (#254's), which sends whether the value is
+there and nothing of it. An ordering against `?0!` binds the value slot and the bound slot beside it, `Lower` for `>`
+and `>=` and `Upper` for `<` and `<=`, as the translator's anchored writer does. `CosmosFilterStatement.Print` hands the
+printer each parameter's slot as the conjunct's own `RexDynamicParam` types it, whether its values are strings as S's
+type kinds say, and an anchored one's left-out bands: every class its anchor place holds none of, read off the bundle
+that proved the form (`RenderingBundle.AnchorCharsOf`, `RenderingBundleAnswer.Anchors`) and carried through the
+admission and its resolution as a call's spelling is. Under a set S says is sent the stored spelling, each compared slot
+is spelled at the bind (`CosmosParameterList.Stored`), and a presence slot never is.
+
+**No slot is shared.** Each leaf binds slots of its own, so two leaves of one ordinal are two parameters, each decided
+by its name: a value one leaf cannot send leaves the other's slot alone, and the writer of a leaf may set its own slot's
+stored form and rounding, as the translator's stored writers set theirs and a later step's writer will at two roundings
+of one ordinal (`RenderingPrinterTests.EachLeafOfOneOrdinalBindsASlotOfItsOwn`).
+
+**The translator's text where both write one form.** A junction binds a parameter's null test after the members beside
+it, as the translator binds its guard after the comparison it guards, so `NOT IS_NULL(?0) AND (t = ?0)` prints
+`(NOT IS_NULL(@p1) AND (c.t = @p0))`. Over the differential's statements with parameters, planned with every conjunct
+S's as the switch will own them, twelve conjuncts under `Production` and five under `Emulator` print the translator's
+text with its slots, spelled names and comparisons, but for the anchor's test (below) and a guard beside an anchored
+leaf, which the printer's recheck answers from the service where the translator's reads a null value in the comparison,
+comparing as nothing. The rest are other forms: S drops the guard over `s`, which the declaration makes a string where
+it is present, writes the path's tests in one junction with the guard, orders a junction's members otherwise, or leaves
+a `NOT` over the comparison bare, and every value slot it binds is still the translator's for its ordinal, a `CHAR(3)`'s
+held length and padding among them (`RenderingPrinterTests.AParameterFormPrintsTheTranslatorsTextWhereBothWriteIt`).
+
+**What the reader makes in process.** One recheck tree per conjunct, read off the form as the translator's `Recheck`
+reads a Rex: `AND` and `OR` recurse; every comparison with a character parameter they lead to, anchored or plain, is the
+reader's to make (`CosmosRecheck.Compared`); and every other member is the service's answer as written (`Answered`), a
+guard, a number's comparison and a `CASE` among them, neither compared nor dropped. A comparison's record carries its
+operator, its path and, for an anchored one, the bound's text and the bands left out (`CosmosOrderComparison.Outside`);
+one exact for every value leaves no band out and is its own weaker form, so it is never sent otherwise. So the keyset
+seek's equality, which the translator answers through a projected `(c.s = @p1)` naming its value's slot, is compared
+from the path's own member, and no member a recheck reads names a value slot a fallback may have to drop. A conjunct
+holding an anchored leaf records its comparisons among the statement's, and its tree, for the reissue. The translator's
+anchored writer records U+D800's line as its bands, the line S's anchor place leaves out under every bounded set, until
+it goes; the printer records the legacy anchor as none, its bands being S's.
+
+**What a value no target can be sent sends instead.** A conjunct naming a character parameter's value slot outside an
+anchored leaf is recorded beside the comparisons, and never among them, as a `CosmosSlotFallback`: its text, those value
+slots, and `true` to send in its place where one of them holds a value the SDK's encoder refuses, a lone surrogate. One
+S admitted whose comparisons with a character parameter `AND` and `OR` alone lead to carries its tree and the
+comparisons it names, its own, for the reader to recheck it whole; a pushed weakening carries none, Calcite's filter
+above holding the conjunct it weakens; and one holding such a comparison beneath a `NOT` or in a `CASE` gets no entry,
+where a recheck does not reach. An anchored leaf's value slot is none of the slots: a value the encoder refuses holds a
+band the anchor leaves out, and the leaf is sent its bound alone. `true` rather than S's slot-free weakening: S proved
+the weakening over the parameter's place, which leaves out the very value being sent, and `true` keeps every document
+with no proof, at a cost in request units only when it is sent. A text equality's statement carries nothing new for it,
+no program and no member (`RenderingPrinterTests.AConjunctAValueCannotBeSentInIsRecordedApartFromTheComparisons`,
+`TheSeeksEqualityIsComparedAndNotAnswered`).
+
+**What `Prints` declines.** A parameter read anywhere but on a comparison's right side or in a null test; an anchored
+one anywhere but on an ordering's right side that `AND` and `OR` alone lead to, under `=` or `<>`, whose bound the lemma
+never defined, in a weakening, or with no anchor place in S's answer; and a parameter the conjunct holds none of. The
+printer refuses each, `Prints` reads the refusal as legality, and S's other proof or the weakening stands
+(`AnAnchoredSpellingPrintsOnAnOrderingsRightSideAlone`).
+
+**What it decides now.** Nothing sent changes: `RenderingFamily.Owns` still refuses every conjunct holding a parameter,
+so no form over one is admitted in a plan, the reader and the bind read none of the records until the next step, and the
+plan digests are byte-equal. Driven with every conjunct S's, its rounds whole as a statement's scope drives them, the
+admission now stands under `Production`: the keyset seek on its copy; an ordering beside an equality of `id` on its copy
+and the equality on its own root, their composite read from the closing bundle; two orderings of one path each on its
+copy; an ordering beside a `CASE` comparing the parameter on its copy, the `CASE` answered whole; an ordering of a
+property a later round proves a string on its copy in that round; and an earlier copy beside a later round's own root in
+a composite that round's bundle holds. Under `Emulator` none stands on a copy, the equality of `id` on its own root
+(`RenderingParameterTests.TheAdmissionStandsOnTheRootsItAdmitted`). S still has 216 rules: the printer adds none.
 
 ## Differential testing
 

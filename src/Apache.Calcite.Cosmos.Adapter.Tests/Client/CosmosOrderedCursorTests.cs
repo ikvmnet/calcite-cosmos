@@ -340,11 +340,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         // ── A comparison with a parameter ─────────────────────────────────────────────────────
 
+        /// <summary>The bands a value holding none of is an anchor of a comparison the translator writes: U+D800's line.</summary>
+        static readonly JsonCharacterBand Line = Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(JsonCharacterBand.FromD800);
+
         static CosmosOrderComparison Comparison(string op, string bound) => new(
             "@p0",
             "@p1",
             op,
             CosmosOrderAnchor.Text,
+            Line,
             "c.id",
             $"(c.id {op} @p0)",
             op is ">" or ">=" ? "(c.id >= @p1)" : "(c.id < @p1)",
@@ -431,7 +435,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             const string Seek = "SELECT VALUE { \"id\": c.id, \"$c0\": c.s, \"$c1\": c.id, \"$b0\": (c.s = @p1) } FROM c WHERE ((c.s > @p0) OR ((c.s = @p1) AND (c.id > @p2)))";
 
             CosmosOrderComparison Past(string parameter, string bound, string path, string member) =>
-                new(parameter, bound, ">", CosmosOrderAnchor.Text, path, $"({path} > {parameter})", $"({path} >= {bound})", $"IS_STRING({path})", member);
+                new(parameter, bound, ">", CosmosOrderAnchor.Text, Line, path, $"({path} > {parameter})", $"({path} >= {bound})", $"IS_STRING({path})", member);
 
             var program = new CosmosOrderProgram([], false, null, null, Seek,
                 [Past("@p0", "@p3", "c.s", "$c0"), Past("@p2", "@p4", "c.id", "$c1")],

@@ -327,7 +327,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// </summary>
         /// <remarks>
         /// The leaf conversions and the classes are Calcite's, called, and the dispatch between them, the length a slot
-        /// carries and what it holds a value to are written in C# (<c>CosmosRexTranslator.SlotOf</c>,
+        /// carries and what it holds a value to are written in C# (<c>CosmosParameterSlots.Of</c>,
         /// <c>CosmosQueries.Converted</c>), so this holds them to what Calcite's code generator makes of the same parameter
         /// (<c>RexExecutorImpl.getExecutable</c>), wherever a later Calcite moves it: a type's length, a <c>CHAR</c>'s
         /// padding, and an interval's multiplier among it. Left out at 16 types, the binary types and every interval that
@@ -415,7 +415,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             {
                 var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
                 var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(parameter), types.builder().build());
-                var slot = CosmosRexTranslator.SlotOf(parameter);
+                var slot = CosmosParameterSlots.Of(parameter);
 
                 foreach (var value in held)
                 {

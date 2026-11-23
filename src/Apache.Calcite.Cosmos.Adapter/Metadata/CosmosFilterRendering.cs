@@ -103,10 +103,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             // Legality, per conjunct: a form the printer does not write is never admitted, so it voids no other's.
             var admitted = new List<int>();
             foreach (var i in asked)
-                if (Read(Conjuncts[i], _anchored[i], answer, best => _statement.Prints(i, best, answer.Spellings)) is var (root, form))
+                if (Read(Conjuncts[i], _anchored[i], answer, best => _statement.Prints(i, best, answer.Spellings, answer.Anchors)) is var (root, form))
                 {
                     admitted.Add(i);
-                    _admitted[i] = new(round.Number, form, strata[i], answer.Spellings, root);
+                    _admitted[i] = new(round.Number, form, strata[i], answer.Spellings, root, answer.Anchors);
                 }
 
             _rounds.Add(new(round.Number, round.Pending, asked, question, answer));
@@ -140,12 +140,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
             var weakenings = residual.Where(i => answer is not null && answer.Roots.ContainsKey(Conjuncts[i].Digest) && answer.Of(Conjuncts[i]).Weakening is not null)
                 .ToDictionary(i => i, i => answer!.Of(Conjuncts[i]).Weakening!);
-            // A call's spelling is its own and the rows', whichever bundle chose it.
+            // A call's spelling is its own and the rows', whichever bundle chose it; so is what an anchor place holds (3B).
             var spellings = new Dictionary<SqlValue.Call, long>();
             foreach (var (call, spelling) in (bundle?.Spellings ?? new Dictionary<SqlValue.Call, long>()).Concat(answer?.Spellings ?? new Dictionary<SqlValue.Call, long>()))
                 spellings.TryAdd(call, spelling);
 
-            return _resolved = new(voided || _again, forms, residual, question, answer, weakenings, spellings);
+            var anchors = new Dictionary<long, ValueSet<string>>();
+            foreach (var (ordinal, held) in (bundle?.Anchors ?? new Dictionary<long, ValueSet<string>>()).Concat(answer?.Anchors ?? new Dictionary<long, ValueSet<string>>()))
+                anchors.TryAdd(ordinal, held);
+
+            return _resolved = new(voided || _again, forms, residual, question, answer, weakenings, spellings, anchors);
         }
 
         /// <summary>
@@ -158,8 +162,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             if (_admitted.Count == 0)
                 return (null, null);
 
-            // The round's junction is of the roots it asked, each conjunct's own: it is the composite only where every
-            // admission stands on its conjunct's own root, an anchored one standing on its copy (3B).
+            // The round asked the junction of the roots it then held, an earlier admission's own or copy and each conjunct it
+            // asked by its own: it is the composite only where every conjunct admitted in it stands on its own root (3B).
             var junction = Junction(_admitted.Keys)!.Digest;
             var last = _rounds.Single(r => r.Number == _admitted.Values.Max(a => a.Round));
             if (last.Asked.All(_admitted.ContainsKey) && last.Answer.Roots.ContainsKey(junction))
@@ -185,7 +189,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 return null;
 
             var forms = _admitted.ToDictionary(a => a.Key, a => bundle.Roots.TryGetValue(a.Value.Root.Digest, out var stands) ? stands.Best : null);
-            return forms.All(f => f.Value is { } form && Sent(Conjuncts[f.Key], _admitted[f.Key].Root, form, best => _statement.Prints(f.Key, best, bundle.Spellings)))
+            return forms.All(f => f.Value is { } form && Sent(Conjuncts[f.Key], _admitted[f.Key].Root, form, best => _statement.Prints(f.Key, best, bundle.Spellings, bundle.Anchors)))
                 ? forms.ToDictionary(f => f.Key, f => f.Value!) : null;
         }
 
@@ -408,9 +412,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// A conjunct S admitted: in which round, its form, the stratum its atoms were stated beneath, none for the root, the
         /// spelling the round's bundle chose of each computed place's call (<see cref="RenderingOracle.RenderingBundleAnswer.Spellings"/>),
-        /// and the root it stands on, its own or its anchored copy (3B), of which the composite is asked.
+        /// the root it stands on, its own or its anchored copy (3B), of which the composite is asked, and what each anchor
+        /// place of the round's bundle holds (<see cref="RenderingOracle.RenderingBundleAnswer.Anchors"/>).
         /// </summary>
-        internal sealed record Admitted(int Round, ServiceForm Form, Stratum? Stratum, IReadOnlyDictionary<SqlValue.Call, long>? Spellings, SqlPredicate Root);
+        internal sealed record Admitted(int Round, ServiceForm Form, Stratum? Stratum, IReadOnlyDictionary<SqlValue.Call, long>? Spellings, SqlPredicate Root,
+            IReadOnlyDictionary<long, ValueSet<string>>? Anchors = null);
 
         /// <summary>
         /// A later round's stratum, or an arm's: the round it renders, its node in the facts graph, the conjuncts it assumes,
@@ -435,11 +441,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// What S's admission came to: whether it voided S's admissions; the forms that stand, by conjunct, the composite's
         /// arms; the residual conjuncts; the question and answer the weakenings were read from; each residual's weakening,
-        /// none where S gave none; and the spelling S chose of each computed place's call they read, which the printer writes.
+        /// none where S gave none; the spelling S chose of each computed place's call they read, which the printer writes; and
+        /// what each anchor place of those bundles holds, by its parameter's ordinal (3B), which the printer reads an anchored
+        /// comparison's left-out bands off.
         /// </summary>
         internal sealed record Resolution(bool Voided, IReadOnlyDictionary<int, ServiceForm> Forms, IReadOnlyList<int> Residual,
             Question? WeakeningQuestion, RenderingOracle.RenderingBundleAnswer? WeakeningAnswer, IReadOnlyDictionary<int, ServiceForm> Weakenings,
-            IReadOnlyDictionary<SqlValue.Call, long>? Spellings = null);
+            IReadOnlyDictionary<SqlValue.Call, long>? Spellings = null, IReadOnlyDictionary<long, ValueSet<string>>? Anchors = null);
 
     }
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -33,6 +34,16 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>Whether a spelling is an anchor place's (<see cref="Anchor"/>).</summary>
         public static bool IsAnchor(string? spelling) => spelling is ['?', .., '!'];
+
+        /// <summary>
+        /// The ordinal a parameter's place's spelling or its anchor place's names (<see cref="Parameter"/>,
+        /// <see cref="Anchor"/>), and whether it is the anchor's; <c>null</c> for any other spelling.
+        /// </summary>
+        public static (long Ordinal, bool Anchor)? ParameterOf(string? spelling) =>
+            spelling is ['?', .. var rest] && (IsAnchor(spelling) ? rest[..^1] : rest) is { Length: > 0 } digits && digits.All(char.IsAsciiDigit)
+                && long.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var ordinal)
+                ? (ordinal, IsAnchor(spelling))
+                : null;
 
         /// <summary>A pair's two places, or <c>null</c> for any other spelling.</summary>
         public static (string Left, string Right)? Sides(string spelling) =>

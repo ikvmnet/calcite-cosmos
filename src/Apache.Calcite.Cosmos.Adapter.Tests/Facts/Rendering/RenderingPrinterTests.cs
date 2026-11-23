@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd;
 using Apache.Calcite.Cosmos.Facts;
 using Apache.Calcite.Cosmos.Facts.Rendering;
 using Apache.Calcite.Cosmos.Facts.Saturation;
@@ -10,6 +12,8 @@ using Apache.Calcite.Cosmos.Facts.Saturation;
 using Eggnog;
 
 using FluentAssertions;
+
+using org.apache.calcite.sql.type;
 
 using Xunit;
 
@@ -246,6 +250,265 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 RenderingPrinter.Print(form, paths, Alias, new CosmosParameterList(), stored: true)
                     .Should().Be(RenderingPrinter.Print(form, paths, Alias, new CosmosParameterList()), name).And.Contain(Alias + "[");
             }
+        }
+
+
+        // ── A parameter (3B) ──────────────────────────────────────────────────────────────────────────────────────────
+
+        static readonly string T = SqlValue.Spell(JsonDocumentPath.Root.Property("t")), K = SqlValue.Spell(JsonDocumentPath.Root.Property("k"));
+
+        static readonly IReadOnlyDictionary<string, JsonDocumentPath> ParameterPaths = new Dictionary<string, JsonDocumentPath>
+        {
+            [T] = JsonDocumentPath.Root.Property("t"),
+            [K] = JsonDocumentPath.Root.Property("k"),
+        };
+
+        /// <summary>U+D800's line: the bands S's anchor place leaves out under Production.</summary>
+        static readonly JsonCharacterBand Line = JsonValues.Closed(JsonCharacterBand.FromD800);
+
+        /// <summary>A parameter of a type as Calcite types it, its slot as <see cref="CosmosParameterSlots"/> builds it.</summary>
+        static org.apache.calcite.rex.RexDynamicParam Typed(int ordinal, SqlTypeName type, int precision = -1)
+        {
+            var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
+            var made = precision >= 0 ? types.createSqlType(type, precision) : types.createSqlType(type);
+            return new org.apache.calcite.rex.RexBuilder(types).makeDynamicParam(types.createTypeWithNullability(made, true), ordinal);
+        }
+
+        /// <summary>Each ordinal's slot: a <c>VARCHAR(2000)</c> anchored as Production anchors it, and an <c>INTEGER</c>.</summary>
+        static readonly IReadOnlyDictionary<long, RenderingPrinter.Slot> Slots = new Dictionary<long, RenderingPrinter.Slot>
+        {
+            [0] = new(CosmosParameterSlots.Of(Typed(0, SqlTypeName.VARCHAR, 2000)), true, Line),
+            [1] = new(CosmosParameterSlots.Of(Typed(1, SqlTypeName.VARCHAR, 2000)), true, Line),
+            [2] = new(CosmosParameterSlots.Of(Typed(2, SqlTypeName.VARCHAR, 2000)), true, Line),
+            [3] = new(CosmosParameterSlots.Of(Typed(3, SqlTypeName.INTEGER)), false, null),
+        };
+
+        static ServiceForm Against(CosmosServiceTest op, string path, long ordinal, bool anchor = false) =>
+            ServiceForm.ComparePathsOf(op, path, anchor ? PlaceSpellings.Anchor(ordinal) : PlaceSpellings.Parameter(ordinal));
+
+        static ServiceForm Guard(long ordinal, bool anchor = false) =>
+            ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsNull, anchor ? PlaceSpellings.Anchor(ordinal) : PlaceSpellings.Parameter(ordinal)));
+
+        static (string Text, CosmosParameterList Parameters) PrintParameters(ServiceForm form, bool stored = false, bool weakening = false)
+        {
+            var parameters = new CosmosParameterList();
+            return (RenderingPrinter.Print(form, ParameterPaths, Alias, parameters, stored, slots: Slots, weakening: weakening), parameters);
+        }
+
+        /// <summary>
+        /// A form S admits for a comparison with a parameter prints the translator's text where the two write one form, the
+        /// differential's statements planned with every conjunct S's, as the switch will own them, under Production and the
+        /// emulator's set: the guard, bound after the comparison it guards as the translator binds it; the held length and a
+        /// <c>CHAR</c>'s padding; an anchored ordering's bound; and under the emulator's set the stored spelling of each
+        /// compared slot. The slots, the spelled names and the comparisons the reader makes are the translator's, but for the
+        /// anchor's test, which a comparison the printer records reads off S's left-out bands, U+D800's line under Production
+        /// as the translator's is; and so is the recheck, but for a guard beside an anchored leaf, which the printer's answers
+        /// from the service as every member but a comparison with a character parameter, where the translator's reads a null
+        /// value in the comparison, comparing as nothing: the same rows. Where the two write other forms, a guard S drops over a path never null or the path's tests
+        /// grouped otherwise, each value slot the printer binds is still the translator's for its ordinal, and each is reported.
+        /// </summary>
+        [Fact]
+        public void AParameterFormPrintsTheTranslatorsTextWhereBothWriteIt()
+        {
+            var (same, parted, slotted) = (new List<string>(), new List<string>(), new List<string>());
+            var sql = CosmosDifferentialTests.ParameterisedStatements;
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var set = CosmosRendering.SetFor(target);
+                var planned = RenderingParameterTests.Planned(sql, target);
+                for (var n = 0; n < planned.Count; n++)
+                {
+                    if (planned[n] is not { } statement)
+                    {
+                        // The differential binds one text to several values: planned again, it is answered from S's memo.
+                        sql.Take(n).Should().Contain(sql[n], $"d{n:00} under {set} is a text planned before, or S was asked of it");
+                        continue;
+                    }
+
+                    var (_, resolution) = RenderingParameterTests.Owned(statement, set);
+                    foreach (var (i, form) in resolution.Forms.OrderBy(f => f.Key))
+                    {
+                        var ours = new CosmosParameterList();
+                        var text = statement.Print(i, form, ours, resolution.Spellings, resolution.Anchors);
+                        var theirs = new CosmosParameterList();
+                        statement.TranslatorFor(i, theirs).TryTranslateConjunct(statement.Conjuncts[i], out var written).Should().BeTrue($"d{n:00}/{i} under {set}");
+                        var shown = $"d{n:00}/{i} under {set}: {form} printed {text}, the translator's {written}";
+
+                        static IEnumerable<CosmosDynamicValue> Values(CosmosParameterList list) =>
+                            list.Parameters.Select(p => p.Value).OfType<CosmosDynamicValue>().Where(v => v is { Presence: false, Bound: CosmosAnchorBound.None });
+                        foreach (var value in Values(ours))
+                            Values(theirs).Should().Contain(v => v.Ordinal == value.Ordinal).Which.Should().Be(value, "the value slot is the translator's: " + shown);
+                        slotted.Add($"d{n:00}/{i} under {set}");
+
+                        if (text != written)
+                        {
+                            parted.Add(shown);
+                            continue;
+                        }
+
+                        same.Add($"d{n:00}/{i} under {set}");
+                        ours.Parameters.Should().Equal(theirs.Parameters, shown);
+                        ours.Stored.Should().Equal(theirs.Stored, shown);
+                        ours.Comparisons.Select(c => c with { Anchor = CosmosOrderAnchor.Text }).Should().Equal(theirs.Comparisons, shown);
+                        ours.Rechecks.Count.Should().Be(theirs.Rechecks.Count, shown);
+                        var guards = ours.Parameters.Where(p => p.Value is CosmosDynamicValue { Presence: true }).Select(p => $"NOT IS_NULL({p.Name})").ToHashSet();
+                        ours.Rechecks.SelectMany(Members).Except(theirs.Rechecks.SelectMany(Members)).Should().OnlyContain(m => guards.Contains(m),
+                            "the guard alone is answered where the translator reads it in its comparison: " + shown);
+                    }
+                }
+            }
+
+            TestContext.Current.TestOutputHelper?.WriteLine($"{same.Count} printed as the translator writes them: {string.Join(", ", same)}");
+            TestContext.Current.TestOutputHelper?.WriteLine($"{parted.Count} written as another form: {string.Join("; ", parted)}");
+            same.Should().Contain([.. new[] { "d00/0", "d04/0", "d11/0", "d13/0", "d14/0", "d15/0", "d16/0", "d16/1", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Production"),
+                .. new[] { "d11/0", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Emulator")]);
+            slotted.Should().Contain(["d03/0 under Production", "d03/0 under Emulator"], "a CHAR(3)'s held length and padding are the translator's where S drops the guard");
+        }
+
+        /// <summary>
+        /// The keyset seek's anchored form (spec §3.4, G5) binds each ordering's value and its bound, and its equality's value
+        /// alone, each a parameter of its own; the reader makes all three comparisons in process, the equality among them, so
+        /// no member of the recheck answers it from the service by naming its value's slot (review S5), only the guard's
+        /// presence; and the conjunct, whose equality names a slot no anchor covers, is recorded with what is sent in its place,
+        /// rechecked by the one tree.
+        /// </summary>
+        [Fact]
+        public void TheSeeksEqualityIsComparedAndNotAnswered()
+        {
+            var seek = ServiceForm.JunctionOf(CosmosServiceTest.Or, [Against(CosmosServiceTest.Greater, T, 0, anchor: true),
+                ServiceForm.JunctionOf(CosmosServiceTest.And, [Guard(1), Against(CosmosServiceTest.Equal, T, 1), Against(CosmosServiceTest.Greater, K, 2, anchor: true)])]);
+            var (text, parameters) = PrintParameters(seek);
+
+            text.Should().Be("((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))");
+            parameters.Parameters.Select(p => ((CosmosDynamicValue)p.Value!) is var v ? (v.Ordinal, v.Bound, v.Presence) : default).Should().Equal(
+                (0, CosmosAnchorBound.None, false), (0, CosmosAnchorBound.Lower, false), (1, CosmosAnchorBound.None, false), (2, CosmosAnchorBound.None, false),
+                (2, CosmosAnchorBound.Lower, false), (1, CosmosAnchorBound.None, true));
+            parameters.Comparisons.Should().Equal(
+                new CosmosOrderComparison("@p0", "@p1", ">", CosmosOrderAnchor.None, Line, "c.t", "(c.t > @p0)", "(c.t >= @p1)", "IS_STRING(c.t)"),
+                new CosmosOrderComparison("@p2", "@p2", "=", CosmosOrderAnchor.None, JsonCharacterBand.None, "c.t", "(c.t = @p2)", "(c.t = @p2)", "(c.t = @p2)"),
+                new CosmosOrderComparison("@p3", "@p4", ">", CosmosOrderAnchor.None, Line, "c.k", "(c.k > @p3)", "(c.k >= @p4)", "IS_STRING(c.k)"));
+            var tree = CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Of(true, [CosmosRecheck.Answered("NOT IS_NULL(@p5)"), CosmosRecheck.Compared(1), CosmosRecheck.Compared(2)])]);
+            parameters.Rechecks.Should().ContainSingle().Which.Should().BeEquivalentTo(tree, o => o.WithStrictOrdering());
+            Members(parameters.Rechecks[0]).Should().NotContain(m => m.Contains("@p2", StringComparison.Ordinal), "the equality's value slot is compared, never answered");
+
+            var fallback = parameters.Fallbacks.Should().ContainSingle().Which;
+            (fallback.Text, fallback.Replacement).Should().Be((text, "true"));
+            fallback.Slots.Should().Equal(["@p2"], "an anchored leaf is sent its bound, the equality nothing but its value");
+            fallback.Recheck.Should().BeEquivalentTo(tree, o => o.WithStrictOrdering());
+            fallback.Comparisons.Should().Equal(parameters.Comparisons);
+
+            // Printed beside another conjunct the program's comparisons already hold, the tree names its own by their place among them.
+            var after = new CosmosParameterList();
+            after.Recheck(parameters.Comparisons[0]);
+            RenderingPrinter.Print(seek, ParameterPaths, Alias, after, slots: Slots);
+            after.Rechecks.Single().Operands[0].Comparison.Should().Be(1);
+            after.Fallbacks.Single().Recheck!.Operands[0].Comparison.Should().Be(0, "an entry names its comparisons among its own");
+        }
+
+        /// <summary>Every predicate a recheck reads back from the service.</summary>
+        static IEnumerable<string> Members(CosmosRecheck node) =>
+            node.Kind == CosmosRecheckKind.Predicate ? [node.Expression!] : node.Operands.SelectMany(Members);
+
+        /// <summary>
+        /// A parameter is printed on a comparison's right side, as a value slot, and in a null test, as its presence; an
+        /// anchored one on an ordering's right side that <c>AND</c> and <c>OR</c> alone lead to, and in the guard's null test.
+        /// Anywhere else neither is a form the printer writes, which <c>Prints</c> reads as legality (spec §3.5, review S6): an
+        /// anchored <c>=</c> or <c>!=</c>, whose bound the lemma never defined; an anchored ordering beneath a <c>NOT</c> or in a
+        /// <c>CASE</c>, or in a weakening, where no reader rechecks it; one whose anchor place S wrote none of; a parameter on a
+        /// comparison's left, tested by anything but its null test, or the conjunct holds none of.
+        /// </summary>
+        [Fact]
+        public void AnAnchoredSpellingPrintsOnAnOrderingsRightSideAlone()
+        {
+            PrintParameters(ServiceForm.JunctionOf(CosmosServiceTest.And, [Guard(0, anchor: true), Against(CosmosServiceTest.LessOrEqual, T, 0, anchor: true)])).Should()
+                .Match<(string Text, CosmosParameterList Parameters)>(p => p.Text == "(NOT IS_NULL(@p2) AND (c.t <= @p0))" && ((CosmosDynamicValue)p.Parameters.Parameters[2].Value!).Presence
+                    && ((CosmosDynamicValue)p.Parameters.Parameters[1].Value!).Bound == CosmosAnchorBound.Upper);
+
+            var unanchored = new Dictionary<long, RenderingPrinter.Slot>(Slots) { [0] = Slots[0] with { Outside = null } };
+            foreach (var (form, why) in new (ServiceForm, string)[]
+            {
+                (Against(CosmosServiceTest.Equal, T, 0, anchor: true), "an anchored equality"),
+                (Against(CosmosServiceTest.NotEqual, T, 0, anchor: true), "an anchored inequality"),
+                (ServiceForm.NotOf(Against(CosmosServiceTest.Less, T, 0, anchor: true)), "an anchored ordering beneath a NOT"),
+                (ServiceForm.ChosenOf(Against(CosmosServiceTest.Less, T, 0, anchor: true), ServiceForm.TestOf(CosmosServiceTest.IsDefined, K), ServiceForm.ConstantOf(false)), "in a CASE"),
+                (ServiceForm.ComparePathsOf(CosmosServiceTest.Less, PlaceSpellings.Parameter(0), T), "a parameter on a comparison's left"),
+                (ServiceForm.TestOf(CosmosServiceTest.IsString, PlaceSpellings.Parameter(0)), "a parameter's type tested"),
+                (ServiceForm.TestOf(CosmosServiceTest.IsDefined, PlaceSpellings.Anchor(0)), "an anchor's presence tested otherwise than for null"),
+                (Against(CosmosServiceTest.Less, K, 3, anchor: true), "an anchored number"),
+                (Against(CosmosServiceTest.Equal, T, 9), "a parameter the conjunct holds none of"),
+            })
+                FluentActions.Invoking(() => PrintParameters(form)).Should().Throw<ArgumentException>(why);
+
+            FluentActions.Invoking(() => PrintParameters(Against(CosmosServiceTest.Less, T, 0, anchor: true), weakening: true)).Should().Throw<ArgumentException>("a weakening is rechecked by Calcite's filter, which reads no bound");
+            FluentActions.Invoking(() => RenderingPrinter.Print(Against(CosmosServiceTest.Less, T, 0, anchor: true), ParameterPaths, Alias, new CosmosParameterList(), slots: unanchored))
+                .Should().Throw<ArgumentException>("S wrote no anchor place under the set");
+            FluentActions.Invoking(() => RenderingPrinter.Print(Against(CosmosServiceTest.Equal, T, 0), ParameterPaths, Alias, new CosmosParameterList()))
+                .Should().Throw<ArgumentException>("a conjunct printed with no slots holds no parameter");
+        }
+
+        /// <summary>
+        /// A conjunct naming a character parameter's value slot outside an anchored leaf is recorded beside the comparisons and
+        /// never among them, with <c>true</c> to send in its place: one S admitted, whose comparisons with a character parameter
+        /// <c>AND</c> and <c>OR</c> alone lead to, with the tree the reader rechecks it by, its comparisons its own, so a text
+        /// equality sends nothing but itself and carries no program; a weakening with none, Calcite's filter above rechecking
+        /// it. One holding such a comparison beneath a <c>NOT</c> or in a <c>CASE</c> gets no entry, its value failing by name
+        /// (spec §3.5), the <c>CASE</c> answered whole where the conjunct is rechecked for an anchored leaf beside it; one whose
+        /// every such comparison is anchored needs none, the anchored leaf sending its bound; and a number's slot none. Under
+        /// the emulator's set every compared slot is spelled stored, a guard's presence never.
+        /// </summary>
+        [Fact]
+        public void AConjunctAValueCannotBeSentInIsRecordedApartFromTheComparisons()
+        {
+            var guarded = ServiceForm.JunctionOf(CosmosServiceTest.And, [Guard(0), Against(CosmosServiceTest.Equal, T, 0)]);
+            var (text, parameters) = PrintParameters(guarded);
+            text.Should().Be("(NOT IS_NULL(@p1) AND (c.t = @p0))");
+            (parameters.Comparisons.Count, parameters.Rechecks.Count).Should().Be((0, 0), "an exact text equality carries no program");
+            var entry = parameters.Fallbacks.Should().ContainSingle().Which;
+            (entry.Text, entry.Replacement).Should().Be((text, Print(ServiceForm.ConstantOf(true)).Text), "true, as the printer writes the constant");
+            entry.Slots.Should().Equal(["@p0"]);
+            entry.Recheck.Should().BeEquivalentTo(CosmosRecheck.Of(true, [CosmosRecheck.Answered("NOT IS_NULL(@p1)"), CosmosRecheck.Compared(0)]), o => o.WithStrictOrdering());
+            entry.Comparisons.Should().Equal(new CosmosOrderComparison("@p0", "@p0", "=", CosmosOrderAnchor.None, JsonCharacterBand.None, "c.t", "(c.t = @p0)", "(c.t = @p0)", "(c.t = @p0)"));
+
+            var weakened = PrintParameters(ServiceForm.JunctionOf(CosmosServiceTest.Or, [ServiceForm.JunctionOf(CosmosServiceTest.And,
+                [ServiceForm.TestOf(CosmosServiceTest.IsString, T), Against(CosmosServiceTest.NotEqual, T, 0)]), ServiceForm.TestOf(CosmosServiceTest.IsNumber, T)]), weakening: true).Parameters;
+            weakened.Fallbacks.Should().ContainSingle().Which.Should().Match<CosmosSlotFallback>(f => f.Recheck == null && f.Comparisons.Count == 0 && f.Slots.SequenceEqual(new[] { "@p0" }));
+            (weakened.Comparisons.Count, weakened.Rechecks.Count).Should().Be((0, 0));
+
+            PrintParameters(ServiceForm.NotOf(Against(CosmosServiceTest.Equal, T, 0))).Parameters.Fallbacks.Should().BeEmpty("beneath a NOT no recheck reaches it");
+            PrintParameters(Against(CosmosServiceTest.Less, T, 0, anchor: true)).Parameters.Fallbacks.Should().BeEmpty("an anchored leaf is sent its bound");
+            PrintParameters(Against(CosmosServiceTest.Equal, K, 3)).Parameters.Fallbacks.Should().BeEmpty("a number's slot holds no string");
+
+            var cased = PrintParameters(ServiceForm.JunctionOf(CosmosServiceTest.Or, [Against(CosmosServiceTest.Greater, T, 0, anchor: true),
+                ServiceForm.ChosenOf(Against(CosmosServiceTest.Equal, T, 1), ServiceForm.TestOf(CosmosServiceTest.IsDefined, K), ServiceForm.ConstantOf(false))]));
+            cased.Text.Should().Be("((c.t > @p0) OR ((c.t = @p2) ? IS_DEFINED(c.k) : false))");
+            cased.Parameters.Fallbacks.Should().BeEmpty("in a CASE no recheck reaches the equality");
+            cased.Parameters.Rechecks.Single().Should().BeEquivalentTo(CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Answered("((c.t = @p2) ? IS_DEFINED(c.k) : false)")]),
+                o => o.WithStrictOrdering(), "the CASE is answered whole, neither compared nor dropped");
+
+            var stored = PrintParameters(guarded, stored: true).Parameters;
+            stored.Stored.Should().Equal(["@p0"], "the value is spelled stored, the guard's presence never");
+            stored.Fallbacks.Should().ContainSingle();
+        }
+
+        /// <summary>
+        /// Two leaves of one ordinal bind two value slots, each a parameter of its own, built whole for its leaf by
+        /// <see cref="CosmosParameterSlots"/> (spec §3.5, 3C's design): the printer shares no slot or name between them; and a
+        /// slot built so for a third leaf, with a stored form set after, as a stored writer sets one, is one more parameter of the
+        /// same ordinal, the two before it unchanged.
+        /// </summary>
+        [Fact]
+        public void EachLeafOfOneOrdinalBindsASlotOfItsOwn()
+        {
+            var parameter = Typed(1, SqlTypeName.VARCHAR, 2000);
+            var (text, parameters) = PrintParameters(ServiceForm.JunctionOf(CosmosServiceTest.And, [Against(CosmosServiceTest.NotEqual, T, 1), Against(CosmosServiceTest.Equal, K, 1)]));
+            text.Should().Be("((c.t != @p0) AND (c.k = @p1))");
+
+            var formed = CosmosParameterSlots.Of(parameter) with { Form = new CosmosRepresentation("iso8601-date", PreservesEquality: true, PreservesOrder: true), Rounding = CosmosTemporalRounding.Up };
+            var third = parameters.Add(formed);
+            third.Should().Be("@p2");
+            parameters.Parameters.Select(p => (CosmosDynamicValue)p.Value!).Should().Equal(CosmosParameterSlots.Of(parameter), CosmosParameterSlots.Of(parameter), formed);
+            parameters.Parameters.Select(p => p.Name).Should().OnlyHaveUniqueItems();
+            parameters.Fallbacks.Single().Slots.Should().Equal(["@p0", "@p1"], "each slot is decided by its name");
         }
 
     }

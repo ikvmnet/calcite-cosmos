@@ -702,6 +702,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             anchored.Arms.Should().Equal(Cmp(Text(SeekPath), PredicateAtom.Greater, Anchored(1)), Cmp(Text(SeekPath), PredicateAtom.Greater, Anchored(10)));
         }
 
+        /// <summary>
+        /// Each statement planned from the text over the differential's containers, served by the target, that S was asked of
+        /// and that holds a parameter, the first of each text's: what the switch will own; none for a text none of whose
+        /// statements S opened a bundle for holds one, a text planned before among them, whose answers S remembered.
+        /// </summary>
+        internal static IReadOnlyList<CosmosFilterStatement?> Planned(IReadOnlyList<string> sql, CosmosServiceTarget target = CosmosServiceTarget.Azure)
+        {
+            var probe = new StatementsOpened();
+            var reasoning = new CosmosReasoning(new JsonFactGenerations(CosmosReasoning.Rows), probe: probe);
+            var containers = RenderingInputs.Built([.. EndToEnd.CosmosDifferentialTests.Containers.Select(c => c.WithReasoning(reasoning).WithServiceTarget(target))]);
+            var planned = new List<CosmosFilterStatement?>();
+            foreach (var text in sql)
+            {
+                probe.Seen.Clear();
+                RenderingInputs.Differential("parameters", [text], containers).Single().Plan();
+                planned.Add(probe.Seen.FirstOrDefault(s => s.Conjuncts.Any(c => Adapter.Sql.CosmosParameterSlots.In(c).Count > 0)));
+            }
+
+            return planned;
+        }
+
+        /// <summary>
+        /// A statement's admission with every conjunct S's, as the switch will own it, under a set: its rounds driven by a scope
+        /// of its own as the statement's own scope drives them, the closing call among them, and what it came to.
+        /// </summary>
+        internal static (CosmosFilterRendering Rendering, CosmosFilterRendering.Resolution Resolution) Owned(CosmosFilterStatement statement, RenderingSet set)
+        {
+            var rendering = new CosmosFilterRendering(statement, set, null, [.. statement.Statement.Conjuncts.Select(_ => true)], null);
+            CosmosStatementScope? scope = null;
+            scope = CosmosOracle.For(statement.DeclarationForCheck).Admit(statement.Statement, round => new([], rendering.Answer(round, scope!)));
+            _ = scope.Residual;
+            return (rendering, rendering.Resolve(scope));
+        }
+
         /// <summary>A schema's probe that keeps each statement whose bundle S opened, and asks no set beside the statement's own.</summary>
         sealed class StatementsOpened : ICosmosRenderingProbe
         {
@@ -727,12 +761,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// bundle, beside a <c>CASE</c> whose condition compares a character parameter too, whose arms are read beneath the
         /// conditions the facts graph reads exactly and so must hand it no anchor (check b08, round 1, where this failed to
         /// plan). The seek's copy is proven under Production and not under the emulator's set, which writes no anchor
-        /// place. The printer writes no parameter's spelling yet, so nothing is admitted, and the residuals' weakenings are
-        /// read from the round: the admissions, their composite and what stands are held at the step that prints one.
+        /// place. What round 1 admits, each on its own root or its copy, is the printer's to write: a conjunct standing on its
+        /// copy under Production alone, and under the emulator's set none (<see cref="TheAdmissionStandsOnTheRootsItAdmitted"/>
+        /// drives the rounds whole).
         /// </summary>
         [Fact]
         public void TheAdmissionAsksTheCopyAndHandsTheFactsGraphNoAnchor()
         {
+            // Which conjuncts round 1 admits on their copy under Production, by statement: the seek; the ordering beside an
+            // equality of id; the ordering beside an equality beneath a NOT; the ordering beside a CASE whose condition compares
+            // the parameter; and none where the CASE's condition holds a function or a typed accessor, both weakened.
+            int[][] onCopies = [[0], [0], [0], [0], [], []];
+
             const string S = "JSON_VALUE(c.\"DOC\", '$.s')";
             string[] sql =
             [
@@ -758,19 +798,85 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 {
                     var rendering = new CosmosFilterRendering(statement, set, null, [.. conjuncts.Select(_ => true)], null);
                     var all = Enumerable.Range(0, conjuncts.Count).ToList();
-                    rendering.Invoking(r => r.Answer(new AdmissionRound(1, scope.Terms.Root, all, _ => scope.Terms.Root), scope)).Should().NotThrow($"{sql[n]} under {set}")
-                        .Which.Should().BeEmpty("the printer writes no parameter's spelling yet");
+                    var admitted = rendering.Invoking(r => r.Answer(new AdmissionRound(1, scope.Terms.Root, all, _ => scope.Terms.Root), scope)).Should().NotThrow($"{sql[n]} under {set}").Which;
                     var round = rendering.Rounds.Single();
+                    admitted.Where(i => rendering.Admissions[i].Root.Digest != conjuncts[i].Digest).Should()
+                        .BeEquivalentTo(set == RenderingSet.Production ? onCopies[n] : [], $"{sql[n]} under {set}: which round 1 admits on its copy");
+                    admitted.Should().OnlyContain(i => rendering.Admissions[i].Root.Digest == conjuncts[i].Digest || copies.Any(c => c.Digest == rendering.Admissions[i].Root.Digest),
+                        $"{sql[n]} under {set}");
                     round.Answer.Declined.Should().BeNull($"{sql[n]} under {set}");
                     round.Question.Roots.Should().Contain(copies, $"{sql[n]} under {set}");
                     copies.Should().OnlyContain(c => round.Answer.Roots.ContainsKey(c.Digest), $"{sql[n]} under {set}");
                     if (n == 0)
                         round.Answer.Roots[copies[0].Digest].Kind.Should().Be(set == RenderingSet.Production ? RenderingVerdictKind.Proven : RenderingVerdictKind.Unproven, set.ToString());
 
-                    rendering.Resolve(scope).Should().Match<CosmosFilterRendering.Resolution>(r => r.Voided == false && r.Residual.Count == conjuncts.Count, $"{sql[n]} under {set}");
+                    rendering.Resolve(scope).Voided.Should().BeFalse($"{sql[n]} under {set}");
                 }
 
                 copies.SelectMany(c => AnchorsOf(c)).Should().OnlyContain(a => a.Standing, sql[n]);
+            }
+        }
+
+        /// <summary>
+        /// The admission with every conjunct S's, its rounds driven whole as the statement's own scope drives them (owed by check
+        /// b08's two rounds): under Production the keyset seek stands on its copy; an ordering beside an equality of <c>id</c>
+        /// stands on its copy and the equality on its own root, their composite standing where the junction of their own
+        /// roots is unproven; two orderings of one path stand each on its copy, their composite read from the closing bundle,
+        /// since round 1 asked the junction of their own roots; an ordering beside a <c>CASE</c> whose condition
+        /// compares the parameter stands on its copy; an ordering of a property a later round proves a string stands on its copy
+        /// in that round, beneath its stratum, its composite read from the closing bundle; and a copy admitted in round 1
+        /// beside an ordering a later round admits on its own root stands in a composite the last round's own bundle holds.
+        /// Under the emulator's set no admission stands on a copy, the equality of <c>id</c> standing on its own root. Nothing
+        /// is voided.
+        /// </summary>
+        [Fact]
+        public void TheAdmissionStandsOnTheRootsItAdmitted()
+        {
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')", Label = "JSON_VALUE(c.\"DOC\", '$.label')", Kind = "JSON_VALUE(c.\"DOC\", '$.kind')";
+            (string Sql, string[] Copies, string[] Own, string Composite)[] cases =
+            [
+                ($"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR ({S} = ? AND c.\"id\" > ?)", ["seek"], [], "round"),
+                ($"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? AND c.\"id\" = ?", ["s >"], ["id ="], "closing"),
+                ($"SELECT c.\"id\" FROM ordering AS c WHERE {S} >= ? AND {S} <= ?", ["s >=", "s <="], [], "closing"),
+                ($"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR CASE WHEN {S} = ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END", ["case"], [], "round"),
+                ($"SELECT c.\"id\" FROM kinds AS c WHERE {Kind} = 'a' AND {Label} > ?", ["label >"], ["kind ="], "closing"),
+                ($"SELECT c.\"id\" FROM kinds AS c WHERE {Kind} = 'a' AND {Label} < 'm' AND c.\"id\" > ?", ["id >"], ["kind =", "label <"], "round"),
+            ];
+
+            var planned = Planned([.. cases.Select(c => c.Sql)]);
+            for (var n = 0; n < cases.Length; n++)
+            {
+                var statement = planned[n] ?? throw new InvalidOperationException(cases[n].Sql + " asked S nothing");
+                var conjuncts = statement.Statement.Conjuncts;
+                foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                {
+                    var (rendering, resolution) = Owned(statement, set);
+                    var shown = $"{cases[n].Sql} under {set}: " + string.Join("; ", rendering.Admissions.OrderBy(a => a.Key).Select(a =>
+                        $"#{a.Key} {conjuncts[a.Key]} round {a.Value.Round} on its {(a.Value.Root.Digest == conjuncts[a.Key].Digest ? "own root" : "copy")} as {a.Value.Form}"))
+                        + $"; standing {string.Join(", ", resolution.Forms.Keys)}; residual {string.Join(", ", resolution.Residual)}";
+                    TestContext.Current.TestOutputHelper?.WriteLine(shown);
+
+                    resolution.Voided.Should().BeFalse(shown);
+                    var copies = rendering.Admissions.Where(a => a.Value.Root.Digest != conjuncts[a.Key].Digest).ToList();
+                    if (set == RenderingSet.Emulator)
+                    {
+                        copies.Should().BeEmpty("the emulator's set writes no anchor place: " + shown);
+                        continue;
+                    }
+
+                    copies.Should().HaveCount(cases[n].Copies.Length, shown);
+                    rendering.Admissions.Count(a => a.Value.Root.Digest == conjuncts[a.Key].Digest).Should().Be(cases[n].Own.Length, shown);
+                    resolution.Forms.Keys.Should().BeEquivalentTo(rendering.Admissions.Keys, "every admission stands: " + shown);
+                    copies.Should().OnlyContain(a => a.Value.Root.Digest == AnchoredOf(conjuncts[a.Key])!.Digest, shown);
+
+                    // Which bundle holds the composite of the admitted roots: the last round's own, or the closing bundle.
+                    var junction = SqlPredicate.AllOf(rendering.Admissions.OrderBy(a => a.Key).Select(a => a.Value.Root));
+                    var last = rendering.Rounds[^1];
+                    var held = rendering.Admissions.Count == 1 ? last.Answer.Roots.ContainsKey(rendering.Admissions.Single().Value.Root.Digest) : last.Answer.Roots.ContainsKey(junction.Digest);
+                    (held ? "round" : "closing").Should().Be(cases[n].Composite, shown);
+                    if (cases[n].Composite == "closing")
+                        resolution.WeakeningQuestion.Should().Match<CosmosFilterRendering.Question>(q => q.Site == CosmosFilterRendering.Admission, shown);
+                }
             }
         }
 

@@ -33,6 +33,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         readonly List<CosmosOrderComparison> _comparisons = new();
         readonly List<CosmosRecheck> _rechecks = new();
         readonly List<string> _stored = new();
+        readonly List<CosmosSlotFallback> _fallbacks = new();
         readonly string _prefix;
 
         /// <summary>
@@ -86,6 +87,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// path. Kept beside the parameters, as <see cref="Comparisons"/> are, so that a slot's own spelling is unchanged.
         /// </summary>
         public IReadOnlyList<string> Stored => _stored;
+
+        /// <summary>
+        /// Gets the conjuncts written so far that a value no target can be sent would otherwise fail, each with what is sent
+        /// in its place: kept beside <see cref="Comparisons"/> and never among them, so that a statement sent as it is
+        /// written carries nothing for them (<see cref="CosmosSlotFallback"/>).
+        /// </summary>
+        public IReadOnlyList<CosmosSlotFallback> Fallbacks => _fallbacks;
 
         /// <summary>
         /// Binds <paramref name="value"/> and returns the name to emit in its place.
@@ -149,6 +157,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         public void Spell(string name)
         {
             _stored.Add(name ?? throw new ArgumentNullException(nameof(name)));
+        }
+
+        /// <summary>
+        /// Records a conjunct a value no target can be sent would otherwise fail (<see cref="Fallbacks"/>).
+        /// </summary>
+        /// <param name="fallback">The conjunct, its slots and what is sent in its place.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="fallback"/> is <c>null</c>.</exception>
+        public void Fallback(CosmosSlotFallback fallback)
+        {
+            _fallbacks.Add(fallback ?? throw new ArgumentNullException(nameof(fallback)));
         }
 
     }

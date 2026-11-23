@@ -214,6 +214,15 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             : null;
 
         /// <summary>
+        /// The classes an anchored parameter's anchor place holds once a run completed (3B), what an anchor's characters lie
+        /// within, which the printer records an anchored comparison's left-out bands from; <c>null</c> where S wrote it none,
+        /// as under a set with no bound row, or the run may not be read.
+        /// </summary>
+        public ValueSet<string>? AnchorCharsOf(SqlValue.Parameter parameter) => _run is { StopReason: RunStopReason.Completed }
+            ? Guard(() => Scope.TryGet(_theory.ImportedChars.Of(_theory.AnchorPlace.Of(_theory.Ir.Parameter.Of(parameter.Ordinal, parameter.Type))), out var chars) ? chars : null)
+            : null;
+
+        /// <summary>
         /// Imports a computed place's characters: F's for the call at the root (<c>ValueChars</c>), a superset beneath any
         /// stratum. A call the bundle wrote no place for is ignored.
         /// </summary>
