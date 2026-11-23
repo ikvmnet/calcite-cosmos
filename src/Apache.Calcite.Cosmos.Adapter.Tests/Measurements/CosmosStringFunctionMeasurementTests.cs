@@ -184,23 +184,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         static string Char(int point) => char.ConvertFromUtf32(point);
 
         /// <summary>
-        /// Writes a document holding a string at <c>s</c>, written raw where JSON allows and escaped where it requires, and
-        /// answers whether the service stored it.
+        /// Writes a document holding a string at <c>s</c>, and another at <c>t</c> where one is given, each written raw where
+        /// JSON allows and escaped where it requires, and answers whether the service stored it.
         /// </summary>
-        static async Task<bool> Write(Container container, string id, string text, CancellationToken cancellation)
+        static async Task<bool> Write(Container container, string id, string text, CancellationToken cancellation, string? other = null)
         {
             var json = new StringBuilder("{\"id\":\"").Append(id).Append("\",\"pk\":\"a\",\"s\":\"");
-            foreach (var unit in text)
+            Escaped(text);
+            if (other is not null)
             {
-                if (unit is '"' or '\\')
-                    json.Append('\\').Append(unit);
-                else if (unit < 0x20)
-                    json.Append("\\u").Append(((int)unit).ToString("x4"));
-                else
-                    json.Append(unit);
+                json.Append("\",\"t\":\"");
+                Escaped(other);
             }
 
             json.Append("\"}");
+
+            void Escaped(string value)
+            {
+                foreach (var unit in value)
+                {
+                    if (unit is '"' or '\\')
+                        json.Append('\\').Append(unit);
+                    else if (unit < 0x20)
+                        json.Append("\\u").Append(((int)unit).ToString("x4"));
+                    else
+                        json.Append(unit);
+                }
+            }
 
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json.ToString()));
             using var response = await container.CreateItemStreamAsync(stream, new PartitionKey("a"), cancellationToken: cancellation);
@@ -640,6 +650,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             }
         }
 
+        /// <summary>
+        /// The strings two paths hold, every pair of them in a document of its own: each escape alone, doubled and beside the
+        /// other, U+FDD0 before the digit U+0000's escape ends in and before the one its own does, the digits alone, and ASCII,
+        /// so that a spelling that were not one to one would make two of them equal.
+        /// </summary>
+        static readonly string[] PairSpellings =
+        [
+            "", "a", "0", "1", "\0", "﷐", "﷐0", "﷐1", "\0\0", "\0﷐", "﷐\0", "a\0b", "a﷐b", "\0b",
+        ];
+
+        static Task<Container>? _pairs;
+
+        /// <summary>
+        /// The container of two paths, <c>s</c> and <c>t</c>, each holding one of <see cref="PairSpellings"/>, every pair of
+        /// them, written once the first test asks; skipped where <see cref="Spelling"/> is, the service storing U+0000 as
+        /// written.
+        /// </summary>
+        static async Task<Container> Pairs()
+        {
+            await Spelling();
+            return await (_pairs ??= Create());
+
+            static async Task<Container> Create()
+            {
+                try { await _database!.GetContainer("pairs").DeleteContainerAsync(); } catch (CosmosException) { }
+                var pairs = (await _database!.CreateContainerIfNotExistsAsync(new ContainerProperties("pairs", "/pk"))).Container;
+                for (var i = 0; i < PairSpellings.Length; i++)
+                    for (var j = 0; j < PairSpellings.Length; j++)
+                        (await Write(pairs, $"p{i:D2}{j:D2}", PairSpellings[i], CancellationToken.None, PairSpellings[j])).Should().BeTrue("the emulator stores every one");
+
+                return pairs;
+            }
+        }
+
+        /// <summary>The ids of the documents of two paths Calcite keeps for a test over the two stored strings.</summary>
+        static List<string> CalcitePairs(Func<string, string, bool> test) =>
+        [
+            .. Enumerable.Range(0, PairSpellings.Length)
+                .SelectMany(i => Enumerable.Range(0, PairSpellings.Length).Where(j => test(PairSpellings[i], PairSpellings[j])).Select(j => $"p{i:D2}{j:D2}")),
+        ];
+
         /// <summary>The ids of the documents a statement kept, in order.</summary>
         static async Task<List<string>> Kept(Container container, string where, params (string Name, object Value)[] parameters) =>
             [.. (await Values(container, $"SELECT VALUE [c.id, c.id] FROM c WHERE {where}", parameters)).Keys.Order(StringComparer.Ordinal)];
@@ -654,8 +705,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <c>=</c>, <c>IN</c>, <c>!=</c> and <c>STARTSWITH</c>, and so is one compared with a function of the path; under
         /// <c>ENDSWITH</c> and <c>CONTAINS</c>, both ways, unless it begins with <c>0</c> or <c>1</c>, which an escape's
         /// second unit matches. Sent as written, a value holding either character is kept nowhere, so <c>=</c> drops the row
-        /// and <c>!=</c> keeps it. Measured on both images on 2026-10-31. The row's rewrites, the two characters, are read as
-        /// data (G1).
+        /// and <c>!=</c> keeps it. Two paths, each holding a string stored so, U+0000 and U+FDD0 in both among them, are kept
+        /// under <c>=</c>, <c>IN</c> and <c>!=</c> exactly where Calcite keeps them, the spelling being one to one. Measured on
+        /// both images on 2026-10-31, the two paths on 2026-11-22. The row's rewrites, the two characters, are read as data
+        /// (G1), and so are its keeps, the three comparisons (3B).
         /// </summary>
         [Fact, Apache.Calcite.Cosmos.Adapter.Tests.Sql.CosmosPins("Service.EmulatorComparesTheSpellingItIsSent")]
         public async Task TheEmulatorComparesWhatItIsSentWithWhatItStores()
@@ -688,6 +741,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             (await Kept(spelling, "ENDSWITH(c.s, @p)", ("@p", "0"))).Should().Contain("e07", "a stored U+0000 ends in 0");
             (await Kept(spelling, "c.s = @p", ("@p", "\0"))).Should().BeEmpty("U+0000 sent as written is no string the emulator stores");
             (await Kept(spelling, "c.s != @p", ("@p", "\uFDD0"))).Should().Contain("e08", "nor is U+FDD0, so != keeps the row equal to it");
+
+            // Two paths, each holding a string stored so: the spelling is one to one, so =, IN and != compare them as Calcite
+            // does, though the order the emulator compares them by moves U+0000.
+            var pairs = await Pairs();
+            var twoPaths = new (string Where, Func<string, string, bool> Calcite)[]
+            {
+                ("c.s = c.t", (s, t) => s == t),
+                ("c.s IN (c.t)", (s, t) => s == t),
+                ("c.s != c.t", (s, t) => s != t),
+            };
+            foreach (var (where, calcite) in twoPaths)
+                (await Kept(pairs, where)).Should().Equal(CalcitePairs(calcite), $"{where} over two paths stored so");
         }
 
         /// <summary>

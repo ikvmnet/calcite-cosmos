@@ -47,6 +47,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             Truncations = Measured.Truncations,
             Folds = Measured.Folds,
             Rewrites = Measured.Rewrites,
+            Keeps = Measured.Keeps,
             Unsent = Measured.Unsent,
             WholeReadings = Measured.WholeReadings,
             PairReadings = Measured.PairReadings,

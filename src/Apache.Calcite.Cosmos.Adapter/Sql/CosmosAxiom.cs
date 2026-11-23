@@ -41,6 +41,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// <param name="Comparands">The readings a <c>Calcite</c> row says compare a number Calcite wrote cast with the number the cast
     /// denotes, moved or not (<see cref="CosmosAxiomRows.ReadComparands"/>, G8).</param>
     /// <param name="Rewrites">Which bands a comparator's spelling rewrites, a <c>Service</c> spelling row's (<see cref="CosmosAxiomRows.ReadRewrites"/>, G1).</param>
+    /// <param name="Keeps">Which comparisons a comparator's spelling keeps exactly where Calcite keeps them, past the bands
+    /// it rewrites or moves, a <c>Service</c> spelling row's (<see cref="CosmosAxiomRows.ReadKeeps"/>).</param>
     /// <param name="Unsent">The classes a parameter holding a character of is never sent, on the row's targets
     /// (<see cref="CosmosAxiomRows.ReadUnsent"/>, G1).</param>
     /// <param name="WholeReadings">How a comparator reads a whole number within int64, by its value, its double or both, a
@@ -73,6 +75,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         IReadOnlyList<CosmosRewrite>? Rewrites = null, IReadOnlyList<string>? Unsent = null, IReadOnlyList<CosmosWholeReading>? WholeReadings = null,
         IReadOnlyList<CosmosFold>? Folds = null, IReadOnlyList<CosmosCalciteReadAs>? ReadAs = null, IReadOnlyList<CosmosCalciteThrough>? Through = null,
         IReadOnlyList<CosmosLikeUnit>? LikeUnits = null, IReadOnlyList<CosmosTestRead>? TestReads = null, IReadOnlyList<CosmosExactReading>? ExactReadings = null,
-        IReadOnlyList<string>? AsOfAPath = null, IReadOnlyList<(string Column, string As)>? ParametersAs = null, IReadOnlyList<CosmosTraversalYield>? Yields = null);
+        IReadOnlyList<string>? AsOfAPath = null, IReadOnlyList<(string Column, string As)>? ParametersAs = null, IReadOnlyList<CosmosTraversalYield>? Yields = null,
+        IReadOnlyList<CosmosKeep>? Keeps = null);
 
 }

@@ -3850,12 +3850,13 @@ across documents* and *A join of a container to itself* is the record.
 - **Orderings over strings that may hold U+0000 are unproven on the emulator** — *small, for the coverage line (c12).*
   The emulator orders a string holding U+0000 as U+FDD0 then `0` (`CosmosAnswer.StoredCodePoint`), so S proves `<`,
   `<=`, `>` and `>=` over strings only where the import says they hold no U+0000; `=` and `!=` with ASCII are exact
-  whatever they hold. A path whose strings were never stated holds every class, U+0000 among them. If the check run
-  finds such orderings common, what keeps U+0000 out of a path is a declaration to read, not a reason to read the
-  comparator as code point. Since g10 that includes the raw orderings over `id`: the gate's 18 are S's under
-  `Production` and declined under `Emulator`, where nothing keeps U+0000 out of an `id`. The translator's own order
-  questions now match S there (`CosmosServiceOrder`, the fix for the emulator's U+0000): a sort, an extreme and an
-  ordering over such text are declined under `Emulator` too.
+  whatever they hold, and since 3B so are `=`, `!=` and `IN` of two paths, the stored spelling being one to one
+  (`Service.EmulatorComparesTheSpellingItIsSent`'s keeps). A path whose strings were never stated holds every class,
+  U+0000 among them. If the check run finds such orderings common, what keeps U+0000 out of a path is a declaration to
+  read, not a reason to read the comparator as code point. Since g10 that includes the raw orderings over `id`: the
+  gate's 18 are S's under `Production` and declined under `Emulator`, where nothing keeps U+0000 out of an `id`. The
+  translator's own order questions now match S there (`CosmosServiceOrder`, the fix for the emulator's U+0000): a sort,
+  an extreme and an ordering over such text are declined under `Emulator` too.
 - **`Sql.CosmosFunctionBodiesTests` did not run at D7** — *small.* It needs an Entra role assignment and a container
   made beforehand (its remarks), so the probe account ran the JSON type class's
   `TheTypeTestBodiesAnswerWhatTheServiceAnswersOverEveryKind` instead, which holds the same bodies over the catalogue's

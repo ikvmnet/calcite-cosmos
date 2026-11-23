@@ -42,24 +42,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A comparison of two declared strings beside a contradicted <c>status</c> is sent with it on Azure, as one request
-        /// that finds nothing; on the emulator, which compares strings by what it stores, it stays in Calcite over the part
-        /// sent, which the declaration says is nothing.
+        /// A comparison of two declared strings beside a contradicted <c>status</c> is sent with it, as one request that
+        /// finds nothing, on Azure and on the emulator alike: the emulator compares strings by what it stores, and that
+        /// spelling keeps their equality, U+0000 or not (<c>Service.EmulatorComparesTheSpellingItIsSent</c>'s keeps).
         /// </summary>
         [Fact]
-        public void TwoDeclaredStringsComparedBesideAContradictionAreSentOnAzure()
+        public void TwoDeclaredStringsComparedBesideAContradictionAreSent()
         {
             const string Sql = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.status') = 'deleted' AND JSON_VALUE(c."DOC", '$.body') = JSON_VALUE(c."DOC", '$.name')""";
 
-            var azure = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Azure);
-            var sent = PlanToCosmos(Sql, azure, out _);
-            PlanText(sent).Should().NotContain(KeepsNothing, PlanText(sent));
-            Query(FindCosmos(sent), azure).Sql.Should().Contain("c.status", "the whole WHERE is sent").And.Contain("c.body", "the comparison with it");
-
-            var emulator = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Emulator);
-            var kept = PlanToCosmos(Sql, emulator, out _);
-            PlanText(kept).Should().Contain(KeepsNothing, "the part sent keeps nothing: " + PlanText(kept));
-            PlanText(kept).Should().Contain("ClrCursorFilter", "and the comparison is Calcite's: " + PlanText(kept));
+            foreach (var target in new[] { Adapter.Metadata.CosmosServiceTarget.Azure, Adapter.Metadata.CosmosServiceTarget.Emulator })
+            {
+                var container = Declaring(Statuses).WithServiceTarget(target);
+                var sent = PlanToCosmos(Sql, container, out _);
+                PlanText(sent).Should().NotContain(KeepsNothing, $"{target}: {PlanText(sent)}");
+                PlanText(sent).Should().NotContain("ClrCursorFilter", $"{target}: nothing is kept in Calcite: {PlanText(sent)}");
+                Query(FindCosmos(sent), container).Sql.Should().Contain("c.status", $"{target}: the whole WHERE is sent").And.Contain("(c.body = c.name)", $"{target}: the comparison with it");
+            }
         }
 
         /// <summary>

@@ -125,7 +125,7 @@ Azure allows every character in an `id` but `/` and `\`, and the service orders 
 where SQL orders them by UTF-16 code unit (Chapter 9.3). Where a schema `pattern` declares them (Chapter
 14.4) it is exact; otherwise it is made in process, but for an equality with another path the schema
 declares a string, or a string or null, and an inequality with one it declares a string, each exact on
-Azure. `_ts` and `_etag` compare exactly with anything.
+Azure and on the emulator. `_ts` and `_etag` compare exactly with anything.
 
 ### `JSON_VALUE`: exact against unambiguous text
 

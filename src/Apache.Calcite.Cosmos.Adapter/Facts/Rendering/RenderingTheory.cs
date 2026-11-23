@@ -64,6 +64,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             Unsent = Graph.DefineRelation<RenderingTarget, string>("unsent");
             Rewriting = Graph.DefineFunction<ValueSet<CosmosAnswer>>("rewriting", ValueLattice.Union<CosmosAnswer>());
             RewrittenBy = Graph.DefineFunction<CosmosAnswer, ValueSet<string>>("rewrittenby", ValueLattice.Union<string>());
+            SpellingKeeps = Graph.DefineFunction<CosmosAnswer, ValueSet<CosmosServiceTest>>("spellingkeeps", ValueLattice.Union<CosmosServiceTest>());
             Sends = Graph.DefineFunction<RenderingSet, SentSpelling>("sends");
             Respelled = Graph.DefineFunction<RenderingSet, ValueSet<string>>("respelled", ValueLattice.Union<string>());
             Unsendable = Graph.DefineFunction<RenderingSet, ValueSet<string>>("unsendable", ValueLattice.Union<string>());
@@ -638,6 +639,14 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// complete in <c>tabulate</c>, so an answer's absence from a row reads as a spelling that keeps the band.
         /// </summary>
         public Function<CosmosAnswer, ValueSet<string>> RewrittenBy { get; }
+
+        /// <summary>
+        /// The comparisons each answer's spelling keeps exactly where Calcite keeps them, past the bands it rewrites or moves
+        /// (<c>Service.EmulatorComparesTheSpellingItIsSent</c>'s keeps), a union starting empty for every answer at the frozen
+        /// root, as <see cref="RewrittenBy"/> does: an answer no row says keeps a comparison keeps none, so the rule that places
+        /// a pair anywhere over a band its comparator moves still fires for it.
+        /// </summary>
+        public Function<CosmosAnswer, ValueSet<CosmosServiceTest>> SpellingKeeps { get; }
 
         /// <summary>
         /// The spelling a set's statements send a string in, derived from its string order and <see cref="Rewrites"/> (G1): what
@@ -1638,16 +1647,22 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Then(Departs.Of(g).Is(Primitives.Singleton<(string, string)>().Of(Compute.Of(u, w, (m, n) => (m, n)))));
             });
 
-            parted.DefineRule("a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it", r =>
+            // Two strings a comparator's spelling keeps a test over are compared by it as Calcite compares them, the spelling
+            // being one to one, wherever its order moves a band (Service.EmulatorComparesTheSpellingItIsSent's keeps): so an
+            // equality keeps the cell's own order there, and an ordering lies anywhere. A comparator no row names keeps
+            // nothing, the set being seeded empty for every comparator at the frozen root, so the move still holds for it.
+            parted.DefineRule("a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it, under a test the comparator's spelling does not keep", r =>
             {
                 var (z, e, p, a) = r.Vars<CellPartition, Pred, JPath, PredicateAtom>("z", "e", "p", "a");
                 var (f, g, x, y) = r.Vars<ServiceForm, ServiceForm, JPath, JPath>("f", "g", "x", "y");
                 var (k, u) = r.Vars<ValueSet<string>, string>("k", "u");
                 var (s, o, c) = r.Vars<RenderingSet, ValueSet<CosmosAnswer>, CosmosAnswer>("s", "o", "c");
+                var kp = r.Var<ValueSet<CosmosServiceTest>>("kp");
                 r.When(Need.Of(z, g), z.Is(Partition.Of(e, f)), Ir.Atom.Of(e, p, a), p.Is(Paired.Of(x, y)), k.Is(ImportedChars.Of(p)), Under.Of(s), o.Is(Final.Of(StringOrder, s)),
-                    Moves.Of(c, u));
+                    Moves.Of(c, u), kp.Is(SpellingKeeps.Of(c)));
                 r.Where(Primitives.Contains<CosmosAnswer>().Of(o, c));
                 r.Where(Primitives.Contains<string>().Of(k, u));
+                r.Where(Primitives.IsEmpty<CosmosServiceTest>().Of(Primitives.Intersect<CosmosServiceTest>().Of(kp, Primitives.Singleton<CosmosServiceTest>().Of(Compute.Of(g, form => form.Test)))));
                 r.Then(Moved.Of(g).Is(Primitives.Singleton<string>().Of(u)));
             });
 
@@ -2973,9 +2988,12 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 foreach (var (c, band) in definition.Rewrites)
                     w.Assume(Rewrites.Of(c, band));
 
-                // An answer no row says rewrites a band keeps every band (G1).
+                // An answer no row says rewrites a band keeps every band (G1), and one no row says keeps a comparison keeps none.
                 foreach (var answer in Enum.GetValues<CosmosAnswer>())
-                    w.Assume(RewrittenBy.Of(answer).Is(ValueSet<string>.Empty));
+                    w.Assume(RewrittenBy.Of(answer).Is(ValueSet<string>.Empty), SpellingKeeps.Of(answer).Is(ValueSet<CosmosServiceTest>.Empty));
+
+                foreach (var (c, test) in definition.Keeps)
+                    w.Assume(SpellingKeeps.Of(c).Is(ValueSet.Of(test)));
 
                 foreach (var (target, @class) in definition.Unsent)
                     w.Assume(Unsent.Of(target, @class));

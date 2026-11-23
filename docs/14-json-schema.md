@@ -428,7 +428,7 @@ The service puts the second first and Calcite the first. So where nothing says w
 string holds, a sort over it, its `MIN` and `MAX`, and a comparison of it with a parameter or another
 path run in process — `id` included, since Azure allows every character in an `id` but `/` and `\`
 (Chapter 9.3) — but for an equality with another path declared a string, or a string or null, and an
-inequality with one declared a string, each exact on Azure.
+inequality with one declared a string, each exact on Azure and on the emulator.
 
 **A `pattern` that rules those characters out is the proof.** Any pattern the adapter can read
 counts, not only the stored forms of 14.3, and the proof is made when the plan is: nothing is
@@ -474,7 +474,7 @@ character at or above U+D800, and reads the statement again where one is (Chapte
 on ordinary text, and a second request only where such a character lands where it matters (Chapter 19.8).
 A grouped `MIN` or `MAX` is not checked, and needs the ✔. **✘** stays in process: the rows a comparison of
 two paths drops never arrive to be checked. These are Azure's; on the emulator, which stores U+0000 after
-every character from U+0001 to U+FDCF, a sort, an extreme or a comparison over strings that may hold
+every character from U+0001 to U+FDCF, a sort, an extreme or an ordering over strings that may hold
 U+0000, and any comparison with a parameter, stays in process, so a pattern starting at `\u0001` is the
 one that keeps them pushed there (Chapter 9.3, Appendix E).
 

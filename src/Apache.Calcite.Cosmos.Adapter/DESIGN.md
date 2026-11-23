@@ -9250,9 +9250,10 @@ null to Calcite alike.
 either side may hold U+0000 or the high band. Its spelling (`EmulatorStoredText`) escapes U+FDD0 as U+FDD0 `1`, which
 keeps code-point order: two strings first differ where they did, at the same unit or at U+FDD0 against what it was
 against. Only U+0000, stored as U+FDD0 `0`, moves, above every unit from U+0001 to U+FDCF. So the pair now answers
-anywhere over U+0000 alone, as the literal comparison already did, and two texts of the high band order as Azure's do,
-held on documents through `CosmosEval` (`RenderingPairTests`). A surrogate against the high band stays parted, on both
-targets, by code point against Calcite's unit.
+anywhere over U+0000 alone, as the literal comparison already did, under an ordering since 3B, the spelling keeping an
+equality (*The emulator's stored spelling keeps an equality past the band its order moves*), and two texts of the high
+band order as Azure's do, held on documents through `CosmosEval` (`RenderingPairTests`). A surrogate against the high
+band stays parted, on both targets, by code point against Calcite's unit.
 
 **The form.** `ServiceFormKind.ComparePaths` reads two paths, so a pair's spelling is both places' as a JSON array
 (`PlaceSpellings`), which no path's or call's spelling begins with; the partition rule's guard reads that set, and the
@@ -10516,7 +10517,8 @@ complete an earlier stratum, is read as not:
   a pair, may hold one. The comparator compares the strings it is given as they are, a lone surrogate by its unit, and
   such a point lies anywhere.
 - `departs` and `moved`: the pairs of bands a pair's two places may hold that the comparators rank apart, one a side,
-  and the bands its places may hold that they move.
+  and the bands its places may hold that they move, under a test the comparator's spelling does not keep
+  (`spellingkeeps`, since 3B).
 - `unread`: the classes an affix reads no string over. A band its test reads a string only up to, on a target the set
   serves, its pattern of the row's shape (`truncates`, `AffixPattern.ShapeOf`); and a class a target stores as what the
   pattern holds (`storedas`: under Azure, a pattern holding the high band reads no string holding an unpaired surrogate).
@@ -11212,6 +11214,45 @@ under every ordering, `=`, `NOT (id <> t)` and `NOT (id < t)`, its `<>` and `NOT
 Under `Emulator`, `orders_ascii` sends `id` against `e` under every operator, `e` being the one text there that holds no
 U+0000 (`CosmosDeclaredFactPlanningTests.ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt`). Each was
 computed in process, its presence or nothing sent. S still has 205 rules.
+
+### The emulator's stored spelling keeps an equality past the band its order moves
+
+**What moved.** `Service.EmulatorComparesTheSpellingItIsSent` gains `Keeps`, the comparisons its spelling keeps exactly
+where Calcite keeps them: `=`, `!=` and `IN` under `StoredCodePoint`. `CosmosAxiomRows.ReadKeeps` reads them into S's
+`spellingkeeps`, a set of tests per comparator under the `Union` lattice, seeded empty for every comparator at the frozen
+root as `rewrittenby` is. The `parted` rule that places a pair anywhere where a side may hold a band the set's string
+comparator moves gains a premise, "under a test the comparator's spelling does not keep": it reads the form's test and
+fires only where that test is not in the comparator's `spellingkeeps`. Eggnog has no negated atom, so the premise is the
+comparator's set read whole and an empty intersection with the test, and the seed is what makes it total: a comparator
+no row speaks for keeps nothing, and the move still holds for it under every test. Were the set unseeded, such a
+comparator would match no premise and the move would never fire, which fails open.
+
+**Why it is sound.** The emulator stores U+0000 as U+FDD0 `0` and U+FDD0 as U+FDD0 `1` (`EmulatorStoredText`), a
+spelling that is one to one, and compares what it stores. Its order moves U+0000 above every unit from U+0001 to U+FDCF,
+so an ordering of two strings that may hold one is not Calcite's; but two strings it stores are equal exactly where
+the strings are, so `=`, `!=` and `IN` of two paths are. The row's text said so of a value sent in the stored spelling;
+its measurement now holds two paths too: every pair of fourteen strings, each escape alone, doubled, beside the other
+and before the digit the other's escape ends in, compared by `c.s = c.t`, `c.s IN (c.t)` and `c.s != c.t` on both
+emulator images, keeps exactly what Calcite keeps. With the move gone for those tests, `ServiceLeaf.Sides` places the
+pair's cell by its own order, unchanged: an equality reads only whether the order is zero, which the one-to-one spelling
+keeps, and the departure an order's parts make still parts a cell below or above, never equal. An ordering keeps the
+move, so a text ordering of two paths that may hold U+0000 stays unproved under the emulator, as one against a literal
+is (*The emulator's U+0000, refused*); Azure's order moves nothing, so nothing under `Production` reads the
+new premise (`RenderingPairTests.TheEmulatorsSpellingKeepsTwoPathsEqualityPastTheBandItsOrderMoves`,
+`RenderingLeafReadsTests.APairReadsTheBandItsSetsOrderMovesUnderATestItsSpellingDoesNotKeep`).
+
+**What plans moved.** None the plan digests hold: no statement they plan compares two string paths, and all eight are
+byte-equal. Of the order differential's comparisons of two of its string paths, `id`, `s`, `t`, `e` and `g`, under
+`=`, `<>`, `<` and `>=` and beneath a `NOT` of `=`, `<>` and `<`, over its three containers and both targets, 52 of
+420 lines move, every one under `Emulator`, each a gain (20) or a tighter `WHERE` (32), none looser: an equality or an
+inequality between paths the schema declares strings, or strings or null, over `orders_declared` and `orders_ascii`,
+whose declarations admit U+0000, is now sent as `Production` sends it, where before the emulator sent nothing or a
+side's presence. Every comparison of two paths by `=` and `<>` among them is now sent alike to both targets; what
+still differs is the orderings over `orders_ascii`, whose patterns admit U+0000. One pin moves with them: two declared
+strings compared beside a `status` the declaration contradicts were split on the emulator, nothing sent and the
+comparison left to Calcite over no rows, and are now sent whole as on Azure, one request that finds nothing, the rows
+kept the same (`CosmosDeclaredFactPlanningTests.TwoDeclaredStringsComparedBesideAContradictionAreSent`). S still has
+205 rules: the rule gained a premise and was renamed for it.
 
 ## Differential testing
 

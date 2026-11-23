@@ -135,6 +135,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .Distinct()];
 
         /// <summary>
+        /// One row per comparison a comparator's spelling keeps exactly where Calcite keeps it, past the bands it rewrites or
+        /// moves, S's <c>spellingkeeps</c>. It merges nothing.
+        /// </summary>
+        public static IReadOnlyList<(CosmosAnswer Comparator, CosmosServiceTest Test)> ReadKeeps(IEnumerable<CosmosAxiom> axioms) =>
+            [.. axioms.SelectMany(axiom => axiom.Keeps ?? [])
+                .Select(keep => (keep.Comparator, keep.Test))
+                .Distinct()];
+
+        /// <summary>
         /// One row per class a parameter holding a character of is never sent, on each target the row was measured on (G1),
         /// S's <c>unsent</c>. It merges nothing.
         /// </summary>

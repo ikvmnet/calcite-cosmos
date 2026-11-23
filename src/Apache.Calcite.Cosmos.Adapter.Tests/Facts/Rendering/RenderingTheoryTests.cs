@@ -263,7 +263,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a string literal holding a band its set respells lies anywhere under a comparator of its string order whose spelling keeps the band",
                     "a string comparison's points are unkept over a class a target the set serves stores as another, where its path's strings may hold it",
                     "a pair departs where its places may hold two bands the set's string comparator ranks apart",
-                    "a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it",
+                    "a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it, under a test the comparator's spelling does not keep",
                     "a pair's points are unkept over a class a target the set serves stores as another, where its places may hold it",
                     "an affix is unread over a band its test reads a string only up to on a target the set serves, its pattern of the row's shape",
                     "an affix whose pattern holds a band its test reads a string only up to reads no string",

@@ -169,6 +169,54 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// The emulator's stored spelling is one to one, so two strings it stores are equal exactly where Calcite's are
+        /// (<c>Service.EmulatorComparesTheSpellingItIsSent</c>'s keeps), though its order moves U+0000
+        /// (<c>Service.StringOrderIsCodePoint</c>'s moves): over strings that may hold U+0000 and U+FDD0, an equality and an
+        /// inequality of two paths are Proven under the emulator, bare and beneath a <c>NOT</c>, each Proven form keeping on
+        /// documents exactly what Calcite keeps, and no ordering is. <c>Production</c>, whose order moves nothing, answers as a
+        /// definition with no keeps at all answers; and that definition, its comparator keeping nothing, still moves the band
+        /// under every test, so the emulator proves none of them there. The rows each run leaves are recorded (line 39).
+        /// </summary>
+        [Fact]
+        public void TheEmulatorsSpellingKeepsTwoPathsEqualityPastTheBandItsOrderMoves()
+        {
+            var stored = ClassSet(JsonCharacterBand.Nul | JsonCharacterBand.HighBmp | JsonCharacterBand.Escape);
+            var unkept = RenderingTheory.Define(Measured with { Keeps = [] });
+            string[] values = ["", "a", "0", "1", "\0", "a\0", "\0a", "\0\0", "﷐", "﷐0", "﷐1", "\0﷐", "﷐\0", "a﷐b", "", "￿"];
+            foreach (var op in Comparisons)
+            {
+                var keeps = op is PredicateAtom.Equal or PredicateAtom.NotEqual;
+                foreach (var ir in new[] { Pair(op, NamePath, OtherPath), new SqlPredicate.Not(Pair(op, NamePath, OtherPath)) })
+                {
+                    var (answer, run, rows, _) = Generate(ir, RenderingSet.Emulator, Strings, stored);
+                    (answer.Kind, run.StopReason).Should().Be((keeps ? RenderingVerdictKind.Proven : RenderingVerdictKind.Unproven, RunStopReason.Completed), $"{ir}: {answer.Reason}");
+                    rows.Should().BeLessThan(RenderingBundle.RowLimit);
+                    if (keeps)
+                        KeepsWhatCalciteKeeps(ir, answer.Best!, values);
+
+                    Generate(ir, RenderingSet.Emulator, Strings, stored, unkept).Answer.Kind.Should().Be(RenderingVerdictKind.Unproven, $"{ir}: with no keeps the band moves under every test");
+
+                    var azure = Generate(ir, RenderingSet.Production, Strings, stored).Answer;
+                    var without = Generate(ir, RenderingSet.Production, Strings, stored, unkept).Answer;
+                    (azure.Kind, azure.Best).Should().Be((without.Kind, without.Best), $"{ir}: Production's order moves nothing");
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{ir}: {answer.Kind} {answer.Best?.Text} under Emulator, rows a bundle {rows}; {azure.Kind} {azure.Best?.Text} under Production");
+                }
+            }
+
+            static void KeepsWhatCalciteKeeps(SqlPredicate ir, ServiceForm form, string[] values)
+            {
+                foreach (var left in values)
+                    foreach (var right in values)
+                    {
+                        var document = new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["name"] = new J.Str(left), ["other"] = new J.Str(right) });
+                        var kept = IrEval.Truth(ir, document, new World(0)) == Truths.True;
+                        (CosmosEval.On(form, document, RenderingTarget.Emulator) == ServiceOutcomes.True).Should().Be(kept,
+                            $"{form} on {System.Text.Json.JsonSerializer.Serialize(left)}, {System.Text.Json.JsonSerializer.Serialize(right)}");
+                    }
+            }
+        }
+
+        /// <summary>
         /// What makes two readings a pair is S's (G3): each reading's kind, its type's family in Calcite, and what its order
         /// holds. The raw value through no column, the columns' union, has no kind (one through a column has the column's,
         /// <see cref="ARawValueThroughAVarcharColumnPairsAsItsStrings"/>), and a number read against text is two kinds, so S

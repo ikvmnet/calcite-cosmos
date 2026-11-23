@@ -142,6 +142,14 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public IReadOnlyList<(CosmosAnswer Comparator, string Band)> Rewrites { get; init; } = [];
 
         /// <summary>
+        /// Which comparisons each comparator's spelling keeps exactly where Calcite keeps them, past the bands it rewrites or
+        /// moves (<c>CosmosAxiomRows.ReadKeeps</c>): what S's rule that places a pair anywhere over a moved band reads, so that
+        /// a comparison the spelling keeps is placed as its order parts the pair. None in a definition that names none, where
+        /// every comparison of a pair over a moved band lies anywhere.
+        /// </summary>
+        public IReadOnlyList<(CosmosAnswer Comparator, CosmosServiceTest Test)> Keeps { get; init; } = [];
+
+        /// <summary>
         /// The classes a parameter holding a character of is never sent on a target (<c>CosmosAxiomRows.ReadUnsent</c>, G1): what
         /// S's lifts read of each form's literals under a set serving it.
         /// </summary>

@@ -998,11 +998,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // ── The emulator's spelling of what it stores (EmulatorStoredText) ────────────────
 
             new("Service.EmulatorComparesTheSpellingItIsSent",
-                "The emulator compares a parameter, a literal and a constant built from them as sent, unescaped, with a string as it stores it, U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1: a value sent as written that holds either character equals no stored string, and one sent in the stored spelling is kept exactly where Calcite keeps it under =, IN, != and STARTSWITH, against a path or a function of one, and under ENDSWITH, CONTAINS and NOT CONTAINS unless it begins with 0 or 1, which an escape's second unit matches. CONTAINS of U+FDD0 followed by 0 is true exactly of the strings holding U+0000 (TheStoredSpellingOfU0000IsAnExactTest).",
+                "The emulator compares a parameter, a literal and a constant built from them as sent, unescaped, with a string as it stores it, U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1: a value sent as written that holds either character equals no stored string, and one sent in the stored spelling is kept exactly where Calcite keeps it under =, IN, != and STARTSWITH, against a path or a function of one, and under ENDSWITH, CONTAINS and NOT CONTAINS unless it begins with 0 or 1, which an escape's second unit matches. CONTAINS of U+FDD0 followed by 0 is true exactly of the strings holding U+0000 (TheStoredSpellingOfU0000IsAnExactTest). Two paths, each holding a string it stores so, are compared under =, IN and != exactly as Calcite compares them, U+0000 and U+FDD0 in both among them.",
                 CosmosAxiomTarget.Emulator, Spelling, "Measurements.CosmosStringFunctionMeasurementTests.TheEmulatorComparesWhatItIsSentWithWhatItStores",
                 // The two characters its spelling rewrites, under the comparator and matcher that read it (G1): S derives from them
                 // the spelling a set's statements send, the names it writes and where an affix's cut of a range still says the match.
-                Rewrites: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass), new(CosmosAnswer.StoredCodePoint, JsonValues.EscapeClass)]),
+                Rewrites: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass), new(CosmosAnswer.StoredCodePoint, JsonValues.EscapeClass)],
+                // The comparisons that spelling keeps where Calcite keeps them, one to one as it is, though the comparator's order
+                // moves U+0000 (Service.StringOrderIsCodePoint's moves): =, IN and !=, against a value sent so and between two
+                // paths stored so, which the text names and the pin measures. S's rule that places a pair anywhere over a moved
+                // band reads them, so an ordering keeps the move and an equality does not.
+                Keeps: [new(CosmosAnswer.StoredCodePoint, Test.Equal), new(CosmosAnswer.StoredCodePoint, Test.NotEqual), new(CosmosAnswer.StoredCodePoint, Test.In)]),
             new("Service.EmulatorCountsTheStringItStores",
                 "The emulator's LENGTH, SUBSTRING, LEFT, RIGHT, REVERSE and INDEX_OF work on a path's string as it stores it, U+0000 and U+FDD0 two units each, and what they return is decoded wherever a whole escape pair comes back: LENGTH of U+0000 is 2, LEFT of it by 1 a lone U+FDD0, its REVERSE 0 then U+FDD0.",
                 CosmosAxiomTarget.Emulator, Spelling, "Measurements.CosmosStringFunctionMeasurementTests.TheEmulatorCountsAndCutsTheStringItStores"),
