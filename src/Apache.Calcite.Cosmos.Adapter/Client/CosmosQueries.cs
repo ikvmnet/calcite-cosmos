@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Internal;
 using Apache.Calcite.Cosmos.Adapter.Sql;
@@ -37,11 +38,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// page, and now that the value is here it still need not, since the <c>LIMIT</c> in the
         /// statement is what bounds the result.
         /// </para>
+        /// <para>
+        /// <b>A value that cannot be sent fails only a statement that cannot do without its slot.</b> One in a slot the
+        /// statement can drop (<see cref="Droppable"/>) is bound as it is and named in <see cref="CosmosQuery.Deferred"/>:
+        /// the reader decides from it what is sent, an anchored comparison's bound alone or <c>true</c> in place of a
+        /// conjunct, and a statement issued that still names it fails by name (<see cref="Issued"/>). One in any other slot
+        /// fails the statement here, as before.
+        /// </para>
         /// </remarks>
         /// <param name="query">The statement as the plan built it.</param>
         /// <param name="root">The data context the execution supplies.</param>
         /// <returns>The statement with every parameter carrying a value.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="root"/> is <c>null</c> and a value is wanted.</exception>
+        /// <exception cref="CosmosExecutionException">A value cannot be converted to its type, or cannot be sent in a slot the
+        /// statement cannot do without.</exception>
         public static CosmosQuery Bind(CosmosQuery query, org.apache.calcite.DataContext root)
         {
             var parameters = query.Parameters;
@@ -52,6 +62,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 throw new ArgumentNullException(nameof(root), "The statement carries a parameter whose value belongs to the execution.");
 
             var bound = new CosmosParameter[parameters.Count];
+            Dictionary<string, string>? deferred = null;
 
             for (var i = 0; i < parameters.Count; i++)
             {
@@ -84,17 +95,121 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 // which Calcite compares and projects, or one an ANY or a VARIANT parameter holds as it came, over which
                 // Calcite may answer, its answer against an ANY value unmeasured. The statement fails where Calcite may
                 // answer, until the request decision reads a bound value (TODO.md).
+                // A string the statement can do without is left for the statement's issue to decide on (Droppable), so a
+                // non-finite double never is: a character comparison's slot, and until the switch the translator's anchored
+                // VARIANT ordering's and, under Production, its collection ordering's (DESIGN.md, *The reader and the bind*).
                 switch (CosmosEncodable.Unencodable(bound[i].Value))
                 {
+                    case string when Droppable(query, parameters[i].Name):
+                        (deferred ??= new Dictionary<string, string>(StringComparer.Ordinal))[parameters[i].Name] = slot.VariableName;
+                        break;
                     case string:
-                        throw new CosmosExecutionException($"Parameter {slot.VariableName} holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement cannot be sent; a string holding a surrogate pair, or none, can.");
+                        throw LoneSurrogate(slot.VariableName);
                     case double number:
                         throw new CosmosExecutionException($"Parameter {slot.VariableName} holds {number.ToString(System.Globalization.CultureInfo.InvariantCulture)}, which the Cosmos DB SDK writes as a JSON string rather than a number, so the statement cannot be sent; a finite number can.");
                 }
             }
 
-            return query with { Parameters = bound };
+            return query with { Parameters = bound, Deferred = deferred };
         }
+
+        /// <summary>
+        /// Determines whether a statement can be sent without a parameter, where its value cannot be: an anchored
+        /// comparison's value slot, which the comparison's weakened form names in place of, binding only its bound, and a
+        /// slot a fallback entry names, whose conjunct is sent as <c>true</c> in its place (<see cref="CosmosSlotFallback"/>).
+        /// </summary>
+        /// <remarks>
+        /// Legality, per slot and by its name, never by the ordinal: two value slots of one ordinal are two parameters, and
+        /// one the statement can do without leaves the other's alone. Whether the statement then does without it is the
+        /// value's to decide when it is issued, and a statement issued that still names it fails by name (<see cref="Issued"/>).
+        /// </remarks>
+        /// <param name="query">The statement as the plan built it.</param>
+        /// <param name="name">The parameter's name.</param>
+        internal static bool Droppable(CosmosQuery query, string name) =>
+            query.Order?.Comparisons.Any(c => c.Outside != Facts.JsonCharacterBand.None && string.Equals(c.Parameter, name, StringComparison.Ordinal)) == true
+            || query.Fallbacks?.Any(e => e.Slots.Contains(name, StringComparer.Ordinal)) == true;
+
+        /// <summary>
+        /// Returns the fallback entries a bound statement sends <c>true</c> in place of: each naming a slot whose value
+        /// cannot be sent (<see cref="CosmosQuery.Deferred"/>).
+        /// </summary>
+        /// <param name="query">The statement, bound.</param>
+        /// <returns>The entries, in the statement's order; none for a statement whose values can all be sent.</returns>
+        internal static IReadOnlyList<CosmosSlotFallback> Unsendable(CosmosQuery query) =>
+            query.Fallbacks is { Count: > 0 } entries && query.Deferred is { Count: > 0 } deferred
+                ? entries.Where(e => e.Slots.Any(deferred.ContainsKey)).ToList()
+                : [];
+
+        /// <summary>
+        /// Writes a statement with each of some fallback entries' conjuncts replaced by what is sent in its place.
+        /// </summary>
+        /// <remarks>
+        /// A conjunct's text is unique in its statement: it names a value slot of its own, which nothing else the statement
+        /// writes names.
+        /// </remarks>
+        /// <param name="sql">The statement.</param>
+        /// <param name="entries">The entries, from <see cref="Unsendable"/>.</param>
+        /// <returns>The statement as it is sent.</returns>
+        internal static string Replaced(string sql, IReadOnlyList<CosmosSlotFallback> entries)
+        {
+            foreach (var entry in entries)
+                sql = sql.Replace(entry.Text, entry.Replacement, StringComparison.Ordinal);
+
+            return sql;
+        }
+
+        /// <summary>
+        /// Readies a statement to be sent: refuses one that names a parameter whose value cannot be sent, by name, and leaves
+        /// out such a parameter where it names none.
+        /// </summary>
+        /// <remarks>
+        /// Every statement the adapter issues passes here, the plain cursor's and each the ordered reader sends, so a value
+        /// <see cref="Bind"/> left because the statement could do without it fails exactly where the statement sent cannot,
+        /// with the message <see cref="Bind"/> fails it with. A statement with no such value is returned as it is.
+        /// </remarks>
+        /// <param name="statement">The statement as it is to be sent, bound.</param>
+        /// <returns>The statement.</returns>
+        /// <exception cref="CosmosExecutionException">The statement names a parameter whose value cannot be sent.</exception>
+        internal static CosmosQuery Issued(CosmosQuery statement)
+        {
+            if (statement.Deferred is not { Count: > 0 } deferred)
+                return statement;
+
+            var parameters = new List<CosmosParameter>(statement.Parameters.Count);
+            foreach (var parameter in statement.Parameters)
+            {
+                if (deferred.TryGetValue(parameter.Name, out var variable) == false)
+                    parameters.Add(parameter);
+                else if (Names(statement.Sql, parameter.Name))
+                    throw LoneSurrogate(variable);
+            }
+
+            return statement with { Parameters = parameters };
+        }
+
+        /// <summary>
+        /// Determines whether a statement names a parameter: its name, not followed by another character of a name.
+        /// </summary>
+        /// <param name="sql">The statement.</param>
+        /// <param name="name">The parameter's name.</param>
+        internal static bool Names(string sql, string name)
+        {
+            for (var at = sql.IndexOf(name, StringComparison.Ordinal); at >= 0; at = sql.IndexOf(name, at + 1, StringComparison.Ordinal))
+            {
+                var end = at + name.Length;
+                if (end >= sql.Length || (char.IsLetterOrDigit(sql[end]) || sql[end] == '_') == false)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The failure of a statement sent naming a parameter that holds a lone surrogate.
+        /// </summary>
+        /// <param name="variable">The name the execution bound the value under.</param>
+        static CosmosExecutionException LoneSurrogate(string variable) =>
+            new($"Parameter {variable} holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement cannot be sent; a string holding a surrogate pair, or none, can.");
 
         /// <summary>
         /// Reads every row count a statement carries as Calcite's limit reads it, and no other value: what a statement

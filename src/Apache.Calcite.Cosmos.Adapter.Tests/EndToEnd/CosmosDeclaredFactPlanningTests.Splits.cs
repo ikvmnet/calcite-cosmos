@@ -395,7 +395,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// The partition key's <c>VARIANT</c> ordered against a parameter, which Calcite does not compile, is sent on Azure
         /// and answered by the service; on the emulator the ordering stays in Calcite, which fails as it does, and only the
         /// key's presence is sent (<c>docs/07</c>, 7.3; <c>docs/23</c>). Beside a contradicted <c>status</c>, Azure sends
-        /// both, and the emulator keeps the ordering over the part sent, which the declaration says is nothing.
+        /// both, and the emulator keeps the ordering over the part sent, which the declaration says is nothing. On Azure a
+        /// lone surrogate is left for the reader, which sends the bound alone and answers, as for every other value, until
+        /// the switch keeps the ordering in Calcite (<c>DESIGN.md</c>, <i>The reader and the bind</i>).
         /// </summary>
         [Fact]
         public void TheKeyOrderedAgainstAParameterIsSentOnAzureAlone()
@@ -406,7 +408,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var azure = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Azure);
             var sent = PlanToCosmos(Alone, azure, out _);
             PlanText(sent).Should().NotContain("ClrCursorFilter", PlanText(sent));
-            Query(FindCosmos(sent), azure).Sql.Should().EndWith("WHERE (c.ref < @p0)", "Azure is sent the ordering");
+            var query = Query(FindCosmos(sent), azure);
+            query.Sql.Should().EndWith("WHERE (c.ref < @p0)", "Azure is sent the ordering");
+            Adapter.Client.CosmosQueries.Bind(query, new UuidContext("a\uD83D")).Deferred.Should().ContainKey("@p0",
+                "the VARIANT ordering's value slot is one the reader can do without, so a lone surrogate is sent the bound alone");
             var both = PlanToCosmos(Beside, azure, out _);
             Query(FindCosmos(both), azure).Sql.Should().EndWith("WHERE ((c.status = @p0) AND (c.ref < @p1))", "and sent it beside the contradiction");
 

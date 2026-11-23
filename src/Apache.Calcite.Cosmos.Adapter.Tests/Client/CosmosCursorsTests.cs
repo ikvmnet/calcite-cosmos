@@ -213,6 +213,64 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         }
 
+        // ── A value no target can be sent (3B) ────────────────────────────────────
+
+        const string Weakening = "((IS_STRING(c.s) AND (c.s != @p0)) OR IS_NUMBER(c.s))";
+
+        const string Weakened = $"SELECT VALUE c.n FROM c WHERE ((c.k = @p1) AND {Weakening})";
+
+        /// <summary>
+        /// A residual conjunct's weakening, pushed, names its parameter's value slot: where the value holds a lone surrogate,
+        /// which no target can be sent, the weakening is sent as <c>true</c> in the statement written, which keeps every
+        /// document, and Calcite's own filter above, which holds the conjunct it weakens, rechecks each row (spec §3.6,
+        /// review S4). No program reads it and nothing else in the statement changes: the value is not sent. Where the
+        /// value can be sent the statement is sent as bound.
+        /// </summary>
+        [Fact]
+        public async Task APushedWeakeningAValueCannotBeSentInIsSentAsTrue()
+        {
+            var query = new CosmosQuery(Weakened, [new("@p0", new CosmosDynamicValue(0) { TypeName = org.apache.calcite.sql.type.SqlTypeName.VARCHAR }), new("@p1", "x")],
+                Fallbacks: [new CosmosSlotFallback(Weakening, ["@p0"], "true", null, [])]);
+
+            var executor = new StubExecutor("1", "2");
+            (await ListCursor.CollectAsync(await CosmosCursors.OpenAsync(executor, new Context(("?0", "a\uDE00")), query, Number, CancellationToken.None), TestContext.Current.CancellationToken))
+                .Should().Equal([1, 2], "the rows the service returned, which Calcite's filter rechecks");
+            var sent = executor.Executed.Should().ContainSingle().Subject;
+            sent.Sql.Should().Be("SELECT VALUE c.n FROM c WHERE ((c.k = @p1) AND true)");
+            sent.Parameters.Should().Equal(new CosmosParameter("@p1", "x"));
+
+            executor = new StubExecutor("1");
+            await ListCursor.CollectAsync(await CosmosCursors.OpenAsync(executor, new Context(("?0", "a\U0001F600")), query, Number, CancellationToken.None), TestContext.Current.CancellationToken);
+            var bound = CosmosQueries.Bind(query, new Context(("?0", "a\U0001F600")));
+            executor.Executed.Single().Sql.Should().Be(bound.Sql, "a value that can be sent leaves the statement as the bind wrote it");
+            executor.Executed.Single().Parameters.Should().Equal(bound.Parameters);
+        }
+
+        /// <summary>
+        /// An ordinary text equality the plan admitted, its conjunct recorded with a recheck and the fallback the plan wrote
+        /// beside it: bound to a value that can be sent it is sent exactly as the bind wrote it, read by the plain cursor,
+        /// with no member and no program; only a value that cannot be sent reads the fallback (spec §3.6, review M2).
+        /// </summary>
+        [Fact]
+        public async Task AnOrdinaryTextEqualityIsSentAsItIsWritten()
+        {
+            const string Text = "(NOT IS_NULL(@p1) AND (c.t = @p0))";
+            var query = new CosmosQuery($"SELECT VALUE c.n FROM c WHERE {Text}",
+                [new("@p0", new CosmosDynamicValue(0) { TypeName = org.apache.calcite.sql.type.SqlTypeName.VARCHAR }), new("@p1", new CosmosDynamicValue(0) { Presence = true })],
+                Fallbacks: [new CosmosSlotFallback(Text, ["@p0"], "true", CosmosRecheck.Of(true, [CosmosRecheck.Answered("NOT IS_NULL(@p1)") with { Member = "$b0" }, CosmosRecheck.Compared(0)]),
+                    [new CosmosOrderComparison("@p0", "@p0", "=", Adapter.Metadata.CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None, "c.t", "(c.t = @p0)", "(c.t = @p0)", "(c.t = @p0)", "$c0")])],
+                Fallback: new CosmosOrderProgram([], false, null, null, $"SELECT VALUE {{ \"n\": c.n, \"$c0\": c.t, \"$b0\": NOT IS_NULL(@p1) }} FROM c WHERE {Text}", [], [], []));
+
+            var executor = new StubExecutor("7");
+            var context = new Context(("?0", "bikes"));
+            (await ListCursor.CollectAsync(await CosmosCursors.OpenAsync(executor, context, query, Number, CancellationToken.None), TestContext.Current.CancellationToken)).Should().Equal(7);
+
+            var bound = CosmosQueries.Bind(query, context);
+            executor.Executed.Single().Sql.Should().Be($"SELECT VALUE c.n FROM c WHERE {Text}", "the statement written, with no member");
+            executor.Executed.Single().Parameters.Should().Equal(bound.Parameters);
+            executor.Executed.Single().Order.Should().BeNull("no program reads it");
+        }
+
         // ── Reading ───────────────────────────────────────────────────────────────
 
         [Fact]

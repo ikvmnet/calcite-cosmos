@@ -53,12 +53,13 @@ namespace Apache.Calcite.Cosmos.Adapter
 
         /// <summary>
         /// Gets the name the reader reports it under, on the <c>cosmos.order.program</c> tag: <c>page</c> for an anchored
-        /// sort under a page, <c>sort</c> for one without, <c>extreme</c> for anchored extremes, and <c>comparison</c> for
-        /// a statement whose only check is of a parameter.
+        /// sort under a page, <c>sort</c> for one without, <c>extreme</c> for anchored extremes, <c>comparison</c> for
+        /// a statement whose only check is of a parameter, and <c>fallback</c> for one with no check of its own, read only
+        /// where a conjunct is sent as <c>true</c> because a value cannot be (<see cref="CosmosQuery.Fallback"/>).
         /// </summary>
         public string Name => Keys.Count > 0
             ? Offset is not null || Fetch is not null ? "page" : "sort"
-            : Extremes.Count > 0 ? "extreme" : "comparison";
+            : Extremes.Count > 0 ? "extreme" : Comparisons.Count > 0 ? "comparison" : "fallback";
 
     }
 

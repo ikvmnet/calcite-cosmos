@@ -45,10 +45,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static RelNode PlanToCosmos(string sql) => PlanToCosmos(sql, null);
 
-        static RelNode PlanToCosmos(string sql, org.apache.calcite.plan.Context? context)
+        static RelNode PlanToCosmos(string sql, org.apache.calcite.plan.Context? context, CosmosContainerMetadata? container = null)
         {
             var typeFactory = new JavaTypeFactoryImpl();
-            var table = new CosmosTable(Items);
+            var table = new CosmosTable(container ?? Items);
 
             var rootSchema = CalciteSchema.createRootSchema(false);
             rootSchema.add("items", table);
@@ -449,6 +449,52 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .WithMessage("Parameter ?0 holds Infinity, which the Cosmos DB SDK writes as a JSON string rather than a number*");
             CosmosQueries.Bind(query, new Context(new Dictionary<string, object?> { ["?0"] = "2.5" })).Parameters.Select(p => p.Value).Should().Contain(2.5d,
                 "a finite value is sent as the double Calcite converts it to");
+        }
+
+        /// <summary>Answers every statement with the rows it was given, and records each statement.</summary>
+        sealed class Answering(params string[] rows) : ICosmosQueryExecutor
+        {
+
+            public List<CosmosQuery> Executed { get; } = new();
+
+            public async System.Threading.Tasks.ValueTask<Apache.Calcite.Extensions.Runtime.IClrCursor<System.Text.Json.JsonElement>> OpenAsync(CosmosQuery query,
+                Microsoft.Azure.Cosmos.PartitionKey? partitionKey = null, System.Threading.CancellationToken cancellationToken = default)
+            {
+                Executed.Add(query);
+                await System.Threading.Tasks.Task.Yield();
+                return Infrastructure.ListCursor.Documents(rows);
+            }
+
+        }
+
+        /// <summary>
+        /// <c>COUNT(*)</c> over a declared string's equality with a parameter, which the aggregate rule converts into the
+        /// statement (the soundness review's second shape): implemented without a throw and answering for a value that can
+        /// be sent, and failing by name for a lone surrogate, which no target can be sent. A recheck needs the statement's
+        /// rows, which a grouping does not leave, so the statement carries nothing a value that cannot be sent sends instead,
+        /// and the bind refuses one by name, as before (spec §3.6).
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task ACountOverATextParameterIsImplementedAndALoneSurrogateFailsByName()
+        {
+            var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "t": { "type": "string" } } }""")));
+            var best = PlanToCosmos("""SELECT COUNT(*) AS n FROM items AS c WHERE JSON_VALUE(c."DOC", '$.t') = ?""", null, declared);
+            RelOptUtil.toString(best).Should().Contain("CosmosAggregate", "the count is the statement's");
+
+            var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+            (query.Order, query.Fallbacks, query.Fallback).Should().Be((null, null, null));
+
+            var executor = new Answering("""{ "n": 2 }""");
+            var rows = await Infrastructure.ListCursor.CollectAsync(await CosmosCursors.OpenAsync(executor, new Context(new Dictionary<string, object?> { ["?0"] = "bikes" }), query,
+                row => row.EnumerateObject().Single().Value.GetInt64(), System.Threading.CancellationToken.None));
+            rows.Should().Equal(2L);
+            executor.Executed.Single().Parameters.Select(p => p.Value).Should().Contain("bikes");
+
+            await FluentActions.Awaiting(async () => await CosmosCursors.OpenAsync(executor, new Context(new Dictionary<string, object?> { ["?0"] = "a\uD83D" }), query,
+                row => row.EnumerateObject().Single().Value.GetInt64(), System.Threading.CancellationToken.None)).Should().ThrowAsync<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate*");
+            executor.Executed.Should().ContainSingle("nothing more is sent");
         }
 
         /// <summary>

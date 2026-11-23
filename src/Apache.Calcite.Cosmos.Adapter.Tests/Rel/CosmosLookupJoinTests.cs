@@ -316,6 +316,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
+        /// <para>
+        /// A text parameter in the looked-up side's filter, <c>"id" = ?</c> (the soundness review's P5): planned as a lookup
+        /// join whose probe carries no order program, implemented without a throw and answering for a value that can be
+        /// sent. Neither statement the lookup writes carries what a value no target can be sent sends instead: the lookup
+        /// binds each batch's statement itself, so a lone surrogate fails it by name, as before (spec §3.6, review S3).
+        /// </para>
+        /// </remarks>
+        [Fact]
+        public async Task ATextParameterInTheLookedUpSidesFilterIsBoundAndALoneSurrogateFailsByName()
+        {
+            string[] orders =
+            [
+                """{"DOC":{"id":"a"},"id":"a","_ts":1,"_etag":"e","customer":"c1"}""",
+                """{"DOC":{"id":"b"},"id":"b","_ts":1,"_etag":"e","customer":"c2"}""",
+            ];
+            string[] products =
+            [
+                """{"DOC":{"id":"a"},"id":"a","_ts":5,"_etag":"e","category":"bikes"}""",
+                """{"DOC":{"id":"b"},"id":"b","_ts":5,"_etag":"e","category":"shoes"}""",
+            ];
+            const string Sql = "SELECT o.id, p.\"$.category\" FROM orders o JOIN (SELECT * FROM products WHERE \"id\" = ?) p ON o.id = p.id";
+
+            Given(orders, products);
+            var plan = Plan(Sql);
+            var join = FindLookup(plan);
+            join.Should().NotBeNull(RelOptUtil.toString(plan));
+
+            (await Execute(plan, new Dictionary<string, object> { ["?0"] = "a" })).Should().NotBeEmpty();
+            var statement = _productsExecutor.Executed.Should().ContainSingle().Subject;
+            (statement.Order, statement.Fallbacks, statement.Fallback).Should().Be((null, null, null));
+            statement.Parameters.Where(p => p.Name.StartsWith(CosmosLookupJoin.KeyPrefix) == false).Select(p => p.Value).Should().Contain("a");
+
+            Given(orders, products);
+            plan = Plan(Sql);
+            await FluentActions.Awaiting(() => Execute(plan, new Dictionary<string, object> { ["?0"] = "a\uD83D" })).Should().ThrowAsync<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate*");
+            _productsExecutor.Executed.Should().BeEmpty("nothing is sent");
+        }
+
+        /// <remarks>
         /// Beside the restricted statement the lookup is handed the same statement without the restriction, which a batch
         /// holding a key that cannot be sent is fetched by (<c>CosmosLookup.Sent</c>): the probe's own
         /// <c>WHERE</c> alone, with its parameters and everything else the statement carries.

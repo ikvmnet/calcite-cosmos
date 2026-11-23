@@ -47,6 +47,29 @@ namespace Apache.Calcite.Cosmos.Facts
             return stored.ToString();
         }
 
+        /// <summary>
+        /// The string a spelling of <see cref="Of"/> spells: each U+FDD0 <c>0</c> as U+0000, each U+FDD0 <c>1</c> as U+FDD0,
+        /// the rest as written. The spelling is one to one, so this undoes it; the string itself where it holds no U+FDD0.
+        /// </summary>
+        public static string WrittenOf(string spelled)
+        {
+            ArgumentNullException.ThrowIfNull(spelled);
+
+            if (spelled.IndexOf(Escape) < 0)
+                return spelled;
+
+            var written = new StringBuilder(spelled.Length);
+            for (var i = 0; i < spelled.Length; i++)
+            {
+                if (spelled[i] == Escape && i + 1 < spelled.Length && spelled[i + 1] is '0' or '1')
+                    written.Append(spelled[++i] == '0' ? '\0' : Escape);
+                else
+                    written.Append(spelled[i]);
+            }
+
+            return written.ToString();
+        }
+
         /// <summary>Whether the emulator spells a string otherwise than as written: whether it holds U+0000 or U+FDD0.</summary>
         public static bool Escapes(string text)
         {

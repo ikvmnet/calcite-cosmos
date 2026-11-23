@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Client;
 using Apache.Calcite.Cosmos.Adapter.Metadata;
@@ -727,6 +728,85 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             Bind(java.util.UUID.fromString("3a900000-0000-4000-8000-000000000001")).Parameters[0].Value.Should().Be(true);
             Bind("x").Parameters[0].Value.Should().Be(true);
             Bind(null).Parameters[0].Value.Should().BeNull();
+        }
+
+        // ── A value no target can be sent (3B) ───────────────────────────────────────────────────
+
+        const string Seek = "SELECT VALUE { \"id\": c.id } FROM c WHERE ((c.s > @p0) OR (c.s = @p2))";
+
+        /// <summary>The anchored comparison the seek's statement records: its value slot <c>@p0</c>, its bound <c>@p1</c>.</summary>
+        static readonly CosmosOrderComparison Anchored = new("@p0", "@p1", ">", CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(Apache.Calcite.Cosmos.Facts.JsonCharacterBand.FromD800),
+            "c.s", "(c.s > @p0)", "(c.s >= @p1)", "IS_STRING(c.s)");
+
+        /// <summary>The plain comparison beside it, exact for every value, which leaves no band out.</summary>
+        static readonly CosmosOrderComparison Plain = new("@p2", "@p2", "=", CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None,
+            "c.s", "(c.s = @p2)", "(c.s = @p2)", "(c.s = @p2)");
+
+        /// <summary>
+        /// The keyset seek's statement as the printer records it: one ordinal's value in an anchored ordering and in an
+        /// equality, three slots of their own, and where <paramref name="fallback"/>, the conjunct a value no target can be
+        /// sent would fail, naming the equality's slot alone.
+        /// </summary>
+        static CosmosQuery Seeking(bool fallback) => new(Seek,
+            [
+                new("@p0", new CosmosDynamicValue(0) { TypeName = SqlTypeName.VARCHAR }),
+                new("@p1", new CosmosDynamicValue(0) { TypeName = SqlTypeName.VARCHAR, Bound = CosmosAnchorBound.Lower }),
+                new("@p2", new CosmosDynamicValue(0) { TypeName = SqlTypeName.VARCHAR }),
+            ],
+            Order: new CosmosOrderProgram([], false, null, null, Seek, [Anchored, Plain], [CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Compared(1)])], []),
+            Fallbacks: fallback ? [new CosmosSlotFallback("((c.s > @p0) OR (c.s = @p2))", ["@p2"], "true", CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Compared(1)]), [Anchored, Plain])] : null);
+
+        /// <summary>
+        /// A value no target can be sent fails only a statement that cannot do without its slot (spec §3.6): bound to a slot
+        /// the statement can drop it is bound as it is and left for the statement's issue, named with the name the execution
+        /// bound it under — an anchored comparison's value slot, which the comparison's weakened form names in place of, and a
+        /// slot a fallback entry names. Per slot, by its name, never by the ordinal: the equality's slot of the same value,
+        /// which no entry names, fails the statement by name, as before. The anchored comparison's bound is written from the
+        /// value as ever, and a value that can be sent leaves nothing for the issue.
+        /// </summary>
+        [Fact]
+        public void AValueNoTargetCanBeSentIsLeftOnlyInASlotTheStatementCanDoWithout()
+        {
+            var bound = CosmosQueries.Bind(Seeking(fallback: true), new Context(("?0", "a\uD83D")));
+
+            bound.Parameters.Select(p => p.Value).Should().Equal("a\uD83D", "a", "a\uD83D");
+            bound.Deferred.Should().BeEquivalentTo(new Dictionary<string, string> { ["@p0"] = "?0", ["@p2"] = "?0" });
+            CosmosQueries.Unsendable(bound).Should().ContainSingle().Which.Slots.Should().Equal("@p2");
+
+            FluentActions.Invoking(() => CosmosQueries.Bind(Seeking(fallback: false), new Context(("?0", "a\uDE00")))).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement cannot be sent; a string holding a surrogate pair, or none, can.",
+                    "the equality's slot is one no entry names, though the anchored slot of the same ordinal is one the statement can drop");
+
+            var sendable = CosmosQueries.Bind(Seeking(fallback: true), new Context(("?0", "a\U0001F600")));
+            sendable.Deferred.Should().BeNull();
+            CosmosQueries.Unsendable(sendable).Should().BeEmpty();
+            CosmosQueries.Issued(sendable).Should().Be(sendable, "a statement whose values can be sent is issued as it is bound");
+        }
+
+        /// <summary>
+        /// Each statement the adapter issues is checked at its issue: one that still names a parameter whose value cannot be
+        /// sent fails by name, with the message the bind fails one with, and one that names it no more is sent without it.
+        /// A non-finite double is refused at the bind in any slot, droppable or not: only a string is deferred.
+        /// </summary>
+        [Fact]
+        public void AStatementIssuedNamingAValueThatCannotBeSentFailsByName()
+        {
+            var bound = CosmosQueries.Bind(Seeking(fallback: true), new Context(("?0", "a\uD83D")));
+
+            FluentActions.Invoking(() => CosmosQueries.Issued(bound)).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement cannot be sent; a string holding a surrogate pair, or none, can.");
+
+            var unnamed = bound with { Sql = CosmosQueries.Replaced(Seek, CosmosQueries.Unsendable(bound)) };
+            unnamed.Sql.Should().Be("SELECT VALUE { \"id\": c.id } FROM c WHERE true");
+            CosmosQueries.Issued(unnamed).Parameters.Select(p => p.Name).Should().Equal(["@p1"], "a value that cannot be sent is left out where nothing names it, and one that can is left as it is");
+
+            var weakened = bound with { Sql = "SELECT VALUE { \"id\": c.id } FROM c WHERE ((c.s >= @p1) OR (c.s = @p2))" };
+            FluentActions.Invoking(() => CosmosQueries.Issued(weakened)).Should().Throw<CosmosExecutionException>().WithMessage("Parameter ?0 holds a lone surrogate*",
+                "the equality's slot is still named where its conjunct was not sent as true");
+
+            var nonFinite = Seeking(fallback: true) with { Parameters = [new("@p0", new CosmosDynamicValue(0) { TypeName = SqlTypeName.DOUBLE })] };
+            FluentActions.Invoking(() => CosmosQueries.Bind(nonFinite, new Context(("?0", "1e400")))).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds Infinity, which the Cosmos DB SDK writes as a JSON string rather than a number*");
         }
 
     }

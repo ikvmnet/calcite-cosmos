@@ -532,15 +532,18 @@ value with nothing at or above U+D800 the two agree whatever the path holds, so 
 of `JSON_VALUE` over a path declared a string, with a parameter is sent as it is, `WHERE (c.name > @p0)`,
 and the value decides when it arrives: below the line it is exact; otherwise the statement is sent with
 the comparison weakened to the part of the value below U+D800 — every string SQL keeps satisfies it — and
-the rows are rechecked in process. A `pattern` declaring the path's characters (Chapter 14.4) makes it
-exact when the plan is made. A comparison is sent this way wherever `AND` and `OR` alone lead to it from a
-conjunct of the `WHERE` — the keyset seek past two keys of Chapter 9.5 among them — and the reader
-rechecks that conjunct whole, reading back what the service answered for the rest of it. Under a `NOT`
-the comparison is made in process, the service sent `IS_DEFINED(…)` for the path: a weaker comparison
-there would make the condition stronger. A grouping, a `DISTINCT` or a ranking over such a filter runs in
-process too, there being no row of the comparison's left to recheck. Comparisons with parameters
-over `_ts`, `_etag` and `RETURNING` accessors are exact already, and so is a comparison of a declared
-instant with a parameter — the value is written in the stored spelling when the statement runs
+the rows are rechecked in process. A value holding a lone surrogate, which no statement can carry, is
+answered the same way: only the part below U+D800 is sent, and the rows are rechecked against the value
+as it was bound, unit by unit, as SQL compares it; where the statement has to send the value itself as
+well, as the keyset seek's equality does, it fails by name (Chapter 22). A `pattern` declaring the path's
+characters (Chapter 14.4) makes it exact when the plan is made. A comparison is sent this way wherever `AND`
+and `OR` alone lead to it from a conjunct of the `WHERE` — the keyset seek past two keys of Chapter 9.5
+among them — and the reader rechecks that conjunct whole, reading back what the service answered for the
+rest of it. Under a `NOT` the comparison is made in process, the service sent `IS_DEFINED(…)` for the path:
+a weaker comparison there would make the condition stronger. A grouping, a `DISTINCT` or a ranking over such
+a filter runs in process too, there being no row of the comparison's left to recheck. Comparisons with
+parameters over `_ts`, `_etag` and `RETURNING` accessors are exact already, and so is a comparison of a
+declared instant with a parameter — the value is written in the stored spelling when the statement runs
 (Chapter 15).
 
 On the emulator, which stores U+0000 as U+FDD0 `0` — above every character from U+0001 to U+FDCF, where

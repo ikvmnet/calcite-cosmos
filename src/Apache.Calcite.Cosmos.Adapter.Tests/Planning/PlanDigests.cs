@@ -228,6 +228,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
             if (query.PointReadIds is { } ids)
                 text += " | reads many " + string.Join(", ", ids);
 
+            // What is sent where a value cannot be: each conjunct sent as true, and the fallback statement the reader then
+            // reads, so that a listing sees both.
+            foreach (var entry in query.Fallbacks ?? [])
+                text += " | true for " + entry.Text + " where " + string.Join(", ", entry.Slots) + " cannot be sent" + (entry.Recheck is null ? "" : ", rechecked");
+            if (query.Fallback is { } fallback)
+                text += " | falls back to " + fallback.Unpaged;
+
             return text;
         }
 

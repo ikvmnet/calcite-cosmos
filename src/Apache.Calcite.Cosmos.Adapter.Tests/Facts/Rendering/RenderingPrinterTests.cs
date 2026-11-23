@@ -255,19 +255,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         // ── A parameter (3B) ──────────────────────────────────────────────────────────────────────────────────────────
 
-        static readonly string T = SqlValue.Spell(JsonDocumentPath.Root.Property("t")), K = SqlValue.Spell(JsonDocumentPath.Root.Property("k"));
+        internal static readonly string T = SqlValue.Spell(JsonDocumentPath.Root.Property("t")), K = SqlValue.Spell(JsonDocumentPath.Root.Property("k"));
 
-        static readonly IReadOnlyDictionary<string, JsonDocumentPath> ParameterPaths = new Dictionary<string, JsonDocumentPath>
+        internal static readonly IReadOnlyDictionary<string, JsonDocumentPath> ParameterPaths = new Dictionary<string, JsonDocumentPath>
         {
             [T] = JsonDocumentPath.Root.Property("t"),
             [K] = JsonDocumentPath.Root.Property("k"),
         };
 
         /// <summary>U+D800's line: the bands S's anchor place leaves out under Production.</summary>
-        static readonly JsonCharacterBand Line = JsonValues.Closed(JsonCharacterBand.FromD800);
+        internal static readonly JsonCharacterBand Line = JsonValues.Closed(JsonCharacterBand.FromD800);
 
         /// <summary>A parameter of a type as Calcite types it, its slot as <see cref="CosmosParameterSlots"/> builds it.</summary>
-        static org.apache.calcite.rex.RexDynamicParam Typed(int ordinal, SqlTypeName type, int precision = -1)
+        internal static org.apache.calcite.rex.RexDynamicParam Typed(int ordinal, SqlTypeName type, int precision = -1)
         {
             var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
             var made = precision >= 0 ? types.createSqlType(type, precision) : types.createSqlType(type);
@@ -275,7 +275,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>Each ordinal's slot: a <c>VARCHAR(2000)</c> anchored as Production anchors it, and an <c>INTEGER</c>.</summary>
-        static readonly IReadOnlyDictionary<long, RenderingPrinter.Slot> Slots = new Dictionary<long, RenderingPrinter.Slot>
+        internal static readonly IReadOnlyDictionary<long, RenderingPrinter.Slot> Slots = new Dictionary<long, RenderingPrinter.Slot>
         {
             [0] = new(CosmosParameterSlots.Of(Typed(0, SqlTypeName.VARCHAR, 2000)), true, Line),
             [1] = new(CosmosParameterSlots.Of(Typed(1, SqlTypeName.VARCHAR, 2000)), true, Line),
@@ -283,10 +283,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             [3] = new(CosmosParameterSlots.Of(Typed(3, SqlTypeName.INTEGER)), false, null),
         };
 
-        static ServiceForm Against(CosmosServiceTest op, string path, long ordinal, bool anchor = false) =>
+        internal static ServiceForm Against(CosmosServiceTest op, string path, long ordinal, bool anchor = false) =>
             ServiceForm.ComparePathsOf(op, path, anchor ? PlaceSpellings.Anchor(ordinal) : PlaceSpellings.Parameter(ordinal));
 
-        static ServiceForm Guard(long ordinal, bool anchor = false) =>
+        internal static ServiceForm Guard(long ordinal, bool anchor = false) =>
             ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsNull, anchor ? PlaceSpellings.Anchor(ordinal) : PlaceSpellings.Parameter(ordinal)));
 
         static (string Text, CosmosParameterList Parameters) PrintParameters(ServiceForm form, bool stored = false, bool weakening = false)
@@ -509,6 +509,49 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             parameters.Parameters.Select(p => (CosmosDynamicValue)p.Value!).Should().Equal(CosmosParameterSlots.Of(parameter), CosmosParameterSlots.Of(parameter), formed);
             parameters.Parameters.Select(p => p.Name).Should().OnlyHaveUniqueItems();
             parameters.Fallbacks.Single().Slots.Should().Equal(["@p0", "@p1"], "each slot is decided by its name");
+        }
+
+        /// <summary>
+        /// Each text the reader swaps by its spelling occurs once in its statement: every comparison's exact form, every
+        /// conjunct sent as <c>true</c> in place of a value no target can be sent, and every comparison that conjunct's recheck
+        /// names (spec §3.6). The differential's statements with parameters, planned with every conjunct S's as the switch
+        /// will own them, under Production and the emulator's set, each statement's forms printed into one list as the
+        /// statement prints them: each names a value slot of its own, which nothing else in the statement names, so a swap
+        /// replaces that text alone.
+        /// </summary>
+        [Fact]
+        public void EachTextTheReaderSwapsOccursOnceInItsStatement()
+        {
+            var (wrong, swapped) = (new List<string>(), 0);
+            var sql = CosmosDifferentialTests.ParameterisedStatements;
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var set = CosmosRendering.SetFor(target);
+                var planned = RenderingParameterTests.Planned(sql, target);
+                for (var n = 0; n < planned.Count; n++)
+                {
+                    if (planned[n] is not { } statement)
+                        continue;
+
+                    var (_, resolution) = RenderingParameterTests.Owned(statement, set);
+                    var parameters = new CosmosParameterList();
+                    var where = string.Join(" AND ", resolution.Forms.OrderBy(f => f.Key).Select(f => statement.Print(f.Key, f.Value, parameters, resolution.Spellings, resolution.Anchors)));
+
+                    foreach (var text in parameters.Comparisons.Select(c => c.Exact).Concat(parameters.Fallbacks.Select(f => f.Text)).Concat(parameters.Fallbacks.SelectMany(f => f.Comparisons.Select(c => c.Exact))))
+                    {
+                        swapped++;
+                        var count = 0;
+                        for (var at = where.IndexOf(text, StringComparison.Ordinal); at >= 0; at = where.IndexOf(text, at + 1, StringComparison.Ordinal))
+                            count++;
+
+                        if (count != 1)
+                            wrong.Add($"d{n:00} under {set}: {text} occurs {count} times in {where}");
+                    }
+                }
+            }
+
+            wrong.Should().BeEmpty();
+            swapped.Should().BeGreaterThan(30, "the statements record texts to swap under both sets");
         }
 
     }

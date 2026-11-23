@@ -8,8 +8,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// <remarks>
     /// <para>
     /// <b>Why there are three.</b> The service compares a path's strings by code point and Calcite by UTF-16 code unit,
-    /// and the two agree against a value below U+D800 whatever the path holds. Such a parameter is an anchor
-    /// (<see cref="Metadata.CosmosServiceOrder.IsAnchor"/>), and <see cref="Exact"/> keeps exactly Calcite's rows.
+    /// and the two agree against a value below U+D800 whatever the path holds. Such a parameter is an anchor, holding none
+    /// of the bands <see cref="Outside"/> names, which the reader tests on the string bound itself, and <see cref="Exact"/>
+    /// keeps exactly Calcite's rows.
     /// Against any other value the statement is sent with <see cref="Weakened"/> in its place — a bound every string
     /// Calcite keeps satisfies at the service (<see cref="Metadata.CosmosServiceOrder.LowerBound"/> and
     /// <see cref="Metadata.CosmosServiceOrder.UpperBound"/>) — or with <see cref="Guarded"/>, the type test, where no
@@ -35,13 +36,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// comparison exact for every value, the value's own name.</param>
     /// <param name="Operator">The comparison, with the path on its left: <c>&gt;</c>, <c>&gt;=</c>, <c>&lt;</c> or <c>&lt;=</c>,
     /// and for one exact for every value <c>=</c> or <c>!=</c> too.</param>
-    /// <param name="Anchor">What the value has to be for <paramref name="Exact"/> to keep exactly Calcite's rows: the anchor
-    /// <see cref="Metadata.CosmosServiceOrder.Compare"/> named, tested by <see cref="Metadata.CosmosServiceOrder.IsAnchor"/>.
-    /// The translator's; <see cref="Metadata.CosmosOrderAnchor.None"/> for a comparison the printer writes, which
-    /// <paramref name="Outside"/> says.</param>
-    /// <param name="Outside">The bands a value has to hold none of for <paramref name="Exact"/> to keep exactly Calcite's rows:
-    /// for a comparison the printer writes, those the rendering graph's anchor place for the parameter left out, read from
-    /// its answer, and none for one exact for every value; for the translator's, U+D800's line.</param>
+    /// <param name="Anchor">The anchor <see cref="Metadata.CosmosServiceOrder.Compare"/> named for the translator's comparison,
+    /// <see cref="Metadata.CosmosOrderAnchor.None"/> for one the printer writes; read by nothing, the reader testing
+    /// <paramref name="Outside"/> for every comparison, and kept until the translator's anchored writer goes.</param>
+    /// <param name="Outside">The bands a value has to hold none of for <paramref name="Exact"/> to keep exactly Calcite's rows,
+    /// which the reader tests on the string bound (<see cref="Facts.Saturation.JsonValues.MaskOf(string)"/>): for a
+    /// comparison the printer writes, those the rendering graph's anchor place for the parameter left out, read from its
+    /// answer, and none for one exact for every value; for the translator's, U+D800's line, the anchor it named.</param>
     /// <param name="Expression">What the service compares: the path, as the statement names it.</param>
     /// <param name="Exact">The comparison as the statement carries it.</param>
     /// <param name="Weakened">The comparison against the bound, which keeps a superset of Calcite's rows.</param>

@@ -84,6 +84,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             p.Count.Should().Be(3, "nothing refused was bound");
         }
 
+        /// <summary>
+        /// A conjunct a value no target can be sent would fail is recorded beside the comparisons a value decides, never
+        /// among them, so a statement whose values can be sent carries no program for it; and a slot bound for one when the
+        /// statement runs is bound as any slot is, a lone surrogate written into the statement still refused when the plan
+        /// is made (spec §3.5, §3.6).
+        /// </summary>
+        [Fact]
+        public void AFallbackIsRecordedApartFromTheComparisons()
+        {
+            var p = new CosmosParameterList();
+            var value = p.Add(new CosmosDynamicValue(0));
+            var entry = new CosmosSlotFallback($"(c.s = {value})", [value], "true", CosmosRecheck.Compared(0),
+                [new CosmosOrderComparison(value, value, "=", Apache.Calcite.Cosmos.Adapter.Metadata.CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None, "c.s", $"(c.s = {value})", $"(c.s = {value})", $"(c.s = {value})")]);
+
+            p.Fallback(entry);
+
+            p.Fallbacks.Should().Equal(entry);
+            p.Comparisons.Should().BeEmpty("an entry is never among the comparisons a program reads");
+            p.Rechecks.Should().BeEmpty();
+            p.Parameters.Should().ContainSingle().Which.Value.Should().Be(new CosmosDynamicValue(0));
+            FluentActions.Invoking(() => p.Fallback(null!)).Should().Throw<ArgumentNullException>();
+        }
+
     }
 
 }

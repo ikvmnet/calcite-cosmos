@@ -205,7 +205,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
             EnsureProjection(implementor, input.getRowType());
 
-            var query = implementor.Build();
+            // Neither statement carries what a value no target can be sent sends instead (CosmosSlotFallback): the lookup
+            // binds each batch's statement itself, where such a value fails by name, as it did before.
+            var query = implementor.Build(fallbacks: false);
 
             // The lookup reads its statement batch by batch through the executor, not through the reader that completes
             // a proof the plan could not (CosmosOrderProgram); CosmosLookupJoinRule declines a probe that would need one.

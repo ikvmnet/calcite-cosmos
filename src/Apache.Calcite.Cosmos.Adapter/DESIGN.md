@@ -7764,10 +7764,9 @@ digest that does not move; `RenderingGenerateTests` over the three conjuncts thr
 ### Ownership, the reading precision, and generate mode's run
 
 **Who owns a conjunct is read off the IR, never off S's answer.** `RenderingFamily.Owns` holds a conjunct with no opaque
-term and no parameter, every comparison a reading against a literal, and every reading a key of the edges rows. It
-names no shape: within the family S's Unproven is the answer (O2), declined and listed, and a parameter stays the
-translator's, whose recheck spine the printer will not write. Every statement a plan admits reads it since the switch
-(g16).
+term and no parameter, every comparison a reading against a literal, and every reading a key of the edges rows. It names
+no shape: within the family S's Unproven is the answer (O2), declined and listed, and a parameter stays the translator's
+until the switch (*Parameters in the rendering graph*). Every statement a plan admits reads it since the switch (g16).
 
 **Which stratum a later round may rest on is a row.** `Calcite.TheFactsGraphReadsTheseReadingsExactly` names each
 reading the facts graph reads as Calcite does beside a literal of a class (`CosmosAxiom.ExactReadings`): the text
@@ -11437,12 +11436,13 @@ within one (`withinbands`, read off the character table's third column), written
 comparator of which has a bound row (`bounded`). The rules that give a parameter's pair its product and its characters
 read any place `paramimport` holds, so they serve the anchor place unchanged. The bound row is
 `Service.StringOrderIsCodePoint`'s `Bounds`: the lemma that a value cut before its first unit at or above U+D800 bounds
-every string Calcite keeps holds of code point order, and `TheBoundsKeepEveryStringCalciteKeeps`, which checks it over
-every pair of 585 strings, pins the row. The stored order, which moves U+0000, has no bound row, so under `Emulator` no
-anchor place is written and an ordering there stays unproven: the owner's cut, carried by a missing row. Under
-`Production` the anchor place leaves out the high band and the surrogates, U+FDD0 and U+FFFD within them, exactly the
-line `LowerBound` and `UpperBound` cut at, and a test holds the two equal under every bounded set. Each set's moved
-bands are a rule's (`movedbands`: none under `Production`, U+0000 under `Emulator`).
+every string Calcite keeps holds of code point order, and `TheBoundsKeepEveryStringCalciteKeeps`, which checks it for
+each of 1,101 values, lone surrogates among them, against each of the 594 strings a document can hold, pins the row. The
+stored order, which moves U+0000, has no bound row, so under `Emulator` no anchor place is written and an ordering there
+stays unproven: the owner's cut, carried by a missing row. Under `Production` the anchor place leaves out the high band
+and the surrogates, U+FDD0 and U+FFFD within them, exactly the line `LowerBound` and `UpperBound` cut at, and a test
+holds the two equal under every bounded set. Each set's moved bands are a rule's (`movedbands`: none under `Production`,
+U+0000 under `Emulator`).
 
 **The twin.** The bundle writes each leaf of an anchored root beside its plain twin, the leaf with each anchor read as
 its parameter (`twin`), and a rule in the gate's stratum gives the anchored leaf every exact agreement of its twin, with
@@ -11476,12 +11476,11 @@ else from the closing bundle. An anchored conjunct beside an exact one is then p
 bests, where the junction of their own roots would be unproven and void both admissions.
 
 **What it decides now.** Nothing sent changes: `RenderingFamily.Owns` still refuses every conjunct holding a parameter,
-so no conjunct with an anchored root is asked, and the printer wrote no parameter's spelling, so no form over one could
-be admitted (*The printer writes a parameter* says what one admits once both are asked). Asked directly, S proves an
-ordering against a parameter over strings in every band exact for every anchor value under `Production` and nothing of
-it under `Emulator`, and the keyset seek with its equality plain (`RenderingParameterTests`). S has 216 rules: one reads
-an anchored parameter, two hold what its place holds, two give each set its moved bands and whether it is bounded, and
-one gives an anchored leaf its twin's agreements.
+so no conjunct with an anchored root is asked (*The printer writes a parameter* says what one admits once both are
+asked). Asked directly, S proves an ordering against a parameter over strings in every band exact for every anchor value
+under `Production` and nothing of it under `Emulator`, and the keyset seek with its equality plain
+(`RenderingParameterTests`). S has 216 rules: one reads an anchored parameter, two hold what its place holds, two give
+each set its moved bands and whether it is bounded, and one gives an anchored leaf its twin's agreements.
 
 ### The printer writes a parameter
 
@@ -11545,14 +11544,80 @@ printer refuses each, `Prints` reads the refusal as legality, and S's other proo
 (`AnAnchoredSpellingPrintsOnAnOrderingsRightSideAlone`).
 
 **What it decides now.** Nothing sent changes: `RenderingFamily.Owns` still refuses every conjunct holding a parameter,
-so no form over one is admitted in a plan, the reader and the bind read none of the records until the next step, and the
-plan digests are byte-equal. Driven with every conjunct S's, its rounds whole as a statement's scope drives them, the
-admission now stands under `Production`: the keyset seek on its copy; an ordering beside an equality of `id` on its copy
-and the equality on its own root, their composite read from the closing bundle; two orderings of one path each on its
-copy; an ordering beside a `CASE` comparing the parameter on its copy, the `CASE` answered whole; an ordering of a
+so no form over one is admitted in a plan, and the plan digests are byte-equal; the reader and the bind read the records
+since (*The reader and the bind*). Driven with every conjunct S's, its rounds whole as a statement's scope drives them,
+the admission now stands under `Production`: the keyset seek on its copy; an ordering beside an equality of `id` on its
+copy and the equality on its own root, their composite read from the closing bundle; two orderings of one path each on
+its copy; an ordering beside a `CASE` comparing the parameter on its copy, the `CASE` answered whole; an ordering of a
 property a later round proves a string on its copy in that round; and an earlier copy beside a later round's own root in
 a composite that round's bundle holds. Under `Emulator` none stands on a copy, the equality of `id` on its own root
 (`RenderingParameterTests.TheAdmissionStandsOnTheRootsItAdmitted`). S still has 216 rules: the printer adds none.
+
+### The reader and the bind
+
+**The reader compares the string bound.** `CosmosOrderedCursor` holds each parameter's value as it was bound and decides
+every comparison on that string, never on a serialisation of it: System.Text.Json writes a lone surrogate as U+FFFD, so
+`a` and a lone U+D83D held as its element compared as `a` and U+FFFD, and under `>` the reader kept only `b` of `a`, `a`
+U+E000, `a` U+1F600, `a` U+FFFD and `b`, where Calcite, comparing by unit, keeps the last four. The anchor test asks of
+every comparison whether the string holds none of the bands it leaves out (`CosmosOrderComparison.Outside`, read by
+`JsonValues.MaskOf`, the one reading of a unit's classes): U+D800's line for the translator's records, which is the
+decision `CosmosServiceOrder.IsAnchor` made for them, and S's anchor place's left-out bands for the printer's, none for
+one exact for every value; `IsAnchor` stays for the order family's keys and extremes. A recheck compares the row's
+string with the value by `string.CompareOrdinal` under the operator the writer recorded, `=` and `!=` beside the
+orderings, and refuses one no writer records rather than read it as another. Under a stored spelling a compared value is
+sent spelled, and the reader compares the value as written, the one Calcite compares, the emulator returning what it
+stores decoded (`EmulatorStoredText.WrittenOf`). A null is no string: it is sent exact, the guard beside it false.
+
+**Which slots must be encodable.** A value the SDK's encoder refuses fails a statement only where the statement cannot
+do without its slot. `CosmosQueries.Bind` binds one in a slot the statement can drop as it is, naming it in
+`CosmosQuery.Deferred`: an anchored comparison's value slot, which its weakened form names in place of, binding the
+bound alone, and a slot a `CosmosSlotFallback` names; one in any other slot fails by name, as before. The decision is
+per slot, by its name, never by the ordinal: the keyset seek binds its value to an anchored ordering and an equality,
+two slots, and only the equality's needs an entry. Every statement the adapter issues then passes
+`CosmosQueries.Issued`, the plain cursor's and each the ordered reader sends: one that still names such a parameter
+fails by name with the bind's message, and one that does not is sent without it. Only a string is deferred, so a NaN or
+an infinity stays refused at the bind, #267's bridge. Until the switch the translator's anchored writer gives
+`Droppable` more than character slots: a `VARIANT` ordering's value slot (*What it decides now*), and under `Production`
+a collection ordering's, whose statement still fails by name, at the issue, since the reader weakens no list.
+
+**The fallback statement is written after the statement it leaves alone.** `CosmosImplementor.Build` builds the
+statement first, and only then, where it keeps an entry carrying a recheck, selects the members that recheck reads and
+writes the statement without its page (`CosmosQuery.Fallback`). The fallback is a program, not a text: the order program
+where the statement carries one, the reissue then reading its members too, and otherwise one that checks nothing of its
+own (`fallback` on the reader's activity), because the reader takes the page of an unpaged statement itself and needs
+it. So a text equality whose values can be sent is sent exactly as before, with no member and no program. An entry
+carrying a recheck is kept only where the reader reads the statement's rows, one each, as constructed: not beneath a
+grouping, a `DISTINCT`, a flat projection or a rank, the condition `OrderProgram`'s throw names, and not where the
+statement constructs no rows to select a member in, which the converter's projection always does before it builds. A
+weakening's entry needs no rows, Calcite's own filter above rechecking the conjunct it weakens, and is kept wherever it
+was written. A lookup's probe keeps none (`Build(fallbacks: false)`): the lookup binds each batch's statement itself,
+where such a value fails by name, and neither of the two statements it writes selects a member for a recheck it never
+makes. `PlanDigests` spells each entry and the fallback statement after the statement, so a listing sees both.
+
+**At the issue.** For each entry naming a slot whose value cannot be sent, the conjunct's text is replaced by `true`
+before any comparison is weakened, and a comparison inside a replaced conjunct is not swapped: its text went with the
+conjunct's, and swapped first it would leave the conjunct's text unmatched with its other leaves naming the slot. An
+entry carrying a recheck sends the fallback through the ordered reader, the conjunct rechecked whole against the values;
+one without is replaced in every statement sent, by the plain cursor, or by the ordered reader where the statement
+carries an order program. Each text the reader swaps occurs once in its statement, since each names a value slot of its
+own (`RenderingPrinterTests.EachTextTheReaderSwapsOccursOnceInItsStatement`).
+
+**The lemma's pin draws lone surrogates.** An anchored ordering against a value holding one is sent the bound and
+rechecked, so the bound has to keep every string Calcite keeps against it too: `TheBoundsKeepEveryStringCalciteKeeps`
+draws a lone high and a lone low surrogate among its values, compares each value with the strings a document can hold,
+and holds that no bound carries one.
+
+**What it decides now.** The plan digests are byte-equal: no conjunct holding a parameter is S's until the switch, so no
+plan writes an entry or a fallback statement. The translator's anchored orderings reach the new reader. Against a value
+holding a lone surrogate, one whose conjunct names no other slot of the value is sent the bound alone and answers as
+Calcite does, compared by unit, where the bind refused it before; one whose conjunct needs the value elsewhere, the
+seek's equality answered through a member naming its slot, fails by name as before. The exception is the partition key's
+`VARIANT` ordered against a parameter under `Production`, which Calcite fails to compile whatever is bound and the
+translator already sends for every other value (`TODO.md`, *A raw ordering against a parameter is sent where Calcite
+fails*): a lone surrogate there is now sent the bound and answered too, until the switch keeps the ordering in Calcite
+(`TheKeyOrderedAgainstAParameterIsSentOnAzureAlone`). The emulator writes no anchor, so nothing changes there
+(`CosmosOrderedCursorTests`, `CosmosCursorsTests`, `CosmosQueriesTests`, `CosmosImplementorTests`). S still has 216
+rules: the reader and the bind add none.
 
 ## Differential testing
 

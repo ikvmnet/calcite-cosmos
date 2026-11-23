@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Facts;
+using Apache.Calcite.Cosmos.Facts.Saturation;
 using Apache.Calcite.Extensions.Runtime;
 
 namespace Apache.Calcite.Cosmos.Adapter.Client
@@ -38,10 +41,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
     /// <item><description><b>An extreme</b> that is an anchor is Calcite's; any other is replaced by the extreme of its
     /// argument read again, in its order up to the first anchor where the service orders it, and whole
     /// otherwise.</description></item>
-    /// <item><description><b>A comparison with a parameter</b> is exact where the value is an anchor. Otherwise the
-    /// statement is read unpaged with the comparison weakened to a bound every string Calcite keeps satisfies, and the
-    /// rows the conjunct it sits in drops are dropped here (<see cref="CosmosRecheck"/>), before any order is checked —
-    /// what is left of a stream is a stream the certificate holds of.</description></item>
+    /// <item><description><b>A comparison with a parameter</b> is exact where the value is an anchor: the string bound,
+    /// read as it is and never through a serialisation of it, holds none of the bands the comparison leaves out
+    /// (<see cref="CosmosOrderComparison.Outside"/>). Otherwise the statement is read unpaged with the comparison weakened
+    /// to a bound every string Calcite keeps satisfies, and the rows the conjunct it sits in drops are dropped here
+    /// (<see cref="CosmosRecheck"/>), compared with the string bound by UTF-16 unit as Calcite compares it, before any
+    /// order is checked — what is left of a stream is a stream the certificate holds of.</description></item>
+    /// <item><description><b>A conjunct a value no target can be sent would fail</b> (<see cref="CosmosSlotFallback"/>)
+    /// is sent as <c>true</c>, replaced before any comparison inside it is weakened, so that one swapped first never
+    /// leaves its text unmatched. Where the plan admitted it, the statement read is the fallback the plan wrote
+    /// (<see cref="CosmosQuery.Fallback"/>), unpaged, and the conjunct is rechecked here whole, as a weakened
+    /// comparison's is; a pushed weakening is rechecked by Calcite's own filter above, and its statement is the one
+    /// written.</description></item>
     /// </list>
     /// <para>
     /// <b>One iterator per statement, read from its start.</b> Each statement is opened through the executor once and read
@@ -112,8 +123,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         readonly CosmosKeyComparer _comparer;
         readonly Activity? _activity;
         readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
-        readonly List<(CosmosOrderComparison Comparison, JsonElement Value)> _rechecks = new();
-        readonly Dictionary<int, JsonElement> _compared = new();
+        readonly IReadOnlyList<CosmosSlotFallback> _unsendable;
+        readonly List<CosmosOrderComparison> _weakened = new();
+        readonly List<(CosmosRecheck Conjunct, IReadOnlyList<(CosmosOrderComparison Comparison, string? Value)> Comparisons)> _checks = new();
         readonly List<JsonElement> _run = new();
         readonly Queue<JsonElement> _ready = new();
         readonly HashSet<string> _tied = new(StringComparer.Ordinal);
@@ -129,6 +141,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         long _taken;
         bool _exhausted;
         bool _finished;
+        bool _fallback;
         JsonElement? _tie;
         int _buffered;
         TRow _current = default!;
@@ -143,6 +156,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
 
             foreach (var parameter in query.Parameters)
                 _values[parameter.Name] = parameter.Value;
+
+            _unsendable = CosmosQueries.Unsendable(query);
 
             _offset = Limit(program.Offset) ?? 0;
             _fetch = Limit(program.Fetch);
@@ -178,26 +193,42 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// </summary>
         async ValueTask StartAsync(CancellationToken cancellationToken)
         {
-            // A comparison is exact where its parameter is an anchor; any other is weakened in the fallback, and every
-            // conjunct holding one is rechecked here, against the values.
-            for (var i = 0; i < _program.Comparisons.Count; i++)
+            // A comparison is decided on the value Calcite compares, the string bound: exact where it holds none of the
+            // bands the comparison leaves out, and otherwise weakened in the fallback, every conjunct holding one rechecked
+            // here, against the values. A null is no string, and is sent exact, where the guard beside it makes it false.
+            var compared = new List<(CosmosOrderComparison Comparison, string? Value)>(_program.Comparisons.Count);
+            foreach (var comparison in _program.Comparisons)
             {
-                var comparison = _program.Comparisons[i];
-                var value = _values.TryGetValue(comparison.Parameter, out var bound) ? JsonSerializer.SerializeToElement(bound) : default;
-                _compared[i] = value;
+                var value = Compared(comparison.Parameter);
+                compared.Add((comparison, value));
 
-                if (value.ValueKind == JsonValueKind.String && CosmosServiceOrder.IsAnchor(comparison.Anchor, value) == false)
-                    _rechecks.Add((comparison, value));
+                if (value is not null && (JsonValues.MaskOf(value) & comparison.Outside) != JsonCharacterBand.None)
+                    _weakened.Add(comparison);
             }
+
+            if (_weakened.Count > 0)
+                foreach (var conjunct in _program.Rechecks)
+                    _checks.Add((conjunct, compared));
+
+            // A conjunct naming a value no target can be sent is sent as true; one the plan admitted is read in the
+            // fallback the plan wrote, and rechecked here whole, against the values.
+            foreach (var entry in _unsendable)
+                if (entry.Recheck is CosmosRecheck recheck)
+                {
+                    _fallback = true;
+                    _checks.Add((recheck, entry.Comparisons.Select(c => (c, Compared(c.Parameter))).ToList()));
+                }
+
+            var sql = CosmosQueries.Replaced(_query.Sql, _unsendable);
 
             if (_program.Extremes.Count > 0)
             {
                 _mode = Mode.Extreme;
-                _source = await OpenAsync(_query.Sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
+                _source = await OpenAsync(sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
-            if (_rechecks.Count > 0)
+            if (_weakened.Count > 0 || _fallback)
             {
                 await ReissueAsync(cancellationToken).ConfigureAwait(false);
                 return;
@@ -206,14 +237,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             if (_program.Keys.Count == 0)
             {
                 _mode = Mode.Pass;
-                _source = await OpenAsync(_query.Sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
+                _source = await OpenAsync(sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
             if (_offset == 0 && _fetch is null)
             {
                 _mode = Mode.Stream;
-                _source = await OpenAsync(_query.Sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
+                _source = await OpenAsync(sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -226,28 +257,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             }
 
             _mode = Mode.Window;
-            _source = await OpenAsync(_query.Sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
+            _source = await OpenAsync(sql, _query.MaxItemCount, cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
-        /// Reads the fallback in place of what was read: the statement unpaged, each comparison whose parameter is no anchor
-        /// weakened, the page taken here.
+        /// Returns the value a comparison with a parameter is made against, as Calcite compares it: the string bound, read
+        /// as written where the statement sends it in its target's stored spelling; <c>null</c> for anything else, which
+        /// no string compares with.
+        /// </summary>
+        string? Compared(string name) =>
+            _values.TryGetValue(name, out var bound) && bound is string text
+                ? CosmosQueries.IsStored(_query, name) ? EmulatorStoredText.WrittenOf(text) : text
+                : null;
+
+        /// <summary>
+        /// Reads the fallback in place of what was read: the statement unpaged, each conjunct a value no target can be sent
+        /// would fail sent as <c>true</c>, each comparison whose parameter is no anchor weakened, the page taken here.
         /// </summary>
         /// <remarks>
-        /// The weakened form takes the place of the text the translator wrote for the exact one, which occurs once: it
-        /// names the parameter slot <see cref="CosmosOrderComparison.Parameter"/>, which the parameter list hands out to
-        /// that comparison alone. Which comparisons are weakened is the value's to decide, so the fallback is finished
-        /// here rather than when the statement is built, and its two forms per comparison would otherwise be as many
-        /// statements as there are combinations of them.
+        /// <para>
+        /// The weakened form takes the place of the text written for the exact one, which occurs once: it names the
+        /// parameter slot <see cref="CosmosOrderComparison.Parameter"/>, which the parameter list hands out to that
+        /// comparison alone. Which comparisons are weakened is the value's to decide, so the fallback is finished here
+        /// rather than when the statement is built, and its two forms per comparison would otherwise be as many statements
+        /// as there are combinations of them.
+        /// </para>
+        /// <para>
+        /// A conjunct sent as <c>true</c> is replaced first, and a comparison inside it is not swapped: its text went with
+        /// the conjunct's, and swapped first it would have left the conjunct's text unmatched, its other leaves naming a
+        /// slot that cannot be sent. Where an entry the plan admitted applies, the statement is the fallback the plan wrote,
+        /// which selects the members its recheck reads beside the program's.
+        /// </para>
         /// </remarks>
         async ValueTask ReissueAsync(CancellationToken cancellationToken)
         {
             _source?.Dispose();
             _source = null;
 
-            var sql = _program.Unpaged;
-            foreach (var (comparison, _) in _rechecks)
-                sql = sql.Replace(comparison.Exact, _values.TryGetValue(comparison.Bound, out var bound) && bound is not null ? comparison.Weakened : comparison.Guarded, StringComparison.Ordinal);
+            var sql = CosmosQueries.Replaced(_fallback ? _query.Fallback!.Unpaged : _program.Unpaged, _unsendable);
+            foreach (var comparison in _weakened)
+                if (_unsendable.Any(e => e.Text.Contains(comparison.Exact, StringComparison.Ordinal)) == false)
+                    sql = sql.Replace(comparison.Exact, _values.TryGetValue(comparison.Bound, out var bound) && bound is not null ? comparison.Weakened : comparison.Guarded, StringComparison.Ordinal);
 
             _mode = _program.Keys.Count > 0 ? Mode.Stream : Mode.Pass;
             _skip = _offset;
@@ -259,16 +309,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         }
 
         /// <summary>
-        /// Sends one statement, with only the parameters it names, and opens it: one iterator, read from its start.
+        /// Sends one statement, with only the parameters it names, and opens it: one iterator, read from its start. One
+        /// naming a parameter whose value cannot be sent fails by name (<see cref="CosmosQueries.Issued"/>).
         /// </summary>
         async ValueTask<IClrCursor<JsonElement>> OpenAsync(string sql, int? maxItemCount, CancellationToken cancellationToken)
         {
             var parameters = new List<CosmosParameter>(_query.Parameters.Count);
             foreach (var parameter in _query.Parameters)
-                if (Names(sql, parameter.Name))
+                if (CosmosQueries.Names(sql, parameter.Name))
                     parameters.Add(parameter);
 
-            var statement = _query with { Sql = sql, Parameters = parameters, MaxItemCount = maxItemCount, PointReadId = null, PointReadIds = null, Order = null };
+            var statement = CosmosQueries.Issued(_query with { Sql = sql, Parameters = parameters, MaxItemCount = maxItemCount, PointReadId = null, PointReadIds = null, Order = null, Fallbacks = null, Fallback = null });
 
             // Each statement's own span beneath this one, whichever advance sends it.
             var previous = Activity.Current;
@@ -284,21 +335,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 if (_activity is not null)
                     Activity.Current = previous;
             }
-        }
-
-        /// <summary>
-        /// Determines whether a statement names a parameter: its name, not followed by another character of a name.
-        /// </summary>
-        static bool Names(string sql, string name)
-        {
-            for (var at = sql.IndexOf(name, StringComparison.Ordinal); at >= 0; at = sql.IndexOf(name, at + 1, StringComparison.Ordinal))
-            {
-                var end = at + name.Length;
-                if (end >= sql.Length || (char.IsLetterOrDigit(sql[end]) || sql[end] == '_') == false)
-                    return true;
-            }
-
-            return false;
         }
 
         /// <inheritdoc />
@@ -419,16 +455,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         }
 
         /// <summary>
-        /// Determines whether a row of the fallback satisfies every conjunct holding a comparison weakened in it, as
+        /// Determines whether a row of the fallback satisfies every conjunct the statement read leaves to the reader — each
+        /// holding a comparison weakened in it, and each sent as <c>true</c> in place of a value no target can be sent — as
         /// Calcite answers each: see <see cref="True"/>. The statement as written needs no recheck.
         /// </summary>
         bool Keeps(JsonElement row)
         {
-            if (_rechecks.Count == 0)
-                return true;
-
-            foreach (var conjunct in _program.Rechecks)
-                if (True(conjunct, row) == false)
+            foreach (var (conjunct, comparisons) in _checks)
+                if (True(conjunct, comparisons, row) == false)
                     return false;
 
             return true;
@@ -436,25 +470,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
 
         /// <summary>
         /// Determines whether a conjunct is true of a row: an <c>AND</c> or an <c>OR</c> of its operands; a comparison as
-        /// Calcite compares text, which reads nothing but a string as a value and compares by UTF-16 code unit
-        /// (<see cref="CosmosKeyComparer"/>), a null or a value of another type being unknown; and a predicate as the
-        /// service answered it, only <c>true</c> counting. Truth is all a <c>WHERE</c> keeps a row by, so unknown and
-        /// false count alike.
+        /// Calcite compares text, by UTF-16 code unit, the path's string as the row holds it against the string bound
+        /// itself, and anything but two strings unknown; and a predicate as the service answered it, only <c>true</c>
+        /// counting. Truth is all a <c>WHERE</c> keeps a row by, so unknown and false count alike.
         /// </summary>
-        bool True(CosmosRecheck conjunct, JsonElement row)
+        /// <param name="conjunct">The conjunct, or one of its nodes.</param>
+        /// <param name="comparisons">The comparisons its leaves name by index, each with the value it is made against.</param>
+        /// <param name="row">The row.</param>
+        bool True(CosmosRecheck conjunct, IReadOnlyList<(CosmosOrderComparison Comparison, string? Value)> comparisons, JsonElement row)
         {
             switch (conjunct.Kind)
             {
                 case CosmosRecheckKind.All:
                     foreach (var operand in conjunct.Operands)
-                        if (True(operand, row) == false)
+                        if (True(operand, comparisons, row) == false)
                             return false;
 
                     return true;
 
                 case CosmosRecheckKind.Any:
                     foreach (var operand in conjunct.Operands)
-                        if (True(operand, row))
+                        if (True(operand, comparisons, row))
                             return true;
 
                     return false;
@@ -464,20 +500,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
 
                 default:
                 {
-                    var comparison = _program.Comparisons[conjunct.Comparison];
-                    var value = _compared[conjunct.Comparison];
+                    var (comparison, value) = comparisons[conjunct.Comparison];
                     var held = CosmosKeyComparer.Member(row, comparison.Member!);
 
-                    if (CosmosKeyComparer.IsValue(held, CosmosOrderedKeyKind.Text) == false || CosmosKeyComparer.IsValue(value, CosmosOrderedKeyKind.Text) == false)
+                    if (CosmosKeyComparer.IsValue(held, CosmosOrderedKeyKind.Text) == false || value is null)
                         return false;
 
-                    var c = CosmosKeyComparer.CompareValues(held, value, CosmosOrderedKeyKind.Text);
+                    // Decoded strictly, as the order's keys are: text that is not UTF-8 has no place in Calcite's order.
+                    var c = Math.Sign(string.CompareOrdinal(CosmosJson.Decode(held, CosmosKeyComparer.Ordered), value));
                     return comparison.Operator switch
                     {
                         ">" => c > 0,
                         ">=" => c >= 0,
                         "<" => c < 0,
-                        _ => c <= 0,
+                        "<=" => c <= 0,
+                        "=" => c == 0,
+                        "!=" => c != 0,
+                        _ => throw new InvalidOperationException($"A comparison rechecked by {comparison.Operator}, which no writer records."),
                     };
                 }
             }

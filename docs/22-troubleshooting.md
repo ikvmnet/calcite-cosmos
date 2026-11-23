@@ -206,7 +206,9 @@ comparison, say. The Cosmos SDK encodes a statement as UTF-8 and cannot encode o
 adapter refuses the value by name before the SDK's encoder throws `EncoderFallbackException`. A literal holding
 one, `U&'\D83D'`, is computed in process instead, and so is a column computed from parameters alone,
 `UPPER(CAST(? AS VARCHAR))`, which is never sent; a parameter the service reads is not known until it is
-bound. Bind a whole character, or compare in the application. Chapter 8.
+bound. A text ordering checked when the statement runs (Chapter 8.7) is sent without the value, and
+answers; a statement that must send the value elsewhere too, as the keyset seek's equality does, still
+fails. Bind a whole character, or compare in the application. Chapter 8.
 
 **"Parameter ?0 cannot be converted to its type, BIGINT, as Calcite converts it when a row reads it"
 (`CosmosExecutionException`) when a statement runs.**

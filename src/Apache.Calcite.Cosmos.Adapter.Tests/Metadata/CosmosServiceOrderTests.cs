@@ -176,6 +176,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// So it pins <c>Service.StringOrderIsCodePoint</c>'s bounds, the comparator the lemma holds of, which the rendering
         /// graph's anchor place rests on (3B).
         /// </para>
+        /// <para>
+        /// <b>A lone surrogate among the values.</b> A value holding one, which no target can be sent, is sent its bound in an
+        /// anchored ordering and rechecked against itself (spec §7.3), so the values draw a lone high and a lone low surrogate
+        /// too, each a character of its own (<c>EnumerateRunes</c> reads one as one), where a high one before a low one makes
+        /// a pair; and the strings each is compared with are those a document can hold, every one without a lone surrogate,
+        /// which the service stores as U+FFFD. The bound holds none: it is cut before the first unit at or above U+D800.
+        /// </para>
         /// </remarks>
         [Fact, Sql.CosmosPins("Service.StringOrderIsCodePoint")]
         public void TheBoundsKeepEveryStringCalciteKeeps()
@@ -185,19 +192,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             CosmosServiceOrder.UpperBound("ab\U0001F600").Should().Be("ac");
             CosmosServiceOrder.UpperBound("a\uD7FF\uE000").Should().Be("a\uE000");
             CosmosServiceOrder.UpperBound("\uE000").Should().BeNull();
+            CosmosServiceOrder.LowerBound("a\uDE00b").Should().Be("a");
+            CosmosServiceOrder.UpperBound("a\uD83D").Should().Be("b");
 
-            string[] alphabet = ["a", "b", "\uD7FE", "\uD7FF", "\uE000", "\uFF21", "\U00010000", "\U0001F600"];
+            string[] alphabet = ["a", "b", "\uD7FE", "\uD7FF", "\uE000", "\uFF21", "\U00010000", "\U0001F600", "\uD83D", "\uDE00"];
             var strings = new List<string> { "" };
             for (var length = 1; length <= 3; length++)
                 strings.AddRange(strings.Where(s => s.EnumerateRunes().Count() == length - 1).SelectMany(s => alphabet.Select(c => s + c)).ToList());
+
+            var stored = strings.Where(Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.IsEncodable).ToList();
 
             var lost = new List<string>();
             foreach (var p in strings)
             {
                 var lower = CosmosServiceOrder.LowerBound(p);
                 var upper = CosmosServiceOrder.UpperBound(p);
+                if (Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.IsEncodable(lower) == false || upper is not null && Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.IsEncodable(upper) == false)
+                    lost.Add($"a bound of {p} holds a lone surrogate, and cannot be sent");
 
-                foreach (var x in strings)
+                foreach (var x in stored)
                 {
                     var calcite = string.CompareOrdinal(x, p);
 
@@ -209,7 +222,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
                 }
             }
 
-            strings.Should().HaveCount(585);
+            (strings.Count, stored.Count).Should().Be((1101, 594), "every string of up to three characters, 585 of them before a lone surrogate joined the alphabet");
             lost.Should().BeEmpty("the service keeps every string Calcite does under the bound");
         }
 

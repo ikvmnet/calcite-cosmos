@@ -1417,10 +1417,13 @@ the distribution the gate is sized for.
     the emulator's this fix's (§10, *What the emulator's fix hands Stage 3*), and 3R lowers none of them.
   - **A bound parameter holding a lone surrogate** cannot be sent (`Service.LoneSurrogateParameterIsNeverSent`) —
     *named, and narrowed.* A literal is refused when the plan is made and computed in process; a column computed
-    from parameters alone is computed above the statement and never sent; and a parameter the service reads is
-    refused by name when it is bound (`CosmosQueries.Bind`, `Client/CosmosEncodable.cs`), where Calcite would have
-    answered. A plan that reads a fallback for such a value — the filter's rows unfiltered, Calcite's filter above —
-    is what would answer it.
+    from parameters alone is computed above the statement and never sent; a text ordering the reader checks as the
+    statement runs is sent its bound alone, the value's slot left out, and the rows rechecked against the value
+    bound; and a parameter any statement sent still names is refused by name (`CosmosQueries.Bind` and `Issued`,
+    `Client/CosmosEncodable.cs`), where Calcite would have answered: the keyset seek's equality, answered through a
+    member naming its slot, among them. What answers the rest is the conjunct sent as `true` in its place and
+    rechecked, by the reader or by Calcite's filter above (`CosmosSlotFallback`, `CosmosQuery.Fallback`), which the
+    bind and the reader read and no plan writes until the rendering graph owns a conjunct holding a parameter.
   - **`POSITION` over a supplementary character differs on the emulator**, whose `INDEX_OF` counts code points;
     Azure's counts units as Calcite does, and the function is pushed (`Service.IndexOfCountsUnits`). The
     differential corpus asks it only over strings without one, and the `ORDER BY` yardstick names it as the
@@ -3283,12 +3286,13 @@ across documents* and *A join of a container to itself* is the record.
   Its order check reads an unprinted `ANY` or `VARIANT` side as the stored value, exact (`CosmosServiceOrder`), and a
   parameter as exact, and `CosmosRexTranslator` writes a proved ordering as it is. Planned in process, through the
   whole planner: under `Production` a `VARIANT` column ordered against a parameter is sent as `WHERE (c.ref < @p0)`,
-  no recheck, though Calcite fails to compile it, declared or not and beside a contradicted conjunct too; under
-  `Emulator` it stays in Calcite (`IS_DEFINED(c.ref)` sent, the ordering rechecked). `CAST(JSON_VALUE(…) AS ANY) > ?`
-  stays in Calcite on both targets. The permanent fix is the rendering graph owning parameter conjuncts (3B) and
-  reading the parameter key the readings vocabulary writes into `rawunion`, which already carries a `VARIANT` ordering's
-  compile failure; the bridge until then is the translator declining where a fact Eggnog derives from that key says
-  the conjunct may fail, never a C# check of the column in `Compare`.
+  no recheck, though Calcite fails to compile it, declared or not and beside a contradicted conjunct too, and a lone
+  surrogate bound there, which the bind refused before, is sent the bound and answered (`CosmosQueries.Droppable`);
+  under `Emulator` it stays in Calcite (`IS_DEFINED(c.ref)` sent, the ordering rechecked).
+  `CAST(JSON_VALUE(…) AS ANY) > ?` stays in Calcite on both targets. The permanent fix is the rendering graph owning
+  parameter conjuncts (3B) and reading the parameter key the readings vocabulary writes into `rawunion`, which already
+  carries a `VARIANT` ordering's compile failure; the bridge until then is the translator declining where a fact Eggnog
+  derives from that key says the conjunct may fail, never a C# check of the column in `Compare`.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
   every conjunct a deletion drops, removes the conjunct's evaluation with it; population D's redundancy check lets a
   raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it. The
