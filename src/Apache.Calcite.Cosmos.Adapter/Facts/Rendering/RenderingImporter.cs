@@ -99,8 +99,10 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             foreach (var (atom, origin, stratum, read) in beneath ?? [])
                 if (origin.Arm is { } conditions)
                 {
-                    // An arm's leaf of one path, as its node holds the path; one over a computed place is read where its case is.
-                    if (RenderingBundle.IsComputed(atom) || atom.Places.ToList() is not [var armPath] || stratum is not { IsContradictory: false } || read is null
+                    // An arm's leaf of one path, as its node holds the path, a path compared with a parameter's among them, whose
+                    // pair imports its path's narrowing beneath the arm (3B); one over a computed place, compared with a literal
+                    // or a parameter, or of two readings, is read where its case is.
+                    if (RenderingBundle.IsComputed(atom) && RenderingBundle.ReadsAParameter(atom) == false || atom.Places.ToList() is not [var armPath] || stratum is not { IsContradictory: false } || read is null
                         || ReadOf(stratum, read, armPath, false, readings) is not { Values: { } armed } armIt)
                         continue;
 
@@ -111,8 +113,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                     stated.Add((arm is { } tag ? new SqlPredicate.Beneath(tag, atom) : atom, armed));
                     spelled.Add(JsonSerializer.Serialize(atom.ToString()) + " beneath " + JsonSerializer.Serialize(RenderingBundle.KeyOf(conditions)) + " " + armIt.Spelled);
                 }
-                else if (RenderingBundle.IsComputed(atom) && atom.Computed.Any() && origin.Stratum is null && atom is not SqlPredicate.Beneath)
+                else if (RenderingBundle.IsComputed(atom) && (atom.Computed.Any() || RenderingBundle.ReadsAParameter(atom)) && origin.Stratum is null && atom is not SqlPredicate.Beneath)
                 {
+                    // A comparison with a parameter's too (3B): its one path read beneath the round's stratum, which its
+                    // parameter's place is paired with there, as a computed atom's operands are; stated as a one-path atom,
+                    // the assume rule's to read, it would be read by nothing.
                     if (stratum is not { IsContradictory: false } || read is null)
                         continue;
 

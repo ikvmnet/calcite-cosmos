@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 
+using Apache.Calcite.Cosmos.Adapter.Tests.Sql;
 using Apache.Calcite.Data;
 
 using FluentAssertions;
@@ -121,17 +122,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         /// <summary>
         /// <c>CAST(? AS TIMESTAMP)</c> keeps the milliseconds its <c>TIMESTAMP(0)</c> has no room for:
-        /// the value the comparison sees is the value the parameter carries.
+        /// the value the comparison sees is the value the parameter carries. So does every cast between two precisions of
+        /// one temporal type over a parameter, the row's (<c>Calcite.APrecisionCastKeepsATemporalParameter</c>, 3B):
+        /// <c>CAST</c>, <c>SAFE_CAST</c> and <c>TRY_CAST</c> of a <c>TIMESTAMP</c> one between two of <c>TIMESTAMP(0)</c> to
+        /// <c>TIMESTAMP(3)</c>, the precisions Calcite's type system keeps apart (a <c>TIMESTAMP(6)</c> is its
+        /// <c>TIMESTAMP(3)</c>), narrowing to <c>TIMESTAMP(0)</c> among them, and of a <c>DATE</c> one to <c>DATE</c>; and a value Calcite's own driver binds in another class, a string, an <c>int</c> for a
+        /// <c>DATE</c> or a <c>long</c> for a <c>TIMESTAMP</c>, is kept or fails through each exactly as through the
+        /// parameter alone.
         /// </summary>
         /// <remarks>
         /// The text of the value is written at the declared precision, which is why this reads the
         /// timestamp's milliseconds rather than its rendering: the rendering drops them and the value
         /// does not.
         /// </remarks>
-        [Fact]
+        [Fact, CosmosPins("Calcite.APrecisionCastKeepsATemporalParameter")]
         public void ACastToTimestampZeroKeepsTheMilliseconds()
         {
-            var connection = java.sql.DriverManager.getConnection("jdbc:calcite:", new java.util.Properties());
+            var properties = new java.util.Properties();
+            properties.setProperty("fun", "all");
+            var connection = java.sql.DriverManager.getConnection("jdbc:calcite:", properties);
 
             try
             {
@@ -147,10 +156,97 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 results.getTimestamp(1).getTime().Should().Be(value.getTime(), "the value keeps its milliseconds");
                 results.getString(2).Should().Be("2026-08-02 12:00:00", "while its text is written to the declared precision");
                 results.getBoolean(3).Should().BeTrue("and a comparison reads the value, not the text");
+
+                // Every cast between two precisions of one type keeps the value, the milliseconds among it, and a comparison reads it.
+                // A cast of a bare parameter types the parameter as its own type, so it casts nothing, and a TIMESTAMP(6) is a
+                // TIMESTAMP(3) in Calcite's type system; an inner cast types the parameter, so the outer one narrows or widens it.
+                var date = java.sql.Date.valueOf("2024-02-29");
+                foreach (var cast in new[] { "CAST", "SAFE_CAST", "TRY_CAST" })
+                {
+                    foreach (var kept in new[] { $"{cast}(? AS TIMESTAMP)", $"{cast}(? AS TIMESTAMP(3))", $"{cast}(? AS TIMESTAMP(6))" })
+                    {
+                        var (held, compared) = Two(connection, $"SELECT {kept}, {kept} = TIMESTAMP '2026-08-02 12:00:00.123' FROM (VALUES (1))", s => s.setTimestamp(1, value), s => s.setTimestamp(2, value));
+                        (((java.sql.Timestamp)held!).getTime(), compared).Should().Be((value.getTime(), (object)java.lang.Boolean.TRUE), kept);
+                    }
+
+                    foreach (var (from, to) in new[] { (3, 0), (3, 1), (3, 2), (0, 3), (1, 3) })
+                    {
+                        var kept = $"{cast}({cast}(? AS TIMESTAMP({from})) AS TIMESTAMP{(to == 0 ? "" : $"({to})")})";
+                        Precisions(connection, $"SELECT {kept} FROM (VALUES (1))", value).Should().Be((from, to), kept + ": the inner cast types the parameter, which the outer casts to another precision");
+                        var (held, compared) = Two(connection, $"SELECT {kept}, {kept} = TIMESTAMP '2026-08-02 12:00:00.123' FROM (VALUES (1))", s => s.setTimestamp(1, value), s => s.setTimestamp(2, value));
+                        (((java.sql.Timestamp)held!).getTime(), compared).Should().Be((value.getTime(), (object)java.lang.Boolean.TRUE), kept);
+                    }
+
+                    foreach (var kept in new[] { $"{cast}(? AS DATE)", $"{cast}({cast}(? AS DATE) AS DATE)" })
+                        Two(connection, $"SELECT {kept}, {kept} = DATE '2024-02-29' FROM (VALUES (1))", s => s.setDate(1, date), s => s.setDate(2, date)).Compared.Should().Be(java.lang.Boolean.TRUE, kept);
+                }
+
+                // A value bound in another class is kept or fails through each cast as through the parameter alone.
+                var bindings = new (string Type, string Literal, (string Label, Action<java.sql.PreparedStatement> Set)[] Values)[]
+                {
+                    ("DATE", "DATE '2024-02-29'",
+                    [
+                        ("setString 2024-02-29", s => s.setString(1, "2024-02-29")), ("setString x", s => s.setString(1, "x")), ("setInt 19782", s => s.setInt(1, 19782)),
+                        ("setLong 1709164800000", s => s.setLong(1, 1709164800000L)),
+                    ]),
+                    ("TIMESTAMP", "TIMESTAMP '2024-02-29 00:00:00'",
+                    [
+                        ("setString 2024-02-29 00:00:00", s => s.setString(1, "2024-02-29 00:00:00")), ("setString x", s => s.setString(1, "x")),
+                        ("setLong 1709164800000", s => s.setLong(1, 1709164800000L)),
+                    ]),
+                };
+                foreach (var (type, literal, values) in bindings)
+                    foreach (var (label, set) in values)
+                    {
+                        var bare = Outcome(connection, $"SELECT ? = {literal} FROM (VALUES (1))", set);
+                        foreach (var cast in new[] { "CAST", "SAFE_CAST", "TRY_CAST" })
+                            Outcome(connection, $"SELECT {cast}(? AS {type}) = {literal} FROM (VALUES (1))", set).Should().Be(bare, $"{cast} of a {type} parameter bound by {label}");
+                    }
             }
             finally
             {
                 connection.close();
+            }
+        }
+
+        /// <summary>Runs a statement of two columns, each holding the parameter once, answering both.</summary>
+        static (object? Held, object? Compared) Two(java.sql.Connection connection, string sql, Action<java.sql.PreparedStatement> first, Action<java.sql.PreparedStatement> second)
+        {
+            var statement = connection.prepareStatement(sql);
+            first(statement);
+            second(statement);
+            var results = statement.executeQuery();
+            results.next().Should().BeTrue();
+            return (results.getObject(1), results.getObject(2));
+        }
+
+        /// <summary>The precision a statement of one column and one parameter types the parameter at, and its column at.</summary>
+        static (int Parameter, int Column) Precisions(java.sql.Connection connection, string sql, java.sql.Timestamp value)
+        {
+            var statement = connection.prepareStatement(sql);
+            statement.setTimestamp(1, value);
+            var parameter = statement.getParameterMetaData().getPrecision(1);
+            var results = statement.executeQuery();
+            return (parameter, results.getMetaData().getPrecision(1));
+        }
+
+        /// <summary>What a statement of one column answers, or the class of the innermost exception it fails with.</summary>
+        static string Outcome(java.sql.Connection connection, string sql, Action<java.sql.PreparedStatement> set)
+        {
+            try
+            {
+                var statement = connection.prepareStatement(sql);
+                set(statement);
+                var results = statement.executeQuery();
+                results.next().Should().BeTrue();
+                return "answers " + (results.getObject(1)?.ToString() ?? "null");
+            }
+            catch (Exception e)
+            {
+                while (e.InnerException is { } inner)
+                    e = inner;
+
+                return "fails " + e.GetType().Name;
             }
         }
 

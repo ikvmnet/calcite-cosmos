@@ -140,7 +140,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// A parameter is spelled by its ordinal and type: one prepared statement, whatever it is executed with, is one key,
-        /// and S gives it presence alone, since it reads no atom of a comparison with a parameter.
+        /// which holds no value. S reads the comparison as an atom of the pair of the path and the parameter's place (3B), and
+        /// over this declaration the label may hold a number, which the text reading renders and the service compares with no
+        /// string, so the inequality is unproven and weakens to the label's presence.
         /// </summary>
         [Fact]
         public void AParameterNeverReachesTheKey()

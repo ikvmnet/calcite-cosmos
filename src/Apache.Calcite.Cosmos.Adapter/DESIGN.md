@@ -7563,8 +7563,9 @@ presence it tests — and a guard: A1–A4 are what the translator writes, A5, A
 or what the gains need. Which template is asked at which position, and of which atom's shape, are host rows
 (`RenderingTemplateRows`), and they alone: `RenderingTemplates.Spell` writes whatever pair it is asked that it can, from
 the atom's literal and reader and the path's spelling, and reads no fact. A shape is the atom's reader, test and
-operand's kind. S reads no atom of a comparison with a parameter (*Parameters in the rendering graph*), so such a
-comparison gets presence and no candidate. `Spell` is total, since Eggnog 1.1.1 runs a body's calls in no promised order: a pair it cannot write — no comparison
+operand's kind. A comparison with a parameter is an atom of the pair of its path and the parameter's place, whose shape
+names the parameter's reading on the right, which only `ComparePaths` and the parameter templates are asked of
+(*Parameters in the rendering graph*). `Spell` is total, since Eggnog 1.1.1 runs a body's calls in no promised order: a pair it cannot write — no comparison
 to guard, no literal rendering a boolean beside A5 — is an opaque sentinel, which the service leaf answers widest, a
 failure among it, so no box allows it and nothing refutes it. A6 is two templates, one a kind, each asked at both
 positions: which kind a text ordering's literal leaves on the kept side follows from Calcite's order by code unit
@@ -11145,9 +11146,9 @@ translator still writes each, and S is asked of one only for a residual's weaken
 
 **What moved.** The shared vocabulary's rule "a comparison with a parameter is an atom of what it reads" is defined for
 the facts graph alone: `PredicateVocabulary` takes `parameterAtoms`, which `PredicateRules` sets and `RenderingTheory`
-does not. S reads no atom of a comparison with a parameter, and what read one went with it: the atom's shape
-(`RenderingTemplates.ParameterShape`), `Spell`'s refusal of it, and `PredicateAtom.OnCell`'s parameter arm, S's Calcite
-side of it.
+does not. S's vocabulary reads no atom of a comparison with a parameter of what it reads, and what read one went with
+it: the atom's shape (`RenderingTemplates.ParameterShape`), `Spell`'s refusal of it, and `PredicateAtom.OnCell`'s
+parameter arm, S's Calcite side of it.
 
 **Why it is forced.** S is to read a parameter as a place of its own, paired with the path's through 3A's pair rule, so
 that a comparison with one is an atom of the pair. The per-path atom would stand beside it: one predicate, two atoms,
@@ -11166,7 +11167,8 @@ in `Exactness`: its raise question reads the atom on a cell through `PredicateAt
 key among it, and its verdicts through `On`. `OnCell` is never asked of one, so the precondition that its arm read the
 column's key as `ParameterOn` does went with the arm. S has 205 rules (`RenderingTheoryTests`,
 `PredicateVocabularyTests.AComparisonWithAParameterIsAnAtomOfTheFactsGraphsVocabularyAlone`,
-`RenderingTemplatesTests.SReadsNoAtomOfAComparisonWithAParameter`).
+`RenderingTemplatesTests.SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone`). S reads the comparison as an atom of
+its pair instead from the step below that reads a parameter as a place of its own.
 
 ### A raw value read through a column is of the column's type
 
@@ -11312,8 +11314,8 @@ holds each side: a stored whole number within int64 by its value, its double or 
 (`Service.IntegersOrderExactly`, `Service.IntegralNumbersReadBackAsHeld`), any other number by its double
 (`Service.NumbersBeyondLongCompareAsDoubles`), and a value a parameter's reading (`param:T`) reads as the kind its type
 is sent as, a long by itself and a double by its double (`Facts/ParameterValueKinds.cs`), read off the atom's readings
-the evaluation rule now hands the leaf (`LeafReads.Readings`). No reading is a parameter's until the rendering graph
-reads one, so nothing reads that kind yet but the leaf's tests; the bind is held to the table
+the evaluation rule now hands the leaf (`LeafReads.Readings`), a comparison with a parameter's pair naming one (*S reads
+a parameter as a place of its own*, below); the bind is held to the table
 (`CosmosQueriesTests.AValueIsSentAsTheKindTheRenderingGraphReadsItsTypeAs`).
 
 **Why it is sound.** Of two numbers a < b, d(a) ≤ d(b). Read alike, two numbers lie as their values or as their doubles
@@ -11346,6 +11348,79 @@ compared where one of the two properties holds, in every document, a number its 
 process (`CosmosDeclaredFactPlanningTests.TwoReadingsOfAnIntegerTypeAreMadeInProcessWhereNeitherReadsANumber`,
 `TwoReadingsOfAnIntegerTypeAreSentWhereTheSideReadingNoNumberMayBeNullOrAbsent`), and sent where that property may be
 null or absent. S still has 205 rules: the parting, the placements and the table add none.
+
+### S reads a parameter as a place of its own
+
+**What moved.** A comparison with a parameter is an atom of the pair of the place it is compared with and the
+parameter's own place, through 3A's pair rule unchanged. A rule reads each parameter `?n:T` by its type's parameter
+reading, `param:T`, over a place of its own, `ParamPlace`, and the pair rule pairs it with the path's where both
+readings are of one kind, which they are, Calcite typing a parameter as its comparand
+(`Calcite.AParameterComparesAsItsComparand`). `ReadReaderKinds` reads `param:T`'s kind off its name, as it does
+`typed:T`'s; its edges are the typed reading's of its type (`ReaderEdgesTable`), and so are its orders, on the
+parameter's row. The memo's key still spells the parameter `?0:VARCHAR` and never a value.
+
+**The parameter's reading is its own.** `param:T` has rows of its own on that row, not an alias of `typed:T`, which
+raises over its own values (a `RETURNING BIGINT` over an int-sized number): a value of the type as itself and null as
+null, so its null test is FALSE over a value and TRUE over null and no row says it raises. With no evaluator of its own
+it is read by its rows alone (`Reading.Answered`), which read an integer they read as itself by its value alone
+(`NumbersOn`), the value bound being one of its type: a `BIGINT` parameter beside a `BIGINT` reading of integers within
+2^53 of zero is placed by value, where read either way it was placed nowhere past 2^53. The row's measurement holds it:
+a value of each such type bound to its parameter and compared with the column of its type is TRUE or FALSE under every
+operator and never fails, null bound is UNKNOWN, and over values that tell the orders apart each comparison answers as
+the order the row claims predicts (`CalciteParameterMeasurementTests`). A `TINYINT` parameter compares as an unsigned
+byte, so the row claims no order of it. No typed reading is of a `UUID`, a `DATE`, a `TIMESTAMP`, a `VARIANT` or an
+`ANY`, so no parameter of those has a reading of a kind or pairs: a `VARIANT` compared with a parameter and a date cast
+of a stored date compared with one are no atom, and S proves nothing of them.
+
+**What the place holds.** Four rules beside 3A's. The place holds its type's kinds of value (`typekinds`) and SQL's
+null, within its type's range (`typerange`, an integer type's limits and every other's unbounded, a row for every type
+`typekinds` gives a kind), beneath every stratum its pair's other place is read beneath. That import is a table of its
+own, `paramimport`, not `armimport`, whose root rule holds a place null where it is absent: a parameter is never absent,
+and a strictness through it would write `IS_DEFINED(?0)`. Its characters are every band (`allbands`) but those its set
+sends no string holding (`unsendable`, a lone surrogate's), and none for a type that holds no string, an empty row the
+pair's product reads on both places. The pair's import is the product of the path's and the parameter's beneath each
+stratum, and its characters both places', which the moved, departed and stored-as rules read. The host writes the pair's
+spelling, `["<path>","?0"]`, and the parameter's own, `?0`; a comparison with a parameter is assumed by the assume rule
+(`RenderingBundle.IsComputed` takes a parameter as a reading), and a path compared with one is read beneath an arm or in
+a later round as its path's narrowing there (`RenderingImporter`, `RenderingBundle.Assume` and `AssumeComputed`,
+`CosmosFilterRendering`'s arms), which the pair's product imports beneath that stratum. A computed place compared with a
+parameter is read as one compared with a literal is: where its case is beneath an arm, and through its operands in a
+later round.
+
+**The guard is the gate's choice.** Three templates beside `ComparePaths`, asked of `<reader>/<test>/reading:param:T`
+shapes alone: the comparison beside the parameter's null test, `NOT IS_NULL(?0) AND (l op ?0)` at Pos and
+`(l op ?0) OR IS_NULL(?0)` beneath a `NOT`; the literal `Restricted` template's path tests with it at Pos; and the
+literal `Completed` template's at Neg. The gate keeps the cheapest that holds. Over a path that may be null or absent it
+writes the translator's guard table: the parameter's null test under `=`, `<=` and `>=` at Pos and `<>`, `<` and `>`
+beneath a `NOT`, the path's tests too under `<>` at Pos and `=` beneath a `NOT`, and the comparison bare elsewhere. Over
+a path never null it is bare but under `<>` at Pos and `=` beneath a `NOT`, where the service keeps a value against the
+parameter's null (`Service.InequalityOverNullIsTrue`) and Calcite's comparison is UNKNOWN, so only the parameter's null
+test writes it. No template's left reader is a parameter's reading: no predicate the loader builds has a parameter for
+its subject, since it reads a comparison with its place on the left and a parameter's null test, equality with a literal
+or membership as opaque.
+
+**A temporal cast of a parameter is the parameter.** The loader reads a `CAST`, `SAFE_CAST` or `TRY_CAST` between two
+precisions of one temporal type over a parameter, nested or not, as the parameter: which types and which kinds of cast
+is the new row `Calcite.APrecisionCastKeepsATemporalParameter`'s, measured through Calcite's own driver
+(`CalciteTemporalParameterMeasurementTests.ACastToTimestampZeroKeepsTheMilliseconds`): every such cast keeps the value
+the parameter carries, its milliseconds among it, between any two of `TIMESTAMP(0)` to `TIMESTAMP(3)` (a `TIMESTAMP(6)`
+is Calcite's `TIMESTAMP(3)`), and a value the driver binds in another class is kept or fails through each exactly as
+through the parameter alone. So `CAST(d AS DATE) = CAST(? AS DATE)` is the comparison with `?` it denotes, which the
+switch declines with the bare form, S having no reading of the date cast. Any other cast of a parameter, and a
+`SAFE_CAST` of the stored date, read as before.
+
+**What it decides now.** Nothing sent changes: `RenderingFamily.Owns` still refuses every conjunct holding a parameter,
+so the translator writes each, and S is asked of one only for a residual's weakening, which stays strictness's. Asked
+directly, S proves a text equality with a parameter over any band under both sets, an ordering over strings below U+D800
+under `Production`, `id = ?` bare, and a number compared with a parameter of its type over integers within 2^53 of zero
+under every operator (`RenderingParameterTests`); every text ordering under `Emulator` is unproven, the parameter's
+place holding U+0000, which the emulator's order moves; and a `DOUBLE` equality over integers past 2^53 is not proven. S
+has 210 rules.
+
+**What plans moved.** The plan digests' 28 lines a target that compare a calendar date read through a cast with a
+`CAST` or `SAFE_CAST` of a parameter: each conjunct is now the cast comparison with the parameter,
+`(cast(DATE, text($["d"])) = ?0:DATE)`, where it was an opaque term, and the statement each sends is byte-equal, the
+translator still writing it in the stored spelling. No other line moves.
 
 ## Differential testing
 

@@ -48,8 +48,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// (G6); and what Calcite makes of each reading, <c>LIKE</c>'s units, what each type test is TRUE of, and what each raw
         /// column answers on a key, beside a parameter too, and their union, the readings vocabulary's, which the facts graph
         /// runs too (G7); and the element a traversal yields read as its row says. The shared vocabulary's comparison with a
-        /// parameter is no atom here: that rule is the facts graph's alone. No count bounds them: what the rules cost is
-        /// judged at the end-of-plan evaluation.
+        /// parameter is no atom here: that rule is the facts graph's alone, and S reads a parameter as a place of its own, its
+        /// reading, its import and characters, and its pair's product and characters (3B). No count bounds them: what the rules
+        /// cost is judged at the end-of-plan evaluation.
         /// </summary>
         [Fact]
         public void TheTheorysRulesAreHeldByFamily()
@@ -360,6 +361,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 [
                     "a call's operands' imports are gathered beneath each stratum, one an ordinal",
                     "a pair's import beneath a stratum is the product of its places' imports there",
+                    "a parameter's place holds its type's values and null, within its type's range, beneath every stratum its pair's other place is read beneath",
+                    "a parameter's place holds the bands its type's strings may hold but those no target its set serves is sent",
+                    "a pair of a place and a parameter's place imports the product of theirs beneath a stratum",
+                    "a pair of a place and a parameter's place holds both places' characters",
                 ],
                 ["image"] =
                 [
@@ -383,13 +388,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "an operand read at an ordinal its function's rows name no key of lets its call be absent",
                     "a literal operand at an ordinal its function's rows name no key of, nor any literal of, lets its call be absent",
                     "a comparison of two readings of one kind is an atom of their pair, with what each reading's order holds",
+                    "a parameter is read by its type's parameter reading over its own place",
                 ],
                 ["fold"] =
                 [
                     "a LIKE over a fold S images proposes each case-insensitive affix its set's rows match alike that says its pattern, over the fold's subject",
                 ],
             });
-            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(205, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, and the vocabulary's two that read the element a traversal yields, but for its comparison with a parameter, an atom of the facts graph's alone");
+            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(210, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, and the vocabulary's two that read the element a traversal yields, but for its comparison with a parameter, an atom of the facts graph's alone; and the five that read a parameter as a place of its own (3B)");
         }
 
         /// <summary>
@@ -646,7 +652,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Every reader the loader builds has the row its cuts read (<c>CosmosPredicateLoader.Value</c> and <c>Cast</c>), and
-        /// every row names one. A numeric cast of the raw value has none: each column casts its own way, which no row
+        /// so does every parameter's reading S's reads rule builds, its typed reading's (3B); and every row names one. A numeric cast of the raw value has none: each column casts its own way, which no row
         /// measures, so an atom read through it is never evaluated.
         /// </summary>
         [Fact]
@@ -664,6 +670,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .Append(PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader))
                 // A JSON_QUERY with no clause, which a loading reading places builds (G8).
                 .Append(PredicateAtom.QueryReader)
+                // A parameter's reading of each type a typed reading is of, which S's reads rule builds (3B).
+                .Concat(scalars.Concat(["VARCHAR", "CHAR"]).Select(PredicateAtom.ParameterReader))
                 .ToList();
 
             // Each raw reading again through each declared column (rawtyped).

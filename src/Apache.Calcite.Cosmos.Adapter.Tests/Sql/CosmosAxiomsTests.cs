@@ -255,7 +255,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 (PredicateAtom.TextCastForm, PredicateAtom.RaisesReader) });
 
             var parse = PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader);
-            CosmosAxiomRows.ReadCalciteReadings(all).Should().HaveCount(30).And.Contain((parse, Class.String, CosmosCalciteReading.Parses))
+            // Thirty of the readings the loader builds, and twenty-three of a parameter's own of each type a typed reading is of (3B).
+            CosmosAxiomRows.ReadCalciteReadings(all).Should().HaveCount(53).And.Contain((parse, Class.String, CosmosCalciteReading.Parses))
+                .And.Contain((PredicateAtom.ParameterReader("BIGINT"), Class.Number, CosmosCalciteReading.Itself)).And.Contain((PredicateAtom.ParameterReader("VARCHAR"), Class.Null, CosmosCalciteReading.Null))
                 .And.Contain((PredicateAtom.TextReader, Class.String, CosmosCalciteReading.Itself)).And.Contain((PredicateAtom.TextReader, Class.Number, CosmosCalciteReading.Renders))
                 .And.Contain((PredicateAtom.TextReader, Class.Absent, CosmosCalciteReading.Null))
                 .And.Contain((parse, Class.Absent, CosmosCalciteReading.Null)).And.Contain((parse, Class.Number, CosmosCalciteReading.Raises))
@@ -265,11 +267,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             CosmosAxiomRows.ReadCasts(all).Should().HaveCount(5).And.Contain(("BOOLEAN", PredicateAtom.TextReader, "Calcite.CastToBooleanParses"))
                 .And.Contain(("DOUBLE", PredicateAtom.TextReader, "Calcite.CastOfTheAccessorParsesTheRendering")).And.Contain(("VARCHAR", PredicateAtom.RawReader, "Calcite.CastOfARawValueToText"));
             var orders = CosmosAxiomRows.ReadReaderOrders(all);
+            // A parameter's reading of each type orders as the typed reading of its type (3B).
             orders.Where(o => o.Claim == CosmosReaderOrder.Itself).Select(o => o.Reader).Should().BeEquivalentTo(PredicateAtom.TextReader, PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.TypedReader("CHAR"),
-                PredicateAtom.RawIn("VARCHAR"));
-            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(16).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
-                .And.NotContain(o => o.Reader == PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader) || o.Reader == PredicateAtom.TypedReader("DOUBLE") || o.Reader == PredicateAtom.TypedReader("FLOAT")
-                    || o.Reader == PredicateAtom.TypedReader("REAL"), "a double may hold a NaN, which compares as nothing alike");
+                PredicateAtom.RawIn("VARCHAR"), PredicateAtom.ParameterReader("VARCHAR"), PredicateAtom.ParameterReader("CHAR"));
+            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(24).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
+                .And.NotContain(o => o.Reader == PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader) || new[] { "DOUBLE", "FLOAT", "REAL" }.Any(t => o.Reader == PredicateAtom.TypedReader(t) || o.Reader == PredicateAtom.ParameterReader(t)),
+                    "a double may hold a NaN, which compares as nothing alike");
+            foreach (var reader in orders.Select(o => o.Reader).Where(r => PredicateAtom.ParameterTypeOf(r) is not null).Distinct())
+                orders.Where(o => o.Reader == reader).Select(o => o.Claim).Should().BeEquivalentTo(orders.Where(o => o.Reader == PredicateAtom.TypedReader(PredicateAtom.ParameterTypeOf(reader)!)).Select(o => o.Claim), reader);
 
             var kinds = CosmosAxiomRows.ReadTestKinds(all);
             kinds.Where(k => k.Test == Test.IsString).Select(k => k.Kind).Should().Equal(Class.String);

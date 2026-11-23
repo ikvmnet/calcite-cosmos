@@ -1204,6 +1204,16 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 public override Truths Parameter(State state) => Answer(State.ClassOf(state), CosmosServiceTest.Equal) | ComparedWhereNotNull(Null(state));
 
+                /// <summary>
+                /// An integer its rows read as itself, as a parameter's reading reads the value bound to its type
+                /// (<c>Calcite.AParameterComparesAsItsComparand</c>, 3B), by its value alone; any other number as any reading
+                /// reads one.
+                /// </summary>
+                public override (bool Value, bool Double) NumbersOn(PathCell cell) =>
+                    rows.ReadsAs(CosmosValueClass.Number, CalciteRead.Itself) && (cell is PathCell.Numbers { Integral: true } || cell is PathCell.Point { Value: var v } && TypeOf(v) == IntegerType)
+                        ? (true, false)
+                        : base.NumbersOn(cell);
+
                 public override PathValues KeptEqual(string literal) => PathValues.Anything;
 
                 public override PathValues KeptUnequal(string literal) => PathValues.Anything;

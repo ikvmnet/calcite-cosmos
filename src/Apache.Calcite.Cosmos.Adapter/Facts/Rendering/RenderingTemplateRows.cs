@@ -32,6 +32,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             (ComparePaths, RenderPosition.Pos), (ComparePaths, RenderPosition.Neg),
             .. Affixes.SelectMany(t => new[] { (t, RenderPosition.Pos), (t, RenderPosition.Neg) }), .. AffixesRendered.Select(t => (t, RenderPosition.Neg)),
             (StructureTest, RenderPosition.Pos), (StructureTest, RenderPosition.Neg),
+            (ParameterGuarded, RenderPosition.Pos), (ParameterGuarded, RenderPosition.Neg), (ParameterRestricted, RenderPosition.Pos), (ParameterCompleted, RenderPosition.Neg),
         ];
 
         /// <summary>The templates of a <c>LIKE</c>, one a test that may say its pattern (B1).</summary>
@@ -43,14 +44,17 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// <summary>
         /// Each template and the shapes it fits, over the readings an edges table cuts (<see cref="ReaderEdgesTable.Of"/>). A
         /// <c>JSON_QUERY</c>'s reading is asked its own template alone, the form its row says it is (G8): every other
-        /// template's proposes a value it has none of.
+        /// template's proposes a value it has none of. A parameter's reading is no left reader, since the loader builds no
+        /// atom whose subject is a parameter, and is the right of a comparison of two readings, which the parameter templates
+        /// are asked of beside <see cref="TemplateId.ComparePaths"/> (3B).
         /// </summary>
         public static IReadOnlyList<(TemplateId, string Shape)> Over(IEnumerable<string> cut) => [.. Rows(cut).Distinct()];
 
         static IEnumerable<(TemplateId, string)> Rows(IEnumerable<string> cut)
         {
             string[] text = [PredicateAtom.TextReader], textual = [PredicateAtom.TextReader, PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader)];
-            string[] readers = [.. cut.Where(r => PredicateAtom.ColumnOf(r) is null && r != PredicateAtom.QueryReader), .. textual], strings = [StringKind, TruthKind, NumeralKind], literals = [.. strings, NumberKind, BooleanKind];
+            string[] readers = [.. cut.Where(r => PredicateAtom.ColumnOf(r) is null && r != PredicateAtom.QueryReader && PredicateAtom.ParameterTypeOf(r) is null), .. textual], strings = [StringKind, TruthKind, NumeralKind], literals = [.. strings, NumberKind, BooleanKind];
+            string[] parameters = [.. cut.Where(r => PredicateAtom.ParameterTypeOf(r) is not null).Select(r => ReadingKind + r)];
             string[] parsed = [.. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(t => PredicateAtom.CastReader(t, PredicateAtom.TextReader)), PredicateAtom.TypedReader("DECIMAL")];
             string[] orderings = [PredicateAtom.Less, PredicateAtom.LessOrEqual, PredicateAtom.Greater, PredicateAtom.GreaterOrEqual];
             string[] comparisons = [PredicateAtom.Equal, PredicateAtom.NotEqual, .. orderings], equalOrOrdering = [PredicateAtom.Equal, .. orderings];
@@ -69,7 +73,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 .Concat(Fit(KindRestricted, textual, comparisons, strings))
                 .Concat(Fit(KindRestrictedNumber, parsed, comparisons, [NumberKind])).Concat(Fit(Window, parsed, comparisons, [NumberKind]))
                 .Concat(Fit(TextAlternatives, text, [PredicateAtom.Equal], [NumeralKind]))
-                .Concat(Fit(ComparePaths, readers, comparisons, readers.Select(r => ReadingKind + r)))
+                .Concat(Fit(ComparePaths, readers, comparisons, readers.Select(r => ReadingKind + r))).Concat(Fit(ComparePaths, readers, comparisons, parameters))
+                .Concat(Fit(ParameterGuarded, readers, comparisons, parameters)).Concat(Fit(ParameterRestricted, readers, comparisons, parameters))
+                .Concat(Fit(ParameterCompleted, readers, comparisons, parameters))
                 .Concat(Affixes.SelectMany(t => Fit(t, [.. textual, PredicateAtom.RawReader, PredicateAtom.TypedReader("VARCHAR")], [PredicateAtom.LikeTest], strings)))
                 .Concat(AffixesRendered.SelectMany(t => Fit(t, textual, [PredicateAtom.LikeTest], strings)))
                 .Concat(Fit(StructureTest, [PredicateAtom.QueryReader], [PredicateAtom.NullTest], [NoOperand]));

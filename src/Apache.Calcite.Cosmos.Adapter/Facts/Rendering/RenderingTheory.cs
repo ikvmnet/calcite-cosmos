@@ -178,6 +178,12 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             // frozen root.
             Valued = Graph.DefineConstructor<Val, JPath>("valued", options: term);
             Paired = Graph.DefineConstructor<JPath, JPath, JPath>("paired", options: term);
+            // A parameter's place, its import in a table of its own, so the root image rule never marks it null where absent,
+            // each type's range and every character class, constants of the type system and the character table (3B).
+            ParamPlace = Graph.DefineConstructor<Val, JPath>("paramplace", options: term);
+            ParamImport = Graph.DefineFunction<long, JPath, PathValues>("paramimport");
+            TypeRange = Graph.DefineFunction<string, PathValues>("typerange");
+            AllBands = Graph.DefineFunction<ValueSet<string>>("allbands");
             SqlType = Graph.DefineFunction<Val, string>("sqltype");
             Arity = Graph.DefineFunction<Val, long>("arity");
             CallArgAt = Graph.DefineRelation<Val, long, Val>("callargat");
@@ -377,6 +383,24 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>Two places one comparison reads, left and right: a place of their own whose import is the product (h11).</summary>
         public Constructor<JPath, JPath, JPath> Paired { get; }
+
+        /// <summary>
+        /// A parameter's place, S's alone (3B): read by its type's parameter reading, <c>param:T</c>, and paired with the
+        /// place it is compared with, so that a comparison with a parameter is an atom of the pair.
+        /// </summary>
+        public Constructor<Val, JPath> ParamPlace { get; }
+
+        /// <summary>
+        /// A parameter's place's import beneath a stratum, a rule's: its type's values and null within its type's range. A
+        /// table of its own, not <see cref="ArmImport"/>, whose root rule would hold the place null where it is absent.
+        /// </summary>
+        public Function<long, JPath, PathValues> ParamImport { get; }
+
+        /// <summary>The numbers a SQL type holds, an integer type's within its limits and any other's unbounded: constant data, one row for every type <see cref="TypeKinds"/> gives a kind.</summary>
+        public Function<string, PathValues> TypeRange { get; }
+
+        /// <summary>Every character class a string may hold (<see cref="JsonValues.CharacterClasses"/>): constant data.</summary>
+        public Function<ValueSet<string>> AllBands { get; }
 
         /// <summary>A call's SQL type, written by the bundle for a call the loader typed.</summary>
         public Function<Val, string> SqlType { get; }
@@ -2632,7 +2656,76 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.When(n.Is(Paired.Of(p, q)), x.Is(ArmImport.Of(s, p)), y.Is(ArmImport.Of(s, q)), kp.Is(ImportedChars.Of(p)), kq.Is(ImportedChars.Of(q)));
                 r.Then(ArmImport.Of(s, n).Is(Compute.Of(x, kp, y, kq, PathValues.Product)));
             });
+
+            // A parameter (3B, DESIGN.md "S reads a parameter as a place of its own"): read by its type's parameter reading
+            // over a place of its own, which the rule above pairs with the place it is compared with, Calcite typing it as
+            // its comparand. What the place holds is the rules': its type's values and null, within its type's range, beneath
+            // every stratum its pair's other place is read beneath, in a table of its own, since a parameter is never absent;
+            // and every band the set can send a string holding, none for a type that holds no string, so that the pair's
+            // product, which reads a characters row on both places, imports a number's or a boolean's too. "A parameter's
+            // place" below is any place paramimport holds.
+            pair.DefineRule("a parameter is read by its type's parameter reading over its own place", r =>
+            {
+                var x = r.Var<Val>("x");
+                var n = r.Var<long>("n");
+                var t = r.Var<string>("t");
+                r.When(x.Is(Ir.Parameter.Of(n, t)));
+                r.Then(Ir.Reads.Of(x, ParamPlace.Of(x), Compute.Of(t, PredicateAtom.ParameterReader)));
+            });
+
+            place.DefineRule("a parameter's place holds its type's values and null, within its type's range, beneath every stratum its pair's other place is read beneath", r =>
+            {
+                var (m, p, q) = r.Vars<JPath, JPath, JPath>("m", "p", "q");
+                var x = r.Var<Val>("x");
+                var (n, s) = r.Vars<long, long>("n", "s");
+                var t = r.Var<string>("t");
+                var (a, g) = r.Vars<PathValues, PathValues>("a", "g");
+                var tk = r.Var<ValueSet<string>>("tk");
+                r.When(m.Is(Paired.Of(p, q)), q.Is(ParamPlace.Of(x)), x.Is(Ir.Parameter.Of(n, t)), a.Is(ArmImport.Of(s, p)), tk.Is(TypeKinds.Of(t)), g.Is(TypeRange.Of(t)));
+                r.Then(ParamImport.Of(s, q).Is(RenderingPrimitives.ParamValues.Of(tk, g)));
+            });
+
+            place.DefineRule("a parameter's place holds the bands its type's strings may hold but those no target its set serves is sent", r =>
+            {
+                var (m, p, q) = r.Vars<JPath, JPath, JPath>("m", "p", "q");
+                var x = r.Var<Val>("x");
+                var n = r.Var<long>("n");
+                var t = r.Var<string>("t");
+                var st = r.Var<RenderingSet>("st");
+                var (tk, ab, ub) = r.Vars<ValueSet<string>, ValueSet<string>, ValueSet<string>>("tk", "ab", "ub");
+                r.When(x.Is(Ir.Parameter.Of(n, t)), q.Is(ParamPlace.Of(x)), m.Is(Paired.Of(p, q)), tk.Is(TypeKinds.Of(t)), Under.Of(st), ub.Is(Unsendable.Of(st)), ab.Is(AllBands.Of()));
+                r.Then(ImportedChars.Of(q).Is(RenderingPrimitives.ParamChars.Of(tk, ab, ub)));
+            });
+
+            place.DefineRule("a pair of a place and a parameter's place imports the product of theirs beneath a stratum", r =>
+            {
+                var (m, p, q) = r.Vars<JPath, JPath, JPath>("m", "p", "q");
+                var s = r.Var<long>("s");
+                var (a, b) = r.Vars<PathValues, PathValues>("a", "b");
+                var (kp, kq) = r.Vars<ValueSet<string>, ValueSet<string>>("kp", "kq");
+                r.When(m.Is(Paired.Of(p, q)), a.Is(ArmImport.Of(s, p)), b.Is(ParamImport.Of(s, q)), kp.Is(ImportedChars.Of(p)), kq.Is(ImportedChars.Of(q)));
+                r.Then(ArmImport.Of(s, m).Is(Compute.Of(a, kp, b, kq, PathValues.Product)));
+            });
+
+            // The host writes a pair's characters where it knows both places', and a parameter's are a rule's.
+            place.DefineRule("a pair of a place and a parameter's place holds both places' characters", r =>
+            {
+                var (m, p, q) = r.Vars<JPath, JPath, JPath>("m", "p", "q");
+                var s = r.Var<long>("s");
+                var b = r.Var<PathValues>("b");
+                var (kp, kq) = r.Vars<ValueSet<string>, ValueSet<string>>("kp", "kq");
+                r.When(m.Is(Paired.Of(p, q)), b.Is(ParamImport.Of(s, q)), kp.Is(ImportedChars.Of(p)), kq.Is(ImportedChars.Of(q)));
+                r.Then(ImportedChars.Of(m).Is(Primitives.Union<string>().Of(kp, kq)));
+            });
         }
+
+        /// <summary>
+        /// The numbers a SQL type holds, a constant of its type system: an integer type's within its limits
+        /// (<see cref="PredicateAtom.IntegerLimits"/>), and any other's unbounded.
+        /// </summary>
+        static PathValues RangeOf(string type) => PredicateAtom.IntegerLimits(type) is var (least, most)
+            ? PathValues.Meet(PathValues.Above(Bound.AtLeast(least)), PathValues.Below(Bound.AtMost(most)))
+            : PathValues.Anything;
 
         void DefineTag(Ruleset tag)
         {
@@ -3117,6 +3210,12 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
                 foreach (var (type, kind) in definition.TypeKinds)
                     w.Assume(TypeKinds.Of(type).Is(ValueSet.Of(kind)));
+
+                // A parameter's place's range, one row for every type the kinds name, and every character class (3B).
+                foreach (var type in definition.TypeKinds.Select(t => t.Type).Distinct())
+                    w.Assume(TypeRange.Of(type).Is(RangeOf(type)));
+
+                w.Assume(AllBands.Of().Is(JsonValues.AllBands));
 
                 w.Assume(LiteralReaders.Of().Is(ValueSet.From(definition.LiteralReaders)));
 

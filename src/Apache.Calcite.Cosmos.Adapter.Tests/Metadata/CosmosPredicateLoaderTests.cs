@@ -427,6 +427,49 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
                 .Should().Be(Cmp(Text(Label), "=", Param(0, "VARCHAR")));
         }
 
+        /// <summary>
+        /// A <c>CAST</c>, <c>SAFE_CAST</c> or <c>TRY_CAST</c> between two precisions of one temporal type over a parameter, nested
+        /// or not, is the parameter, which types and kinds of cast its row says (<c>Calcite.APrecisionCastKeepsATemporalParameter</c>,
+        /// 3B): so a calendar date read through a cast and compared with one is the comparison with the parameter it denotes,
+        /// either way round. A cast of a parameter to another type, a text's and a <c>UUID</c>'s among them, a cast between a <c>DATE</c> and a
+        /// <c>TIMESTAMP</c>, and a <c>SAFE_CAST</c> of the stored date read as before.
+        /// </summary>
+        [Fact]
+        public void ACastBetweenTwoPrecisionsOfOneTemporalTypeOverAParameterIsTheParameter()
+        {
+            var d = P("d");
+            var (dateType, stampType) = (Sql(SqlTypeName.DATE), _types.createSqlType(SqlTypeName.TIMESTAMP, 3));
+            var (date, stamp) = (_rex.makeCast(dateType, JsonValue("d")), _rex.makeCast(stampType, JsonValue("d")));
+            var (onDate, onStamp) = (_rex.makeDynamicParam(dateType, 0), _rex.makeDynamicParam(_types.createSqlType(SqlTypeName.TIMESTAMP, 0), 0));
+            RexNode Converted(org.apache.calcite.sql.SqlOperator cast, org.apache.calcite.rel.type.RelDataType type, RexNode operand) =>
+                ReferenceEquals(cast, SqlStdOperatorTable.CAST) ? _rex.makeCast(type, operand) : _rex.makeCall(type, cast, Nodes(operand));
+
+            One(Call(SqlStdOperatorTable.EQUALS, date, onDate)).Should().Be(Cmp(Cast("DATE", Text(d)), "=", Param(0, "DATE")));
+            foreach (var cast in new org.apache.calcite.sql.SqlOperator[] { SqlStdOperatorTable.CAST, SqlLibraryOperators.SAFE_CAST, SqlLibraryOperators.TRY_CAST })
+            {
+                foreach (var parameter in new[] { Converted(cast, dateType, onDate), Converted(cast, dateType, Converted(cast, dateType, onDate)) })
+                {
+                    One(Call(SqlStdOperatorTable.EQUALS, date, parameter)).Should().Be(Cmp(Cast("DATE", Text(d)), "=", Param(0, "DATE")), parameter.ToString());
+                    One(Call(SqlStdOperatorTable.LESS_THAN, parameter, date)).Should().Be(Cmp(Cast("DATE", Text(d)), ">", Param(0, "DATE")), "mirrored: " + parameter);
+                }
+
+                foreach (var parameter in new[] { Converted(cast, stampType, onStamp), Converted(cast, stampType, Converted(cast, _types.createSqlType(SqlTypeName.TIMESTAMP, 6), onStamp)) })
+                    One(Call(SqlStdOperatorTable.GREATER_THAN_OR_EQUAL, stamp, parameter)).Should().Be(Cmp(Cast("TIMESTAMP", Text(d)), ">=", Param(0, "TIMESTAMP")), parameter.ToString());
+            }
+
+            var text = _rex.makeDynamicParam(Sql(SqlTypeName.VARCHAR), 0);
+            One(Call(SqlStdOperatorTable.EQUALS, JsonValue("d"), _rex.makeCast(_types.createSqlType(SqlTypeName.VARCHAR, 3), text))).Should().BeOfType<SqlPredicate.Opaque>("a cast to text is no precision of a temporal type");
+            One(Call(SqlStdOperatorTable.EQUALS, stamp, _rex.makeCast(stampType, onDate))).Should().BeOfType<SqlPredicate.Opaque>("a DATE cast to a TIMESTAMP is another type");
+            One(Call(SqlStdOperatorTable.EQUALS, _rex.makeCall(dateType, SqlLibraryOperators.SAFE_CAST, Nodes(JsonValue("d"))), onDate)).Should().BeOfType<SqlPredicate.Opaque>("the stored date's SAFE_CAST reads as before");
+            var uuidType = Sql(SqlTypeName.UUID);
+            var (uuid, onUuid) = (_rex.makeCast(uuidType, JsonValue("d")), _rex.makeDynamicParam(uuidType, 0));
+            One(Call(SqlStdOperatorTable.EQUALS, uuid, onUuid)).Should().Be(Cmp(Cast("UUID", Text(d)), "=", Param(0, "UUID")), "a UUID cast compared with a bare parameter reads as before");
+            foreach (var cast in new org.apache.calcite.sql.SqlOperator[] { SqlStdOperatorTable.CAST, SqlLibraryOperators.SAFE_CAST, SqlLibraryOperators.TRY_CAST })
+                One(Call(SqlStdOperatorTable.EQUALS, uuid, ReferenceEquals(cast, SqlStdOperatorTable.CAST) ? _rex.makeAbstractCast(uuidType, onUuid) : Converted(cast, uuidType, onUuid)))
+                    .Should().BeOfType<SqlPredicate.Opaque>($"a {cast.getName()} of a UUID parameter is no precision of a temporal type, and reads as before");
+            CosmosAxiomRows.ReadKeptCasts(CosmosAxioms.All).Should().BeEquivalentTo([("DATE", "CAST"), ("DATE", "SAFE_CAST"), ("TIMESTAMP", "CAST"), ("TIMESTAMP", "SAFE_CAST")]);
+        }
+
         [Fact]
         public void WhatIsNotReadIsOpaqueAndNumberedByWhatItIs()
         {

@@ -240,8 +240,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         }
 
         /// <summary>
-        /// Whether an atom compares a computed place, or two readings (h11): its <c>Assumed</c> is the assume rule's, not
-        /// the bundle's.
+        /// Whether an atom compares a computed place, or two readings (h11), a parameter one of them (3B): its <c>Assumed</c>
+        /// is the assume rule's, not the bundle's.
         /// </summary>
         internal static bool IsComputed(SqlPredicate atom) => atom switch
         {
@@ -257,10 +257,23 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         static bool IsPlace(SqlValue value) => value is SqlValue.Call { Type: not null };
 
-        /// <summary>Whether a comparison reads a place on each side, a pair's atom: a path read or a computed place.</summary>
+        /// <summary>Whether a comparison reads a place on each side, a pair's atom: a path read, a computed place or a parameter's place.</summary>
         static bool IsPair(SqlPredicate.Compare compare) => IsReading(compare.Left) && IsReading(compare.Right);
 
-        static bool IsReading(SqlValue value) => value.PathRead is not null || IsPlace(value);
+        static bool IsReading(SqlValue value) => value.PathRead is not null || IsPlace(value) || value is SqlValue.Parameter;
+
+        /// <summary>
+        /// Whether an atom compares a path's reading with a parameter (3B): a pair's whose right place is the parameter's and
+        /// whose left is a path read, which an arm's or a later round's stratum narrows as it narrows the path
+        /// (<see cref="AssumeComputed"/>). A computed place compared with a parameter is a computed atom, read as one compared
+        /// with a literal is.
+        /// </summary>
+        internal static bool ReadsAParameter(SqlPredicate atom) => atom switch
+        {
+            SqlPredicate.Beneath b => ReadsAParameter(b.Leaf),
+            SqlPredicate.Compare { Right: SqlValue.Parameter } c => c.Left.PathRead is not null,
+            _ => false,
+        };
 
         /// <summary>A reading's place and spelling: a path's, or a computed place's the bundle wrote; none otherwise.</summary>
         (Term<JPath> Term, string Spelling)? PlaceOf(SqlValue value) => value.PathRead is { } path
@@ -435,11 +448,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// States what a later round's computed atom's operands may hold where its conjunct was rendered (G6): a stratum of its
         /// own, one a node, numbered below the root so no arm's is it, beneath which each operand path's import and characters
         /// are that node's, the root's for one it reads no row of. The atom is read beneath it, as an arm's atom is beneath
-        /// the arm (<see cref="RenderingTheory.StratumId"/>). Before the run only.
+        /// the arm (<see cref="RenderingTheory.StratumId"/>). A comparison with a parameter is stated so too, its operand the
+        /// path it compares, whose import beneath the stratum its parameter's place is paired with (3B). Before the run only.
         /// </summary>
         /// <exception cref="InvalidOperationException">
-        /// The bundle has run; the source is no later round of the import's statements; the atom is no computed atom, is
-        /// read beneath an arm, reads a path the bundle did not import, or was stated beneath another round's node.
+        /// The bundle has run; the source is no later round of the import's statements; the atom is no computed atom nor a
+        /// comparison with a parameter, is read beneath an arm, reads a path the bundle did not import, or was stated beneath
+        /// another round's node.
         /// </exception>
         /// <exception cref="InvalidOperationException">A value admits what the import does not.</exception>
         public void AssumeComputed(ImportSource source, SqlPredicate atom, IReadOnlyList<(JsonDocumentPath Path, PathValues? Values, ValueSet<string>? Chars)> operands)
@@ -450,8 +465,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             if (_source is null || _source.Names(source.Statement) == false || source.Stratum is not null || source.Round <= _source.Round)
                 throw new InvalidOperationException($"{source} is no later round of the statements {_source} is the root of.");
 
-            if (IsComputed(atom) == false || atom.Computed.Any() == false || atom is SqlPredicate.Beneath)
-                throw new InvalidOperationException($"{atom} is no atom over a computed place read where its conjunct is.");
+            if (IsComputed(atom) == false || atom.Computed.Any() == false && ReadsAParameter(atom) == false || atom is SqlPredicate.Beneath)
+                throw new InvalidOperationException($"{atom} is no atom over a computed place, nor a comparison with a parameter, read where its conjunct is.");
 
             foreach (var (path, values, _) in operands)
                 if (_imported.TryGetValue(path, out var imported) == false)
@@ -566,7 +581,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// What the host writes for the computed places at the run (h10): each atom's stratum, each imported path's import
         /// and characters beneath every stratum (the arm's or the round's where F read one, else the root's, a superset), each
         /// computed place's characters likewise (G6), and each literal operand as its own single cell; and of each pair (h11),
-        /// its spelling and its places' characters, once both are known.
+        /// its spelling and its places' characters, once both are known; of a pair with a parameter's place (3B), its spelling,
+        /// the parameter's own and the path's names, the characters being a rule's.
         /// </summary>
         IEnumerable<Fact> Places()
         {
@@ -578,6 +594,15 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                     yield return _theory.ImportedChars.Of(pair).Is(lc.Union(rc));
                     yield return _theory.PartedLiterals.Of(pair).Is(ValueSet<string>.Empty);
                     yield return _theory.NameChars.Of(pair).Is(_names.GetValueOrDefault(ls, JsonValues.NoBand).Union(_names.GetValueOrDefault(rs, JsonValues.NoBand)));
+                }
+                else if (PlaceOf(compare.Left) is (var path, var spelled) && compare.Right is SqlValue.Parameter parameter)
+                {
+                    var place = _theory.ParamPlace.Of(_theory.Ir.Parameter.Of(parameter.Ordinal, parameter.Type));
+                    var pair = _theory.Paired.Of(path, place);
+                    yield return _theory.Spelling.Of(place).Is(PlaceSpellings.Parameter(parameter.Ordinal));
+                    yield return _theory.Spelling.Of(pair).Is(PlaceSpellings.Of(spelled, PlaceSpellings.Parameter(parameter.Ordinal)));
+                    yield return _theory.PartedLiterals.Of(pair).Is(ValueSet<string>.Empty);
+                    yield return _theory.NameChars.Of(pair).Is(_names.GetValueOrDefault(spelled, JsonValues.NoBand));
                 }
 
             var strata = _strata.Keys.Prepend(0L).Concat(_rounds.Values).ToList();

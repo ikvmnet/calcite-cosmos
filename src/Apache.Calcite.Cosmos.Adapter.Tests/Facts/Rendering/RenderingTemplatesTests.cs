@@ -74,27 +74,72 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// S reads no atom of a comparison with a parameter, by any operator, over the text, a <c>RETURNING</c> or a raw value,
-        /// where the facts graph's vocabulary reads one of its path: so no template is asked of it, and a residual holding
-        /// one weakens to what strictness gives (<see cref="RenderingSentTests.AParameterAtomsWeakeningIsPresenceAlone"/>).
+        /// S's vocabulary reads no atom of a comparison with a parameter of what it reads, by any operator, over the text, a
+        /// <c>RETURNING</c> or a raw value, where the facts graph's vocabulary reads one of its path: S reads the comparison
+        /// as an atom of the pair of the path and the parameter's place, where the reading is of a kind (3B), and a raw value
+        /// through no column, of none, pairs with nothing.
         /// </summary>
         [Fact]
-        public void SReadsNoAtomOfAComparisonWithAParameter()
+        public void SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone()
         {
             foreach (var op in new[] { "=", "<>", "<", "<=", ">", ">=" })
-                foreach (var (value, type) in new[] { (Text(LabelPath), "VARCHAR"), (Typed(LabelPath, "BIGINT"), "BIGINT"), (Raw(LabelPath), "VARCHAR") })
+                foreach (var (value, type, paired) in new[] { (Text(LabelPath), "VARCHAR", true), (Typed(LabelPath, "BIGINT"), "BIGINT", true), (Raw(LabelPath), "VARCHAR", false) })
                 {
                     var compared = Cmp(value, op, Param(0, type));
                     Saturation.PredicateVocabularyTests.AtomsIn(compared).Should().ContainSingle(compared.ToString()).Which.Parameter.Should().BeTrue();
                     AtomsOf([compared]).Should().BeEmpty(compared.ToString());
+
+                    using var bundle = ProbeTheory.Open(RenderingCheckRun.AssertedSet);
+                    bundle.Write(compared);
+                    bundle.Run().StopReason.Should().Be(Eggnog.RunStopReason.Completed);
+                    var atoms = bundle.Scope.Rows(ProbeTheory.Ir.Atom).Select(r => (PredicateAtom)r.Keys[2]).ToList();
+                    if (paired)
+                        atoms.Should().ContainSingle(compared.ToString()).Which.Against.Should().Be(PredicateAtom.ParameterReader(type));
+                    else
+                        atoms.Should().BeEmpty("the raw value through no column is of no kind");
                 }
+        }
+
+        /// <summary>
+        /// The parameter templates spell a comparison with a parameter over its pair's spelling, the path's and the
+        /// parameter's own (3B): beside the parameter's null test, at <c>Pos</c> where it is not null and beneath a <c>NOT</c>
+        /// where it is; restricted to the path holding a value of the reading's type and the parameter not null; and
+        /// completed. Every <c>fits</c> row naming a parameter's reading is asked of a pair of its shape and spells a form, not
+        /// the sentinel; and none names a parameter's reading on the left, since no atom the loader builds has one there.
+        /// </summary>
+        [Fact]
+        public void TheParameterTemplatesSpellTheComparisonBesideTheParametersNullTest()
+        {
+            var (parameter, pair) = (PlaceSpellings.Parameter(0), PlaceSpellings.Of(Path, PlaceSpellings.Parameter(0)));
+            var atom = PredicateAtom.CompareReadings(PredicateAtom.TextReader, PredicateAtom.NotEqual, PredicateAtom.ParameterReader("VARCHAR"));
+            var (core, unbound) = (ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Path, parameter), ServiceForm.TestOf(CosmosServiceTest.IsNull, parameter));
+            var (defined, isNull, primitive) = (ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path), ServiceForm.TestOf(CosmosServiceTest.IsNull, Path), ServiceForm.TestOf(CosmosServiceTest.IsPrimitive, Path));
+            ProbeRows.Spell(TemplateId.ComparePaths, RenderPosition.Pos, atom, pair).Should().Be(core);
+            ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Pos, atom, pair).Should().Be(All(Negated(unbound), core));
+            ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Neg, atom, pair).Should().Be(Any(core, unbound));
+            ProbeRows.Spell(TemplateId.ParameterRestricted, RenderPosition.Pos, atom, pair).Should().Be(All(defined, Negated(isNull), primitive, Negated(unbound), core));
+            ProbeRows.Spell(TemplateId.ParameterCompleted, RenderPosition.Neg, atom, pair).Should().Be(Any(core, isNull, Negated(defined), Negated(primitive), unbound));
+            ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Pos, PredicateAtom.Compare(PredicateAtom.TextReader, PredicateAtom.NotEqual, JsonValues.Of("x")), Path).Kind
+                .Should().Be(ServiceFormKind.Opaque, "a parameter template spells no comparison with a literal");
+
+            Measured.Fits.Should().NotContain(f => f.Shape.StartsWith(PredicateAtom.ParameterReaders + ":", StringComparison.Ordinal), "no atom has a parameter's reading on the left");
+            var asked = Measured.Fits.Where(f => f.Shape.Contains(RenderingTemplates.ReadingKind + PredicateAtom.ParameterReaders + ":", StringComparison.Ordinal)).ToList();
+            asked.Select(f => f.Item1).Distinct().Should().BeEquivalentTo([TemplateId.ComparePaths, TemplateId.ParameterGuarded, TemplateId.ParameterRestricted, TemplateId.ParameterCompleted]);
+            foreach (var (id, shape) in asked)
+            {
+                var parts = shape.Split('/');
+                var fitted = PredicateAtom.CompareReadings(parts[0], parts[1], parts[2].Substring(RenderingTemplates.ReadingKind.Length));
+                foreach (var pos in RenderingTemplateRows.Templates.Where(t => t.Item1 == id).Select(t => t.Item2))
+                    ProbeRows.Spell(id, pos, fitted, pair).Kind.Should().NotBe(ServiceFormKind.Opaque, $"{id} at {pos} over {shape}");
+            }
         }
 
         /// <summary>
         /// Every one-atom conjunct the check run's statements send — S's print — is the form some template spells for that
         /// atom, most of them the one the translator wrote it by, A1–A4, beneath its <c>NOT</c> where an atom stands at
-        /// <c>Neg</c>. Since the switch (h15) the translator writes no atom S reads: S reads no atom of a comparison with a
-        /// parameter (<see cref="SReadsNoAtomOfAComparisonWithAParameter"/>), and an opaque conjunct holds none. S sends a
+        /// <c>Neg</c>. Since the switch (h15) the translator writes no atom S reads: S's vocabulary reads no atom of a comparison
+        /// with a parameter (<see cref="SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone"/>), whose conjunct the translator
+        /// writes until the switch, and an opaque conjunct holds none. S sends a
         /// <c>CASE</c>, a constant, a comparison of two readings and an atom over a computed place too, which hold no one atom
         /// of one path a template spells: their forms are its rules'.
         /// </summary>

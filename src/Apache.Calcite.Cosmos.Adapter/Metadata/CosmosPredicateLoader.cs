@@ -280,6 +280,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
             static readonly SqlPredicate True = new SqlPredicate.Constant(true), False = new SqlPredicate.Constant(false);
 
+            /// <summary>
+            /// The casts of a parameter that keep the value it carries, by the type cast from and to and the kind of the call
+            /// (<c>Calcite.APrecisionCastKeepsATemporalParameter</c>, 3B): read once from the measured registry, a constant of it.
+            /// </summary>
+            static readonly HashSet<(string Type, string Kind)> KeptCasts = [.. CosmosAxiomRows.ReadKeptCasts(CosmosAxioms.All)];
+
             /// <summary>The service's type tests but <c>IS_DEFINED</c>, by operator, each read by its name.</summary>
             static readonly Dictionary<SqlOperator, string> TypeTests = new[] { CosmosOperators.IsNull, CosmosOperators.IsString, CosmosOperators.IsNumber,
                 CosmosOperators.IsBool, CosmosOperators.IsObject, CosmosOperators.IsArray, CosmosOperators.IsPrimitive }.ToDictionary(o => (SqlOperator)o, o => o.getName());
@@ -378,9 +384,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
 
             /// <summary>
-            /// Reads what a reading is compared with: a parameter, a literal, SQL's null (<see cref="NullOf"/>), a value cast to
-            /// <c>VARIANT</c> as the box it is (<see cref="SqlValue.Box"/>), and a number Calcite wrote cast as the casts'
-            /// terms (<see cref="CastNumber"/>).
+            /// Reads what a reading is compared with: a parameter, a cast of one its row says keeps its value as the parameter
+            /// (<see cref="Cast"/>, 3B), a literal, SQL's null (<see cref="NullOf"/>), a value cast to <c>VARIANT</c> as the box
+            /// it is (<see cref="SqlValue.Box"/>), and a number Calcite wrote cast as the casts' terms (<see cref="CastNumber"/>).
             /// </summary>
             /// <remarks>
             /// <b>A number a conversion is compared with arrives cast</b> — <c>&lt;= 30.5</c> against a cast to <c>DOUBLE</c> as
@@ -395,6 +401,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             {
                 if (node is RexDynamicParam)
                     return Value(node);
+
+                if (node is RexCall cast && Cast(cast) is SqlValue.Parameter carried)
+                    return carried;
 
                 return node is RexLiteral literal ? Literal(literal) ?? NullOf(literal) : Value(node) is SqlValue.Box boxed ? boxed : CastNumber(node);
             }
@@ -800,7 +809,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// cast of a raw value, which over an <c>ANY</c> wraps a long beyond an int, reads nothing (h15b). A cast to a
             /// character type is the text it renders or a function (<see cref="Computed"/>), and <c>SAFE_CAST</c>, which
             /// answers null where a cast raises, converts as no row measured. A number compared with one is read in
-            /// <see cref="Comparand"/>.
+            /// <see cref="Comparand"/>. A cast of a parameter its row says keeps the value it carries is the parameter
+            /// (<c>Calcite.APrecisionCastKeepsATemporalParameter</c>, 3B): a <c>CAST</c>, <c>SAFE_CAST</c> or <c>TRY_CAST</c>
+            /// between two precisions of one temporal type; any other cast of one is no value read.
             /// </remarks>
             SqlValue? Cast(RexCall call)
             {
@@ -817,6 +828,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     return operand.getType()?.getSqlTypeName()?.getName() is string boxed
                         && (operand is RexLiteral boxedLiteral ? Literal(boxedLiteral) ?? NullOf(boxedLiteral) : Value(operand)) is SqlValue held
                         ? new SqlValue.Box(boxed, held) : null;
+
+                // A cast between two precisions of one temporal type over a parameter, nested or not, is the parameter: which
+                // types and which kinds of cast keep the value it carries is the row's (Calcite.APrecisionCastKeepsATemporalParameter, 3B).
+                if (target?.getName() is string kept && KeptCasts.Contains((kept, kind)) && operand.getType()?.getSqlTypeName() == target
+                    && (operand is RexDynamicParam ? Value(operand) : operand is RexCall inner ? Cast(inner) : null) is SqlValue.Parameter parameter)
+                    return parameter;
 
                 if (operand is RexLiteral)
                     return null;

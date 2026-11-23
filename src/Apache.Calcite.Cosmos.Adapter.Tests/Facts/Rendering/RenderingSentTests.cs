@@ -122,9 +122,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// The parameterised residual the inputs gain (spec g05): its conjunct is the translator's, S reads no atom of its
-        /// comparison with a parameter, and its weakening, under each set and in each statement that holds it, is the
-        /// presence its strict reading gives alone.
+        /// The parameterised residual the inputs gain (spec g05): its conjunct is the translator's until the switch, and its
+        /// weakening, under each set and in each statement that holds it, is the presence its strict reading gives alone. S
+        /// reads its comparison with a parameter as an atom of the pair of the path and the parameter's place (3B), and no
+        /// form over the pair is implied, so the weakening is still strictness's.
         /// </summary>
         [Fact]
         public void AParameterAtomsWeakeningIsPresenceAlone()

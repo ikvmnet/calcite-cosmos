@@ -80,6 +80,16 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// which its row says it answers null over (<c>Calcite.JsonQueryAnswersStructureOnly</c>, G8).
         /// </summary>
         StructureTest,
+        /// <summary>
+        /// At both: a comparison with a parameter beside the parameter's null test (3B), at <c>Pos</c> where the parameter
+        /// is not null, <c>NOT IS_NULL(r) AND (l op r)</c>, and beneath a <c>NOT</c> or where it is,
+        /// <c>(l op r) OR IS_NULL(r)</c>: SQL's null, which the service's comparison of two nulls does not keep apart.
+        /// </summary>
+        ParameterGuarded,
+        /// <summary>At <c>Pos</c>: a comparison with a parameter where the path holds a value, not null, of the reading's type, and the parameter is not null (3B).</summary>
+        ParameterRestricted,
+        /// <summary>At <c>Neg</c>: a comparison with a parameter, or the path absent, null or of another type, or the parameter null (3B).</summary>
+        ParameterCompleted,
 
     }
 

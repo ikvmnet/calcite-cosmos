@@ -62,6 +62,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// test's body over each among it (<see cref="CosmosAxiomRows.ReadAsOfAPath"/>).</param>
     /// <param name="ParametersAs">Each raw column a <c>Calcite</c> row says compares with a parameter as another column does, by
     /// its class (<see cref="CosmosAxiomRows.ReadParametersAs"/>).</param>
+    /// <param name="KeptCasts">The casts of a parameter a <c>Calcite</c> row says keep the value it carries, which the predicate
+    /// loader reads as the parameter (<see cref="CosmosAxiomRows.ReadKeptCasts"/>).</param>
     /// <param name="Yields">What a <c>Calcite</c> row says a traversal of an array of an element type, written in a form, yields,
     /// and the reading its elements read as (<see cref="CosmosAxiomRows.ReadYieldKinds"/>,
     /// <see cref="CosmosAxiomRows.ReadYieldReads"/>).</param>
@@ -76,6 +78,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         IReadOnlyList<CosmosFold>? Folds = null, IReadOnlyList<CosmosCalciteReadAs>? ReadAs = null, IReadOnlyList<CosmosCalciteThrough>? Through = null,
         IReadOnlyList<CosmosLikeUnit>? LikeUnits = null, IReadOnlyList<CosmosTestRead>? TestReads = null, IReadOnlyList<CosmosExactReading>? ExactReadings = null,
         IReadOnlyList<string>? AsOfAPath = null, IReadOnlyList<(string Column, string As)>? ParametersAs = null, IReadOnlyList<CosmosTraversalYield>? Yields = null,
-        IReadOnlyList<CosmosKeep>? Keeps = null);
+        IReadOnlyList<CosmosKeep>? Keeps = null, IReadOnlyList<CosmosKeptCast>? KeptCasts = null);
 
 }

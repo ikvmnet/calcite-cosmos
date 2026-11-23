@@ -3927,6 +3927,13 @@ across documents* and *A join of a container to itself* is the record.
   differential's 33 statements with parameters are not planned for the check. A relational gate claiming a form over
   every value a parameter's type admits, with parameter witnesses, is Stage 3's, and with it the parameterised
   weakenings the translator kept (O7).
+- **A cast of a parameter is no parameter of the cast's type** — *small, precision.* The loader reads a `CAST`,
+  `SAFE_CAST` or `TRY_CAST` between two precisions of one temporal type over a parameter as the parameter
+  (`Calcite.APrecisionCastKeepsATemporalParameter`), and any other cast of one as nothing:
+  `c.s = CAST(? AS VARCHAR(3))` and `c.n < CAST(? AS INTEGER)` are opaque, and computed in process, the translator
+  refusing them; a `UUID` cast of one it writes in the stored spelling. Reading such a cast as a parameter of the cast's
+  type needs a row saying what each cast makes of every value Calcite's driver may bind, a text cut to its length or a
+  number rounded, before the parameter's place may stand for it.
 - **S weakens a `LIKE` a number or a boolean may match to its presence** — *small, Stage 3 (O7's loss 4).* Since the
   switch (h15) the loader's one reading reads `LIKE` of text against a literal pattern as an affix for both graphs, S
   sends it as the cheapest test that says the pattern where nothing else the path may hold matches it — a string proved
@@ -4354,8 +4361,8 @@ across documents* and *A join of a container to itself* is the record.
   (`Calcite.ScalarsCompareByValue`), but three numeric readings claim none: `DECIMAL` reads a number's text exactly
   where the service compares its double, `REAL` compares floats where the service compares the double it holds or is
   sent, and two `TINYINT` values compare as unsigned bytes in process, -1 above 0, though one is compared with a literal
-  by its value. No order proves two of them compared, nor one compared with a parameter once the rendering graph reads
-  parameters. A claim each waits on its measurement: how a `DECIMAL`'s exact text meets the service's double past a
+  by its value. No order proves two of them compared, nor one compared with a parameter, which the rendering graph
+  reads as a pair since 3B. A claim each waits on its measurement: how a `DECIMAL`'s exact text meets the service's double past a
   double's digits, how a `REAL`'s float meets a double, and the unsigned order as a claim of its own, which the leaf's
   service side would need too.
 - **A `RETURNING` of an integer type compared with itself is sent over a number it reads none of** — *small, a row and a

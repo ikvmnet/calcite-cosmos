@@ -213,7 +213,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 .Select(a => new Stated(i, a, strata[i]!, new ImportSource(digest, "render round " + strata[i]!.Round, strata[i]!.Round)))).ToList();
             var arms = conjuncts.SelectMany(i => RenderingBundle.ArmsOf(Conjuncts[i]).Select(a => (Conjunct: i, a.Leaf, a.Conditions, Key: RenderingBundle.KeyOf(a.Conditions)))).ToList();
             var opened = arms.GroupBy(a => a.Key).Where(g => g.Select(a => a.Conjunct).Distinct().Count() == 1).Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
-            foreach (var arm in arms.Where(a => opened.Contains(a.Key) && a.Leaf.Paths.Count() == 1 && RenderingBundle.IsComputed(a.Leaf) == false).DistinctBy(a => (a.Leaf.Digest, a.Key)))
+            foreach (var arm in arms.Where(a => opened.Contains(a.Key) && a.Leaf.Paths.Count() == 1 && (RenderingBundle.IsComputed(a.Leaf) == false || RenderingBundle.ReadsAParameter(a.Leaf))).DistinctBy(a => (a.Leaf.Digest, a.Key)))
                 if (scope.StratumFor(arm.Conjunct, arm.Conditions, _probe?.ReadExactly) is { Given: { } given } && strata[arm.Conjunct] is var at
                     && scope.Terms.Child(at?.At ?? scope.Terms.Root, given) is { Scope: not null } node)
                     stated.Add(new Stated(arm.Conjunct, arm.Leaf, new Stratum(at?.Round ?? 1, node.Scope, at?.Assumes ?? [], node.Key, node),

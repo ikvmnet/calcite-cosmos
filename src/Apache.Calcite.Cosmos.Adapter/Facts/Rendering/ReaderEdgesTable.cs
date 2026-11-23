@@ -34,8 +34,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         static ReaderEdges Limits(string type, params CutKind[] edges) =>
             PredicateAtom.IntegerLimits(type) is var (least, most) ? new(ValueSet.From(edges), ValueSet.Of(JsonValues.Of(least), JsonValues.Of(most))) : Row(edges);
 
-        /// <summary>Each reading's edges but a cast's, in no column.</summary>
-        public static IReadOnlyDictionary<string, ReaderEdges> Readings { get; } = new Dictionary<string, ReaderEdges>
+        /// <summary>
+        /// Each reading's edges but a cast's, in no column; and a parameter's reading of each type a typed reading is of, its
+        /// edges that typed reading's, Calcite typing a parameter as its comparand (3B). No <c>typed:</c> reading is of a
+        /// <c>UUID</c>, a <c>DATE</c>, a <c>TIMESTAMP</c>, a <c>VARIANT</c> or an <c>ANY</c>, so a parameter of none of them
+        /// has a reading here, a kind, or a pair.
+        /// </summary>
+        public static IReadOnlyDictionary<string, ReaderEdges> Readings { get; } = WithParameters(new Dictionary<string, ReaderEdges>
         {
             [PredicateAtom.TextReader] = Row(CutKind.Double),
             [PredicateAtom.RawReader] = Row(CutKind.Double),
@@ -53,7 +58,16 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             [PredicateAtom.TypedReader("REAL")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("DOUBLE")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("DECIMAL")] = Row(CutKind.Double, CutKind.Rendering),
-        };
+        });
+
+        /// <summary>The readings given, and beside each typed reading of a type, that type's parameter's, with its edges.</summary>
+        static Dictionary<string, ReaderEdges> WithParameters(Dictionary<string, ReaderEdges> readings)
+        {
+            foreach (var (reader, edges) in readings.Where(r => r.Key.StartsWith("typed:", System.StringComparison.Ordinal)).ToList())
+                readings[PredicateAtom.ParameterReader(reader.Substring("typed:".Length))] = edges;
+
+            return readings;
+        }
 
         /// <summary>
         /// A cast's edges by its target type, data per type: the cast to text's, the text's parse as a boolean, a boolean read

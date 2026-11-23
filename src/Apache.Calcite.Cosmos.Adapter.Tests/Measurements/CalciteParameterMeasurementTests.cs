@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 
+using Apache.Calcite.Cosmos.Adapter.Sql;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation;
 using Apache.Calcite.Cosmos.Adapter.Tests.Sql;
 using Apache.Calcite.Cosmos.Facts.Rendering;
@@ -177,6 +180,55 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 output?.WriteLine("more than measured: " + line);
 
             lacking.Should().BeEmpty("the facts graph's answer to a parameter holds every answer Calcite gives");
+
+            // The parameter's own reading (3B), which S reads its place by: a value of each typed reading's type bound to its
+            // parameter, compared with the column of its type, is TRUE or FALSE under every operator and never fails, and null
+            // bound is UNKNOWN. Over values that tell the orders apart, each comparison's letters are those the order the row
+            // claims of the parameter's reading predicts: an integer type's by its exact value, signed, 2^53 + 1 apart from
+            // 2^53; an approximate type's by its double, -0.0 equal to 0 and a stored 2^53 + 1 read as 2^53; a character
+            // type's by UTF-16 unit, U+E000 above U+1F600 and 'B' below 'B '; a boolean's, false below true. Every such claim
+            // the row makes is one measured here. A TINYINT parameter compares as an unsigned byte, as two TINYINT values do,
+            // -1 above 0, so the row claims no order of it; nor of a REAL or a DECIMAL one.
+            var orders = CosmosAxioms.All.Single(a => a.Id == "Calcite.AParameterComparesAsItsComparand").ReaderOrders!;
+            (SqlTypeName Type, string?[] Stored, object[] Values)[] typed =
+            [
+                (SqlTypeName.VARCHAR, ["\"\\uE000\"", "\"\\uD83D\\uDE00\"", "\"B\"", "\"B \"", "\"\""], ["\uE000", "\uD83D\uDE00", "B", "B ", ""]),
+                (SqlTypeName.CHAR, ["\"\\uE000\"", "\"\\uD83D\\uDE00\"", "\"B\"", "\"B \"", "\"C\""], ["\uE000", "B", "C"]),
+                (SqlTypeName.TINYINT, ["-1", "0", "5", "-128", "127"], [-1L, 0L, 5L, -128L, 127L]),
+                (SqlTypeName.SMALLINT, ["-1", "0", "5", "-32768", "32767"], [-1L, 0L, 5L, -32768L, 32767L]),
+                (SqlTypeName.INTEGER, ["-1", "0", "5", "-2147483648", "2147483647"], [-1L, 0L, 5L, -2147483648L, 2147483647L]),
+                (SqlTypeName.BIGINT, ["-1", "0", "5", "-9223372036854775808", "9223372036854775807", "9007199254740992", "9007199254740993"],
+                    [-1L, 0L, 5L, long.MinValue, long.MaxValue, 9007199254740992L, 9007199254740993L]),
+                .. new[] { SqlTypeName.FLOAT, SqlTypeName.DOUBLE }.Select(t => (t, new string?[] { "0", "-1", "2.5", "9007199254740993", "-0.0" }, new object[] { -0.0d, 0d, -1d, 2.5d, 9007199254740992d })),
+                .. new[] { SqlTypeName.REAL, SqlTypeName.DECIMAL }.Select(t => (t, new string?[] { "2.5", "30", "-1" }, new object[] { 2.5d, 30d, -1d })),
+                (SqlTypeName.BOOLEAN, ["true", "false"], [true, false]),
+            ];
+            var measured = new HashSet<(string Reader, string Claim)>();
+            foreach (var (type, stored, values) in typed)
+            {
+                var reader = PredicateAtom.ParameterReader(type.getName());
+                var claims = orders.Where(o => o.Reader == reader && o.Claim != CosmosReaderOrder.Reflexive).Select(o => o.Claim).ToList();
+                var table = MaterialisedTable.Of(type, stored);
+                foreach (var op in Ops)
+                {
+                    foreach (var value in values)
+                    {
+                        var letters = table.Ask(connection, [value], $"\"v\" {op} ?")[0];
+                        letters.Should().MatchRegex("^[TF]+$", $"{type} {op} {value}: a value of its type is compared, never failing");
+                        foreach (var claim in claims)
+                            letters.Should().Be(string.Concat(stored.Select(s => Letter(op, Order(claim, s!, value)))), $"{type} {op} {value}: compared as the row's {claim} claim says");
+                    }
+
+                    table.Ask(connection, [null], $"\"v\" {op} ?")[0].Should().MatchRegex("^U+$", $"{type} {op} null: UNKNOWN");
+                }
+
+                measured.UnionWith(claims.Select(c => (reader, c)));
+            }
+
+            orders.Where(o => PredicateAtom.ParameterTypeOf(o.Reader) is not null && o.Claim != CosmosReaderOrder.Reflexive).Select(o => (o.Reader, o.Claim))
+                .Should().BeEquivalentTo(measured, "every order the row claims of a parameter's reading is measured");
+            MaterialisedTable.Of(SqlTypeName.TINYINT, ["-1", "0"]).Ask(connection, [0L, 0L], "\"v\" > ?", "\"v\" < ?")
+                .Should().Equal(["TF", "FF"], "a TINYINT parameter compares as an unsigned byte, -1 above 0, which is why the row claims no order of it");
 
             // Measured truths against the facts graph's answer to a parameter on each stored value's cell, and for a raw
             // reader against its column's key beside a parameter; exact: a column's, whose key's raises are the
@@ -748,6 +800,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 }
             }
         }
+
+        /// <summary>
+        /// How a stored value, as the column of its type reads it, compares with a value bound, by an order a row claims of a
+        /// reading (<see cref="CosmosReaderOrder"/>): an integer's exact value, a number's double, a string's UTF-16 units or
+        /// a boolean's value, false below true.
+        /// </summary>
+        static int Order(string claim, string stored, object bound) => Math.Sign(claim switch
+        {
+            CosmosReaderOrder.ExactValue => decimal.Parse(stored, CultureInfo.InvariantCulture).CompareTo(Convert.ToDecimal(bound, CultureInfo.InvariantCulture)),
+            CosmosReaderOrder.DoubleValue => double.Parse(stored, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(bound, CultureInfo.InvariantCulture)),
+            CosmosReaderOrder.Itself => string.CompareOrdinal(JsonDocument.Parse(stored).RootElement.GetString(), (string)bound),
+            CosmosReaderOrder.BooleanValue => bool.Parse(stored).CompareTo((bool)bound),
+            _ => throw new ArgumentException(claim),
+        });
+
+        /// <summary>The letter a comparison answers where its two sides compare as <paramref name="order"/> says.</summary>
+        static char Letter(string op, int order) => op switch
+        {
+            PredicateAtom.Equal => order == 0,
+            PredicateAtom.NotEqual => order != 0,
+            PredicateAtom.Less => order < 0,
+            PredicateAtom.LessOrEqual => order <= 0,
+            PredicateAtom.Greater => order > 0,
+            _ => order >= 0,
+        } ? 'T' : 'F';
 
         /// <summary>The test a comparison's key is read by: <c>=</c>'s for <c>&lt;&gt;</c>, as the evaluator reads it.</summary>
         static CosmosServiceTest TestOf(string op) => op switch

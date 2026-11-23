@@ -244,6 +244,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .Distinct(),
         ];
 
+        /// <summary>
+        /// One row per cast of a parameter a <c>Calcite</c> row says keeps the value it carries (3B): the type cast from and to,
+        /// and the kind of the call, which the predicate loader reads as the parameter.
+        /// </summary>
+        public static IReadOnlyList<(string Type, string Kind)> ReadKeptCasts(IEnumerable<CosmosAxiom> axioms) =>
+            [.. axioms.SelectMany(axiom => axiom.KeptCasts ?? []).Select(c => (c.Type, c.Kind)).Distinct()];
+
         /// <summary>Every <c>Calcite</c> row of readings, as the readings vocabulary of either graph reads them (G7).</summary>
         public static CalciteRows ReadCalcite(IEnumerable<CosmosAxiom> axioms) =>
             new(ReadCalciteReadings(axioms), ReadCalciteBands(axioms), ReadCalciteRows(axioms), ReadCalciteReadAs(axioms), ReadCalciteThrough(axioms), ReadLikeUnits(axioms), ReadTestKinds(axioms),

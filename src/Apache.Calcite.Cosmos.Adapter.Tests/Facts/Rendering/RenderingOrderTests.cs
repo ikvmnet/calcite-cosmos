@@ -49,10 +49,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// The host's tables a computed place's rules write too (h10), for keys the host never writes: <c>imported</c> of a
         /// <c>Valued</c> place, which no import names, <c>nullwhereabsent</c> of one beside it, which the writer states of
-        /// paths alone, and <c>assumed</c> of an atom over one, which <c>Run</c> skips. Each is then read as any
-        /// rule-written table is, complete only in the strata after its writer's.
+        /// paths alone, and <c>assumed</c> of an atom over one, which <c>Run</c> skips; and <c>importedchars</c> of a
+        /// parameter's place and of its pair (3B), which the host writes of a path, a computed place and a pair of two
+        /// readings alone, a parameter's characters being a rule's. Each is then read as any rule-written table is, complete
+        /// only in the strata after its writer's, or, lattice-free, once written.
         /// </summary>
-        static readonly (string Ruleset, string Table)[] PlaceWrites = [("image", "imported"), ("image", "nullwhereabsent"), ("assume", "assumed")];
+        static readonly (string Ruleset, string Table)[] PlaceWrites = [("image", "imported"), ("image", "nullwhereabsent"), ("assume", "assumed"), ("place", "importedchars")];
 
         static readonly string[] Narrowing = ["intersect", "min", PathValues.Lattice.Name];
 
