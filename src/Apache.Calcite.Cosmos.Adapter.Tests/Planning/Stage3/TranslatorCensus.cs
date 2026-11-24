@@ -301,7 +301,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                 statement.Translate(parameters);
 
             var pushes = new List<Push>();
-            foreach (var (i, written, comparisons, rechecks) in catcher.Written)
+            foreach (var (i, written, comparisons, rechecks, anchored) in catcher.Written)
             {
                 if (statement.Form(i) is not null)
                     continue;
@@ -320,7 +320,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                 if (ir.Subterms.OfType<SqlPredicate.Opaque>().Any())
                     tags.Add("opaque");
 
-                var triaged = Triage ? WhereTriage.Of(statement, i, implementor.RootAlias, written, parameters, Enum.Parse<RenderingSet>(set), comparisons > 0) : null;
+                var triaged = Triage ? WhereTriage.Of(statement, i, implementor.RootAlias, written, parameters, Enum.Parse<RenderingSet>(set), anchored) : null;
                 pushes.Add(Make(source, set, origin, tags, Syntax.Inline(written, [.. parameters.Parameters]), written, conjunct, ir.Digest, string.Join("; ", slots.Select(Slot)),
                     values, presences, comparisons, rechecks) with { Own = triaged });
             }
@@ -349,14 +349,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
         /// <summary>
         /// The texts one statement writes, by conjunct, as the capture's <c>Written</c> is told them, each with the anchored
-        /// comparisons and recheck trees the parameter list gained while it was written.
+        /// comparisons and recheck trees the parameter list gained while it was written, and the value slots those anchored
+        /// comparisons bound, which the triage reads over their parameters' anchor places.
         /// </summary>
         sealed class Catcher(CosmosFilterStatement statement) : ICosmosRenderingObserver
         {
 
             (int Comparisons, int Rechecks) _seen;
 
-            public List<(int Conjunct, string Text, int Comparisons, int Rechecks)> Written { get; } = [];
+            public List<(int Conjunct, string Text, int Comparisons, int Rechecks, IReadOnlySet<string> Anchored)> Written { get; } = [];
 
             public void Admitted(CosmosFilterStatement statement, int conjunct, string text, CosmosParameterList parameters) { }
 
@@ -365,7 +366,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                 if (ReferenceEquals(written, statement) == false)
                     return;
 
-                Written.Add((conjunct, text, parameters.Comparisons.Count - _seen.Comparisons, parameters.Rechecks.Count - _seen.Rechecks));
+                var anchored = parameters.Comparisons.Skip(_seen.Comparisons).Select(c => c.Parameter).ToHashSet(StringComparer.Ordinal);
+                Written.Add((conjunct, text, parameters.Comparisons.Count - _seen.Comparisons, parameters.Rechecks.Count - _seen.Rechecks, anchored));
                 _seen = (parameters.Comparisons.Count, parameters.Rechecks.Count);
             }
 
@@ -786,18 +788,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
         static string Coverage(IEnumerable<Push> pushes)
         {
             var text = new StringBuilder("set\tposition\twritten\tsources\toccurrences\tfirst origin\tclass\ttags\tbinds\tvalue slots\tpresence slots\tcomparisons\trechecks"
-                + "\tslots\ttext\trex\tir\treads\tround trips\ttriage\treason\tpos\tneg\tanchored pos\tbest\tbest form\trefutation\tclaimed\n");
+                + "\tslots\ttext\trex\tir\treads\tround trips\ttriage\treason\tpos\tneg\tanchored pos\tbest\tbest form\trefutation\tclaimed"
+                + "\tbest sent\tanchored best\tanchored best form\tanchored sent\tanchored claimed\tanchored refutation\tneg refutation\ts reason"
+                + "\tjudged origin\tjudged ir\toccurrences classed\n");
             foreach (var group in pushes.GroupBy(p => p.Key).OrderBy(g => g.Key, StringComparer.Ordinal))
             {
                 var first = group.First();
-                var triaged = group.FirstOrDefault(p => p.Own is not null) ?? first;
+                var triaged = WhereTriage.Judged(group);
                 var (cls, reason) = WhereTriage.Class(triaged);
                 var own = triaged.Own;
                 text.Append(string.Join("\t", first.Set, first.Position, PlanDigest.Escape(first.Written), string.Join(",", group.Select(p => p.Source).Distinct().Order(StringComparer.Ordinal)),
                     group.Count(), PlanDigest.Escape(first.Origin), first.Class, string.Join(" ", first.Classes), first.Binds, first.ValueSlots, first.PresenceSlots, first.Comparisons,
                     first.Rechecks, PlanDigest.Escape(first.Slots), PlanDigest.Escape(first.Text), PlanDigest.Escape(first.Rex), PlanDigest.Escape(first.Ir), first.Reads, first.RoundTrips,
                     cls, reason, own?.Pos, own?.Neg, own?.AnchoredPos, own?.Best, PlanDigest.Escape(own?.BestForm ?? ""), PlanDigest.Escape(own?.Refutation ?? ""),
-                    PlanDigest.Escape(own?.Claimed ?? ""))).Append('\n');
+                    PlanDigest.Escape(own?.Claimed ?? ""), own?.BestSent, own?.AnchoredBest, PlanDigest.Escape(own?.AnchoredBestForm ?? ""), own?.AnchoredSent,
+                    PlanDigest.Escape(own?.AnchoredClaimed ?? ""), PlanDigest.Escape(own?.AnchoredRefutation ?? ""), PlanDigest.Escape(own?.NegRefutation ?? ""),
+                    PlanDigest.Escape(own?.Reason ?? ""), PlanDigest.Escape(triaged.Origin), PlanDigest.Escape(triaged.Ir), PlanDigest.Escape(WhereTriage.Occurrences(group)))).Append('\n');
             }
 
             return text.ToString();

@@ -58,7 +58,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
             "today's text agrees with Calcite there, and S has no reading of the cast to prove it with until 3C's range");
 
         static readonly Decision Collection = new("18", "an array, multiset, map or row ordering against a parameter", CorrectnessFix,
-            "sent bound to the Java collection Calcite holds, which no row says how the service orders (a row's bind fails by name as Calcite's plan fails)");
+            "sent bound to the Java collection Calcite holds, which no row says how the service orders (a row's bind fails by name where Calcite's plan fails as well)");
 
         /// <summary>Every item, for the report.</summary>
         internal static readonly IReadOnlyList<Decision> Items =
