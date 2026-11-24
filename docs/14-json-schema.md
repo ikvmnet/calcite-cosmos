@@ -475,8 +475,9 @@ on ordinary text, and a second request only where such a character lands where i
 A grouped `MIN` or `MAX` is not checked, and needs the ✔. **✘** stays in process: the rows a comparison of
 two paths drops never arrive to be checked. These are Azure's; on the emulator, which stores U+0000 after
 every character from U+0001 to U+FDCF, a sort, an extreme or an ordering over strings that may hold
-U+0000, and any comparison with a parameter, stays in process, so a pattern starting at `\u0001` is the
-one that keeps them pushed there (Chapter 9.3, Appendix E).
+U+0000 stays in process, so a pattern starting at `\u0001` is the one that keeps them pushed there; an
+ordering against a parameter, which may hold U+0000 whatever the pattern says, stays in process too, and
+an equality with one is sent in the emulator's spelling (Chapters 8.7 and 9.3, Appendix E).
 
 A literal compares exactly in every row because, under the default charset, it holds nothing at or
 above U+0100 (Chapter 8.3).

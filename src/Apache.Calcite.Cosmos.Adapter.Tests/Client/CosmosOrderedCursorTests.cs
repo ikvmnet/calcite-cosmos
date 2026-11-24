@@ -614,7 +614,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             implementor.Query.Where = RenderingPrinter.Print(seek, Printed.ParameterPaths, implementor.RootAlias, implementor.Parameters, slots: Printed.Slots);
 
             var query = implementor.Build();
-            members = Selected(query.Order!.Comparisons, query.Order.Rechecks).Concat(Selected(query.Fallbacks!.Single().Comparisons, [query.Fallbacks!.Single().Recheck!])).ToList();
+            members = Selected(query.Order!.Comparisons, query.Order.Rechecks).Concat(Selected(query.Fallbacks!.Single().Comparisons, [query.Fallbacks!.Single().Recheck!])).Distinct().ToList();
             return query;
 
             static IEnumerable<(string, string)> Selected(IReadOnlyList<CosmosOrderComparison> comparisons, IEnumerable<CosmosRecheck> rechecks) =>
@@ -646,8 +646,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// which an entry names for the equality's slot, is sent as <c>true</c> first, through the fallback the plan wrote,
         /// and the anchored ordering inside it is not weakened, its text gone with the conjunct's (spec §3.6, review S9); no
         /// slot of the value is sent; and the reader rechecks the conjunct whole, each comparison with a character parameter
-        /// made against the string bound, so the rows are Calcite's. The statement the plan sends otherwise selects none of
-        /// the members the recheck reads: they are the fallback's alone.
+        /// made against the string bound, so the rows are Calcite's. The fallback selects nothing the statement the plan
+        /// sends otherwise does not: it reads again each member the program selects for the same value.
         /// </summary>
         [Fact]
         public async Task AConjunctHoldingAnAnchoredAndAnExactLeafOverOneValueIsReplacedWholeFirst()
@@ -655,8 +655,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             var query = Seek(out var members);
             const string Conjunct = "((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))";
             query.Fallbacks!.Single().Text.Should().Be(Conjunct);
-            query.Fallbacks!.Single().Comparisons.Select(c => c.Member).Should().NotIntersectWith(query.Order!.Comparisons.Select(c => c.Member), "the fallback's members are its own");
-            query.Sql.Should().NotContain(query.Fallbacks!.Single().Comparisons[0].Member!, "the statement sent otherwise selects none of the fallback's members");
+            query.Fallbacks!.Single().Comparisons.Select(c => c.Member).Should().BeSubsetOf(query.Order!.Comparisons.Select(c => c.Member), "the fallback reads again the members the program selects");
+            query.Fallback!.Unpaged.Should().Be(query.Order.Unpaged, "so it selects nothing the statement sent otherwise does not");
 
             var executor = new StubExecutor(_ => Seeked.Select(d => SeekRow(d.Id, d.T, d.K, members)));
             const string Lone = "a\uD83D";

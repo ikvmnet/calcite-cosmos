@@ -122,10 +122,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// The parameterised residual the inputs gain (spec g05): its conjunct is the translator's until the switch, and its
+        /// The parameterised residual the inputs gain (spec g05): its conjunct is S's since 3B's switch, which proves no form
+        /// of it, the label being undeclared and the text inequality's string branch no form S proposes yet, and its
         /// weakening, under each set and in each statement that holds it, is the presence its strict reading gives alone. S
-        /// reads its comparison with a parameter as an atom of the pair of the path and the parameter's place (3B), and no
-        /// form over the pair is implied, so the weakening is still strictness's.
+        /// reads its comparison with a parameter as an atom of the pair of the path and the parameter's place, and no form
+        /// over the pair is implied, so the weakening is still strictness's.
         /// </summary>
         [Fact]
         public void AParameterAtomsWeakeningIsPresenceAlone()
@@ -134,7 +135,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var label = ServiceForm.TestOf(CosmosServiceTest.IsDefined, ProbeRows.Label);
             foreach (var set in RenderingGenerateRun.Sets)
             {
-                var rows = generated.Weakenings.Where(w => w.Set == set && w.Name == RenderingInputs.ParameterisedResidual && w.Owned == false).ToList();
+                var rows = generated.Weakenings.Where(w => w.Set == set && w.Name == RenderingInputs.ParameterisedResidual && w.Owned).ToList();
                 TestContext.Current.TestOutputHelper?.WriteLine($"{set}: " + string.Join("; ", rows.Select(w => $"{w.Ir}: {w.Mine?.Text}")));
                 rows.Should().NotBeEmpty(set.ToString()).And.OnlyContain(w => label.Equals(w.Mine), "J's string branch is O7's listed loss, and S keeps presence");
             }

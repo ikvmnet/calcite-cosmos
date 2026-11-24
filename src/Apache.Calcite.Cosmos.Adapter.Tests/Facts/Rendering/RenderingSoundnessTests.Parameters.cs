@@ -43,8 +43,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Line 35 (3B): no form S chooses for a conjunct holding a parameter has a witness. The differential's statements with
         /// parameters and a generated population — each reading of a declaration of the differential's containers and of
         /// <see cref="Bounded"/>'s, casts of the accessor, the service's <c>_ts</c> and computed places among them, compared
-        /// with a parameter by each operator, bare and beneath a <c>NOT</c> — planned under Production and the emulator's set with every conjunct S's, as the switch will own
-        /// them. Each statement's forms are printed and built into the statement a plan sends, and run through the real
+        /// with a parameter by each operator, bare and beneath a <c>NOT</c> — planned under Production and the emulator's set with every conjunct S's.
+        /// Each statement's forms are printed and built into the statement a plan sends, and run through the real
         /// reader, <see cref="CosmosCursors"/>, with each parameter bound to every witness of its type and to each value the
         /// bundle's cells set it to, over documents drawn from the cells and the witnesses that the declaration allows; a
         /// canned executor answers each statement the reader sends by its model of the service, the form the text reads back

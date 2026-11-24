@@ -96,8 +96,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 // Calcite may answer, its answer against an ANY value unmeasured. The statement fails where Calcite may
                 // answer, until the request decision reads a bound value (TODO.md).
                 // A string the statement can do without is left for the statement's issue to decide on (Droppable), so a
-                // non-finite double never is: a character comparison's slot, and until the switch the translator's anchored
-                // VARIANT ordering's and, under Production, its collection ordering's (DESIGN.md, *The reader and the bind*).
+                // non-finite double never is: a character comparison's slot, the only one the printer records as droppable,
+                // the translator refusing an anchored verdict since 3B's switch (DESIGN.md, *The reader and the bind*).
                 switch (CosmosEncodable.Unencodable(bound[i].Value))
                 {
                     case string when Droppable(query, parameters[i].Name):

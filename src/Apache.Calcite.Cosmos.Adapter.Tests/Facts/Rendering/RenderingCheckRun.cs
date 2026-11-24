@@ -129,12 +129,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// asserted set and under <see cref="BesideSet"/>; memoised on the import the callback makes, which it
         /// is first asked with no bundle, for the report alone, and recording the atoms it stated beneath their strata.
         /// </summary>
+        /// <param name="beside">
+        /// Each plain root claimed beside the conjunct its anchored copy stands for (3B), with the text read over the
+        /// parameter's own place: the twin rule copies a plain leaf's agreement with a form to its anchored copy, and in check
+        /// mode a plain leaf meets a form only through a claim of its root, as the admission asks both roots in one bundle.
+        /// </param>
         public (RenderingMemo.Entry Entry, ImportReport Import) Check(IReadOnlyList<SqlPredicate> conjuncts, ServiceForm form, IReadOnlyList<ServiceForm?> members,
-            Verdict claim, Func<RenderingBundle?, ImportReport> import, IReadOnlyList<RenderingMemo.Beneath>? stated = null, IReadOnlyList<JsonFactRule>? rules = null)
+            Verdict claim, Func<RenderingBundle?, ImportReport> import, IReadOnlyList<RenderingMemo.Beneath>? stated = null, IReadOnlyList<JsonFactRule>? rules = null,
+            IReadOnlyList<(SqlPredicate Root, ServiceForm Form)>? beside = null)
         {
             var ir = conjuncts.Count == 1 ? conjuncts[0] : new SqlPredicate.And(conjuncts);
             var report = import(null);
-            var key = new RenderingMemoKey(ir.Digest, report.Digest, form.Text, claim, AssertedSet, RenderingAnswerMemo.DigestOf(Graph.Current()));
+            var besides = beside ?? [];
+            var key = new RenderingMemoKey(ir.Digest, report.Digest, form.Text + string.Concat(besides.Select(b => " beside " + b.Root.Digest + " " + b.Form.Text)), claim, AssertedSet,
+                RenderingAnswerMemo.DigestOf(Graph.Current()));
             return (Memo.GetOrAdd(key, id =>
             {
                 var started = Stopwatch.GetTimestamp();
@@ -151,11 +159,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 using var bundle = Graph.Open(set);
                 var each = conjuncts.Select(bundle.Write).ToList();
                 var root = bundle.Write(ir);
+                var plain = besides.Select(b => (Term: bundle.Write(b.Root), b.Form)).ToList();
                 import(bundle);
                 bundle.Claim(root, form);
+                foreach (var (term, own) in plain)
+                    bundle.Claim(term, own);
 
                 // A count limit, never time: descent and evaluation peel a junction a member at a time, so it grows with the form.
-                var run = bundle.Run(CheckLimit([form]));
+                var run = bundle.Run(CheckLimit([form, .. besides.Select(b => b.Form)]));
                 for (var most = Interlocked.Read(ref _rows); bundle.Rows > most && Interlocked.CompareExchange(ref _rows, bundle.Rows, most) != most; most = Interlocked.Read(ref _rows))
                 {
                 }
@@ -285,16 +296,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 var sent = records.Take(to).Skip(from).Where(r => r.Site == 2).ToList();
                 Account(input, where, sent);
                 if (sent.Count > 0)
-                    CheckUnit(input, unit++, statements, records, sent, where!, [.. sent.SelectMany(r => r.Parameters).DistinctBy(p => p.Name)]);
+                    CheckUnit(input, unit++, statements, sent, where!, [.. sent.SelectMany(r => r.Parameters).DistinctBy(p => p.Name)], sent.SelectMany(AnchoredSlots).ToHashSet(StringComparer.Ordinal));
             }
 
             // A statement never sent is claimed as Translate would write what its rounds admitted, each conjunct's names apart.
             foreach (var statement in statements.Where(s => records.Any(r => r.Statement == s && r.Site == 1) && records.All(r => r.Statement != s || r.Site != 2)))
             {
                 var admitted = records.Where(r => r.Statement == statement && r.Site == 1).ToList();
-                CheckUnit(input, unit++, statements, records, admitted,
+                CheckUnit(input, unit++, statements, admitted,
                     Built(statement, i => admitted.FirstOrDefault(r => r.Conjunct == i) is { } r ? CosmosSqlFormReader.Rename(r.Text, "_" + i) : null),
-                    [.. admitted.SelectMany(r => r.Parameters.Select(p => p with { Name = p.Name + "_" + r.Conjunct }))]);
+                    [.. admitted.SelectMany(r => r.Parameters.Select(p => p with { Name = p.Name + "_" + r.Conjunct }))],
+                    admitted.SelectMany(r => AnchoredSlots(r).Select(name => name + "_" + r.Conjunct)).ToHashSet(StringComparer.Ordinal));
             }
 
             // The split rule pushes S's weakening each time it is asked, and a residual conjunct renders one way from its statement's facts.
@@ -328,8 +340,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// </summary>
         void CheckWeakening(RenderingInputs.Statement input, int unit, List<CosmosFilterStatement> statements, CaptureRecord record)
         {
-            var (ir, read, statement) = (IrOf(record), CosmosSqlFormReader.Read(record.Text, record.Parameters, places: PlacesOf([record])), record.Statement);
-            var skip = Skip(record, read, record.Comparisons.Count > 0);
+            var (ir, read, statement) = (IrOf(record), ReadOf(record), record.Statement);
+            var skip = Skip(record, read);
             var (entry, report, round) = ((RenderingMemo.Entry?)null, (ImportReport?)null, Enumerable.Range(0, statement.Conjuncts.Count).Max(statement.StratumOf) + 1);
             if (skip is null)
             {
@@ -348,20 +360,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Checks one text the service is asked, or would be, as one junction of every conjunct it holds: claimed as the
         /// reader reads the text, and imported from the statements' root. A conjunct skipped is written as an opaque term,
         /// which no form agrees with, so a junction that holds one is never proven: nothing the service reads beside a
-        /// checked conjunct is left out of its check.
+        /// checked conjunct is left out of its check. A run-time slot reads as its parameter's place (3B), and a conjunct
+        /// the reader rechecks, whose admission stands on its anchored copy, is that copy in the junction, its anchored
+        /// comparisons read over the anchor place and its plain root claimed beside it with the text read over the
+        /// parameter's own place.
         /// </summary>
-        void CheckUnit(RenderingInputs.Statement input, int unit, List<CosmosFilterStatement> statements, IReadOnlyList<CaptureRecord> records,
-            List<CaptureRecord> held, string text, IReadOnlyList<CosmosParameter> parameters)
+        /// <param name="anchored">The value slots of the anchored comparisons the text holds, by the names it binds them under.</param>
+        void CheckUnit(RenderingInputs.Statement input, int unit, List<CosmosFilterStatement> statements, List<CaptureRecord> held, string text,
+            IReadOnlyList<CosmosParameter> parameters, IReadOnlySet<string> anchored)
         {
-            var claimed = CosmosSqlFormReader.Read(text, parameters, places: PlacesOf(held));
+            var claimed = CosmosSqlFormReader.Read(text, parameters, places: PlacesOf(held), slots: true, anchors: anchored);
             if (claimed.Written != text)
             {
                 Mismatches.Enqueue($"{input.Input} {input.Name}: {text} reads back as {claimed.Written}");
                 return;
             }
 
-            var reads = held.Select(r => CosmosSqlFormReader.Read(r.Text, r.Parameters, places: PlacesOf([r]))).ToList();
-            var skips = held.Select((r, i) => Skip(r, reads[i], records.Any(x => x.Statement == r.Statement && x.Conjunct == r.Conjunct && x.Comparisons.Count + x.Rechecks.Count > 0))).ToList();
+            var reads = held.Select(r => ReadOf(r)).ToList();
+            var skips = held.Select((r, i) => Skip(r, reads[i])).ToList();
             var (entry, report) = ((RenderingMemo.Entry?)null, (ImportReport?)null);
             if (skips.Any(s => s is null))
             {
@@ -371,13 +387,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     return;
                 }
 
-                var conjuncts = held.Select((r, i) => skips[i] is null ? IrOf(r) : new SqlPredicate.Opaque(-1 - i)).ToList();
+                var conjuncts = held.Select((r, i) => skips[i] is null ? RootOf(r) : new SqlPredicate.Opaque(-1 - i)).ToList();
+                var beside = held.Where((r, i) => skips[i] is null && r.Comparisons.Count > 0).Select(r => (IrOf(r), ReadOf(r, anchors: false).Form)).ToList();
                 var source = new ImportSource(string.Join(ImportSource.Separator, held.Select(r => r.Statement.Statement.Digest).Distinct()), "declaration", 1);
                 var beneath = Beneath(held, skips);
                 ImportReport Import(RenderingBundle? bundle) => RenderingImporter.Import(bundle, source, root.Context, root.Rules, held[0].Statement.DeclarationForCheck,
                     conjuncts.SelectMany(c => c.Paths), beneath.Select(b => (b.Atom, b.Source, b.Node, b.Rules)));
                 var stated = (Import(null).Stated ?? []).Select(s => beneath.First(b => b.Atom == s.Atom) is var b ? new RenderingMemo.Beneath(b.Conjunct, s.Atom, b.Source, s.Assumed, b.Assumes) : null!).ToList();
-                (entry, report) = Check(conjuncts, claimed.Form, [.. reads.Select((r, i) => skips[i] is null ? r.Form : null)], Verdict.Equal, Import, stated, held[0].Statement.DeclarationForCheck.Rules);
+                (entry, report) = Check(conjuncts, claimed.Form, [.. reads.Select((r, i) => skips[i] is null ? r.Form : null)], Verdict.Equal, Import, stated, held[0].Statement.DeclarationForCheck.Rules,
+                    beside);
             }
 
             var (conditional, later) = (held[0].Statement.DeclarationForCheck.IsConditional, held.Any(r => r.Statement.StratumOf(r.Conjunct) > 1));
@@ -405,6 +423,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         static SqlPredicate IrOf(CaptureRecord record) => record.Statement.Statement.Conjuncts[record.Conjunct];
+
+        /// <summary>
+        /// Whether the rendering graph wrote a record: a residual conjunct's weakening, or a conjunct it owns, which since 3B's
+        /// switch holds a parameter wherever the conjunct holds no opaque term and no <c>UUID</c> cast compared with one
+        /// (<see cref="RenderingFamily.Owns(SqlPredicate)"/>).
+        /// </summary>
+        static bool Ours(CaptureRecord record) => record.Site == 3 || RenderingFamily.Owns(IrOf(record));
+
+        /// <summary>The value slots of the anchored comparisons a record's text holds, which the reader rechecks (3B).</summary>
+        static IReadOnlySet<string> AnchoredSlots(CaptureRecord record) => record.Comparisons.Select(c => c.Parameter).ToHashSet(StringComparer.Ordinal);
+
+        /// <summary>
+        /// A record's text as the check reads it: each run-time slot as its parameter's place, and, where <paramref name="anchors"/>
+        /// holds, each anchored comparison's value slot as its parameter's anchor place, as the admission's copy reads it (3B).
+        /// </summary>
+        static ReadForm ReadOf(CaptureRecord record, bool anchors = true) =>
+            CosmosSqlFormReader.Read(record.Text, record.Parameters, places: PlacesOf([record]), slots: true, anchors: anchors ? AnchoredSlots(record) : null);
+
+        /// <summary>
+        /// The root a record is claimed against: the anchored copy its admission stands on, where the reader rechecks it (3B,
+        /// <see cref="CosmosFilterRendering.Admitted"/>), and its own conjunct otherwise.
+        /// </summary>
+        static SqlPredicate RootOf(CaptureRecord record) =>
+            record.Comparisons.Count == 0 ? IrOf(record)
+            : record.Statement.RenderingFor(null)?.Rendering.Admissions.GetValueOrDefault(record.Conjunct)?.Root
+                ?? CosmosFilterRendering.AnchoredRootOf(IrOf(record), CosmosRendering.HoldsStrings) ?? IrOf(record);
 
         /// <summary>
         /// The computed places (h10) the records' conjuncts read, by each call the printer may write of them: what S's print
@@ -480,8 +524,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             static bool Lies(decimal a, decimal b, int order, int doubled) => a.CompareTo(b) == order && Math.Sign(DoubleBound.Of(a).CompareTo(DoubleBound.Of(b))) == doubled;
         }
 
-        internal static string? Skip(CaptureRecord record, ReadForm read, bool rechecked) =>
-            Parts(IrOf(record)).Any(p => p is SqlValue.Parameter) || record.Parameters.Any(p => p.Value is CosmosDynamicValue) || rechecked ? "parameter"
+        /// <summary>
+        /// Why a record is not judged, or <c>null</c> where it is: a text the translator wrote holding a parameter, in a
+        /// conjunct it keeps since 3B's switch (one holding an opaque term or a <c>UUID</c> cast compared with a parameter);
+        /// one whose conjunct holds an opaque term; or one the reader does not read back. A record the rendering graph wrote
+        /// is judged with its slots read as its parameters' places (line 12, restated at the switch).
+        /// </summary>
+        internal static string? Skip(CaptureRecord record, ReadForm read) =>
+            Ours(record) == false && (Parts(IrOf(record)).Any(p => p is SqlValue.Parameter) || record.Parameters.Any(p => p.Value is CosmosDynamicValue)) ? "parameter"
             : Parts(IrOf(record)).Any(p => p is SqlPredicate.Opaque) ? "outside the IR"
             : read.Written != record.Text || Opaque(read.Form) ? "unreadable"
             : null;

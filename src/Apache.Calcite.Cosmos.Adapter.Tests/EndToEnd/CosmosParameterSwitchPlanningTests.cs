@@ -1,0 +1,297 @@
+using System.Collections.Generic;
+using System.Linq;
+
+using Apache.Calcite.Cosmos.Adapter.Client;
+using Apache.Calcite.Cosmos.Adapter.Metadata;
+using Apache.Calcite.Cosmos.Adapter.Rel;
+using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
+using Apache.Calcite.Cosmos.Adapter.Tests.Planning;
+
+using FluentAssertions;
+
+using org.apache.calcite.plan;
+
+using Xunit;
+
+namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
+{
+
+    /// <summary>
+    /// What the rendering graph's switch over a comparison with a parameter decides in a plan (3B, the spec's §10.4): the
+    /// comparisons it declines as correctness fixes computed in process, each statement holding no slot of their parameter,
+    /// and what a conjunct the translator keeps still writes. Planned as the differential plans, with its function
+    /// libraries, so that <c>SAFE_CAST</c> plans; nothing is run.
+    /// </summary>
+    public class CosmosParameterSwitchPlanningTests
+    {
+
+        /// <summary>A canonical lower-case <c>UUID</c>, as the stored form spells one.</summary>
+        const string Uuid = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$";
+
+        /// <summary>A container declaring <c>d</c> a calendar date spelled <c>YYYY-MM-DD</c>, and nothing else.</summary>
+        static CosmosContainerMetadata Dates(CosmosServiceTarget target) => TestReasoning.Bind(new CosmosContainerMetadata("dates", ["/category"]))
+            .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                """{ "type": "object", "properties": { "d": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } } }""")!))
+            .WithServiceTarget(target);
+
+        /// <summary>
+        /// A container declaring <c>d</c> a calendar date, <c>ref</c> a canonical <c>UUID</c>, <c>t</c> a string or null and its
+        /// partition key <c>k</c> a short lower-case word: a <c>UUID</c> cast compared with a parameter keeps its conjunct on
+        /// the translator, whose stored writers spell <c>d</c> and <c>ref</c>, and whose ordering of the key is proven by the
+        /// key's characters.
+        /// </summary>
+        static CosmosContainerMetadata Kept(CosmosServiceTarget target) => TestReasoning.Bind(new CosmosContainerMetadata("kept", ["/k"]))
+            .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse($$"""
+                { "type": "object", "properties": {
+                    "d": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+                    "ref": { "type": "string", "pattern": "{{Uuid}}" },
+                    "t": { "type": ["string", "null"] },
+                    "k": { "type": "string", "pattern": "^[a-z]{1,8}$" } } }
+                """)!))
+            .WithServiceTarget(target);
+
+        /// <summary>A statement planned as the differential plans it, its plan's text and each Cosmos subtree's statement.</summary>
+        static (string Plan, IReadOnlyList<CosmosQuery> Queries) Plan(string sql, params CosmosContainerMetadata[] containers)
+        {
+            var planned = RenderingInputs.Differential("switch", [sql], containers).Single().Plan();
+            var queries = new List<CosmosQuery>();
+            foreach (var cosmos in PlanDigests.Subtrees(planned, n => n is CosmosRel))
+                if (PlannerHarness.TableOf(cosmos) is { } table)
+                {
+                    var implementor = new CosmosImplementor(cosmos.getCluster().getRexBuilder(), table.Container);
+                    implementor.Visit(cosmos);
+                    queries.Add(implementor.Build());
+                }
+
+            return (RelOptUtil.toString(planned).Trim().Replace("\r\n", "\n"), queries);
+        }
+
+        /// <summary>Whether a node outside the Cosmos convention reads a parameter: a comparison with one computed in process.</summary>
+        static bool ReadsInProcess(string plan) => plan.Split('\n').Any(line => line.TrimStart().StartsWith("Cosmos", System.StringComparison.Ordinal) == false && line.Contains("?0", System.StringComparison.Ordinal));
+
+        static IEnumerable<CosmosDynamicValue> Slots(IReadOnlyList<CosmosQuery> queries) => queries.SelectMany(q => q.Parameters).Select(p => p.Value).OfType<CosmosDynamicValue>();
+
+        /// <summary>
+        /// A declared calendar date read through a <c>DATE</c> or <c>TIMESTAMP</c> cast and compared with a parameter, bare
+        /// or cast or safely cast to the cast's type, under each comparison and <c>IN</c>, is computed in process under
+        /// both targets, its statement holding no slot of the parameter. The cast reads day <c>00</c> as the last day of
+        /// the month before, which the stored text compares as itself, so the comparison the translator wrote in the stored
+        /// spelling lost or added that document at a month's end under <c>=</c>, <c>&lt;&gt;</c>, <c>&lt;=</c>, <c>&gt;</c>
+        /// and <c>IN</c>, a correctness fix; under <c>&lt;</c> and <c>&gt;=</c> the text agreed, and the decline costs
+        /// request units alone, until the rendering graph reads the cast as a range.
+        /// </summary>
+        [Fact]
+        public void ADateCastComparedWithAParameterIsComputedInProcess()
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Dates(target);
+                foreach (var type in new[] { "DATE", "TIMESTAMP" })
+                    foreach (var parameter in new[] { "?", $"CAST(? AS {type})", $"SAFE_CAST(? AS {type})" })
+                        foreach (var predicate in new[] { "=", "<>", "<", "<=", ">", ">=" }.Select(op => $"{op} {parameter}").Append($"IN ({parameter}, {parameter})"))
+                        {
+                            var sql = $"SELECT c.\"id\" FROM dates AS c WHERE CAST(JSON_VALUE(c.\"DOC\", '$.d') AS {type}) {predicate}";
+                            var (plan, queries) = Plan(sql, container);
+                            ReadsInProcess(plan).Should().BeTrue($"{target}: {sql} is Calcite's: {plan}");
+                            Slots(queries).Should().BeEmpty($"{target}: {sql} sends no slot of its parameter");
+                        }
+            }
+        }
+
+        /// <summary>
+        /// The conjuncts the translator keeps since the switch, each written as it was (the spec's §8.3 item 13, wrong
+        /// pushes left to 3C): a date cast compared with a parameter beside a <c>UUID</c> cast compared with one, and beside a
+        /// <c>SAFE_CAST</c> of the stored date, each in the stored spelling under both targets; and the partition key's
+        /// <c>VARIANT</c> ordered against a parameter beside a <c>UUID</c> cast compared with one, sent as written under
+        /// Production, whose key holds only characters below U+D800, though Calcite fails to compile the ordering. The
+        /// <c>UUID</c>'s slot is written from the box Calcite's runtime holds a <c>UUID</c> in.
+        /// </summary>
+        [Fact]
+        public void AConjunctTheTranslatorKeepsIsWrittenAsItWas()
+        {
+            const string D = "CAST(JSON_VALUE(c.\"DOC\", '$.d') AS DATE)", Ref = "CAST(JSON_VALUE(c.\"DOC\", '$.ref') AS UUID)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Kept(target);
+                foreach (var predicate in new[] { $"{D} = ? OR {Ref} = ?", $"{D} = ? OR SAFE_CAST(JSON_VALUE(c.\"DOC\", '$.d') AS DATE) = ?" })
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM kept AS c WHERE {predicate}", container);
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {predicate} is the service's: {plan}");
+                    var query = queries.Single();
+                    query.Sql.Should().Contain("(c.d = @p", $"{target}: {predicate}");
+                    Slots(queries).Where(s => s.Form is not null).Select(s => s.Form).Should().Contain(CosmosTemporalForms.Iso8601Date, $"{target}: {predicate} is written in the stored spelling");
+                }
+
+                var uuid = Plan($"SELECT c.\"id\" FROM kept AS c WHERE {D} = ? OR {Ref} = ?", container).Queries.Single();
+                var written = CosmosQueries.Bind(uuid, new Values(new Dictionary<string, object?>
+                {
+                    ["?0"] = java.lang.Integer.valueOf(19782),
+                    ["?1"] = org.apache.calcite.util.UuidValue.fromString("0e984725-c51c-4bf4-9960-e1c80e27aba0"),
+                })).Parameters.Select(p => p.Value).OfType<string>();
+                written.Should().Contain("0e984725-c51c-4bf4-9960-e1c80e27aba0", "the UUID is written in its stored spelling from the box Calcite holds it in");
+            }
+
+            var (azurePlan, azure) = Plan($"SELECT c.\"id\" FROM kept AS c WHERE c.\"$.k\" < ? OR {Ref} = ?", Kept(CosmosServiceTarget.Azure));
+            ReadsInProcess(azurePlan).Should().BeFalse(azurePlan);
+            azure.Single().Sql.Should().Contain("(c.k < @p0)", "the key's ordering is written as it was, in the conjunct the translator keeps");
+        }
+
+        /// <summary>
+        /// A conjunct holding a term the plan does not read, a function such as <c>MOD</c> or a test of the whole document,
+        /// is the translator's whole under both targets, as one beside a <c>UUID</c> cast compared with a parameter is, so a
+        /// comparison the rendering graph declines where the conjunct is its own is written in it as before: a
+        /// <c>TINYINT</c> ordering against a parameter, which answers where Calcite fails, <c>RETURNING TINYINT</c> boxing no
+        /// number, and a <c>REAL</c> comparison, which Calcite compares as floats. So is integer arithmetic the plan does not
+        /// read, a negation, which the service computes in doubles where Calcite's <c>INTEGER</c> wraps.
+        /// </summary>
+        [Fact]
+        public void AConjunctHoldingATermThePlanDoesNotReadIsWrittenWhole()
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var containers = RenderingInputs.Containers.Select(c => c.WithServiceTarget(target)).ToArray();
+                foreach (var (predicate, written, type) in new[]
+                {
+                    ("MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 2) = 0 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING TINYINT) < ?", "OR (c.k < @p", org.apache.calcite.sql.type.SqlTypeName.TINYINT),
+                    ("c.\"DOC\" IS NOT NULL OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING REAL) > ?", "OR (c.k > @p", org.apache.calcite.sql.type.SqlTypeName.REAL),
+                    ("-JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER) > ?", "((-c.k) > @p", org.apache.calcite.sql.type.SqlTypeName.INTEGER),
+                })
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM ordering AS c WHERE {predicate}", containers);
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {predicate} is the translator's: {plan}");
+                    queries.Single().Sql.Should().Contain(written, $"{target}: {predicate} is written whole");
+                    Slots(queries).Should().Contain(s => s.Presence == false && s.TypeName == type, $"{target}: {predicate} binds its parameter");
+                }
+            }
+        }
+
+        /// <summary>
+        /// The partition key's <c>VARIANT</c> compared with a parameter by <c>=</c> is computed in process under both targets
+        /// since the switch, its statement holding no slot: a value bound through Calcite's own driver reaches the slot as it
+        /// came, and the service kept the documents holding it, where Calcite keeps no row (a correctness fix).
+        /// </summary>
+        [Fact]
+        public void AVariantComparedWithAParameterIsComputedInProcess()
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var (plan, queries) = Plan("SELECT c.\"id\" FROM kept AS c WHERE c.\"$.k\" = ?", Kept(target));
+                ReadsInProcess(plan).Should().BeTrue($"{target}: the equality is Calcite's: {plan}");
+                Slots(queries).Should().BeEmpty($"{target}: no slot reads the parameter");
+            }
+        }
+
+        /// <summary>
+        /// An array ordered against a parameter under Production is computed in process since the switch, its statement
+        /// holding no slot: the anchored writer sent it bound to the Java collection Calcite holds, which no row says how the
+        /// service orders (a correctness fix). Under the emulator it was refused before.
+        /// </summary>
+        [Fact]
+        public void AnArrayOrderedAgainstAParameterIsComputedInProcess()
+        {
+            var (plan, queries) = Plan("SELECT c.\"id\" FROM dates AS c WHERE JSON_QUERY(c.\"DOC\", '$.x' RETURNING INTEGER ARRAY) < ?", Dates(CosmosServiceTarget.Azure));
+            ReadsInProcess(plan).Should().BeTrue("the ordering is Calcite's: " + plan);
+            Slots(queries).Should().BeEmpty("no slot reads the parameter");
+        }
+
+        /// <summary>
+        /// An ordering of a declared string against a parameter beside a <c>CASE</c> whose condition compares the string with
+        /// another parameter plans under both targets (check b08, round 1, where the anchored copy handed the facts graph an
+        /// anchor and threw): under Production the ordering is anchored and the reader rechecks it; under the emulator's set,
+        /// which writes no anchor place, no recheck is recorded.
+        /// </summary>
+        [Fact]
+        public void AnOrderingBesideACaseOverAParameterPlansUnderBothTargets()
+        {
+            const string Sql = "SELECT c.\"id\" FROM ordering AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') > ? OR CASE WHEN JSON_VALUE(c.\"DOC\", '$.s') = ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var (plan, queries) = Plan(Sql, [.. RenderingInputs.Containers.Select(c => c.WithServiceTarget(target))]);
+                var comparisons = queries.SelectMany(q => q.Order?.Comparisons ?? []).ToList();
+                if (target == CosmosServiceTarget.Azure)
+                {
+                    ReadsInProcess(plan).Should().BeFalse("the conjunct is the service's: " + plan);
+                    comparisons.Should().ContainSingle("the ordering is rechecked").Which.Expression.Should().Be("c.s");
+                }
+                else
+                    comparisons.Should().BeEmpty("no anchor under the emulator: " + plan);
+            }
+        }
+
+        /// <summary>
+        /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
+        /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
+        /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the
+        /// value fails the statement by name where Calcite answers.
+        /// </summary>
+        [Fact]
+        public void ALoneSurrogateFailsByNameInAConjunctTheTranslatorKeeps()
+        {
+            const string T = "JSON_VALUE(c.\"DOC\", '$.t')";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Kept(target);
+                var alone = Plan($"SELECT c.\"id\" FROM kept AS c WHERE {T} = ?", container).Queries.Single();
+                alone.Fallbacks.Should().NotBeNullOrEmpty($"{target}: the comparison is the rendering graph's");
+                CosmosQueries.Bind(alone, new Values(new Dictionary<string, object?> { ["?0"] = "a\uD83D" })).Deferred!.Values.Should().Contain("?0", $"{target}: the statement can do without the value");
+
+                foreach (var (predicate, other) in new (string, object)[]
+                {
+                    ($"{T} = ? OR CAST(JSON_VALUE(c.\"DOC\", '$.ref') AS UUID) = ?", org.apache.calcite.util.UuidValue.fromString("0e984725-c51c-4bf4-9960-e1c80e27aba0")),
+                    ($"{T} = ? OR SAFE_CAST(JSON_VALUE(c.\"DOC\", '$.d') AS DATE) = ?", java.lang.Integer.valueOf(19782)),
+                })
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM kept AS c WHERE {predicate}", container);
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {predicate} is the translator's: {plan}");
+                    var query = queries.Single();
+                    query.Fallbacks.Should().BeNullOrEmpty($"{target}: {predicate} carries no fallback entry");
+                    var bind = () => CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = "a\uD83D", ["?1"] = other }));
+                    bind.Should().Throw<CosmosExecutionException>($"{target}: {predicate}").WithMessage("Parameter ?0 holds a lone surrogate*");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Under the emulator's set a text ordering against a parameter is computed in process over a path declared to hold
+        /// printable ASCII alone, its statement holding no slot of the parameter, since the parameter may hold U+0000, which
+        /// the emulator's order moves; an equality with one is sent in the emulator's spelling, and on Azure the ordering is
+        /// sent as it is.
+        /// </summary>
+        [Fact]
+        public void AnOrderingAgainstAParameterIsMadeInProcessOnTheEmulatorWhateverThePathsPattern()
+        {
+            const string A = "JSON_VALUE(c.\"DOC\", '$.a')";
+            var emulator = RenderingInputs.Containers.Select(c => c.WithServiceTarget(CosmosServiceTarget.Emulator)).ToArray();
+            var (ordered, orderedQueries) = Plan($"SELECT c.\"id\" FROM strings AS c WHERE {A} > ?", emulator);
+            ReadsInProcess(ordered).Should().BeTrue("the emulator's ordering is Calcite's: " + ordered);
+            Slots(orderedQueries).Should().BeEmpty("no slot reads the parameter");
+
+            var (equal, equalQueries) = Plan($"SELECT c.\"id\" FROM strings AS c WHERE {A} = ?", emulator);
+            ReadsInProcess(equal).Should().BeFalse("the emulator's equality is the service's: " + equal);
+            equalQueries.Single().Stored.Should().NotBeNullOrEmpty("the value is sent in the emulator's spelling");
+
+            var (azure, azureQueries) = Plan($"SELECT c.\"id\" FROM strings AS c WHERE {A} > ?", [.. RenderingInputs.Containers.Select(c => c.WithServiceTarget(CosmosServiceTarget.Azure))]);
+            ReadsInProcess(azure).Should().BeFalse("Azure's ordering is the service's: " + azure);
+            azureQueries.Single().Sql.Should().Contain("(c.a > @p0)");
+        }
+
+        /// <summary>A data context holding nothing but the values a run supplies.</summary>
+        sealed class Values(Dictionary<string, object?> values) : org.apache.calcite.DataContext
+        {
+
+            public org.apache.calcite.schema.SchemaPlus getRootSchema() => null!;
+
+            public org.apache.calcite.adapter.java.JavaTypeFactory getTypeFactory() => null!;
+
+            public org.apache.calcite.linq4j.QueryProvider getQueryProvider() => null!;
+
+            public object get(string name) => values.TryGetValue(name, out var value) ? value! : null!;
+
+        }
+
+    }
+
+}

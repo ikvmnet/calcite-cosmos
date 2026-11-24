@@ -430,8 +430,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
 
         /// <summary>
         /// An element surfaces through a sub-query on the left as the column it is, bound by the walk beneath, and the
-        /// correlate above numbers its own traversal after it. The walk goes through the sub-query's filter, one that asks a
-        /// recheck where the elements are off.
+        /// correlate above numbers its own traversal after it. The walk goes through the sub-query's filter, whose ordering
+        /// against a parameter asks no recheck where the elements are off: the rendering graph admits no form of it in which
+        /// the reader rechecks a row (<c>CosmosFilterStatement.Rechecks</c>, read off its admissions since 3B's switch, where
+        /// the translator's walk answered yes for an ordering the declaration did not prove).
         /// </summary>
         [Fact]
         public void AnElementBeneathSurfacesThroughTheLeftAndTheWalkNumbersTraversalsInOrder()
@@ -444,7 +446,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
             var recheck = members.OfType<org.apache.calcite.rel.core.Filter>().Single(f => f.getCondition().ToString()!.Contains('?'));
 
             CosmosImplementor.TryBindOutput(recheck, out _, out var written).Should().BeTrue();
-            written.HasFlag(CosmosClauses.Recheck).Should().BeTrue("the filter asks a recheck where the elements are off");
+            written.HasFlag(CosmosClauses.Recheck).Should().BeFalse("no admitted form of the filter holds an anchored comparison");
 
             Elements(outer, "c.id", "c", null, null).Fields.Should().Equal("c.id", "c", "c.tags[yield VARCHAR ARRAY 0]", "c.xs[yield VARCHAR ARRAY 1]");
         }
@@ -699,6 +701,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
             query.Fallback!.Unpaged.Should().Be("SELECT VALUE { \"id\": c.id, \"$c0\": c.t, \"$b0\": NOT IS_NULL(@p1) } FROM products c WHERE (NOT IS_NULL(@p1) AND (c.t = @p0))");
             (query.Fallback.Offset, query.Fallback.Fetch, query.Fallback.Name).Should().Be(((CosmosRowLimit?)0, (CosmosRowLimit?)5, "fallback"));
             query.Fallback.Comparisons.Should().BeEmpty("the program the fallback is read under checks nothing of its own");
+        }
+
+        /// <summary>
+        /// Where the statement carries a program, the fallback statement reads again each member the program selects for
+        /// the same comparison or predicate rather than selecting it twice: the keyset seek's anchored form, whose program
+        /// compares both orderings and the equality from members and answers the guard from one, falls back to a statement
+        /// selecting nothing the statement sent does not.
+        /// </summary>
+        [Fact]
+        public void TheFallbackStatementReadsAgainWhatTheProgramSelects()
+        {
+            var seek = Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+            [
+                PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.T, 0, anchor: true),
+                Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
+                [
+                    PrinterTests.Guard(1),
+                    PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, PrinterTests.T, 1),
+                    PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.K, 2, anchor: true),
+                ]),
+            ]);
+
+            var query = Printed(seek).Build();
+
+            query.Order.Should().NotBeNull("the anchored orderings are rechecked");
+            query.Fallback!.Unpaged.Should().Be(query.Sql, "the fallback statement selects nothing the statement sent does not");
+            var entry = query.Fallbacks.Should().ContainSingle().Subject;
+            entry.Comparisons.Select(c => c.Member).Should().BeSubsetOf(query.Order!.Comparisons.Select(c => c.Member));
         }
 
         /// <summary>

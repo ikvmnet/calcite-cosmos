@@ -489,9 +489,10 @@ namespace Apache.Calcite.Cosmos.Adapter
                     written |= CosmosClauses.Where;
 
                     // A comparison a parameter's value decides is rechecked by the reader, row by row, which only rows
-                    // the WHERE filtered can be: see CosmosClauses.Recheck. Not asked while the correlate rule's question
-                    // binds, which reads no clause and may hold the element a traversal yields, no path a translator takes.
-                    if (elements is null && CosmosRexTranslator.MayRecheck(filter.getCondition(), fields, readings, container, filter.getCluster().getRexBuilder()))
+                    // the WHERE filtered can be: see CosmosClauses.Recheck. Read off the rendering graph's admissions of the
+                    // condition (CosmosFilterStatement.Rechecks). Not asked while the correlate rule's question binds,
+                    // which reads no clause and may hold the element a traversal yields, which no statement reads.
+                    if (elements is null && Metadata.CosmosFilterStatement.MayRecheck(filter.getCondition(), fields, readings, container, filter.getCluster().getRexBuilder()))
                         written |= CosmosClauses.Recheck;
 
                     return true;
@@ -956,7 +957,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <param name="ownRow">The correlation variable that stands for the row being bound, where one is in scope.</param>
         /// <returns>The path readers.</returns>
         internal CosmosRexPaths CreatePaths(org.apache.calcite.rel.core.CorrelationId? ownRow = null) =>
-            new(_fields, _container is not null && CosmosRendering.StoresSpelled(_container.ServiceTarget), _readings, ownRow);
+            new(_fields, CosmosRendering.StoresSpelled(_container.ServiceTarget), _readings, ownRow);
 
         /// <summary>
         /// Returns the facts a node renders under: those it carries, or for one built without, what the container
@@ -965,7 +966,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <param name="carried">The facts the node carries, or <c>null</c>.</param>
         /// <returns>The facts.</returns>
         internal JsonFactSet FactsOf(JsonFactSet? carried) =>
-            carried ?? (_container is null ? JsonFactSet.Empty : CosmosOracle.For(_container.Facts).Declared);
+            carried ?? CosmosOracle.For(_container.Facts).Declared;
 
         /// <summary>
         /// Visits an input node, allowing it to contribute to this implementor.
@@ -1053,13 +1054,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// </remarks>
         /// <param name="condition">The predicate.</param>
         /// <returns>The rendered condition.</returns>
-        public string TranslateCondition(RexNode condition)
-        {
-            if (_container is null)
-                return CreateTranslator(JsonFactSet.Empty).Translate(condition);
-
-            return Metadata.CosmosFilterStatement.Of(condition, _fields, _readings, _container, _rexBuilder, RootAlias).Translate(_parameters);
-        }
+        public string TranslateCondition(RexNode condition) =>
+            Metadata.CosmosFilterStatement.Of(condition, _fields, _readings, _container, _rexBuilder, RootAlias).Translate(_parameters);
 
         /// <summary>
         /// Renders the accumulated statement.
@@ -1109,11 +1105,24 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// before. A pushed weakening's entry needs no rows: Calcite's own filter above holds the conjunct, so it is kept
         /// wherever it was written. The entries are never among the program's comparisons, so they never reach that throw.
         /// </para>
+        /// <para>
+        /// <b>A value already selected is read again.</b> A comparison's path or a predicate the program, or an entry before,
+        /// selects is read from that member, so the fallback statement selects each value once.
+        /// </para>
         /// </remarks>
         CosmosQuery Fallbacks(CosmosQuery query, CosmosOrderProgram? program)
         {
             if (_parameters.Fallbacks.Count == 0)
                 return query;
+
+            var members = new Dictionary<(string Prefix, string Expression), string>();
+            if (program is not null)
+            {
+                foreach (var comparison in program.Comparisons)
+                    members.TryAdd(("c", comparison.Expression), comparison.Member!);
+                foreach (var recheck in program.Rechecks)
+                    Selections(recheck, members);
+            }
 
             var rows = _query.HasProjection && (_query.Distinct || _query.HasGroupBy || _query.FlatProjection || _query.HasOrderByRank) == false;
             var entries = new List<CosmosSlotFallback>(_parameters.Fallbacks.Count);
@@ -1121,7 +1130,7 @@ namespace Apache.Calcite.Cosmos.Adapter
                 if (entry.Recheck is null)
                     entries.Add(entry);
                 else if (rows)
-                    entries.Add(entry with { Comparisons = entry.Comparisons.Select(c => c with { Member = Reserve("c", c.Expression) }).ToList(), Recheck = Selected(entry.Recheck) });
+                    entries.Add(entry with { Comparisons = entry.Comparisons.Select(c => c with { Member = Reserve("c", c.Expression, members) }).ToList(), Recheck = Selected(entry.Recheck, members) });
 
             if (entries.Count == 0)
                 return query;
@@ -1155,7 +1164,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <see cref="OracleLicence.Reduce"/>: no document the declaration admits makes the WHERE true, and none makes
         /// anything in it raise. Calcite's own reading of a condition as never true is not asked: on a cell where Calcite
         /// raises the service may answer anything, so only a WHERE that also raises nowhere is one the service answers with
-        /// no document. A parameter is read as any value of its type, so the answer holds of every binding.
+        /// no document. The facts graph reads a parameter as any value, null among them, so the answer holds of every
+        /// binding.
         /// </para>
         /// <para>
         /// <b>Not of a scalar aggregate.</b> One with no grouping answers one row over no document, the count's 0, so it is
@@ -1268,6 +1278,41 @@ namespace Apache.Calcite.Cosmos.Adapter
             CosmosRecheckKind.Comparison => node,
             _ => node with { Operands = node.Operands.Select(Selected).ToList() },
         };
+
+        /// <summary>
+        /// Selects the members a rechecked conjunct reads back, reading again a predicate <paramref name="members"/> already
+        /// names.
+        /// </summary>
+        CosmosRecheck Selected(CosmosRecheck node, Dictionary<(string Prefix, string Expression), string> members) => node.Kind switch
+        {
+            CosmosRecheckKind.Predicate => node with { Member = Reserve("b", node.Expression!, members) },
+            CosmosRecheckKind.Comparison => node,
+            _ => node with { Operands = node.Operands.Select(o => Selected(o, members)).ToList() },
+        };
+
+        /// <summary>
+        /// Records the member each predicate of a rechecked conjunct is read back from.
+        /// </summary>
+        static void Selections(CosmosRecheck node, Dictionary<(string Prefix, string Expression), string> members)
+        {
+            if (node.Kind == CosmosRecheckKind.Predicate)
+                members.TryAdd(("b", node.Expression!), node.Member!);
+
+            foreach (var operand in node.Operands)
+                Selections(operand, members);
+        }
+
+        /// <summary>
+        /// Reads a value from the member <paramref name="members"/> already names for it, or selects it under a new one
+        /// (<see cref="Reserve(string, string)"/>) and records it there.
+        /// </summary>
+        string Reserve(string prefix, string expression, Dictionary<(string Prefix, string Expression), string> members)
+        {
+            if (members.TryGetValue((prefix, expression), out var member))
+                return member;
+
+            return members[(prefix, expression)] = Reserve(prefix, expression);
+        }
 
         /// <summary>
         /// Selects a value the reader checks under a member no column of the statement is named: the first of <c>$k0</c>,

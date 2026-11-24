@@ -122,7 +122,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// to any character, and the service compares strings by code point where Calcite compares them by UTF-16 code
         /// unit, so the reader sends it as it is where the value lies below U+D800 and weakened and rechecked otherwise.
         /// Under an <c>OR</c> too: a weaker comparison there makes a weaker conjunct, which the reader rechecks whole, the
-        /// equality beside it read back from a member as the service answered it.
+        /// equality beside it read back from a member as the service answered it. Since 3B's switch the anchored form is the
+        /// rendering graph's, whose recheck tree lists the disjuncts in the order of the form it proved.
         /// </summary>
         [Fact]
         public void AnIdComparesWithALiteralExactlyAndWithAParameterAnchored()
@@ -143,13 +144,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             var recheck = Query(FindCosmos(either), container).Order!.Rechecks.Should().ContainSingle().Subject;
             recheck.Kind.Should().Be(Adapter.Sql.CosmosRecheckKind.Any);
-            recheck.Operands.Select(o => o.Kind).Should().Equal(Adapter.Sql.CosmosRecheckKind.Comparison, Adapter.Sql.CosmosRecheckKind.Predicate);
-            recheck.Operands[1].Member.Should().Be("$b0", "the equality is selected to be read back");
+            recheck.Operands.Select(o => o.Kind).Should().BeEquivalentTo([Adapter.Sql.CosmosRecheckKind.Comparison, Adapter.Sql.CosmosRecheckKind.Predicate]);
+            recheck.Operands.Single(o => o.Kind == Adapter.Sql.CosmosRecheckKind.Predicate).Member.Should().Be("$b0", "the equality is selected to be read back");
         }
 
         /// <summary>
         /// The keyset chapter 9.5 recommends where <c>id</c> is unique only within a partition: an equality on the
-        /// partition key beside the seek pushes whole, the seek and the sort checked as the rows arrive.
+        /// partition key beside the seek pushes whole, the seek and the sort checked as the rows arrive. The equality is
+        /// sent with no test of its parameter's null since 3B's switch: the key, declared a string, never holds a JSON null,
+        /// so the service keeps no document for a null bound to it, as Calcite keeps none.
         /// </summary>
         [Fact]
         public void AKeysetInsideOnePartitionPushesWhole()
@@ -161,7 +164,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             PlanText(seek).Should().StartWith("CosmosToClrCursorConverter", "the whole statement is the service's: " + PlanText(seek));
             var query = Query(FindCosmos(seek), container);
-            query.Sql.Should().Contain("(NOT IS_NULL(@p1) AND (c.category = @p0))").And.Contain("(c.id > @p2)").And.EndWith("ORDER BY c.id ASC OFFSET 0 LIMIT 50");
+            query.Sql.Should().Contain("((c.category = @p0) AND (c.id > @p1))").And.EndWith("ORDER BY c.id ASC OFFSET 0 LIMIT 50");
             query.Order!.Comparisons.Should().ContainSingle();
         }
 

@@ -152,9 +152,15 @@ bounds. What that costs:
   and reads the statement again without its `OFFSET`/`LIMIT`, in order, stopping once the page is out and
   the next row below U+D800 has arrived. That is one more request, never more rows than sorting in process
   reads. A `DISTINCT` under an `OFFSET` is read that way from the start.
-- **Where a keyset seek's parameter holds such a character**, the comparison is sent weakened to the part
-  of the value below U+D800 and rechecked in process: the page reads from a little before the value
-  rather than from it.
+- **Where a keyset seek's parameter holds such a character**, the comparison is sent weakened to a bound
+  made from the part of the value below U+D800 and rechecked in process: the page reads from a little
+  before the value rather than from it. The seek's equality is compared in process then too, from a member
+  of its own the statement selects, a few bytes a row.
+- **Where a parameter holds a lone surrogate** — half of a character beyond U+FFFF, which no statement can
+  carry — and the conjunct compares it elsewhere than in an ordering the bound serves, the conjunct is sent
+  as `true` in a statement written for that case, without its `OFFSET`/`LIMIT`, and rechecked in process:
+  one request reading every document the rest of the `WHERE` keeps. It is sent only when such a value is
+  bound; every other execution sends the statement as written.
 - **Where a `MIN` or `MAX` comes back as such a string**, or as a number past 2^53, its argument is read
   again in order, up to the first value below the line.
 - **Rows between two such values** are held and re-sorted: as many as there are in a row of them.

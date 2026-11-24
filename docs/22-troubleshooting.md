@@ -199,16 +199,20 @@ Should not happen through the adapter — it never sends an expression sort othe
 distance. If you see it, report the query.
 
 **"Parameter ?0 holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement
-cannot be sent" (`CosmosExecutionException`) when a statement runs.**
-A parameter was bound to a string holding a lone surrogate — half of a character beyond U+FFFF, such as one
-cut from an emoji by a substring in the application — and the statement sends it for the service to read: a
-comparison, say. The Cosmos SDK encodes a statement as UTF-8 and cannot encode one, so nothing is sent; the
-adapter refuses the value by name before the SDK's encoder throws `EncoderFallbackException`. A literal holding
-one, `U&'\D83D'`, is computed in process instead, and so is a column computed from parameters alone,
-`UPPER(CAST(? AS VARCHAR))`, which is never sent; a parameter the service reads is not known until it is
-bound. A text ordering checked when the statement runs (Chapter 8.7) is sent without the value, and
-answers; a statement that must send the value elsewhere too, as the keyset seek's equality does, still
-fails. Bind a whole character, or compare in the application. Chapter 8.
+cannot be sent" (`CosmosExecutionException`) when a statement runs.** A parameter was bound to a string
+holding a lone surrogate — half of a character beyond U+FFFF, such as one cut from an emoji by a substring in
+the application — and the statement sends it for the service to read: a comparison, say. The Cosmos SDK
+encodes a statement as UTF-8 and cannot encode one, so nothing is sent; the adapter refuses the value by name
+before the SDK's encoder throws `EncoderFallbackException`. A literal holding one, `U&'\D83D'`, is computed in
+process instead, and so is a column computed from parameters alone, `UPPER(CAST(? AS VARCHAR))`, which is
+never sent; a parameter the service reads is not known until it is bound. A text ordering checked when the
+statement runs (Chapter 8.7) is sent without the value, and answers; so does any other text comparison with it
+that `AND` and `OR` alone lead to from a conjunct of the `WHERE` but one in a condition Chapter 23 names, the
+keyset seek's equality among them, its conjunct sent as `true` and rechecked in process, and a weaker form
+sent for a comparison kept in process, sent as `true` too. Beneath a `NOT` or in a `CASE`, beneath a
+grouping, a `DISTINCT`, a flattened projection or a ranking, in a join's looked-up side, or in a condition
+Chapter 23 names, which is written whole as before, the statement still fails. Bind a whole character, or
+compare in the application. Chapter 8.
 
 **"Parameter ?0 cannot be converted to its type, BIGINT, as Calcite converts it when a row reads it"
 (`CosmosExecutionException`) when a statement runs.**

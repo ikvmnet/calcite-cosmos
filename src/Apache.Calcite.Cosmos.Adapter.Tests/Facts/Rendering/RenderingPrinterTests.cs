@@ -297,7 +297,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// A form S admits for a comparison with a parameter prints the translator's text where the two write one form, the
-        /// differential's statements planned with every conjunct S's, as the switch will own them, under Production and the
+        /// differential's statements planned with every conjunct S's, under Production and the
         /// emulator's set: the guard, bound after the comparison it guards as the translator binds it; the held length and a
         /// <c>CHAR</c>'s padding; an anchored ordering's bound; and under the emulator's set the stored spelling of each
         /// compared slot. The slots, the spelled names and the comparisons the reader makes are the translator's, but for the
@@ -306,11 +306,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// from the service as every member but a comparison with a character parameter, where the translator's reads a null
         /// value in the comparison, comparing as nothing: the same rows. Where the two write other forms, a guard S drops over a path never null or the path's tests
         /// grouped otherwise, each value slot the printer binds is still the translator's for its ordinal, and each is reported.
+        /// Since 3B's switch the translator refuses an anchored verdict, so a form S proved over an anchor place is one it
+        /// no longer writes: each is held refused, and its text against the translator's before the switch by the switch's
+        /// listing of the plan digests, the anchored forms' slots, bounds and rechecks by the grown round trip.
         /// </summary>
         [Fact]
         public void AParameterFormPrintsTheTranslatorsTextWhereBothWriteIt()
         {
-            var (same, parted, slotted) = (new List<string>(), new List<string>(), new List<string>());
+            var (same, parted, slotted, refused) = (new List<string>(), new List<string>(), new List<string>(), new List<string>());
             var sql = CosmosDifferentialTests.ParameterisedStatements;
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
@@ -331,7 +334,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                         var ours = new CosmosParameterList();
                         var text = statement.Print(i, form, ours, resolution.Spellings, resolution.Anchors);
                         var theirs = new CosmosParameterList();
-                        statement.TranslatorFor(i, theirs).TryTranslateConjunct(statement.Conjuncts[i], out var written).Should().BeTrue($"d{n:00}/{i} under {set}");
+                        if (statement.TranslatorFor(i, theirs).TryTranslateConjunct(statement.Conjuncts[i], out var written) == false)
+                        {
+                            form.Subforms.Should().Contain(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right),
+                                $"d{n:00}/{i} under {set}: the translator refuses an anchored verdict alone, {form} printed {text}");
+                            refused.Add($"d{n:00}/{i} under {set}");
+                            continue;
+                        }
+
                         var shown = $"d{n:00}/{i} under {set}: {form} printed {text}, the translator's {written}";
 
                         static IEnumerable<CosmosDynamicValue> Values(CosmosParameterList list) =>
@@ -360,8 +370,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             TestContext.Current.TestOutputHelper?.WriteLine($"{same.Count} printed as the translator writes them: {string.Join(", ", same)}");
             TestContext.Current.TestOutputHelper?.WriteLine($"{parted.Count} written as another form: {string.Join("; ", parted)}");
-            same.Should().Contain([.. new[] { "d00/0", "d04/0", "d11/0", "d13/0", "d14/0", "d15/0", "d16/0", "d16/1", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Production"),
+            TestContext.Current.TestOutputHelper?.WriteLine($"{refused.Count} anchored, which the translator refuses: {string.Join(", ", refused)}");
+            same.Should().Contain([.. new[] { "d11/0", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Production"),
                 .. new[] { "d11/0", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Emulator")]);
+            refused.Should().Contain(new[] { "d00/0", "d04/0", "d13/0", "d14/0", "d15/0", "d16/0", "d16/1" }.Select(d => d + " under Production"))
+                .And.NotContain(r => r.EndsWith(" under Emulator", StringComparison.Ordinal), "the emulator's set writes no anchor place");
             slotted.Should().Contain(["d03/0 under Production", "d03/0 under Emulator"], "a CHAR(3)'s held length and padding are the translator's where S drops the guard");
         }
 

@@ -125,7 +125,12 @@ a query that, run anywhere else, raises an error. They stay in process, where th
 always would.
 
 What a cast *can* do still pushes, where the shape is declared: a calendar date read as a `DATE` or a
-`TIMESTAMP`, and a whole-second or whole-minute time of day read as a `TIME`.
+`TIMESTAMP`, and a whole-second or whole-minute time of day read as a `TIME`. Compared with a parameter,
+a calendar date read as a `DATE` or a `TIMESTAMP` is computed in process: the cast reads day `00` as the
+last day of the month before, `2024-03-00` as 29 February, where the stored text compares as itself, so a
+comparison sent on the stored strings would lose or keep that document at a month's end. In a condition
+Chapter 23 names it is still sent so, as is a date read through `SAFE_CAST` or `TRY_CAST` and compared
+with a parameter.
 
 ## 15.4 Inside a model view: `CAST … FORMAT`
 

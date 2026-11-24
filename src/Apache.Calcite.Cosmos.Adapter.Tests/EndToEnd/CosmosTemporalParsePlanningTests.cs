@@ -872,20 +872,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>DATE</c> or <c>TIMESTAMP</c> parameter compared with the cast of a path declared to spell a date is
-        /// written in that spelling, through a slot of its own: the parameter is never sent as its count, and the
-        /// comparison still is.
+        /// A <c>DATE</c> or <c>TIMESTAMP</c> parameter compared with the cast of a path declared to spell a date is computed
+        /// in process since 3B's switch, and the statement reads no slot of it: the cast reads day <c>00</c> as the last day
+        /// of the month before, which the stored text compares as itself, so the comparison written in the spelling lost or
+        /// added that document at a month's end, and the rendering graph, which has no reading of the cast, proves nothing
+        /// of it (a correctness fix). It was written in the spelling through a slot of its own.
         /// </summary>
         [Theory]
-        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS DATE) = ?""", "(c.at = @p0)")]
-        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS TIMESTAMP) <> ?""", "(c.at != @p0)")]
-        public void ADateParameterComparedWithTheDeclaredSpellingsCastIsWrittenInIt(string predicate, string rendered)
+        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS DATE) = ?""")]
+        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS TIMESTAMP) <> ?""")]
+        public void ADateParameterComparedWithTheDeclaredSpellingsCastIsComputedInProcess(string predicate)
         {
             var (query, plan) = PlanParameter(predicate, DatePattern);
 
-            query.Sql.Should().Contain(rendered, query.Sql);
-            plan.Should().NotContain("ClrCursorFilter", plan);
-            Slot(query).Form.Should().Be(CosmosTemporalForms.Iso8601Date, "the slot carries the spelling to write the value in");
+            plan.Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + plan);
+            query.Sql.Should().NotContain("c.at = @p").And.NotContain("c.at != @p", query.Sql);
+            query.Parameters.Select(p => p.Value).OfType<Adapter.Sql.CosmosDynamicValue>().Should().BeEmpty("no slot reads the parameter: " + query.Sql);
         }
 
         /// <summary>

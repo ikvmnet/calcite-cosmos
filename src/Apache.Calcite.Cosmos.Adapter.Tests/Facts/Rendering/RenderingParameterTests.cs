@@ -869,7 +869,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Each statement planned from the text over the differential's containers, served by the target, that S was asked of
-        /// and that holds a parameter, the first of each text's: what the switch will own; none for a text none of whose
+        /// and that holds a parameter, the first of each text's; none for a text none of whose
         /// statements S opened a bundle for holds one, a text planned before among them, whose answers S remembered.
         /// </summary>
         internal static IReadOnlyList<CosmosFilterStatement?> Planned(IReadOnlyList<string> sql, CosmosServiceTarget target = CosmosServiceTarget.Azure)
@@ -889,7 +889,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// A statement's admission with every conjunct S's, as the switch will own it, under a set: its rounds driven by a scope
+        /// A statement's admission with every conjunct S's, under a set: its rounds driven by a scope
         /// of its own as the statement's own scope drives them, the closing call among them, and what it came to.
         /// </summary>
         internal static (CosmosFilterRendering Rendering, CosmosFilterRendering.Resolution Resolution) Owned(CosmosFilterStatement statement, RenderingSet set)
@@ -921,8 +921,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// The admission's question beside a planned statement's conjuncts, every one taken as owned, as the switch will own
-        /// it: each conjunct holding a standing ordering against a character parameter is asked with its anchored copy in one
+        /// The admission's question beside a planned statement's conjuncts, every one taken as owned:
+        /// each conjunct holding a standing ordering against a character parameter is asked with its anchored copy in one
         /// bundle, beside a <c>CASE</c> whose condition compares a character parameter too, whose arms are read beneath the
         /// conditions the facts graph reads exactly and so must hand it no anchor (check b08, round 1, where this failed to
         /// plan). The seek's copy is proven under Production and not under the emulator's set, which writes no anchor

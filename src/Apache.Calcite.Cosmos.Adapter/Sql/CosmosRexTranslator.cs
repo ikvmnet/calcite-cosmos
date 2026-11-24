@@ -3304,12 +3304,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // the second: measured on the probe account, `c.s > @p` bound to U+1F600 keeps the
                 // strings above it by code point, which Calcite puts below.
                 //
-                // Unless the one thing missing is a parameter's characters, and AND and OR alone lead to the comparison
-                // from a conjunct of a WHERE: then it is exact where the value is an anchor, which the reader knows when
-                // it is bound, and otherwise sent weakened and its conjunct rechecked. See TryWriteAnchoredComparison.
-                if (refused.IsAnchored && TryWriteAnchoredComparison(builder, call, leftValue, rightValue, op, refused.Anchors[0]))
-                    return;
-
+                // Where the one thing missing is a parameter's characters too: since 3B's switch the rendering graph writes
+                // an ordering exact for every anchor value, over its anchor place, with the reader's recheck, and the
+                // translator writes only a conjunct it keeps (one holding an opaque term, or a UUID cast compared with a
+                // parameter), whose anchored verdict it refuses, so the conjunct is computed in process
+                // (TryWriteAnchoredComparison, unreached, goes with the translator's recheck).
+                //
                 // So it is declined here and CosmosFilterSplitRule pushes what it implies: for a
                 // rendering, the comparison where the value is a string, and every non-string
                 // admitted for the recheck above.

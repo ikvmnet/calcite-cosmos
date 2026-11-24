@@ -914,9 +914,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
         // ── Checks on the census itself ─────────────────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// The census finds the translator's pushes among the differential's statements with parameters under both sets,
-        /// each a C2 push with its slots, and the date casts each in its item; what the report's source (a) rests on, over
-        /// the 75 statements a build plans in seconds.
+        /// The census finds no translator push among the differential's statements with parameters or the date casts under
+        /// either set since the switch: each conjunct is the rendering graph's, which proves it or declines it, the date casts
+        /// among the declines. Before the switch it found each a C2 push with its slots, the date casts each in its item, which
+        /// the census written at the triage holds (the report's source (a)).
         /// </summary>
         [Fact]
         public void TheDigestedCensusFindsEveryParameterPush()
@@ -933,25 +934,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
             pushes.Where(p => p.Row == "failure").Should().BeEmpty();
             pushes.Should().OnlyContain(p => p.Row == Row.Id && p.Position == "where" && p.Rex.Length > 0 && p.Ir.Length > 0);
-            var bound = pushes.Where(p => p.Binds).ToList();
-            foreach (var set in new[] { nameof(RenderingSet.Production), nameof(RenderingSet.Emulator) })
-            {
-                bound.Where(p => p.Set == set && p.Class == DateCastFifteen).Select(p => p.Written).Distinct().Should().HaveCount(5, "the six forms of each operator write one text (b01)");
-                bound.Where(p => p.Set == set && p.Class == DateCastSixteen).Select(p => p.Written).Distinct().Should().HaveCount(2);
-                bound.Where(p => p.Set == set && p.Origin.StartsWith("dates/", StringComparison.Ordinal)).Select(p => p.Origin).Distinct().Should().HaveCount(42, "each date cast is a translator push");
-            }
-
-            bound.Where(p => p.Set == nameof(RenderingSet.Production) && p.Origin.StartsWith("parameters/", StringComparison.Ordinal)).Select(p => p.Origin).Distinct()
-                .Should().HaveCount(27, "map-paths §4.1: 27 statements a translator push under Production");
-            bound.Where(p => p.Set == nameof(RenderingSet.Emulator) && p.Origin.StartsWith("parameters/", StringComparison.Ordinal)).Select(p => p.Origin).Distinct()
-                .Should().HaveCount(14, "and 14 under Emulator");
-            bound.Where(p => p.Set == nameof(RenderingSet.Emulator)).Should().OnlyContain(p => p.Comparisons == 0, "no anchor under the emulator");
+            pushes.Where(p => p.Binds).Select(p => $"{p.Set} {p.Origin}: {p.Written}").Should().BeEmpty("the translator writes none of them since the switch");
         }
 
         /// <summary>
-        /// The planned sources (p) and (s) each plan under the sets they name, and find the pushes map-paths found: the
-        /// stored-form <c>UUID</c> and the parse comparisons listed apart, #267's date casts in item 15, and its infinity
-        /// case a <c>DOUBLE</c> comparison.
+        /// The planned sources (p) and (s) each plan under the sets they name, and find what the translator still writes since
+        /// the switch: the stored-form <c>UUID</c> through the arm and the parse comparisons and geography, opaque, each
+        /// listed apart; #267's date casts and its infinity case, a <c>DOUBLE</c> comparison, are the rendering graph's,
+        /// which declines them, and so no translator push.
         /// </summary>
         [Fact]
         public void ThePlannedSourcesFindTheirPushes()
@@ -966,8 +956,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
             foreach (var set in new[] { nameof(RenderingSet.Production), nameof(RenderingSet.Emulator) })
             {
                 bound.Where(p => p.Set == set && p.Class == Apart.Uuid).Select(p => p.Origin).Distinct().Should().BeEquivalentTo(["planned/f03", "planned/f04", "planned/f05", "planned/f06", "planned/f07"]);
-                bound.Where(p => p.Set == set && p.Class == DateCastFifteen).Select(p => p.Origin).Distinct().Should().BeEquivalentTo(["planned/t17", "planned/t18"]);
-                bound.Should().Contain(p => p.Set == set && p.Origin == "planned/p31" && p.Classes.Contains("param:DOUBLE"));
+                bound.Where(p => p.Set == set && (p.Class == DateCastFifteen || p.Class == DateCastSixteen)).Should().BeEmpty("the date casts are the rendering graph's, which declines them");
+                bound.Should().NotContain(p => p.Set == set && p.Origin == "planned/p31", "the DOUBLE comparison is the rendering graph's, which declines it");
             }
 
             bound.Where(p => p.Class == Apart.Parse).Select(p => p.Origin).Distinct().Should().Contain(["planned/t00", "planned/t10"]);

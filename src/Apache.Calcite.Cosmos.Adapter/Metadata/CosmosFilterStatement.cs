@@ -425,6 +425,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         public bool FailureFree => Renders && Enumerable.Range(0, Conjuncts.Count).All(i => Form(i) is not null);
 
         /// <summary>
+        /// Gets whether the reader may recheck a row of the statement (<see cref="CosmosClauses.Recheck"/>): some conjunct S
+        /// admitted stands in a form comparing a path with a parameter's anchor place, which the printer records for the
+        /// reader beside its bound (3B). Read off the admissions, so it is exact: a conjunct the translator writes records
+        /// none since it refuses an anchored verdict, and a fallback entry for a value no target can be sent sets nothing.
+        /// </summary>
+        public bool Rechecks => Enumerable.Range(0, Conjuncts.Count).Any(i => Form(i) is { } form && form.Subforms.Any(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right)));
+
+        /// <summary>
+        /// Determines whether the reader may recheck a row a filter's condition keeps: <see cref="Rechecks"/> of the statement
+        /// it is and of its rendering form, the one sent where it renders (<see cref="CosmosFactRewriter.Rewrite(RexNode?, IReadOnlyList{CosmosPath?}?, CosmosContainerMetadata?, string, RexBuilder, IReadOnlyList{CosmosReading}?)"/>),
+        /// so that a clause above the filter is decided by whichever is written; and <c>false</c>, building no statement,
+        /// for a condition holding no parameter.
+        /// </summary>
+        /// <param name="condition">The filter's condition.</param>
+        /// <param name="fields">The binding of the filtered input.</param>
+        /// <param name="readings">How each field is read back.</param>
+        /// <param name="container">The container it reads, or <c>null</c> where the input binds none.</param>
+        /// <param name="rexBuilder">A builder over the condition's types.</param>
+        internal static bool MayRecheck(RexNode condition, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, CosmosContainerMetadata? container, RexBuilder rexBuilder)
+        {
+            if (container is null || CosmosParameterSlots.In(condition).Count == 0)
+                return false;
+
+            if (Of(condition, fields, readings, container, rexBuilder).Rechecks)
+                return true;
+
+            var sent = CosmosFactRewriter.Rewrite(condition, fields, container, CosmosImplementor.DefaultRootAlias, rexBuilder, readings);
+            return ReferenceEquals(sent, condition) == false && (sent is RexLiteral literal && literal.isAlwaysTrue()) == false
+                && Of(sent, fields, readings, container, rexBuilder).Rechecks;
+        }
+
+        /// <summary>
         /// Returns the round that admitted a conjunct, counting from one, or zero where none did: one renders from the
         /// declaration alone, and each round after from what the rounds before it admitted.
         /// </summary>

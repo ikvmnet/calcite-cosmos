@@ -139,6 +139,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlPredicate.IsNull { Value: SqlValue.Box box }:
                     return Truth(new SqlPredicate.IsNull(box.Value), document, world, typed, raw);
 
+                // A comparison of an anchored copy (3B) is Calcite's comparison with the parameter: an anchor restricts the
+                // values bound, never what Calcite reads.
+                case SqlPredicate.Compare { Right: SqlValue.Anchored anchored } c:
+                    return Truth(new SqlPredicate.Compare(c.Op, c.Left, anchored.Plain), document, world, typed, raw);
+
                 // A box no case above reads, its order or two readings boxed (G8): what Calcite answers no row says, so it is
                 // any answer, as the opaque conjunct the loader made of it before was.
                 case SqlPredicate.Compare c when c.Left is SqlValue.Box || c.Right is SqlValue.Box:

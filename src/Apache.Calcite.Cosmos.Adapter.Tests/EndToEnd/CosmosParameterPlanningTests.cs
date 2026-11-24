@@ -375,7 +375,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A parameter bound to SQL's NULL keeps no row: where the operator would keep one for the JSON null it arrives
         /// as, the statement tests it beside the comparison — before it in a positive position, after it under a
-        /// <c>NOT</c> — and where the operator answers so already, it does not.
+        /// <c>NOT</c> — and where the operator answers so already, it does not. Since 3B's switch the test is the rendering
+        /// graph's choice among the forms its templates propose, the cheapest that keeps Calcite's rows: over <c>id</c> and
+        /// <c>_ts</c>, which are never null, <c>=</c> and <c>&lt;=</c> need none, the service comparing a value with a JSON
+        /// null as undefined, while <c>!=</c> is true against one, so <c>&lt;&gt;</c> and <c>NOT =</c> keep it, and no
+        /// test of the path's own is written beside it (<c>RenderingParameterTests</c> holds the twelve guards over a path
+        /// that may be null).
         /// </summary>
         /// <remarks>
         /// Measured on the emulator over a path declared a string or null (the differential's parameter rows): bound
@@ -385,10 +390,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <c>&gt;=</c> true, so the first pair needs no test where it is positive and the second where it is not.
         /// </remarks>
         [Theory]
-        [InlineData("""c."id" = ?""", @"\(NOT IS_NULL\(@p1\) AND \(c\.id = @p0\)\)")]
-        [InlineData("""c."id" <> ?""", @"WHERE \(NOT IS_NULL\(@p1\) AND \(.*\(c\.id != @p0\)\)\)$")]
-        [InlineData("""NOT (c."id" = ?)""", @"WHERE \(NOT \(\(\(c\.id = @p0\).*\) OR IS_NULL\(@p1\)\)\)$")]
-        [InlineData("""c."_ts" <= ?""", @"\(NOT IS_NULL\(@p1\) AND \(c\._ts <= @p0\)\)")]
+        [InlineData("""c."id" = ?""", @"WHERE \(c\.id = @p0\)$")]
+        [InlineData("""c."id" <> ?""", @"WHERE \(NOT IS_NULL\(@p1\) AND \(c\.id != @p0\)\)$")]
+        [InlineData("""NOT (c."id" = ?)""", @"WHERE \(NOT \(\(c\.id = @p0\) OR IS_NULL\(@p1\)\)\)$")]
+        [InlineData("""c."_ts" <= ?""", @"WHERE \(c\._ts <= @p0\)$")]
+        [InlineData("""c."_ts" >= ?""", @"WHERE \(c\._ts >= @p0\)$")]
         [InlineData("""c."_ts" < ?""", @"WHERE \(c\._ts < @p0\)$")]
         public void ANullParameterIsTestedWhereTheOperatorWouldKeepARowForIt(string predicate, string written)
         {
@@ -426,8 +432,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A parameter bound to a value that is an infinity once converted fails the statement by name wherever the
-        /// statement reads it: compared, added into a projected column, or as a column's value under a <c>COALESCE</c> or a
-        /// <c>CASE</c>; a finite value is sent.
+        /// statement reads it: added into a projected column, or as a column's value under a <c>COALESCE</c> or a
+        /// <c>CASE</c>; a finite value is sent. Compared, it is no longer read by the statement since 3B's switch
+        /// (<see cref="AnInfinityComparedWithAnUndeclaredNumberIsComparedByCalcite"/>).
         /// </summary>
         /// <remarks>
         /// Through Calcite's own driver the string <c>'1e400'</c> bound to a <c>DOUBLE</c> parameter is +Infinity, which
@@ -436,7 +443,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// reader refusing a string.
         /// </remarks>
         [Theory]
-        [InlineData("""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) < ?""")]
         [InlineData("""SELECT c."id", JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) + ? FROM items AS c""")]
         [InlineData("""SELECT c."id", COALESCE(JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE), ?) FROM items AS c""")]
         [InlineData("""SELECT c."id", CASE WHEN JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) > 0 THEN ? ELSE 0E0 END FROM items AS c""")]
@@ -449,6 +455,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .WithMessage("Parameter ?0 holds Infinity, which the Cosmos DB SDK writes as a JSON string rather than a number*");
             CosmosQueries.Bind(query, new Context(new Dictionary<string, object?> { ["?0"] = "2.5" })).Parameters.Select(p => p.Value).Should().Contain(2.5d,
                 "a finite value is sent as the double Calcite converts it to");
+        }
+
+        /// <summary>
+        /// A <c>DOUBLE</c> reading of an undeclared path compared with a parameter is computed in process since 3B's switch:
+        /// the path may hold an integer past 2^53, which Calcite reads as its double and the service compares as held, so no
+        /// form is proven (a correctness fix). The statement reads no slot of the parameter, so a value that is an infinity
+        /// once converted reaches Calcite's comparison alone, which compares it, as Calcite answers.
+        /// </summary>
+        [Fact]
+        public void AnInfinityComparedWithAnUndeclaredNumberIsComparedByCalcite()
+        {
+            const string Sql = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) < ?""";
+            PlanText(Sql).Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + PlanText(Sql));
+
+            var query = Query(Sql);
+            query.Parameters.Should().NotContain(p => p.Value is CosmosDynamicValue, "the statement reads no slot of the parameter: " + query.Sql);
+            CosmosQueries.Bind(query, new Context(new Dictionary<string, object?> { ["?0"] = "1e400" })).Should().Be(query, "nothing is bound, so nothing is refused");
         }
 
         /// <summary>Answers every statement with the rows it was given, and records each statement.</summary>

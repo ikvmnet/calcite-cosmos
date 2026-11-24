@@ -80,8 +80,8 @@ beneath it. Its tags:
 | tag | value |
 | --- | --- |
 | `db.query.text` | the statement as the plan wrote it |
-| `cosmos.order.program` | `sort` for a sort read whole, `page` for one under `OFFSET`/`FETCH`, `extreme` for `MIN`/`MAX`, `comparison` for a statement whose only check is a parameter's |
-| `cosmos.order.reissued` | `true` where the reader sent its fallback: the statement unpaged, or with a comparison weakened, or an extreme's argument read again |
+| `cosmos.order.program` | `sort` for a sort read whole, `page` for one under `OFFSET`/`FETCH`, `extreme` for `MIN`/`MAX`, `comparison` for a statement whose only check is a parameter's, `fallback` for one with no check of its own, read only where a parameter's value cannot be sent |
+| `cosmos.order.reissued` | `true` where the reader sent its fallback: the statement unpaged, or with a comparison weakened, or an extreme's argument read again, or with a conjunct sent as `true` because a parameter's value in it cannot be sent |
 | `cosmos.order.buffered` | how many rows were held back and re-sorted because their keys lay at or above U+D800 (or past 2^53) |
 
 On data whose strings stay below U+D800, `reissued` is `false` and `buffered` is `0`: the statement was
