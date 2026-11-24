@@ -30,7 +30,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// holds never null being absent there. <c>null</c> itself where a field it reads has no path, or where Calcite
         /// cannot compile it alone.
         /// </summary>
-        public static Func<J.Obj, Truths?>? Compile(RexNode conjunct, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings)
+        public static Func<J.Obj, Truths?>? Compile(RexNode conjunct, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings) =>
+            Bound(conjunct, fields, readings) is { } compiled ? document => compiled(document, null) : null;
+
+        /// <summary>
+        /// A conjunct compiled once, as <see cref="Compile(RexNode, IReadOnlyList{CosmosPath?}, IReadOnlyList{CosmosReading})"/>
+        /// compiles it, to be asked of each document beside the values its parameters are bound to, by name (<c>?0</c>), each as
+        /// Calcite's own driver hands it to the statement: the caller's class, which Calcite's generated code converts to the
+        /// parameter's type when the row's code reads it (3B, line 35).
+        /// </summary>
+        public static Func<J.Obj, IReadOnlyDictionary<string, object?>?, Truths?>? Bound(RexNode conjunct, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings)
         {
             var refs = new Dictionary<int, RexInputRef>();
             Collect(conjunct, refs);
@@ -53,7 +62,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 return null;
             }
 
-            return document =>
+            return (document, values) =>
             {
                 var record = new object?[width];
                 foreach (var (index, reference) in refs)
@@ -75,7 +84,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
                 try
                 {
-                    executable.setDataContext(new Record(record, types));
+                    executable.setDataContext(new Record(record, types, values));
                     return executable.execute()?[0] switch
                     {
                         java.lang.Boolean b => b.booleanValue() ? Truths.True : Truths.False,
@@ -133,8 +142,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             _ => [],
         };
 
-        /// <summary>The input record Calcite's executor reads a conjunct's fields from.</summary>
-        internal sealed class Record(object?[] record, JavaTypeFactoryImpl types) : org.apache.calcite.DataContext
+        /// <summary>The input record Calcite's executor reads a conjunct's fields from, and the values its parameters are bound to.</summary>
+        internal sealed class Record(object?[] record, JavaTypeFactoryImpl types, IReadOnlyDictionary<string, object?>? values = null) : org.apache.calcite.DataContext
         {
 
             public org.apache.calcite.schema.SchemaPlus getRootSchema() => null!;
@@ -143,7 +152,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             public org.apache.calcite.linq4j.QueryProvider getQueryProvider() => null!;
 
-            public object? get(string name) => name == "inputRecord" ? record : null;
+            public object? get(string name) => name == "inputRecord" ? record : values is not null && values.TryGetValue(name, out var value) ? value : null;
 
         }
 

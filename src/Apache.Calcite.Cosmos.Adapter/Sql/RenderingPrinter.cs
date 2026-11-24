@@ -140,10 +140,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             }
 
             // The comparisons of the form the reader makes in process, in the order written; the value slots a value no target
-            // is sent fails the conjunct by, but an anchored leaf's; whether an anchored leaf was written; and whether a
-            // comparison with a character parameter stands where no recheck reaches.
+            // is sent fails the conjunct by, but an anchored leaf's; the first value slot written, which M38b names in their
+            // place; whether an anchored leaf was written; and whether a comparison with a character parameter stands where no
+            // recheck reaches.
             var compared = new List<CosmosOrderComparison>();
             var unsendable = new List<string>();
+            string? firstValue = null;
             var (anchored, unreached) = (false, false);
 
             Slot SlotFor(long ordinal, string spelled) => slots is not null && slots.TryGetValue(ordinal, out var slot) ? slot
@@ -162,11 +164,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 var expression = builder.ToString(at, builder.Length - at);
                 builder.Append(' ').Append(op).Append(' ');
 
-                var value = parameters.Add(slot.Value);
-                if (stored)
+                var value = parameters.Add(RenderingPrinterFaults.Has(RenderingPrinterFault.M34) ? slot.Value with { Length = null, Padded = false } : slot.Value);
+                firstValue ??= value;
+                if (stored && RenderingPrinterFaults.Has(RenderingPrinterFault.M35) == false)
                     parameters.Spell(value);
 
-                var (bound, lower) = (value, compare.Test is CosmosServiceTest.Greater or CosmosServiceTest.GreaterOrEqual);
+                var (bound, lower) = (value, (compare.Test is CosmosServiceTest.Greater or CosmosServiceTest.GreaterOrEqual) ^ RenderingPrinterFaults.Has(RenderingPrinterFault.M37));
                 if (anchor)
                 {
                     // The lemma bounds an ordering of a string alone, which the reader rechecks only where AND and OR alone
@@ -201,7 +204,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         lower ? $"({expression} >= {bound})" : $"({expression} < {bound})", $"IS_STRING({expression})")
                     : new(value, value, op, Metadata.CosmosOrderAnchor.None, JsonCharacterBand.None, expression, exact, exact, exact));
                 anchored |= anchor;
-                return CosmosRecheck.Compared(compared.Count - 1);
+                return anchor && RenderingPrinterFaults.Has(RenderingPrinterFault.M36) ? null : CosmosRecheck.Compared(compared.Count - 1);
             }
 
             // Writes a form, and returns it as the reader rechecks it where AND and OR alone lead to it: a junction its
@@ -217,8 +220,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         if (f.Test != CosmosServiceTest.IsNull)
                             throw new ArgumentException($"{f} tests a parameter's value, which no form sends.", nameof(form));
 
-                        _ = SlotFor(ordinal, f.Path!);
-                        builder.Append(ServiceForm.NameOf(f.Test)).Append('(').Append(parameters.Add(CosmosParameterSlots.Presence(checked((int)ordinal)))).Append(')');
+                        var guarded = SlotFor(ordinal, f.Path!);
+                        builder.Append(ServiceForm.NameOf(f.Test)).Append('(')
+                            .Append(parameters.Add(RenderingPrinterFaults.Has(RenderingPrinterFault.M35) ? guarded.Value : CosmosParameterSlots.Presence(checked((int)ordinal)))).Append(')');
                         break;
                     case ServiceFormKind.Test:
                         builder.Append(ServiceForm.NameOf(f.Test)).Append('(');
@@ -300,7 +304,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         for (var i = 0; i < members.Count; i++)
                             builder.Append(i == 0 ? "" : f.Kind == ServiceFormKind.And ? " AND " : " OR ").Append(texts[i]);
                         builder.Append(bare ? "" : ")");
-                        node = CosmosRecheck.Of(f.Kind == ServiceFormKind.And, nodes);
+                        node = CosmosRecheck.Of(f.Kind == ServiceFormKind.And, RenderingPrinterFaults.Has(RenderingPrinterFault.M36b) ? [.. nodes.Where(n => n.Kind != CosmosRecheckKind.Predicate)]
+                            : RenderingPrinterFaults.Has(RenderingPrinterFault.M36c) ? [.. nodes.Select(n => n.Kind == CosmosRecheckKind.Predicate ? CosmosRecheck.Compared(Math.Max(0, compared.Count - 1)) : n)] : nodes);
                         break;
                     default:
                         throw new ArgumentException("An opaque form is the check reader's, or a sentinel no rule lifts: never one S sends.", nameof(form));
@@ -326,7 +331,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             }
 
             if (unsendable.Count > 0 && (weakening || unreached == false))
-                parameters.Fallback(weakening ? new(text, unsendable, Replacement, null, []) : new(text, unsendable, Replacement, tree, compared));
+            {
+                var dropped = RenderingPrinterFaults.Has(RenderingPrinterFault.M38b) ? [.. unsendable.Select(_ => firstValue!)] : unsendable;
+                parameters.Fallback(weakening || RenderingPrinterFaults.Has(RenderingPrinterFault.M38) ? new(text, dropped, Replacement, null, []) : new(text, dropped, Replacement, tree, compared));
+            }
 
             return text;
         }

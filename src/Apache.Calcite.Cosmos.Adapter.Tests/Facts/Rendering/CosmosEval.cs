@@ -50,14 +50,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             ServiceFormKind.ComparePaths when IsPath(form.Path!) && IsPath(form.Right!) => (At(document, form.Path!), At(document, form.Right!)) switch
             {
                 (null, _) or (_, null) => ServiceOutcomes.Undefined,
-                (var left, J.Null) => (form.Test, left is J.Null) switch
-                {
-                    (CosmosServiceTest.Equal, var both) => Truth(both),
-                    (CosmosServiceTest.NotEqual, var both) => Truth(both == false),
-                    (CosmosServiceTest.LessOrEqual or CosmosServiceTest.GreaterOrEqual, true) => ServiceOutcomes.True,
-                    (CosmosServiceTest.Less or CosmosServiceTest.Greater, true) => ServiceOutcomes.False,
-                    _ => ServiceOutcomes.Undefined,
-                },
+                (var left, J.Null) => AgainstNull(form.Test, left),
                 ({ IsScalar: false }, _) or (_, { IsScalar: false }) => null,
                 (J left and (J.Num or J.Huge), J.Num r) => Ordered(form.Test, Numeric(left, r.Value, Held(r.Value, target), target)),
                 var (left, right) => Compare(form.Test, left, right.Encoded, target),
@@ -83,6 +76,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 _ => On(form.Members[2], document, target, places),
             },
             _ => null,
+        };
+
+        /// <summary>
+        /// A value compared with a null, a path's or a parameter's bound to SQL's null, which the service is sent as JSON's
+        /// (Service.TwoPathsCompareAsAPathAndALiteral, measured on both targets): = true of a null alone, != of everything
+        /// else, &lt;= and &gt;= true of a null and &lt; and &gt; false of one, each ordering undefined over the rest.
+        /// </summary>
+        static ServiceOutcomes AgainstNull(CosmosServiceTest op, J left) => (op, left is J.Null) switch
+        {
+            (CosmosServiceTest.Equal, var both) => Truth(both),
+            (CosmosServiceTest.NotEqual, var both) => Truth(both == false),
+            (CosmosServiceTest.LessOrEqual or CosmosServiceTest.GreaterOrEqual, true) => ServiceOutcomes.True,
+            (CosmosServiceTest.Less or CosmosServiceTest.Greater, true) => ServiceOutcomes.False,
+            _ => ServiceOutcomes.Undefined,
         };
 
         /// <summary>
@@ -170,18 +177,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Service.EmulatorComparesTheSpellingItIsSent), and a number by the value the service holds
         /// (Service.NumbersBeyondLongCompareAsDoubles); across types = false, != true and an ordering undefined
         /// (Service.EqualityAcrossTypesIsFalse, Service.InequalityOverNullIsTrue, Service.OrderingAcrossTypesIsUndefined).
-        /// An ordering of booleans, a null literal, and on the emulator an ordering against a literal holding U+0000, which
-        /// the stored spelling does not keep (U+FDD0 0 above U+0001..U+FDCF), have none.
+        /// A null literal compares as a path holding a null does (<see cref="AgainstNull"/>). An ordering of booleans, and on the
+        /// emulator an ordering against a literal holding U+0000, which the stored spelling does not keep (U+FDD0 0 above
+        /// U+0001..U+FDCF), have none.
         /// </summary>
         static ServiceOutcomes? Compare(CosmosServiceTest op, J? value, string literal, RenderingTarget target)
         {
             if (value is null)
                 return ServiceOutcomes.Undefined;
 
+            // A null literal, which a parameter bound to SQL's null is sent as (3B, line 35), compares as a path holding one.
+            if (TypeOf(literal) == NullType)
+                return AgainstNull(op, value);
+
             var equality = op is CosmosServiceTest.Equal or CosmosServiceTest.NotEqual;
             int? order = (value, TypeOf(literal)) switch
             {
-                (_, NullType) => null,
                 (J.Str, StringType) when target == RenderingTarget.Emulator && equality == false && StringOf(literal).Contains('\0') => null,
                 (J.Str s, StringType) => target == RenderingTarget.Emulator ? ByCodePoint(EmulatorStoredText.Of(s.Value), EmulatorStoredText.Of(StringOf(literal))) : ByCodePoint(s.Value, StringOf(literal)),
                 (J.Num or J.Huge, IntegerType or FractionType) when IsExactNumber(literal) => Numeric(value, NumberOf(literal), literal.StartsWith(IntegerType, StringComparison.Ordinal), target),
@@ -294,7 +305,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Calcite's null; Calcite's value where every row is Same over a string or a number. Unknown where a row parts or
         /// is missing, an operand the rows do not key is no literal, or Calcite raises.
         /// </summary>
-        static (bool Known, J? Value) Place(SqlValue.Call call, J.Obj document, RenderingTarget target)
+        internal static (bool Known, J? Value) Place(SqlValue.Call call, J.Obj document, RenderingTarget target)
         {
             if (RowNames.KeyOf(CosmosRendering.Definition, call.Function, call.Type) is not string function || Subjects.Contains(function) == false)
                 return (false, null);

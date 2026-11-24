@@ -24,7 +24,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     /// <see cref="CosmosEval"/> on every target the asserted set serves; a document <c>IrEval</c> tossed a coin on is
     /// unmeasured, and one every typed mode raises on is skipped (decision 2).
     /// </summary>
-    public sealed class RenderingSoundnessTests
+    public sealed partial class RenderingSoundnessTests
     {
 
         /// <summary>Source B's trials every pull request pays, of §10.3's 20 to 50.</summary>

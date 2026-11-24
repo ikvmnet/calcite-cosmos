@@ -267,8 +267,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// </summary>
         string? Compared(string name) =>
             _values.TryGetValue(name, out var bound) && bound is string text
-                ? CosmosQueries.IsStored(_query, name) ? EmulatorStoredText.WrittenOf(text) : text
+                ? CosmosQueries.IsStored(_query, name) ? EmulatorStoredText.WrittenOf(text) : RenderingPrinterFaults.Has(RenderingPrinterFault.M40) ? Serialised(text) : text
                 : null;
+
+        /// <summary>M40's value: the string as System.Text.Json writes it, a lone surrogate as U+FFFD, which no reader compares with.</summary>
+        static string Serialised(string text) => JsonSerializer.SerializeToElement(text).GetString()!;
 
         /// <summary>
         /// Reads the fallback in place of what was read: the statement unpaged, each conjunct a value no target can be sent

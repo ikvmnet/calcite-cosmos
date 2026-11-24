@@ -40,9 +40,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         readonly ulong _seed;
 
-        public World(int seed)
+        readonly IReadOnlyDictionary<long, SqlDatum>? _bound;
+
+        /// <param name="seed">The world's coins.</param>
+        /// <param name="bound">The value each parameter holds, by its ordinal, as Calcite's runtime converts it to the parameter's
+        /// type: a binding line 35 judges (3B); none where every parameter holds the world's own value.</param>
+        public World(int seed, IReadOnlyDictionary<long, SqlDatum>? bound = null)
         {
             _seed = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x632BE59BD9B4E019UL);
+            _bound = bound;
         }
 
         /// <summary>How many coins this world has tossed: questions it chose one of several answers to.</summary>
@@ -70,13 +76,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         public int Pick(int count, string question) => (int)(Hash(question) % (ulong)count);
 
         /// <summary>
-        /// Returns the value a parameter holds in this world: a SQL null a fifth of the time, and otherwise a value of its
-        /// type, as the driver binds one (<c>Calcite.AParameterComparesAsItsComparand</c>): a <c>VARIANT</c> null alone,
-        /// since the driver refuses any other value before the statement runs; an <c>ANY</c> a value of any class a caller
-        /// binds, a string, a boolean, an integer or a fraction, as it is.
+        /// Returns the value a parameter holds in this world, the value it is bound to where the world was given one: a SQL
+        /// null a fifth of the time, and otherwise a value of its type, as the driver binds one
+        /// (<c>Calcite.AParameterComparesAsItsComparand</c>): a <c>VARIANT</c> null alone, since the driver refuses any other
+        /// value before the statement runs; an <c>ANY</c> a value of any class a caller binds, a string, a boolean, an integer
+        /// or a fraction, as it is.
         /// </summary>
         public SqlDatum Parameter(SqlValue.Parameter parameter)
         {
+            if (_bound is not null && _bound.TryGetValue(parameter.Ordinal, out var bound))
+                return bound;
+
             var roll = Hash("?" + parameter.Ordinal + ":" + parameter.Type);
             if (roll % 5 == 0 || parameter.Type == "VARIANT")
                 return SqlDatum.Null;

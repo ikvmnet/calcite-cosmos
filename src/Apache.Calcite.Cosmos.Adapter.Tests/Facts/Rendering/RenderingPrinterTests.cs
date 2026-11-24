@@ -26,7 +26,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     /// byte, with its parameters bound to values of the translator's types; and each kind and literal as the translator
     /// writes and binds it.
     /// </summary>
-    public sealed class RenderingPrinterTests
+    public sealed partial class RenderingPrinterTests
     {
 
         static readonly string Alias = CosmosImplementor.DefaultRootAlias;

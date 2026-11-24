@@ -696,6 +696,189 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             }
         }
 
+        // ── A parameter (3B): G19, G21 to G25, each caught offline by line 35 or the pair tests ─────────────────────────
+
+        static readonly string[] Comparisons = ["=", "<>", "<", "<=", ">", ">="];
+
+        /// <summary>Statements comparing a reading over a container with a parameter by every operator, bare and beneath a <c>NOT</c>.</summary>
+        static string[] Against(string container, string reading) =>
+            [.. Comparisons.SelectMany(op => new[] { $"{reading} {op} ?", $"NOT ({reading} {op} ?)" }).Select(p => $"SELECT c.\"id\" FROM {container} AS c WHERE {p}")];
+
+        /// <summary>
+        /// Line 35 over a fault's statements, as built and planted: as built, no witness; planted, a witness on a document or
+        /// a binding the catch names.
+        /// </summary>
+        static void CaughtByLineThirtyFive(string fault, IReadOnlyList<string> sql, IReadOnlyList<CosmosServiceTarget> targets, Func<string, bool> catches, RenderingGraph? graph = null,
+            Func<IReadOnlyDictionary<long, ValueSet<string>>?, IReadOnlyDictionary<long, ValueSet<string>>?>? anchors = null, IReadOnlyList<CosmosContainerMetadata>? containers = null)
+        {
+            var built = RenderingSoundnessTests.Parameterised(sql, targets: targets, containers: containers);
+            var planted = RenderingSoundnessTests.Parameterised(sql, graph, anchors, targets, containers);
+            TestContext.Current.TestOutputHelper?.WriteLine($"{fault} as built: {built}\n  {string.Join("\n  ", built.Forms)}\n{fault} planted: {planted}\n  {string.Join("\n  ", planted.Forms)}\n  "
+                + string.Join("\n  ", planted.Witnesses.Take(5)));
+            built.Sent.Should().BePositive($"{fault}: S sends a form of its statements");
+            built.Witnesses.Should().BeEmpty($"{fault}: as built, line 35 finds nothing");
+            planted.Witnesses.Should().Contain(w => catches(w), $"{fault}: planted, line 35 finds its witness");
+        }
+
+        /// <summary>
+        /// G19 (3B): a parameter's place narrowed to one value of its kinds and null, the pair's cells cut over it alone. Over
+        /// products' undeclared name, which may hold the number 30, a text equality with a parameter is then exact by every
+        /// cell the gate sees, and S sends its guarded form; line 35 binds <c>'30'</c>, which Calcite's text reading of the
+        /// number equals and the service's number does not.
+        /// </summary>
+        [Fact]
+        public void G19_AParametersPlaceNarrowedToOneValueIsFoundByLineThirtyFive() =>
+            CaughtByLineThirtyFive("G19", Against("products", "JSON_VALUE(c.\"DOC\", '$.name')"), [CosmosServiceTarget.Azure], w => w.Contains("'30'", StringComparison.Ordinal),
+                Planted(G19));
+
+        /// <summary>
+        /// G21 (3B): an anchor place keeping a band its set's order parts, the high band, as the printer is told it: a value
+        /// holding U+E000 is then an anchor, its ordering sent as written, and the service's code point order parts from
+        /// Calcite's over a stored U+1F600, which line 35 finds.
+        /// </summary>
+        [Fact]
+        public void G21_AnAnchorPlaceKeepingAPartedBandIsFoundByLineThirtyFive() =>
+            CaughtByLineThirtyFive("G21", Against("ordering", "JSON_VALUE(c.\"DOC\", '$.s')"), [CosmosServiceTarget.Azure],
+                w => w.Contains("'\\uE000'", StringComparison.Ordinal) && w.Contains("\\uD83D\\uDE00", StringComparison.Ordinal),
+                anchors: held => held?.ToDictionary(h => h.Key, h => h.Value.Add(JsonValues.HighBand)));
+
+        /// <summary>
+        /// G22 (3B): a parameter's place without its null cell. Over ordering's <c>t</c>, a string or null, the comparison
+        /// bare is then exact, cheaper than its guarded form, and S sends it; line 35 binds SQL's null, which the service
+        /// compares as JSON's null and keeps <c>t</c>'s nulls by, where Calcite keeps nothing. The pairwise check over the
+        /// parameter's witnesses parts the bare form from the guarded one the gate agrees exact beside it, at the same null.
+        /// </summary>
+        [Fact]
+        public void G22_AParametersPlaceWithoutItsNullIsFoundByLineThirtyFive()
+        {
+            var sql = Against("ordering", "JSON_VALUE(c.\"DOC\", '$.t')");
+            CaughtByLineThirtyFive("G22", sql, [CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator], w => w.Contains("?0=null", StringComparison.Ordinal), Planted(G22));
+            RenderingPairwiseTests.Compare(Planned(Planted(G22), sql)).Disagreements.Should().Contain(d => d.Contains("?0=null", StringComparison.Ordinal), "the pairwise check finds it too");
+        }
+
+        /// <summary>
+        /// G23 (3B): the emulator's stored spelling read as keeping orderings too. Over a path declared to hold ASCII and
+        /// U+0000 alone, which parts no order, an ordering against a parameter is then exact under the emulator's set, and
+        /// sent in the stored spelling, in which U+0000 lies above every unit up to U+FDCF: line 35's document holding
+        /// U+0000 is kept by Calcite and not by the emulator, or the other way.
+        /// </summary>
+        [Fact]
+        public void G23_TheStoredSpellingsKeptTestsAppliedToAnOrderingAreFoundByLineThirtyFive()
+        {
+            var nul = new CosmosContainerMetadata("nul", ["/category"]).WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                """{ "type": "object", "properties": { "n": { "type": "string", "pattern": "^[\\u0000-\\u007F]*$" } } }""")!));
+            CaughtByLineThirtyFive("G23", [.. Against("nul", "JSON_VALUE(c.\"DOC\", '$.n')").Where(s => s.Contains("<", StringComparison.Ordinal) || s.Contains(">", StringComparison.Ordinal))],
+                [CosmosServiceTarget.Emulator], w => w.Contains("\\u0000", StringComparison.Ordinal), Planted(G23), containers: [nul]);
+        }
+
+        /// <summary>
+        /// G24 (3B, its plant b06's): a pair of numbers two doubles' readings compare placed by the numbers' exact values. Over
+        /// spec §1 item 4's witness, two paths holding 2^53 + 1 and 2^53, each held by its value, the equality of their
+        /// <c>DOUBLE</c> readings is then proven, where as built it is not; and judged on the document holding both, the form
+        /// S proves keeps it on Azure where Calcite, comparing their doubles, keeps it too, or drops it where Calcite keeps it:
+        /// the witness line 35 judges by. A parameter's <c>DOUBLE</c> comparison over a path that may hold such points S
+        /// declines, planted or not, spec §8.3 item 4's correctness fix; over a path declared within ±2^53 S proves it, and
+        /// line 35 holds those forms, but planted it declines them, a fraction's exact value parting from its double, which
+        /// sends nothing wrong. So line 35 cannot reach the plant through a parameter: it is caught on the witness itself.
+        /// </summary>
+        [Fact]
+        public void G24_ADoubleClaimPlacedByExactValueIsFoundOnItsWitness()
+        {
+            var (x, y) = (P("x"), P("y"));
+            var equal = Cmp(Typed(x, "DOUBLE"), PredicateAtom.Equal, Typed(y, "DOUBLE"));
+            var points = PathValues.Meet(PathValues.OfKinds(ValueSet.Of(JsonValues.IntegerType)), PathValues.OneOf(ValueSet.Of(JsonValues.Of(9007199254740993m), JsonValues.Of(9007199254740992m))));
+            var byValue = Measured with { WholeReadings = [(CosmosAnswer.Numeric, "value"), (CosmosAnswer.NumericPointedAsDouble, "value")] };
+            var document = new J.Obj(new(StringComparer.Ordinal) { ["x"] = new J.Num(9007199254740993m), ["y"] = new J.Num(9007199254740992m) });
+            foreach (var planted in new[] { false, true })
+            {
+                var theory = RenderingTheory.Define(planted ? G24(byValue) : byValue);
+                using var bundle = theory.Open(RenderingSet.Production);
+                var e = bundle.Write(equal);
+                bundle.Import(Source, x, points, JsonValues.AllBands);
+                bundle.Import(Source, y, points, JsonValues.AllBands);
+                bundle.Generate(e);
+                bundle.RunGenerate(RenderingBundle.WidthOf([equal])).Should().Be(Disciplined);
+                var best = bundle.ReadBest(e).Best;
+                if (planted == false)
+                {
+                    best.Should().BeNull("as built, the doubles' equality is not proven over the two points");
+                    continue;
+                }
+
+                best.Should().NotBeNull("planted, S proves it");
+                var tally = new RenderingSoundnessTests.Tally();
+                tally.Judge(RenderingSoundnessTests.Tally.Calcite(equal, document, new World(24)), equal, best!, Verdict.Equal, RenderPosition.Pos, document, [RenderingTarget.Azure], "G24");
+                TestContext.Current.TestOutputHelper?.WriteLine($"{best!.Text}: {string.Join(" | ", tally.Witnesses)}");
+                tally.Witnesses.Should().ContainSingle("the witness: Calcite's doubles are equal, Azure's integers are not");
+            }
+        }
+
+        /// <summary>
+        /// G25 (3B): <c>OnPair</c> reading no column's compile failure, a <c>VARIANT</c> ordering's among them. The two-path
+        /// <c>VARIANT</c> ordering, which raises on every cell as built and is never proven, then reads no raise where a side
+        /// is null or absent, where the service's comparison keeps nothing as Calcite's null does, and over paths holding
+        /// nothing else its bare form is proven (review S7), which the pair tests' check finds
+        /// (<c>RenderingPairTests.ATwoPathVariantOrderingRaisesOnEveryCellAndIsNeverProven</c>); a parameter's
+        /// <c>VARIANT</c> comparison forms no pair, its reading having no kind, so no form binds its slot planted or not,
+        /// which line 35 holds.
+        /// </summary>
+        [Fact]
+        public void G25_APairReadingNoColumnsCompileFailureIsFoundByThePairTests()
+        {
+            var planted = RenderingTheory.Define(G25(Measured));
+            var absent = PathValues.OfKinds(ValueSet.Of(JsonValues.NullType, PathValues.AbsentKind));
+            foreach (var op in new[] { PredicateAtom.Less, PredicateAtom.Greater })
+            {
+                var variant = new SqlPredicate.Compare(op, new SqlValue.Raw(LabelPath) { Column = "VARIANT" }, new SqlValue.Raw(KindPath) { Column = "VARIANT" });
+                foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                {
+                    RenderingPairTests.Generate(variant, set, absent, JsonValues.AllBands).Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{op} as built under {set}");
+                    RenderingPairTests.Generate(variant, set, absent, JsonValues.AllBands, planted).Answer.Kind.Should().Be(RenderingVerdictKind.Proven, $"{op} planted under {set}");
+                }
+            }
+
+            string[] sql = ["SELECT c.\"id\" FROM products AS c WHERE c.\"$.category\" < ?", "SELECT c.\"id\" FROM products AS c WHERE c.\"$.category\" = ?"];
+            var tally = RenderingSoundnessTests.Parameterised(sql, Planted(G25), targets: [CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator]);
+            (tally.Declined, tally.Witnesses.Count).Should().Be((4, 0), "a VARIANT parameter's comparison binds no slot, planted too");
+        }
+
+        /// <summary>G19's plant: a pair's parameter place narrowed to one value of its kinds, and null, before its cells are cut.</summary>
+        internal static RenderingDefinition G19(RenderingDefinition definition) => Narrowed(definition, right =>
+            PathValues.Meet(right, PathValues.OneOf(ValueSet.Of(OneOf(right), JsonValues.NullValue))));
+
+        /// <summary>G22's plant: a pair's parameter place without its null, before its cells are cut.</summary>
+        internal static RenderingDefinition G22(RenderingDefinition definition) => Narrowed(definition, right =>
+            PathValues.Meet(right, PathValues.OfKinds(ValueSet.From(right.Kinds.Where(k => k != JsonValues.NullType)))));
+
+        /// <summary>A pair's parameter side changed before the pair's cells are cut: what the gate then judges the pair over.</summary>
+        static RenderingDefinition Narrowed(RenderingDefinition definition, Func<PathValues, PathValues> narrowed) => definition with
+        {
+            Split = (spelling, values, chars, cuts) => definition.Split(spelling,
+                PlaceSpellings.Sides(spelling) is (_, var right) && PlaceSpellings.ParameterOf(right) is not null && values.Pair is { } pair
+                    ? values with { Pair = pair with { Right = narrowed(pair.Right) } } : values,
+                chars, cuts),
+        };
+
+        /// <summary>One value a place's kinds hold: a string, an integer, a fraction or a boolean.</summary>
+        static string OneOf(PathValues place) =>
+            place.Kinds.Contains(JsonValues.StringType) ? JsonValues.Of("x") : place.Kinds.Contains(JsonValues.IntegerType) ? JsonValues.Of(0m)
+            : place.Kinds.Contains(JsonValues.FractionType) ? JsonValues.Of(0.5m) : JsonValues.Of(true);
+
+        /// <summary>G23's plant: each comparator whose spelling keeps a test keeping every ordering too.</summary>
+        internal static RenderingDefinition G23(RenderingDefinition definition) => definition with
+        {
+            Keeps = [.. definition.Keeps, .. definition.Keeps.Select(k => k.Comparator).Distinct()
+                .SelectMany(c => new[] { CosmosServiceTest.Less, CosmosServiceTest.LessOrEqual, CosmosServiceTest.Greater, CosmosServiceTest.GreaterOrEqual }.Select(t => (c, t)))],
+        };
+
+        /// <summary>G25's plant: a pair's cells read with no column's answer that the test fails to compile, beside no literal.</summary>
+        internal static RenderingDefinition G25(RenderingDefinition definition) => definition with
+        {
+            Pair = (atom, columns, vector, readings) => definition.Pair(atom, columns.Entries
+                .Where(e => (e.Key.Operand == CosmosValueClass.None && e.Value is { Whole: Truths.Raises, Compared: Truths.None }) == false)
+                .Aggregate(RawTruths.Empty, (all, e) => RawTruths.Union.Merge(all, RawTruths.Of(e.Key, e.Value))), vector, readings),
+        };
+
         /// <summary>G2's graph: a planted template proposing, beside each template's form, that form with its null guard dropped, over a definition given.</summary>
         static RenderingGraph Unguarding(Func<RenderingDefinition, RenderingDefinition>? define = null) => Planted(define, theory =>
             theory.Graph.Rulesets.Single(r => r.Name == "spell").DefineRule("planted: a template's form with its null guard dropped", r =>
@@ -713,9 +896,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// G24's plant (3B): a pair of numbers two doubles' readings compare placed by the numbers' exact values, as though
-        /// Calcite compared them so, where it compares their doubles. Kept switched off: nothing here asserts its catch, the
-        /// spec's witness of 2^53 + 1 against a <c>DOUBLE</c> parameter's 2^53, which line 35 finds from b11;
-        /// <c>RenderingNumberTests</c> holds that the plant proves what the honest graph does not.
+        /// Calcite compared them so, where it compares their doubles; <c>RenderingNumberTests</c> holds that it proves what the
+        /// honest graph does not, and <see cref="G24_ADoubleClaimPlacedByExactValueIsFoundOnItsWitness"/> catches it.
         /// </summary>
         internal static RenderingDefinition G24(RenderingDefinition definition) => definition with
         {

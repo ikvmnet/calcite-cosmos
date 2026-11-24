@@ -52,7 +52,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// What S generates for a predicate under a set, each path imported as these values and characters; the rows the run
         /// left, and the most cells a partition holds.
         /// </summary>
-        static (RenderingAnswer Answer, RenderingRun Run, long Rows, int Cells) Generate(SqlPredicate root, RenderingSet set, PathValues values, ValueSet<string> chars, RenderingTheory? theory = null) =>
+        internal static (RenderingAnswer Answer, RenderingRun Run, long Rows, int Cells) Generate(SqlPredicate root, RenderingSet set, PathValues values, ValueSet<string> chars, RenderingTheory? theory = null) =>
             Generate(root, set, _ => values, chars, theory);
 
         /// <summary>What S generates for a predicate under a set, as above, each path imported as the values it is given.</summary>

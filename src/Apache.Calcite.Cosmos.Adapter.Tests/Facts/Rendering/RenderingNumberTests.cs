@@ -231,7 +231,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// finds them apart: the spec's witness of a placement by exact value under a double's claim. Over those two points
         /// the cell reads TRUE beside the service's false, so <c>=</c> is not Proven, under the shipped readings or under a
         /// service planted to hold every whole number by its value; and G24's plant, placing it by the exact values, proves it
-        /// there, as line 35 will find (b11).
+        /// there, which <see cref="RenderingGateFaultTests.G24_ADoubleClaimPlacedByExactValueIsFoundOnItsWitness"/> catches on
+        /// this witness.
         /// </summary>
         [Fact]
         public void TheDoubleOfAStoredIntegerPast2To53IsNotProvenEqualToAnotherWhoseInt64Differs()

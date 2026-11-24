@@ -210,6 +210,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             }
         }
 
+        /// <summary>
+        /// M39 (3B): the twin rule copying an implied agreement of a leaf's plain twin as the anchored leaf's exact one. A
+        /// form that keeps every row the comparison keeps, and more, is then the cheapest exact form of the anchored ordering,
+        /// and of the copy S admits a conjunct on: the equality of a keyset seek over a string or null without its guard, which
+        /// keeps the nulls a null value is compared with, rows Calcite drops, and line 35 finds. As built, nothing.
+        /// </summary>
+        [Fact]
+        public void M39TheTwinCopyingAnImpliedAgreementAsExactIsFoundByLineThirtyFive()
+        {
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')", T = "JSON_VALUE(c.\"DOC\", '$.t')";
+            string[] sql = [.. new[] { S, T }.Select(p => $"SELECT c.\"id\" FROM ordering AS c WHERE {p} > ? OR ({p} = ? AND c.\"id\" > ?)"),
+                .. new[] { "<", "<=", ">", ">=" }.Select(op => $"SELECT c.\"id\" FROM ordering AS c WHERE {T} {op} ? OR {T} = ?")];
+            var built = RenderingSoundnessTests.Parameterised(sql, targets: [CosmosServiceTarget.Azure]);
+            var planted = RenderingSoundnessTests.Parameterised(sql, Graph(d => d, ImpliedTwin), targets: [CosmosServiceTarget.Azure]);
+            TestContext.Current.TestOutputHelper?.WriteLine($"as built: {built}; planted: {planted}; " + string.Join(" | ", planted.Witnesses.Take(5)));
+            built.Witnesses.Should().BeEmpty("as built, line 35 finds nothing");
+            planted.Witnesses.Should().NotBeEmpty("planted, line 35 finds the rows an implied form keeps beyond Calcite's");
+        }
+
+        /// <summary>M39's plant: the twin rule reading the plain twin's implied agreement and its vacuity, and writing them as the anchored leaf's exact ones.</summary>
+        static void ImpliedTwin(RenderingTheory theory) =>
+            theory.Graph.Rulesets.Single(r => r.Name == "gate").DefineRule("planted M39: a leaf of the anchored copy agrees exactly wherever its plain twin is implied", r =>
+            {
+                var (a, e) = r.Vars<Pred, Pred>("a", "e");
+                var (pos, f, p) = r.Vars<RenderPosition, ServiceForm, Proof>("pos", "f", "p");
+                var v = r.Var<bool>("v");
+                r.When(theory.Twin.Of(a, e), p.Is(theory.Agrees.Of(e, pos, f, Verdict.Implies)), v.Is(theory.Vacuous.Of(e, pos, f, Verdict.Implies)));
+                r.Then(theory.Agrees.Of(a, pos, f, Verdict.Equal).Is(p), theory.Vacuous.Of(a, pos, f, Verdict.Equal).Is(v));
+            });
+
         /// <summary>A plant's run, once a process: its triggers planned through it.</summary>
         internal static Planted Run(string fault) => Runs.GetOrAdd(fault, f => new Lazy<Planted>(() => Planned(Plants[f]))).Value;
 
@@ -311,12 +341,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Statements planned as the differential plans them, in a schema of their own asking a graph under the sets the legs
-        /// plan under.
+        /// plan under, over the differential's containers unless others are given.
         /// </summary>
-        internal static RenderingCheckRun Generated(RenderingGraph graph, string input, IReadOnlyList<string> statements)
+        internal static RenderingCheckRun Generated(RenderingGraph graph, string input, IReadOnlyList<string> statements, IReadOnlyList<CosmosContainerMetadata>? containers = null)
         {
             var generated = new RenderingGenerateRun(graph, RenderingGenerateRun.AssertedSets);
-            return RenderingCheckRun.Over(RenderingInputs.Differential(input, statements, generated.Bind(CosmosDifferentialTests.Containers)), generated: generated);
+            return RenderingCheckRun.Over(RenderingInputs.Differential(input, statements, generated.Bind(containers ?? CosmosDifferentialTests.Containers)), generated: generated);
         }
 
         /// <summary>A planted best: a negation's operand's best at the position <paramref name="at"/> gives, negated, as the negation's.</summary>

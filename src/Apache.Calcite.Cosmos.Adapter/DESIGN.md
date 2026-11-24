@@ -8342,7 +8342,8 @@ arm of the flow's own: an `OR` in an `AND` unparenthesised, a junction's last me
 comparison, each comparison of a junction and each point of an `IN` bound with its neighbour's value, a property's first
 letter's case flipped. Each is caught by the round trip over the forms S chose, on every form it can change: 22, 206,
 10, 91 and 307 of the pull request's 310, and 50, 485, 55, 211 and 662 of the gate's 665 (M16 cannot change a name with
-no letter first, `_ts`). A plant reaches no flow that did not plant it.
+no letter first, `_ts`). A plant reaches no flow that did not plant it. The faults of a parameter's slots and records,
+M34 to M38, and the reader's M40, are 3B's (*What holds a parameter's forms to Calcite*).
 
 **What runs unarmed.** Each schema's rendering graph prints each generation's warm-up answer on the build's thread,
 kept as its reasoning's `Warmed`, so that the first plan pays neither S's first question nor the printer's JIT; it is
@@ -11326,7 +11327,8 @@ comparison over 0, ±2^31, ±2^53, ±(2^53 + 1), 2^63 - 1, -2^63 and fractions t
 numbers the imports admit lie in exactly one cell, and every way of reading them lies as the comparison says. The spec's
 witness is 2^53 + 1 against 2^53 read by a double's reading: Calcite reads them level, a service holding both as int64s
 apart, and the cell is placed so on both sides, so `=` is not proved there; G24's plant, placing it by the exact values,
-proves it (`RenderingNumberTests`), which line 35 finds once it is built.
+proves it (`RenderingNumberTests`), and the form it proves is judged on the document holding both (*What holds a
+parameter's forms to Calcite*).
 
 **What plans moved.** None the plan digests hold: their comparisons of two numeric readings are of two `DECIMAL`
 readings, which claim nothing, and of a path's `INTEGER` reading against itself, which the reflexive order placed
@@ -11618,6 +11620,103 @@ fails*): a lone surrogate there is now sent the bound and answered too, until th
 (`TheKeyOrderedAgainstAParameterIsSentOnAzureAlone`). The emulator writes no anchor, so nothing changes there
 (`CosmosOrderedCursorTests`, `CosmosCursorsTests`, `CosmosQueriesTests`, `CosmosImplementorTests`). S still has 216
 rules: the reader and the bind add none.
+
+### What holds a parameter's forms to Calcite
+
+**Line 35, no form over a parameter has a witness.** `RenderingSoundnessTests.NoParameterFormHasAWitness` plans the
+differential's statements with parameters and a generated population, each reading of a declaration of the
+differential's containers compared with a parameter by each operator, bare and beneath a `NOT`: a declared string, a
+string or null, an undeclared path, a pattern's ASCII, `RETURNING VARCHAR(1)` and `CHAR(3)`, the raw `id`, `TINYINT`,
+`SMALLINT`, `INTEGER`, `BIGINT`, `DOUBLE` and `BOOLEAN` readings, a concatenation, `UPPER`, `LOWER`, `CHAR_LENGTH`,
+`SUBSTRING` and `TRIM` of a declared string, a cast of the accessor to `INTEGER` and to `BOOLEAN`, the service's `_ts`,
+and `DECIMAL` and `REAL`, which S places no comparison of; and over a container of the line's own, declaring a number
+and an integer within ±2^53 and an integer within ±100, `DOUBLE`, `FLOAT` and `BIGINT` readings of the first two, a cast
+of the integer's accessor to `BIGINT`, and `TINYINT` and `SMALLINT` of the third, which no declaration of the
+differential's containers lets S prove. Each is planned under Production and the emulator's set in a schema of its own,
+so that S opens a bundle for it rather than answer from its memo a question keyed by the parameter's type and not its
+length, and its admission is taken with every conjunct S's, as the switch will own them. Its forms and its residuals'
+weakenings are printed and built as a plan builds a statement, and run through the real reader, `CosmosCursors.Open`,
+each parameter bound to every witness of its type and to every value a cell of the bundle sets its place to: for a
+string a lone high and a lone low surrogate, `a` and one against a stored `a` U+FFFD, U+0000, U+FDD0, U+E000, U+FFFD, a
+pair, `''`, `'x'` and `'30'`; for an integer each type's limits, ±2^31, ±2^53 and ±(2^53 + 1); for a double −0.0, 1.5,
+0.1 and 2^53; both booleans; and null. The documents are drawn from the bundle's cells and from values at the same
+boundaries, a number written with a point past 2^53 among them, each that the declaration allows. A canned executor
+answers each statement the reader sends by the line's model of the service: the text read back as a form by the check
+reader, a presence slot's null test as the constant it is and a value sent in the stored spelling as written, evaluated
+by `CosmosEval` on the set's target, and each kept document returned with the members the recheck reads, a computed
+place's projected by the function rows (`CosmosEval.Place`). What the reader keeps, beside each residual conjunct
+Calcite's own filter above holds, is held to Calcite itself in process, each conjunct compiled by Calcite's executor and
+its parameters handed over as Calcite's own driver hands them, so the value compared is the one Calcite's generated code
+converts, cut to a `VARCHAR(1)` or padded to a `CHAR(3)` (`CalciteInProcess.Bound`). So an anchored form is judged as
+sent for an anchor value, its bound and the reader's recheck for one that is no anchor, and the fallback and its recheck
+for a value no target can be sent; the recheck is the reader's own, never a model of it. A document Calcite raises on is
+set aside (decision 2). A binding the statement fails by name on is counted apart only where the plan left the failure:
+a value no target can be sent in a value slot that no fallback entry and no anchored comparison of the plan names, as
+beneath a `NOT` or in a `CASE`, which `TODO.md` keeps, and a value Calcite cannot convert, where Calcite raises too.
+Where the plan names every slot holding such a value it promised an answer, and the bind's refusal is a witness: handed
+the statement without the entries whose conjunct is a disjunction, the keyset seek, `t IN (?, 'apple')` and
+`t = ? OR s = 'a'` fail by name on a lone surrogate, which line 35 finds
+(`AFailureByNameOnASlotThePlanCanDoWithoutIsAWitness`). A parameter of a type S places no comparison of is held to be
+bound in no value slot, and its statement is judged with it bound to null and, a `DECIMAL` or a `REAL`, to numbers,
+which only Calcite's filter above reads, so a conjunct beside it is judged too
+(`AStatementHoldingAParameterOfATypeSPlacesNoComparisonOfIsJudged`). Each form the line prints is held to its records by
+the grown round trip (below), so the records the failure branch reads a promise off are held over the line's own forms.
+IrEval, the model the soundness lines judge by, is held to Calcite on every document it measures, its world binding each
+parameter to the value converted.
+
+**What it found.** Over its 428 statements under both sets, 856, S's forms are sent for 840, the 48 over a `DECIMAL` or
+a `REAL` among them, which bind no value slot of their type, and nothing of S's for the 16 orderings of the boolean
+cast; each of the 844 forms printed is recorded as it implies; 13,264 bindings and 213,748 documents judged, every one
+kept or dropped as Calcite keeps or drops it, 106,080 more set aside where Calcite raises, none unmeasured; 602 bindings
+read again and 183 through a fallback; 156 failing by name on a lone surrogate, each beneath a `NOT`; no witness, and
+IrEval nowhere apart from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
+number and integer, the `BIGINT` ones over the integer, the `SMALLINT` ones, those of the casts to `INTEGER` and
+`BIGINT` and of `_ts`, and the boolean cast's equalities, under both sets, so the doubles −0.0, 0.1, 1.5 and 2^53 and
+the integer limits meet exact forms; `TINYINT`, whose reading claims no value order, and the paths that may hold an
+integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
+a `NOT` of a string the code point order may part, and under the emulator's set the equalities of `UPPER`, `LOWER` and
+`TRIM`. `CosmosEval` now answers a comparison with a null literal as one with a path holding null, the outcomes measured
+of two paths (`Service.TwoPathsCompareAsAPathAndALiteral`): a parameter bound to SQL's null is sent as JSON's, and
+before it every comparison with one was unmeasured.
+
+**Every fault is caught offline.** Of the gate's (`RenderingGateFaultTests`): G19, a parameter's place narrowed to one
+value of its kinds and null before a pair's cells are cut, makes a text equality over an undeclared path exact, which
+line 35's `'30'` refutes against a stored 30; G21, an anchor place keeping the high band as the printer is told it,
+sends U+E000 as an anchor, refuted against a stored U+1F600; G22, a place without its null, sends the bare comparison,
+refuted by line 35's null and by the pairwise check; G23, the emulator's stored spelling read as keeping orderings,
+sends an ordering under the emulator's set over a path of ASCII and U+0000, refuted by a stored U+0000; G25, `OnPair`
+reading no column's compile failure, proves the two-path `VARIANT` ordering over nulls, which the pair tests' check
+catches, and binds no slot of a `VARIANT` parameter either way, which line 35 holds. G24, the scalar pair placed by
+exact value under a double's claim, proves the equality of two `DOUBLE` readings over 2^53 + 1 and 2^53, and its form,
+judged on the document holding both, is the witness. Line 35 cannot reach it through a parameter: over a path that may
+hold an integer past 2^53 S declines a `DOUBLE` comparison with one, planted or not, a correctness fix (spec §8.3 item
+4), and over a path declared within ±2^53 the plant declines the forms S proves there, a fraction's exact value parting
+from its double, which sends nothing wrong. Of the printer's (`RenderingPrinterFault`), none of M34, a value slot
+without its held length, M35, the guard bound as the value or the value unspelled under the stored spelling, M36, an
+anchored ordering answered from the service, M36b, a member the service answers dropped from its junction's recheck,
+M36c, one rechecked as a comparison the reader makes, M37, the bound on the wrong side, M38, an admitted conjunct's
+fallback without its recheck, and M38b, a fallback naming the first value slot written in place of each it may drop,
+changes the text the reader reads back, which the round trip read alone. So the round trip grows:
+`RenderingPrinterTests.Recorded` writes from the form and its conjunct's slots alone what the printer's whole output
+must be, each slot's shape, the stored names, each comparison record, the recheck, and the fallback with the value slot
+of each comparison it may drop, once, and no other, and each fault parts wherever it can show: M34 on 29 of the 57 forms
+over a parameter the differential's statements admit or weaken and five written by hand, M35 on 27, M36 and M37 on 10,
+M36b and M36c on 17, M38 on 18 and M38b on 2; and over line 35's own forms each is found among its witnesses
+(`LineThirtyFiveHoldsTheRecordsOfEachFormItPrints`). M38 and the reader's M40, a row compared with the value as
+System.Text.Json writes it, are caught by line 35's lone surrogates too, M40 by the reader's tests over P1's rows, and
+M37 by the reader's test of the seek the printer writes. S's M39, the twin copying an implied agreement as exact, gives
+the anchored copy of a keyset seek over a string or null its equality without the guard, keeping the nulls a null value
+is compared with, which line 35 finds (`RenderingGenerateMutationTests`).
+
+**The pairwise check** compares two exact candidates of a node comparing a parameter with each parameter bound to each
+of line 35's witnesses its place holds, every one but a lone surrogate and an integer outside its type, the others to
+null, and every parameter of one type bound to each witness together, as line 35 binds them past its limit
+(`RenderingPairwiseTests.EveryTwoExactCandidatesOverAParameterAgree`): 918 pairs of the population's bundles, 912 over a
+parameter and each of those at a node comparing one, keep alike over 68,310 documents, bindings and targets, and the
+pairs over no parameter as before.
+
+**What it decides now.** Nothing sent changes, and the plan digests are byte-equal: the faults are switches no plan
+reads unplanted, and the rest is the tests'. S still has 216 rules.
 
 ## Differential testing
 
