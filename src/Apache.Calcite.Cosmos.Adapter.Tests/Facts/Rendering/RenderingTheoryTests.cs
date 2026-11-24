@@ -485,9 +485,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         [Fact]
         public void TheTargetsMergeIntoOneEntryForEachSettledKey()
         {
-            // An ordering against a boolean, which no row measures.
-            var once = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, True, True);
-            var twice = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, True, False);
+            // An ordering against an array, which no row measures.
+            var once = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, CosmosValueClass.Array, CosmosValueClass.Array);
+            var twice = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, CosmosValueClass.Array, CosmosValueClass.Object);
             var theory = RenderingTheory.Define(ProbeRows.Planted([.. ProbeRows.Rows,
                 new("Service.Planted", once, RenderingTarget.Emulator, CosmosAnswer.False),
                 new("Service.Planted", twice, RenderingTarget.Emulator, CosmosAnswer.False),

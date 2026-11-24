@@ -291,7 +291,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // ── What the rendering check reads, measured whole on the emulator and the probe account (D7) ──
 
             new("Service.ComparisonWithinAType",
-                "A comparison of a string with a string, or of a number with a number, is true or false as the two stand in the type's order, never undefined; against a value of another type = is false, != true and an ordering undefined, and over an absent path each is undefined. = and != against true or false are true or false over every value but an absent path.",
+                "A comparison of a string with a string, or of a number with a number, is true or false as the two stand in the type's order, never undefined; against a value of another type = is false, != true and an ordering undefined, and over an absent path each is undefined. = and != against true or false are true or false over every value but an absent path; <, <=, > and >= against true or false are true or false over a boolean as false stands below true, false < false and true < true false and false < true true, and undefined over every other value, a null and an absent path among them.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Family, "Measurements.CosmosJsonTypeMeasurementTests.AComparisonWithinATypeIsTrueOrFalse",
                 [
                     // Another type's cells, where an earlier row of the family answers them, are its.
@@ -311,6 +311,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(Test.NotEqual, Class.True, Both, "true=false false=true absent=undefined null=true number=true string=true object=true array=true"),
                     new(Test.Equal, Class.False, Both, "true=false false=true absent=undefined null=false number=false string=false object=false array=false"),
                     new(Test.NotEqual, Class.False, Both, "true=true false=false absent=undefined null=true number=true string=true object=true array=true"),
+                    // Two booleans ordered, the literal bound as a parameter is (3B): false below true, every other value undefined.
+                    .. new[] { (Test.Less, Class.True, "false", "true"), (Test.Less, Class.False, "false", "false"), (Test.LessOrEqual, Class.True, "true", "true"),
+                        (Test.LessOrEqual, Class.False, "false", "true"), (Test.Greater, Class.True, "false", "false"), (Test.Greater, Class.False, "true", "false"),
+                        (Test.GreaterOrEqual, Class.True, "true", "false"), (Test.GreaterOrEqual, Class.False, "true", "true") }.Select(o =>
+                        new CosmosOutcome(o.Item1, o.Item2, Emulator, $"true={o.Item3} false={o.Item4} absent=undefined null=undefined number=undefined string=undefined object=undefined array=undefined")),
                 ]),
             new("Service.ConnectivesAreKleene",
                 "AND and OR are Kleene's over true, false and undefined, in either order, a value that is no boolean and an absent path read as undefined, and NOT over undefined is undefined: false AND anything is false and true OR anything true, either way round.",
