@@ -11753,7 +11753,10 @@ read again and 183 through a fallback; 156 failing by name on a lone surrogate, 
 IrEval nowhere apart from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
 number and integer, the `BIGINT` ones over both, the `SMALLINT` ones, those of the casts to `INTEGER` and
 `BIGINT` and of `_ts`, every comparison of the boolean readings, and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
-1.5 and 2^53 and the integer limits meet exact forms; a `TINYINT`'s orderings, which compare unsigned bytes in process,
+1.5 and 2^53 and the integer limits meet exact forms, but on a `TINYINT` or a `BIGINT` reading: line 35 sets aside the
+documents a reading raises over, which for `RETURNING TINYINT` are every number and for `RETURNING BIGINT` every number
+written with a point, so `RenderingParameterTests.ATinyintOrBigintFormProvenAgainstAParameterKeepsWhatItsColumnKeeps`
+holds those forms to their column in process instead; a `TINYINT`'s orderings, which compare unsigned bytes in process,
 and the paths that may hold an integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
 a `NOT` of a string the code point order may part, and under the emulator's set the equalities of `UPPER`, `LOWER` and
 `TRIM`. `CosmosEval` now answers a comparison with a null literal as one with a path holding null, the outcomes measured

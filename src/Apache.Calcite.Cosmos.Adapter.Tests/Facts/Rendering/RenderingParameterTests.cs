@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation;
 using Apache.Calcite.Cosmos.Facts;
 using Apache.Calcite.Cosmos.Facts.Rendering;
 using Apache.Calcite.Cosmos.Facts.Saturation;
@@ -284,6 +285,91 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                             answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{op} under {set} over integers from {least} to {most}");
                     }
             }
+        }
+
+        /// <summary>
+        /// Every form S proves of a <c>TINYINT</c> or <c>BIGINT</c> reading compared with a parameter of its type, by each
+        /// operator bare and beneath a <c>NOT</c> under both sets, keeps on every value the path's declaration allows, bound to
+        /// every value of the parameter, exactly what Calcite's column of the type keeps in process, the service's answer read
+        /// off the form with the parameter written in as the literal the bind sends (<see cref="CosmosEval"/>). Line 35 never
+        /// judges these placements: <c>RETURNING TINYINT</c> raises over every number and <c>RETURNING BIGINT</c> over one
+        /// written with a point, and it sets aside every document a reading raises over. The stored values are the boundaries,
+        /// -1.0, -0.0 and 5.0 beside a <c>TINYINT</c>'s integers and ±9007199254740991.5, 2^53 with and without a point, a
+        /// fraction and an int-sized number beside a <c>BIGINT</c>'s; the bound ones each type's limits, -1, 0, 1 and
+        /// 2^53 - 1 to 2^53 + 2 either way.
+        /// </summary>
+        [Fact]
+        public void ATinyintOrBigintFormProvenAgainstAParameterKeepsWhatItsColumnKeeps()
+        {
+            using var connection = Measurements.MaterialisedTable.Open();
+            static PathValues Within(ValueSet<string> kinds, decimal least, decimal most) =>
+                PathValues.Meet(PathValues.OfKinds(kinds), PathValues.Meet(PathValues.Above(Bound.AtLeast(least)), PathValues.Below(Bound.AtMost(most))));
+            ValueSet<string> integers = ValueSet.Of(IntegerType), numbers = ValueSet.Of(IntegerType, FractionType);
+            object?[] tiny = [null, -128L, -2L, -1L, 0L, 1L, 5L, 100L, 127L];
+            object?[] big = [null, 0L, 1L, -1L, 2147483648L, -2147483649L, 9007199254740991L, 9007199254740992L, 9007199254740993L, 9007199254740994L,
+                -9007199254740991L, -9007199254740992L, -9007199254740993L, -9007199254740994L, long.MaxValue, long.MinValue];
+            string[] near = ["9007199254740992", "9007199254740992.0", "9007199254740991.5", "9007199254740991.7", "9007199254740991", "9007199254740990.5", "4503599627370495.5",
+                "-9007199254740992", "-9007199254740992.0", "-9007199254740991.5", "0", "-0.0", "0.0", "1", "-1", "-1.0", "2.5", "2147483648", "2147483647.0", "-2147483649.0"];
+            var cases = new (string Type, SqlTypeName Column, PathValues Values, string?[] Stored, object?[] Bound)[]
+            {
+                ("TINYINT", SqlTypeName.TINYINT, Within(integers, -100, 100), ["-100", "-5", "-1", "-1.0", "-0.0", "0", "0.0", "1", "5", "5.0", "100"], tiny),
+                ("TINYINT", SqlTypeName.TINYINT, Within(integers, 0, 127), ["0", "0.0", "-0.0", "1", "5", "5.0", "126", "127"], tiny),
+                ("TINYINT", SqlTypeName.TINYINT, Within(integers.Add(NullType), -128, 127), ["null", null, "-128", "-1", "0", "1", "127"], tiny),
+                ("BIGINT", SqlTypeName.BIGINT, Within(numbers, -9007199254740992m, 9007199254740992m), near, big),
+                ("BIGINT", SqlTypeName.BIGINT, Within(integers, -9007199254740992m, 9007199254740992m), [.. near.Where(v => v.Contains('.') == false || v.EndsWith(".0", StringComparison.Ordinal))], big),
+                ("BIGINT", SqlTypeName.BIGINT, Within(numbers.Add(NullType), -9007199254740992m, 9007199254740992m), ["null", null, "9007199254740991.5", "-9007199254740992", "-1.0", "5"], big),
+            };
+
+            var proven = new Dictionary<string, int>();
+            var judged = 0;
+            var witnesses = new List<string>();
+            foreach (var (type, column, values, stored, bound) in cases)
+            {
+                // What Calcite's column keeps, a letter a stored value, of each predicate under each binding: a value it reads
+                // no number of fails, and is set aside, as the gate sets a raise aside.
+                var readable = stored.Where(v => Measurements.MaterialisedTable.Of(column, [v is "null" ? null : v]).Failure(connection, "\"v\" IS NULL") is null).ToArray();
+                var predicates = Comparisons.SelectMany(op => new[] { $"(\"v\" {op} ?)", $"NOT (\"v\" {op} ?)" }).ToArray();
+                var table = Measurements.MaterialisedTable.Of(column, readable.Select(v => v is "null" ? null : v));
+                var calcite = bound.ToDictionary(b => b ?? "null", b => table.Ask(connection, [.. predicates.Select(_ => b)], predicates));
+                foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                    for (var i = 0; i < predicates.Length; i++)
+                    {
+                        var compared = Cmp(OracleFixture.Typed(NamePath, type), Comparisons[i / 2], Param(0, type));
+                        var answer = Generate(i % 2 == 0 ? compared : new SqlPredicate.Not(compared), set, values, Ascii);
+                        if (answer.Kind != RenderingVerdictKind.Proven)
+                            continue;
+
+                        proven[type] = proven.GetValueOrDefault(type) + 1;
+                        var target = set == RenderingSet.Emulator ? RenderingTarget.Emulator : RenderingTarget.Azure;
+                        foreach (var b in bound)
+                            for (var s = 0; s < readable.Length; s++, judged++)
+                            {
+                                var document = new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal));
+                                if (readable[s] is { } json)
+                                    document.Properties["name"] = json == "null" ? new J.Null() : new J.Num(decimal.Parse(json, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture));
+                                var said = CosmosEval.On(Written(answer.Best!, b), document, target);
+                                said.Should().NotBeNull($"{answer.Best} over {readable[s] ?? "absent"}");
+                                var letter = calcite[b ?? "null"][i][s];
+                                if ((letter == 'T') != (said == ServiceOutcomes.True))
+                                    witnesses.Add($"{type} over {values} under {set}: {predicates[i]} sent as {answer.Best}, stored {readable[s] ?? "absent"}, bound {b ?? "null"}: Calcite {letter}, the service {said}");
+                            }
+                    }
+            }
+
+            witnesses.Should().BeEmpty();
+            (proven.GetValueOrDefault("TINYINT"), proven.GetValueOrDefault("BIGINT"), judged > 0).Should().Be((24, 72, true), "TINYINT's equalities and every BIGINT comparison are proven");
+
+            // The form with the parameter's slot written as the literal the bind sends: its comparison as one with a literal,
+            // its null test a constant.
+            static ServiceForm Written(ServiceForm form, object? value) => form.Kind switch
+            {
+                ServiceFormKind.ComparePaths when form.Right == PlaceSpellings.Parameter(0) => ServiceForm.CompareOf(form.Test, form.Path!, value is long l ? Of((decimal)l) : NullValue),
+                ServiceFormKind.Test when form.Path == PlaceSpellings.Parameter(0) => ServiceForm.ConstantOf(value is null),
+                ServiceFormKind.Not => ServiceForm.NotOf(Written(form.Members[0], value)),
+                ServiceFormKind.And or ServiceFormKind.Or => ServiceForm.JunctionOf(form.Test, form.Members.Select(m => Written(m, value))),
+                _ when form.Paths.Contains(PlaceSpellings.Parameter(0)) => throw new InvalidOperationException("a form over the parameter not bound: " + form.Text),
+                _ => form,
+            };
         }
 
         /// <summary>
