@@ -256,6 +256,43 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// Two <c>TINYINT</c> values compare as unsigned bytes in process, a value below 0 above every other
+        /// (<c>Calcite.ScalarsCompareByValue</c>), where the service compares them by value: over integers within ±100, <c>=</c>
+        /// and <c>&lt;&gt;</c> of two <c>TINYINT</c> readings are Proven under both sets, each keeping on documents what
+        /// Calcite's column keeps there, and an ordering is not, its cell of a value from 0 against one below 0 answered TRUE
+        /// in process and false by the service; over integers from 0 to 100, every ordering is Proven too, and keeps what the
+        /// column keeps.
+        /// </summary>
+        [Fact]
+        public void TwoTinyintsCompareAsUnsignedBytes()
+        {
+            using var connection = Measurements.MaterialisedTable.Open();
+            PathValues Within(decimal least, decimal most) => PathValues.Meet(PathValues.OfKinds(ValueSet.Of(IntegerType)), PathValues.Meet(PathValues.Above(Bound.AtLeast(least)), PathValues.Below(Bound.AtMost(most))));
+            foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                foreach (var op in Comparisons)
+                {
+                    var (answer, _) = Generate(Pair(op, "TINYINT"), set, Within(-100, 100));
+                    if (op is PredicateAtom.Equal or PredicateAtom.NotEqual)
+                    {
+                        answer.Kind.Should().Be(RenderingVerdictKind.Proven, $"{op} under {set}: {answer.Reason}");
+                        Agrees(connection, op, SqlTypeName.TINYINT, answer.Best!, set, ["0", "1", "-1", "5", "-5", "100", "-100"]);
+                    }
+                    else
+                        answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{op} under {set} over integers within ±100");
+
+                    var (natural, _) = Generate(Pair(op, "TINYINT"), set, Within(0, 100));
+                    natural.Kind.Should().Be(RenderingVerdictKind.Proven, $"{op} under {set} over integers from 0 to 100: {natural.Reason}");
+                    Agrees(connection, op, SqlTypeName.TINYINT, natural.Best!, set, ["0", "1", "5", "100"]);
+                }
+
+            var apart = new PathCell.Pair(new PathCell.Point(Of(5m)), new PathCell.Point(Of(-1m)), 1, 1);
+            Compared(PredicateAtom.Less, "TINYINT").OnCell(apart, ProbeRows.Columns, ProbeRows.ReaderRows).Should().Be(Truths.True | Truths.Raises,
+                "the column reads -1 as the byte 255, above 5, and RETURNING TINYINT raises over every number");
+            Compared(PredicateAtom.Less, "TINYINT").OnCell(apart with { Left = new PathCell.Point(Of(-5m)), Order = -1, Doubled = -1 }, ProbeRows.Columns, ProbeRows.ReaderRows)
+                .Should().Be(Truths.True | Truths.Raises, "two values below 0 compare by value");
+        }
+
+        /// <summary>
         /// Two booleans of one reading are equal exactly where they are the same boolean (<c>Calcite.ScalarsCompareByValue</c>):
         /// <c>=</c> and <c>&lt;&gt;</c> of two <c>BOOLEAN</c> readings over booleans are Proven under both sets, each keeping on
         /// documents what Calcite's column keeps; an ordering of them, which the row claims nothing of, is not. A double's

@@ -34,6 +34,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         static ReaderEdges Limits(string type, params CutKind[] edges) =>
             PredicateAtom.IntegerLimits(type) is var (least, most) ? new(ValueSet.From(edges), ValueSet.Of(JsonValues.Of(least), JsonValues.Of(most))) : Row(edges);
 
+        /// <summary>A row cut at a number beside its own: where a reading's order of two values turns.</summary>
+        static ReaderEdges Turning(ReaderEdges row, decimal at) => row with { Boundaries = row.Boundaries.Union(ValueSet.Of(JsonValues.Of(at))) };
+
         /// <summary>
         /// Each reading's edges but a cast's, in no column; and a parameter's reading of each type a typed reading is of, its
         /// edges that typed reading's, Calcite typing a parameter as its comparand (3B). No <c>typed:</c> reading is of a
@@ -50,7 +53,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             [PredicateAtom.TypedReader("CHAR")] = Row(),
             // A JSON_QUERY's (G8): its answer changes with the class alone (Calcite.JsonQueryAnswersStructureOnly).
             [PredicateAtom.QueryReader] = Row(),
-            [PredicateAtom.TypedReader("TINYINT")] = Limits("TINYINT", CutKind.Double),
+            // Two TINYINT values compare as unsigned bytes, a value below 0 above every other (Calcite.ScalarsCompareByValue), so
+            // a pair of them turns at 0.
+            [PredicateAtom.TypedReader("TINYINT")] = Turning(Limits("TINYINT", CutKind.Double), 0),
             [PredicateAtom.TypedReader("SMALLINT")] = Limits("SMALLINT", CutKind.Double),
             [PredicateAtom.TypedReader("INTEGER")] = Limits("INTEGER", CutKind.Double),
             [PredicateAtom.TypedReader("BIGINT")] = Limits("BIGINT", CutKind.Double),

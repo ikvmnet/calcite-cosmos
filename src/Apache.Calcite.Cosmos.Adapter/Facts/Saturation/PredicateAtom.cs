@@ -215,6 +215,13 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>A reading's order holds this where two booleans read so are equal exactly where they are the same boolean.</summary>
         public const string BooleanValue = "boolean";
 
+        /// <summary>
+        /// A reading's order holds this where two numbers read so compare as the unsigned bytes of the integers it reads: by
+        /// value where both are below 0 or neither is, and otherwise the one below 0 above, -1 above 0 and -128 above 127
+        /// (<c>Calcite.ScalarsCompareByValue</c>'s <c>TINYINT</c>).
+        /// </summary>
+        public const string UnsignedValue = "unsigned";
+
         /// <summary>The readers of a parameter, one a SQL type: <c>param:BIGINT</c>, the reading the rendering graph reads a parameter's place by.</summary>
         public const string ParameterReaders = "param";
 
@@ -634,23 +641,57 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// How two scalars of a pair cell lie as both readings compare them, where both readings' orders hold one claim of
         /// how (<c>Calcite.ScalarsCompareByValue</c>, 3B), and that is one way on every inhabitant: two numbers read as the
         /// integers an integer type reads, each by the ways its reading reads it (<see cref="Reading.NumbersOn"/>), the cell
-        /// keeping no spelling; or read as their doubles; one value on both sides read alike so, level; and two booleans
-        /// equal or unequal. <c>null</c> anywhere else, a boolean's ordering among it.
+        /// keeping no spelling; or read as their doubles; or read as the unsigned bytes of the integers they read, by value
+        /// where both sides lie below 0 or neither does, and the side below 0 above where one does; one value on both sides
+        /// read alike so, level; and two booleans equal or unequal. <c>null</c> anywhere else, a boolean's ordering among it.
         /// </summary>
         int? Scalar(PathCell.Pair pair, Reading left, Reading right)
         {
             if (Claims(BooleanValue))
                 return Test is Equal or NotEqual && IsBoolean(pair.Left) && IsBoolean(pair.Right) ? pair.Order : null;
 
-            if ((Claims(ExactValue) || Claims(DoubleValue)) == false || IsNumeric(pair.Left) == false || IsNumeric(pair.Right) == false)
+            if ((Claims(ExactValue) || Claims(DoubleValue) || Claims(UnsignedValue)) == false || IsNumeric(pair.Left) == false || IsNumeric(pair.Right) == false)
                 return null;
 
             if (pair.OneValue)
                 return Reader == Against ? 0 : null;
 
-            return Claims(ExactValue) ? pair.Compared(left.NumbersOn(pair.Left), right.NumbersOn(pair.Right)) : pair.Compared((false, true), (false, true));
+            var (l, r) = (left.NumbersOn(pair.Left), right.NumbersOn(pair.Right));
+            if (Claims(UnsignedValue))
+                return pair.Compared(l, r) is int order && Below(pair.Left, l) is bool leftBelow && Below(pair.Right, r) is bool rightBelow
+                    ? leftBelow == rightBelow ? order : leftBelow ? 1 : -1
+                    : null;
+
+            return Claims(ExactValue) ? pair.Compared(l, r) : pair.Compared((false, true), (false, true));
 
             static bool IsBoolean(PathCell cell) => cell is PathCell.Point { Value: var v } && TypeOf(v) == BooleanType;
+        }
+
+        /// <summary>
+        /// Whether every integer a reading reads of a side lies below 0, by each way it reads one (<see cref="Reading.NumbersOn"/>):
+        /// by its value, or by its double, which a reading reads where it is whole, -0.0 as 0; <c>null</c> where some lies
+        /// below 0 and some does not, or the side is no number. The side of 0 an unsigned byte's order turns at
+        /// (<see cref="UnsignedValue"/>).
+        /// </summary>
+        static bool? Below(PathCell cell, (bool Value, bool Double) ways)
+        {
+            var sides = new HashSet<int?>();
+            if (ways.Value)
+                sides.Add(cell switch
+                {
+                    PathCell.Point { Value: var v } when TryNumberOf(v, out var x) => x < 0 ? -1 : 1,
+                    PathCell.Numbers n => n.Side(-0.5m),
+                    _ => null,
+                });
+            if (ways.Double)
+                sides.Add(cell switch
+                {
+                    PathCell.Point { Value: var v } => DoubleBound.Of(v) < -0.5 ? -1 : 1,
+                    PathCell.Numbers n => n.DoubleSide(-0.5),
+                    _ => null,
+                });
+
+            return sides.Count == 1 && sides.Single() is int side ? side < 0 : null;
         }
 
         /// <summary>Whether both readings' orders hold a claim of how two scalars read so compare (<c>Calcite.ScalarsCompareByValue</c>).</summary>

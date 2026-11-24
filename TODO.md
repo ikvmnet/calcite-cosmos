@@ -4360,15 +4360,14 @@ across documents* and *A join of a container to itself* is the record.
   holding one is not built. S owns a pair since the switch (h15), and none of the pull request's 915 weakenings holds
   one (line 13), so the grammar's row and the builder's arm, held by the printer's round trip, land with the first that
   does.
-- **`DECIMAL`, `REAL` and `TINYINT` read no value claim** — *small, a measurement each.* Since 3B a pair of two numbers
-  is parted by value and by double and placed by the value both readings compare it by
-  (`Calcite.ScalarsCompareByValue`), but three numeric readings claim none: `DECIMAL` reads a number's text exactly
-  where the service compares its double, `REAL` compares floats where the service compares the double it holds or is
-  sent, and two `TINYINT` values compare as unsigned bytes in process, -1 above 0, though one is compared with a literal
-  by its value. No order proves two of them compared, nor one compared with a parameter, which the rendering graph
-  reads as a pair since 3B. A claim each waits on its measurement: how a `DECIMAL`'s exact text meets the service's double past a
-  double's digits, how a `REAL`'s float meets a double, and the unsigned order as a claim of its own, which the leaf's
-  service side would need too.
+- **`DECIMAL` and `REAL` read no value claim** — *small, a measurement each.* Since 3B a pair of two numbers is parted
+  by value and by double and placed by the value both readings compare it by (`Calcite.ScalarsCompareByValue`), but two
+  numeric readings claim none: `DECIMAL` reads a number's text exactly where the service compares its double, and
+  `REAL` compares floats where the service compares the double it holds or is sent. No order proves two of them
+  compared, nor one compared with a parameter, which the rendering graph reads as a pair since 3B. A claim each waits on
+  its measurement: how a `DECIMAL`'s exact text meets the service's double past a double's digits, and how a `REAL`'s
+  float meets a double. `TINYINT` claims its unsigned order, which proves its equalities; an ordering of one against a
+  parameter, which compares as an unsigned byte in process and by value at the service, is computed in process.
 - **A `RETURNING` of an integer type compared with itself is sent over a number it reads none of** — *small, a row and a
   reading; older than 3B.* S places one reading compared with itself, `x = x` or `x < x`, by the reflexive order on its
   diagonal, beside the reading's raise, which decision 2 sets aside, so it is sent as the property compared with itself.

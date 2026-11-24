@@ -152,7 +152,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 var value = new PathCell.Point(held);
                 var raise = PredicateAtom.IsNull(path).OnCell(value, Columns, ReaderRows) & Truths.Raises;
                 atom.OnCell(new PathCell.Pair(value, new PathCell.Null()), Columns, ReaderRows).Should().Be(Truths.Unknown | raise, type + " beside the parameter's null");
-                var placed = right.Overlaps(ValueSet.Of(PredicateAtom.Itself, PredicateAtom.ExactValue, PredicateAtom.DoubleValue, PredicateAtom.BooleanValue));
+                var placed = right.Overlaps(ValueSet.Of(PredicateAtom.Itself, PredicateAtom.ExactValue, PredicateAtom.DoubleValue, PredicateAtom.BooleanValue, PredicateAtom.UnsignedValue));
                 if (raise == Truths.None)
                     atom.OnCell(new PathCell.Pair(value, value, 0, 0), Columns, ReaderRows).Should().Be(placed ? Truths.True : Truths.True | Truths.False, type + " beside its own value");
             }
@@ -227,6 +227,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             Generate(Cmp(OracleFixture.Typed(NamePath, "DOUBLE"), PredicateAtom.Equal, Param(0, "DOUBLE")), RenderingSet.Production, PathValues.OfKinds(ValueSet.Of(IntegerType)), Ascii)
                 .Kind.Should().Be(RenderingVerdictKind.Unproven, "a stored integer past 2^53 may part from the double it is compared with");
+        }
+
+        /// <summary>
+        /// A <c>TINYINT</c> compared with a parameter of its type compares as two unsigned bytes in process, a value below 0
+        /// above every other (<c>Calcite.ScalarsCompareByValue</c>, <c>Calcite.AParameterComparesAsItsComparand</c>), where the
+        /// service compares the stored number with the signed value the bind sends: <c>=</c> and <c>&lt;&gt;</c> are exact over
+        /// integers within ±100 under both sets, as the comparison with an integer of a wider type is; an ordering is not, over
+        /// those or over integers from 0 to 100, the parameter's place holding values below 0 whatever the path holds.
+        /// </summary>
+        [Fact]
+        public void ATinyintComparedWithAParameterIsExactUnderEqualityAlone()
+        {
+            foreach (var (least, most) in new[] { (-100m, 100m), (0m, 100m) })
+            {
+                var values = PathValues.Meet(PathValues.OfKinds(ValueSet.Of(IntegerType)), PathValues.Meet(PathValues.Above(Bound.AtLeast(least)), PathValues.Below(Bound.AtMost(most))));
+                foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                    foreach (var op in Comparisons)
+                    {
+                        var answer = Generate(Cmp(OracleFixture.Typed(NamePath, "TINYINT"), op, Param(0, "TINYINT")), set, values, Ascii);
+                        if (op is PredicateAtom.Equal or PredicateAtom.NotEqual)
+                        {
+                            var bare = ServiceForm.ComparePathsOf(Spelled(op), SqlValue.Spell(NamePath), PlaceSpellings.Parameter(0));
+                            answer.Best.Should().Be(op == PredicateAtom.NotEqual ? ProbeRows.All(Negated(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0))), bare) : bare,
+                                $"{op} under {set} over integers from {least} to {most}: {answer.Reason}");
+                        }
+                        else
+                            answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{op} under {set} over integers from {least} to {most}");
+                    }
+            }
         }
 
         /// <summary>

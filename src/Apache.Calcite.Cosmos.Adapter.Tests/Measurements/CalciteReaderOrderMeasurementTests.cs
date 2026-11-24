@@ -152,9 +152,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// 2^31 and 2^53, 2^53 + 1 above 2^53 and 2^63 - 1 above 2^63 - 2; <c>RETURNING</c> and the casts raising on any
         /// number but an integer written as digits within the type, and a column reading a number written with a point as
         /// its whole double (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>), 9007199254740993.0 equal to 2^53 and below
-        /// 2^53 + 1, and raising on one past its range or whose double is not whole.
-        /// <c>TINYINT</c> is not so: two <c>TINYINT</c> values compare as unsigned bytes, -1 above 0 and -128 above 127, though
-        /// one compares with a literal by its value.</item>
+        /// 2^53 + 1, and raising on one past its range or whose double is not whole.</item>
+        /// <item><b>The unsigned bytes of the integers it reads</b>, under a <c>TINYINT</c> column: -1 above 0 and -128 above
+        /// 127, a number written with a point read as its whole double, -1.0 above 0, though one compares with a literal by its
+        /// value; <c>RETURNING TINYINT</c> raises over every number, so the reading compares as its column does.</item>
         /// <item><b>Doubles</b>, under a <c>DOUBLE</c> or <c>FLOAT</c> column and <c>RETURNING DOUBLE</c> and <c>FLOAT</c>:
         /// 2^53 + 1 equal to 2^53, 2^63 - 1 to 2^63, 0.10000000000000001 to 0.1, and -0.0 to 0, while 16777217 lies above
         /// 16777216 and 0.1 below 0.10000000149011612, which a float ties, as a <c>REAL</c> column does.</item>
@@ -207,10 +208,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             foreach (var (type, value) in new[] { (SqlTypeName.SMALLINT, "32768"), (SqlTypeName.INTEGER, "2147483648"), (SqlTypeName.INTEGER, "0.5"), (SqlTypeName.BIGINT, "9223372036854775808") })
                 Pairs(type, (value, "1")).Values(connection, "\"a\" < \"b\"").Should().AllBeAssignableTo<Exception>($"a {type.getName()} column over {value}");
 
-            // Two TINYINT values compare as unsigned bytes, one against a literal by its value.
-            var tiny = Pairs(SqlTypeName.TINYINT, ("-1", "0"), ("0", "-1"), ("-128", "127"), ("-2", "-1"), ("5", "-5"), ("7", "7"));
-            Compares(tiny, Column, [1, -1, 1, -1, -1, 0], "two TINYINT values compare as unsigned bytes");
-            tiny.Ask(connection, "\"a\" < 0", "CAST(\"a\" AS INTEGER) < CAST(\"b\" AS INTEGER)").Should().Equal(["TFTTFF", "TFTTFF"], "against a literal, or cast, by value");
+            // Two TINYINT values compare as unsigned bytes, one against a literal by its value; a number written with a point is
+            // read as its whole double, as by the other integer types, and compared so. RETURNING TINYINT raises over every
+            // number, a box Calcite cannot take as a byte, so a TINYINT reading compares as its column does.
+            var tiny = Pairs(SqlTypeName.TINYINT, ("-1", "0"), ("0", "-1"), ("-128", "127"), ("-2", "-1"), ("5", "-5"), ("7", "7"), ("-1.0", "0"), ("5.0", "-5"));
+            Compares(tiny, Column, [1, -1, 1, -1, -1, 0, 1, -1], "two TINYINT values compare as unsigned bytes");
+            tiny.Ask(connection, "\"a\" < 0", "CAST(\"a\" AS INTEGER) < CAST(\"b\" AS INTEGER)").Should().Equal(["TFTTFFTF", "TFTTFFTF"], "against a literal, or cast, by value");
+            foreach (var (a, b) in new[] { ("-1", "0"), ("7", "7"), ("5", "-5") })
+                Documents((a, b)).Values(connection, "JSON_VALUE(\"d\", '$.a' RETURNING TINYINT) < JSON_VALUE(\"d\", '$.b' RETURNING TINYINT)")
+                    .Should().AllBeAssignableTo<Exception>($"RETURNING TINYINT over {a} and {b}");
 
             // Doubles, not floats: a float ties 16777217 with 16777216 and 0.1 with 0.10000000149011612, which a double parts.
             (string, string)[] doubles = [("0", "1"), ("1.5", "2.5"), ("9007199254740992", "9007199254740993"), ("-9007199254740993", "-9007199254740992"),

@@ -11270,10 +11270,10 @@ reading reads compare, which `CosmosAxiomRows.ReadReaderOrders` reads into `read
 `reflexive`: `exact` of a `SMALLINT`, `INTEGER` or `BIGINT` reading and the text's casts to `INTEGER` and `BIGINT`,
 which compare the integers they read within the type's range, a column reading a number written with a point as its
 whole double, so 9007199254740993.0 is equal to 2^53, where `RETURNING` and the casts raise; `double` of a `DOUBLE` or
-`FLOAT` reading, which compare doubles, 2^53 + 1 equal to 2^53 and -0.0 to 0; and `boolean` of a `BOOLEAN` reading and
-the text's cast to it. No other reading claims one: two `TINYINT` values compare as unsigned bytes in process, -1 above
-0, which the measurement holds, though one compares with a literal by its value; `REAL` compares floats and `DECIMAL` a
-number's text, where the service compares doubles (`TODO.md`).
+`FLOAT` reading, which compare doubles, 2^53 + 1 equal to 2^53 and -0.0 to 0; `boolean` of a `BOOLEAN` reading and
+the text's cast to it; and `unsigned` of a `TINYINT` reading, whose two values compare as unsigned bytes in process, -1
+above 0 and -128 above 127, though one compares with a literal by its value. No other reading claims one: `REAL`
+compares floats and `DECIMAL` a number's text, where the service compares doubles (`TODO.md`).
 
 `PathCell.Product` parts a pair of number cells by value and by double at once: below, level and above by value, each
 kept where an inhabitant may stand so, and beside below and above whether the doubles lie so too or are level, rounding
@@ -11291,6 +11291,23 @@ cell by it where both readings hold one claim: under `exact` each side by the wa
 where that is whole within it, as it reads one against a literal (`Calcite.ColumnReadsWholeNumbersAsItsType`,
 `Calcite.CastOfTheAccessorParsesTheRendering`), under `double` both by double; one value on both sides read alike is
 level; and two booleans are placed under `=` and `<>` by their order, their ordering not at all.
+
+**Two `TINYINT` values compare as unsigned bytes.** The census's triage found every comparison of a `TINYINT` reading
+with a parameter unproven, its reading claiming no order. The measurement holds what Calcite does: a `TINYINT` column
+compares two of its values, and one with a `TINYINT` parameter, as unsigned bytes, -1 and -1.0 above 0, while
+`RETURNING TINYINT` raises over every number, a box Calcite cannot take as a byte, so the reading compares as its column
+does, decision 2 setting the raise aside. The row claims `unsigned` of the reading and of the parameter's. Under it
+`OnPair` places a cell by value where both sides lie below 0 or neither does, and the side below 0 above where one does,
+each side's sign read by the ways its reading reads its numbers, by value or by whole double, -0.0 as 0. A `TINYINT`
+reading's places are cut at 0 (`ReaderEdgesTable`), where the order turns, so a cell lies on one side of it. The service
+compares by value, the bind sending the signed value (`ParameterValueKinds`, the Java byte read signed), and equality,
+one-to-one either way, is exact: `=` and `<>` of a `TINYINT` with a parameter or another `TINYINT` are proved. An
+ordering is exact only where no cell holds a value below 0 against one that is not: two `TINYINT` paths each from 0 are
+proved ordered, but a parameter's place holds values below 0 whatever the path holds, so an ordering against a `TINYINT`
+parameter is never proved. The translator sends it as written today, wrong where the parameter and the stored value lie
+either side of 0, `c.k < ?` bound to -1 dropping a stored 5 that Calcite keeps; from the switch it is computed in
+process, a correctness fix (`RenderingNumberTests.TwoTinyintsCompareAsUnsignedBytes`,
+`RenderingParameterTests.ATinyintComparedWithAParameterIsExactUnderEqualityAlone`).
 
 **A side its reading reads no number of raises alone.** An integer type's reading of a number past its range, or of a
 fraction whose double is not whole within it, raises, and Calcite reads both sides of a comparison whatever either
@@ -11368,10 +11385,10 @@ it is read by its rows alone (`Reading.Answered`), which read an integer they re
 2^53 of zero is placed by value, where read either way it was placed nowhere past 2^53. The row's measurement holds it:
 a value of each such type bound to its parameter and compared with the column of its type is TRUE or FALSE under every
 operator and never fails, null bound is UNKNOWN, and over values that tell the orders apart each comparison answers as
-the order the row claims predicts (`CalciteParameterMeasurementTests`). A `TINYINT` parameter compares as an unsigned
-byte, so the row claims no order of it. No typed reading is of a `UUID`, a `DATE`, a `TIMESTAMP`, a `VARIANT` or an
-`ANY`, so no parameter of those has a reading of a kind or pairs: a `VARIANT` compared with a parameter and a date cast
-of a stored date compared with one are no atom, and S proves nothing of them.
+the order the row claims predicts (`CalciteParameterMeasurementTests`), a `TINYINT` parameter as an unsigned byte. No
+typed reading is of a `UUID`, a `DATE`, a `TIMESTAMP`, a `VARIANT` or an `ANY`, so no parameter of those has a reading
+of a kind or pairs: a `VARIANT` compared with a parameter and a date cast of a stored date compared with one are no
+atom, and S proves nothing of them.
 
 **What the place holds.** Four rules beside 3A's. The place holds its type's kinds of value (`typekinds`) and SQL's
 null, within its type's range (`typerange`, an integer type's limits and every other's unbounded, a row for every type
@@ -11666,14 +11683,14 @@ parameter to the value converted.
 
 **What it found.** Over its 428 statements under both sets, 856, S's forms are sent for 840, the 48 over a `DECIMAL` or
 a `REAL` among them, which bind no value slot of their type, and nothing of S's for the 16 orderings of the boolean
-cast; each of the 844 forms printed is recorded as it implies; 13,264 bindings and 213,748 documents judged, every one
-kept or dropped as Calcite keeps or drops it, 106,080 more set aside where Calcite raises, none unmeasured; 602 bindings
+cast; each of the 844 forms printed is recorded as it implies; 13,312 bindings and 213,820 documents judged, every one
+kept or dropped as Calcite keeps or drops it, 107,784 more set aside where Calcite raises, none unmeasured; 602 bindings
 read again and 183 through a fallback; 156 failing by name on a lone surrogate, each beneath a `NOT`; no witness, and
 IrEval nowhere apart from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
 number and integer, the `BIGINT` ones over the integer, the `SMALLINT` ones, those of the casts to `INTEGER` and
-`BIGINT` and of `_ts`, and the boolean cast's equalities, under both sets, so the doubles −0.0, 0.1, 1.5 and 2^53 and
-the integer limits meet exact forms; `TINYINT`, whose reading claims no value order, and the paths that may hold an
-integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
+`BIGINT` and of `_ts`, and the boolean cast's and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
+1.5 and 2^53 and the integer limits meet exact forms; a `TINYINT`'s orderings, which compare unsigned bytes in process,
+and the paths that may hold an integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
 a `NOT` of a string the code point order may part, and under the emulator's set the equalities of `UPPER`, `LOWER` and
 `TRIM`. `CosmosEval` now answers a comparison with a null literal as one with a path holding null, the outcomes measured
 of two paths (`Service.TwoPathsCompareAsAPathAndALiteral`): a parameter bound to SQL's null is sent as JSON's, and

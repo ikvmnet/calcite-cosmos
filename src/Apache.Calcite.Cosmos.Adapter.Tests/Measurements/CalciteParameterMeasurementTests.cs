@@ -186,9 +186,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             // bound is UNKNOWN. Over values that tell the orders apart, each comparison's letters are those the order the row
             // claims of the parameter's reading predicts: an integer type's by its exact value, signed, 2^53 + 1 apart from
             // 2^53; an approximate type's by its double, -0.0 equal to 0 and a stored 2^53 + 1 read as 2^53; a character
-            // type's by UTF-16 unit, U+E000 above U+1F600 and 'B' below 'B '; a boolean's, false below true. Every such claim
-            // the row makes is one measured here. A TINYINT parameter compares as an unsigned byte, as two TINYINT values do,
-            // -1 above 0, so the row claims no order of it; nor of a REAL or a DECIMAL one.
+            // type's by UTF-16 unit, U+E000 above U+1F600 and 'B' below 'B '; a boolean's, false below true; and a TINYINT's as
+            // an unsigned byte, as two TINYINT values compare, -1 above 0 and -128 above 127. Every such claim the row makes is
+            // one measured here. The row claims no order of a REAL or a DECIMAL parameter.
             var orders = CosmosAxioms.All.Single(a => a.Id == "Calcite.AParameterComparesAsItsComparand").ReaderOrders!;
             (SqlTypeName Type, string?[] Stored, object[] Values)[] typed =
             [
@@ -228,7 +228,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             orders.Where(o => PredicateAtom.ParameterTypeOf(o.Reader) is not null && o.Claim != CosmosReaderOrder.Reflexive).Select(o => (o.Reader, o.Claim))
                 .Should().BeEquivalentTo(measured, "every order the row claims of a parameter's reading is measured");
             MaterialisedTable.Of(SqlTypeName.TINYINT, ["-1", "0"]).Ask(connection, [0L, 0L], "\"v\" > ?", "\"v\" < ?")
-                .Should().Equal(["TF", "FF"], "a TINYINT parameter compares as an unsigned byte, -1 above 0, which is why the row claims no order of it");
+                .Should().Equal(["TF", "FF"], "a TINYINT parameter compares as an unsigned byte, -1 above 0, the order the row claims of it");
 
             // Measured truths against the facts graph's answer to a parameter on each stored value's cell, and for a raw
             // reader against its column's key beside a parameter; exact: a column's, whose key's raises are the
@@ -812,6 +812,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             CosmosReaderOrder.DoubleValue => double.Parse(stored, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(bound, CultureInfo.InvariantCulture)),
             CosmosReaderOrder.Itself => string.CompareOrdinal(JsonDocument.Parse(stored).RootElement.GetString(), (string)bound),
             CosmosReaderOrder.BooleanValue => bool.Parse(stored).CompareTo((bool)bound),
+            CosmosReaderOrder.UnsignedValue => unchecked((byte)sbyte.Parse(stored, CultureInfo.InvariantCulture)).CompareTo(unchecked((byte)Convert.ToSByte(bound, CultureInfo.InvariantCulture))),
             _ => throw new ArgumentException(claim),
         });
 
