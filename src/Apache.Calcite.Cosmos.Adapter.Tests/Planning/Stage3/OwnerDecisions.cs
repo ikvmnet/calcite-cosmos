@@ -53,8 +53,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
             + "integers lies one way only where the parameter is its own double; no document is known on which the push answers otherwise than Calcite");
 
         static readonly Decision TinyintOrdering = new("", "a TINYINT ordering against a parameter", CorrectnessFix,
-            "Calcite compares two TINYINT values as unsigned bytes, a value below 0 above every other, where the service compares the stored number with the signed value sent, "
-            + "so the push is wrong wherever the two lie either side of 0 (Calcite.ScalarsCompareByValue; 2026-10-22)");
+            "Calcite's column compares two TINYINT values as unsigned bytes, a value below 0 above every other, where the service compares the stored number with the signed value sent, "
+            + "so no order proves the push, and RETURNING TINYINT boxes no number, so Calcite fails where the push answers (Calcite.ScalarsCompareByValue; 2026-10-22, 2026-11-08)");
 
         static readonly Decision Real = new("7", "a REAL comparison with a parameter", CorrectnessFix,
             "Calcite compares floats where the service compares the double it is sent, and no claim says how they meet (2026-10-22)");

@@ -11316,9 +11316,9 @@ compares by value, the bind sending the signed value (`ParameterValueKinds`, the
 one-to-one either way, is exact: `=` and `<>` of a `TINYINT` with a parameter or another `TINYINT` are proved. An
 ordering is exact only where no cell holds a value below 0 against one that is not: two `TINYINT` paths each from 0 are
 proved ordered, but a parameter's place holds values below 0 whatever the path holds, so an ordering against a `TINYINT`
-parameter is never proved. The translator sends it as written today, wrong where the parameter and the stored value lie
-either side of 0, `c.k < ?` bound to -1 dropping a stored 5 that Calcite keeps; from the switch it is computed in
-process, a correctness fix (`RenderingNumberTests.TwoTinyintsCompareAsUnsignedBytes`,
+parameter is never proved. The translator sends it as written today, answering where Calcite fails, `RETURNING TINYINT`
+boxing no number; from the switch it is computed in process and fails as Calcite does, a correctness fix, no order
+proving the push (`RenderingNumberTests.TwoTinyintsCompareAsUnsignedBytes`,
 `RenderingParameterTests.ATinyintComparedWithAParameterIsExactUnderEqualityAlone`).
 
 **A `BIGINT` against a parameter, over numbers within 2^53 of zero.** The triage found a `BIGINT` reading of a number
