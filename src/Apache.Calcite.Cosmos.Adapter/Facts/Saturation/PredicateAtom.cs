@@ -212,7 +212,10 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>A reading's order holds this where two numbers read so compare as their doubles.</summary>
         public const string DoubleValue = "double";
 
-        /// <summary>A reading's order holds this where two booleans read so are equal exactly where they are the same boolean.</summary>
+        /// <summary>
+        /// A reading's order holds this where two booleans read so compare as booleans: equal exactly where they are the same
+        /// boolean, and false below true (<c>Calcite.ScalarsCompareByValue</c>).
+        /// </summary>
         public const string BooleanValue = "boolean";
 
         /// <summary>
@@ -643,12 +646,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// integers an integer type reads, each by the ways its reading reads it (<see cref="Reading.NumbersOn"/>), the cell
         /// keeping no spelling; or read as their doubles; or read as the unsigned bytes of the integers they read, by value
         /// where both sides lie below 0 or neither does, and the side below 0 above where one does; one value on both sides
-        /// read alike so, level; and two booleans equal or unequal. <c>null</c> anywhere else, a boolean's ordering among it.
+        /// read alike so, level; and two booleans as false below true. <c>null</c> anywhere else.
         /// </summary>
         int? Scalar(PathCell.Pair pair, Reading left, Reading right)
         {
             if (Claims(BooleanValue))
-                return Test is Equal or NotEqual && IsBoolean(pair.Left) && IsBoolean(pair.Right) ? pair.Order : null;
+                return IsBoolean(pair.Left) && IsBoolean(pair.Right) ? pair.Order : null;
 
             if ((Claims(ExactValue) || Claims(DoubleValue) || Claims(UnsignedValue)) == false || IsNumeric(pair.Left) == false || IsNumeric(pair.Right) == false)
                 return null;

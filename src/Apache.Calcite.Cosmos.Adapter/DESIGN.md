@@ -9218,7 +9218,7 @@ relate, so `PathCell.Split` parts each pair of string cells by the order Calcite
 or above, each kept only where some two values of the cells can stand so (a point against a point gives one; equal only
 where the cells meet). A path against itself is the diagonal, each cell paired with itself as equal (`Paired(p, p)`, what
 h32's grouping keys read). Anything but two strings was paired with no order; since 3B two numbers are parted by value
-and by double, and two booleans equal or unequal (*Two scalars are parted by the value both readings compare them by*).
+and by double, and two booleans false below true (*Two scalars are parted by the value both readings compare them by*).
 
 **What each side answers.** Calcite's: raises where either reading raises, UNKNOWN where either reads null, and where
 both read a value the comparison of the order, but only where both readings read strings as themselves, or on the
@@ -9735,6 +9735,18 @@ that disagrees disagreed before (a search that may hold U+0000 parted from run 3
 name for run 4. No corpus statement holds such a search: the digests are h15b's byte for byte under both sets, the
 floors are h15b's at both sizes, and the census moved one line, the translator test's `REPLACE(@p0, c.s, @p1)` pushed
 under `Production` twice more, over a search that may be absent and one of every band but U+0000.
+
+### What the probe account answered (run 5)
+
+Run 5 asked the probe account how it orders two booleans (2026-11-24, 3B, the owner's approval of that morning;
+`CosmosJsonTypeMeasurementTests.TwoBooleansCompareAsFalseBelowTrue`, the keys of `Service.ComparisonWithinAType` over a
+boolean alone, from a detached build of the commit that wrote them, `COSMOS_RU_CAP` 900; one database, its container
+at 400 RU/s, made and deleted by the class; 17:28:36Z to 17:28:43Z, 442.76 RU by the client, 60.92 of them setup and
+cleanup; the account empty before and after). Each comparator against true and against false, bound as a parameter,
+over a value of each kind: Azure answers every cell as both emulators did, false below true, false against false and
+true against true level, and an ordering against a boolean undefined over every other value; the equalities as
+2026-10-21's record holds them. The record is `Runs/2026-11-24-probe-account.tsv`. What it gives S is
+*Two booleans ordered, measured on the probe account* (below).
 
 ### A test carries its reading's raise (raises)
 
@@ -11271,7 +11283,7 @@ reading reads compare, which `CosmosAxiomRows.ReadReaderOrders` reads into `read
 which compare the integers they read within the type's range, a column reading a number written with a point as its
 whole double, so 9007199254740993.0 is equal to 2^53, where `RETURNING` and the casts raise; `double` of a `DOUBLE` or
 `FLOAT` reading, which compare doubles, 2^53 + 1 equal to 2^53 and -0.0 to 0; `boolean` of a `BOOLEAN` reading and
-the text's cast to it; and `unsigned` of a `TINYINT` reading, whose two values compare as unsigned bytes in process, -1
+the text's cast to it, which compare booleans, false below true; and `unsigned` of a `TINYINT` reading, whose two values compare as unsigned bytes in process, -1
 above 0 and -128 above 127, though one compares with a literal by its value. No other reading claims one: `REAL`
 compares floats and `DECIMAL` a number's text, where the service compares doubles (`TODO.md`).
 
@@ -11279,7 +11291,7 @@ compares floats and `DECIMAL` a number's text, where the service compares double
 kept where an inhabitant may stand so, and beside below and above whether the doubles lie so too or are level, rounding
 never falling as a number rises. Doubles level beside values apart are kept only where they may tie: never over two
 cells of integers within 2^53 of zero, each its own double, nor where the cells' doubles do not meet, and a point
-against a cell by a witness. Two boolean points are parted equal or not, false below true. A cell carries the doubles'
+against a cell by a witness. Two boolean points are parted below, equal or above, false below true. A cell carries the doubles'
 order (`Pair.Doubled`) beside its order; a place's diagonal leaves it null, its cells one value on both sides
 (`Pair.OneValue`), which is where the reflexive placement reads two numbers, as before.
 
@@ -11290,7 +11302,7 @@ cell by it where both readings hold one claim: under `exact` each side by the wa
 (`Reading.NumbersOn`), an integer type's an integer by its value within the type's range and any number by its double
 where that is whole within it, as it reads one against a literal (`Calcite.ColumnReadsWholeNumbersAsItsType`,
 `Calcite.CastOfTheAccessorParsesTheRendering`), under `double` both by double; one value on both sides read alike is
-level; and two booleans are placed under `=` and `<>` by their order, their ordering not at all.
+level; and two booleans by their order under every comparison, false below true (below).
 
 **Two `TINYINT` values compare as unsigned bytes.** The census's triage found every comparison of a `TINYINT` reading
 with a parameter unproven, its reading claiming no order. The measurement holds what Calcite does: a `TINYINT` column
@@ -11323,6 +11335,27 @@ them (`RenderingParameterTests.ABigintComparedWithAParameterIsExactOverNumbersWi
 `PathCellTests.ALevelPairWhoseValueSideIsAPointLiesAsThePointsRounding`). Past 2^53 it is not: a number written with a
 point there is read as its double by Calcite's column and held as the int64 it is by Azure, §8.3 item 4's cause met by
 an integer reading, so from the switch such a comparison is computed in process, a correctness fix as item 4's is.
+
+**Two booleans ordered, measured on the probe account.** The triage found the orderings of a `BOOLEAN` reading and of
+the text's cast to `BOOLEAN` against a parameter unproved, twelve pushes under Production, though their equalities were
+proved. Calcite's side was measured, a boolean as itself and false below true under every comparison
+(`Calcite.ScalarsCompareByValue`, the parameter's alike in `Calcite.AParameterComparesAsItsComparand`), but the
+`boolean` claim placed only `=` and `<>`, and no row said how the service orders two booleans:
+`Service.ComparisonWithinAType` held a boolean under `=` and `!=` alone, and the probe account's run of 2026-11-04
+answered `Service.TwoPathsCompareAsAPathAndALiteral` over true on the right but never over false, so never false against
+false. The row now holds `<`, `<=`, `>` and `>=` against true and against false, each bound as a parameter, over a value
+of each kind, measured on both emulators and, by `CosmosJsonTypeMeasurementTests.TwoBooleansCompareAsFalseBelowTrue`,
+the row's keys over a boolean alone, on the probe account on 2026-11-24 (probe run 5: one database, its container at
+400 RU/s, 442.76 RU by the client; `Measurements/Runs/2026-11-24-probe-account.tsv`). Every target answers as Calcite:
+false below true, false against false and true against true level, and an ordering against a boolean undefined over
+every other value, a null and an absent path among them. S's pairs rules read the pair table off those outcomes, as the
+left against a literal of the right's value, so `ServiceLeaf.Paired` places a pair of two booleans; and the claim now
+places them under every comparison, so a `BOOLEAN` reading or the text's cast compared with a `BOOLEAN` parameter, and
+two `BOOLEAN` readings, are proved under both sets
+(`RenderingParameterTests.ABooleanComparedWithAParameterIsExactUnderEveryComparison`,
+`RenderingNumberTests.TwoBooleansCompareAsBooleans`). The translator sends those twelve as written today, as the
+service orders them, so from the switch they stay sent, now as S's proof. `CosmosEval`, the soundness lines' model of
+the service, orders two booleans so too.
 
 **A side its reading reads no number of raises alone.** An integer type's reading of a number past its range, or of a
 fraction whose double is not whole within it, raises, and Calcite reads both sides of a comparison whatever either
@@ -11376,7 +11409,8 @@ fails on, decision 2's box over the union: `RETURNING DOUBLE` fails on every int
 number `d` does, and `RETURNING INTEGER` on a number past its range or a fraction. Two compared through `BIGINT` or
 `DOUBLE` are not, `w` and `k` having no bound; over a declaration bounding both within 2^53 of zero they are sent as the
 two paths' comparison (`CosmosDeclaredFactPlanningTests.TwoTypedAccessorsAreSentWhereEveryNumberTheyMayHoldCompares`),
-and two `BOOLEAN` readings under `=` and `<>` are proved too (`RenderingNumberTests`). Two readings of an integer type
+and two `BOOLEAN` readings are proved too, under every comparison since their ordering was measured on the probe account
+(`RenderingNumberTests`). Two readings of an integer type
 compared where one of the two properties holds, in every document, a number its reading does not read are made in
 process (`CosmosDeclaredFactPlanningTests.TwoReadingsOfAnIntegerTypeAreMadeInProcessWhereNeitherReadsANumber`,
 `TwoReadingsOfAnIntegerTypeAreSentWhereTheSideReadingNoNumberMayBeNullOrAbsent`), and sent where that property may be
@@ -11696,14 +11730,15 @@ the grown round trip (below), so the records the failure branch reads a promise 
 IrEval, the model the soundness lines judge by, is held to Calcite on every document it measures, its world binding each
 parameter to the value converted.
 
-**What it found.** Over its 428 statements under both sets, 856, S's forms are sent for 840, the 48 over a `DECIMAL` or
-a `REAL` among them, which bind no value slot of their type, and nothing of S's for the 16 orderings of the boolean
-cast; each of the 844 forms printed is recorded as it implies; 13,744 bindings and 228,484 documents judged, every one
+**What it found.** Over its 428 statements under both sets, 856, S's forms are sent for every one, the 48 over a
+`DECIMAL` or a `REAL` among them, which bind no value slot of their type, and the 16 orderings of the boolean cast since
+the service's ordering of two booleans was measured (*Two booleans ordered, measured on the probe account*); each of the
+860 forms printed is recorded as it implies; 13,792 bindings and 228,628 documents judged, every one
 kept or dropped as Calcite keeps or drops it, 122,616 more set aside where Calcite raises, none unmeasured; 602 bindings
 read again and 183 through a fallback; 156 failing by name on a lone surrogate, each beneath a `NOT`; no witness, and
 IrEval nowhere apart from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
 number and integer, the `BIGINT` ones over both, the `SMALLINT` ones, those of the casts to `INTEGER` and
-`BIGINT` and of `_ts`, and the boolean cast's and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
+`BIGINT` and of `_ts`, every comparison of the boolean readings, and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
 1.5 and 2^53 and the integer limits meet exact forms; a `TINYINT`'s orderings, which compare unsigned bytes in process,
 and the paths that may hold an integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
 a `NOT` of a string the code point order may part, and under the emulator's set the equalities of `UPPER`, `LOWER` and

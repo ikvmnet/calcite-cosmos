@@ -28,7 +28,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <summary>Two numbers read compare as their doubles.</summary>
         public const string DoubleValue = PredicateAtom.DoubleValue;
 
-        /// <summary>Two booleans read are equal exactly where they are the same boolean.</summary>
+        /// <summary>Two booleans read compare as booleans, equal exactly where they are the same boolean and false below true.</summary>
         public const string BooleanValue = PredicateAtom.BooleanValue;
 
         /// <summary>Two numbers read compare as the unsigned bytes of the integers the reading reads, -1 above 0.</summary>

@@ -311,11 +311,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(Test.NotEqual, Class.True, Both, "true=false false=true absent=undefined null=true number=true string=true object=true array=true"),
                     new(Test.Equal, Class.False, Both, "true=false false=true absent=undefined null=false number=false string=false object=false array=false"),
                     new(Test.NotEqual, Class.False, Both, "true=true false=false absent=undefined null=true number=true string=true object=true array=true"),
-                    // Two booleans ordered, the literal bound as a parameter is (3B): false below true, every other value undefined.
+                    // Two booleans ordered, the literal bound as a parameter is (3B): false below true, every other value undefined,
+                    // as both emulators and the probe account's run of 2026-11-24 answered.
                     .. new[] { (Test.Less, Class.True, "false", "true"), (Test.Less, Class.False, "false", "false"), (Test.LessOrEqual, Class.True, "true", "true"),
                         (Test.LessOrEqual, Class.False, "false", "true"), (Test.Greater, Class.True, "false", "false"), (Test.Greater, Class.False, "true", "false"),
                         (Test.GreaterOrEqual, Class.True, "true", "false"), (Test.GreaterOrEqual, Class.False, "true", "true") }.Select(o =>
-                        new CosmosOutcome(o.Item1, o.Item2, Emulator, $"true={o.Item3} false={o.Item4} absent=undefined null=undefined number=undefined string=undefined object=undefined array=undefined")),
+                        new CosmosOutcome(o.Item1, o.Item2, Both, $"true={o.Item3} false={o.Item4} absent=undefined null=undefined number=undefined string=undefined object=undefined array=undefined")),
                 ]),
             new("Service.ConnectivesAreKleene",
                 "AND and OR are Kleene's over true, false and undefined, in either order, a value that is no boolean and an absent path read as undefined, and NOT over undefined is undefined: false AND anything is false and true OR anything true, either way round.",

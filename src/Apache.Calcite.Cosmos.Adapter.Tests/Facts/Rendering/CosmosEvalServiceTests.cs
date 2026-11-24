@@ -44,14 +44,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             "\"bikes\"", "\"a\\u0000\"", "\"bike\\u0000x\"", "\"\\u0000\"", "\"\\uE000\"", "\"\\uD83D\\uDE00\"", "\"\\uFDD0\"", "\"\\u0000\\uFDD0\"", "{}", "[]"];
 
         static readonly CosmosParameter[] Bound = [new("@s", "bikes"), new("@t", "30"), new("@n", 30L), new("@f", 2.5), new("@b", true), new("@c", "a"),
-            new("@m", 9007199254740993L), new("@h", 9223372036854775808d)];
+            new("@m", 9007199254740993L), new("@h", 9223372036854775808d), new("@o", false)];
 
-        /// <summary>The forms: every test, each comparison against a literal of each kind, and connectives over them; a bare path and a constant the reader reads as opaque.</summary>
+        /// <summary>
+        /// The forms: every test, each comparison against a literal of each kind, a boolean ordered against true and false
+        /// among them (<c>Service.ComparisonWithinAType</c>, 3B), and connectives over them; a bare path and a constant the
+        /// reader reads as opaque.
+        /// </summary>
         static readonly string[] Forms =
         [
             .. new[] { "DEFINED", "NULL", "PRIMITIVE", "STRING", "NUMBER", "BOOL", "OBJECT", "ARRAY" }.SelectMany(t => new[] { $"IS_{t}(c.v)", $"NOT IS_{t}(c.v)" }),
             .. new[] { "=", "!=", "<", "<=", ">", ">=" }.SelectMany(op => new[] { "@s", "@t", "@n", "@f", "@m", "@h" }.Select(p => $"(c.v {op} {p})")),
-            "(c.v = @b)", "(c.v != @b)",
+            .. new[] { "=", "!=", "<", "<=", ">", ">=" }.SelectMany(op => new[] { "@b", "@o" }.Select(p => $"(c.v {op} {p})")),
             "(NOT (c.v = @s))", "((c.v > @c) AND (c.v < @s))", "((c.v = @s) OR IS_NULL(c.v))", "(IS_PRIMITIVE(c.v) AND NOT IS_NULL(c.v) AND (c.v != @s))",
         ];
 
@@ -114,7 +118,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 forms.Add(ServiceForm.NotOf(ServiceForm.CompareOf(CosmosServiceTest.Less, E(i), Of(2m))));
             }
 
-            string[] others = ["null", "30", "2.5", "9007199254740993.0", "\"a\"", "\"b\"", "\"\\u0000\"", "\"\\uFFFF\"", "true", "[1]"];
+            string[] others = ["null", "30", "2.5", "9007199254740993.0", "\"a\"", "\"b\"", "\"\\u0000\"", "\"\\uFFFF\"", "true", "false", "[1]"];
             var documents = await _service.Write("staged", Values.Concat(["[1,2]", "[2]"]).SelectMany(v => others.Select(w => $"{{\"v\":{v},\"w\":{w}}}").Append($"{{\"v\":{v}}}")));
             var (wrong, judged) = (new List<string>(), 0);
             foreach (var form in forms)

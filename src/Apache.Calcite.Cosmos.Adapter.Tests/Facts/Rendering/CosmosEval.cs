@@ -175,11 +175,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// (Service.ComparisonWithinAType), a string's by code point, on the emulator the stored value against the literal
         /// as the statement sends it, each in the stored spelling with both escapes (EmulatorStoredText,
         /// Service.EmulatorComparesTheSpellingItIsSent), and a number by the value the service holds
-        /// (Service.NumbersBeyondLongCompareAsDoubles); across types = false, != true and an ordering undefined
+        /// (Service.NumbersBeyondLongCompareAsDoubles), and a boolean as false below true, measured on both targets against
+        /// a parameter (Service.ComparisonWithinAType, 3B); across types = false, != true and an ordering undefined
         /// (Service.EqualityAcrossTypesIsFalse, Service.InequalityOverNullIsTrue, Service.OrderingAcrossTypesIsUndefined).
-        /// A null literal compares as a path holding a null does (<see cref="AgainstNull"/>). An ordering of booleans, and on the
-        /// emulator an ordering against a literal holding U+0000, which the stored spelling does not keep (U+FDD0 0 above
-        /// U+0001..U+FDCF), have none.
+        /// A null literal compares as a path holding a null does (<see cref="AgainstNull"/>). On the emulator an ordering
+        /// against a literal holding U+0000, which the stored spelling does not keep (U+FDD0 0 above U+0001..U+FDCF), has none.
         /// </summary>
         static ServiceOutcomes? Compare(CosmosServiceTest op, J? value, string literal, RenderingTarget target)
         {
@@ -197,8 +197,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 (J.Str s, StringType) => target == RenderingTarget.Emulator ? ByCodePoint(EmulatorStoredText.Of(s.Value), EmulatorStoredText.Of(StringOf(literal))) : ByCodePoint(s.Value, StringOf(literal)),
                 (J.Num or J.Huge, IntegerType or FractionType) when IsExactNumber(literal) => Numeric(value, NumberOf(literal), literal.StartsWith(IntegerType, StringComparison.Ordinal), target),
                 (J.Num or J.Huge, IntegerType or FractionType) => null,
-                (J.Bool b, BooleanType) when equality => (b.Encoded == literal) ? 0 : 1,
-                (J.Bool, BooleanType) => null,
+                (J.Bool b, BooleanType) => b.Value.CompareTo(literal == Of(true)),
                 _ => int.MinValue,
             };
 

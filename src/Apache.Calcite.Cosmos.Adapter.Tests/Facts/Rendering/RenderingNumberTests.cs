@@ -293,27 +293,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// Two booleans of one reading are equal exactly where they are the same boolean (<c>Calcite.ScalarsCompareByValue</c>):
-        /// <c>=</c> and <c>&lt;&gt;</c> of two <c>BOOLEAN</c> readings over booleans are Proven under both sets, each keeping on
-        /// documents what Calcite's column keeps; an ordering of them, which the row claims nothing of, is not. A double's
+        /// Two booleans of one reading compare as booleans, equal exactly where they are the same boolean and false below true
+        /// (<c>Calcite.ScalarsCompareByValue</c>), as the service compares them (<c>Service.ComparisonWithinAType</c>, measured
+        /// on both targets against a parameter): every comparison of two <c>BOOLEAN</c> readings over booleans is Proven under
+        /// both sets, each keeping on documents what Calcite's column keeps, false against false among them. A double's
         /// reading of one path against itself is level, a stored number's double being no NaN: <c>p &lt; p</c> over numbers
         /// is Proven.
         /// </summary>
         [Fact]
-        public void TwoBooleansAreEqualWhereTheyAreOneBoolean()
+        public void TwoBooleansCompareAsBooleans()
         {
             using var connection = Measurements.MaterialisedTable.Open();
             var booleans = PathValues.OfKinds(ValueSet.Of(BooleanType));
             foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
             {
-                foreach (var op in new[] { PredicateAtom.Equal, PredicateAtom.NotEqual })
+                foreach (var op in new[] { PredicateAtom.Equal, PredicateAtom.NotEqual, PredicateAtom.Less, PredicateAtom.LessOrEqual, PredicateAtom.Greater, PredicateAtom.GreaterOrEqual })
                 {
                     var (answer, _) = Generate(Pair(op, "BOOLEAN"), set, booleans);
                     answer.Kind.Should().Be(RenderingVerdictKind.Proven, $"{op} under {set}: {answer.Reason}");
                     Agrees(connection, op, SqlTypeName.BOOLEAN, answer.Best!, set, ["true", "false"]);
                 }
 
-                Generate(Pair(PredicateAtom.Less, "BOOLEAN"), set, booleans).Answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"< under {set}");
                 Generate(new SqlPredicate.Compare(PredicateAtom.Less, Typed(NumberPath, "DOUBLE"), Typed(NumberPath, "DOUBLE")), set, PathValues.OfKinds(Numbers)).Answer.Kind
                     .Should().Be(RenderingVerdictKind.Proven, $"p < p under {set}");
             }

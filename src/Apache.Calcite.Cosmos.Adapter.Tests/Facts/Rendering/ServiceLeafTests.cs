@@ -155,8 +155,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             ServiceOutcomes.Widest.Should().HaveFlag(ServiceOutcomes.Fails);
 
             var strings = PathCell.Split(S, PathValues.OfKinds(ValueSet.Of(StringType)), AllBands, ValueSet.Of(new CutPoint(Of("bikes"), CutKind.Literal)));
+            // The rows but those of <= against a boolean, which Service.ComparisonWithinAType measures (3B).
+            var unsettled = ProbeRows.TableOf(ProbeRows.Rows.Where(r => r.Key.Test != CosmosServiceTest.LessOrEqual || r.Key.Operand is not (CosmosValueClass.True or CosmosValueClass.False)),
+                RenderingCheckRun.AssertedSet);
+            ServiceLeaf.On(ServiceForm.CompareOf(CosmosServiceTest.LessOrEqual, S, Of(true)), strings, unsettled, LeafReads.None).Outcomes
+                .Should().OnlyContain(o => o.Outcomes == ServiceOutcomes.Widest, "no row left measures <= against a boolean");
             ServiceLeaf.On(ServiceForm.CompareOf(CosmosServiceTest.LessOrEqual, S, Of(true)), strings, ProbeRows.Table, LeafReads.None).Outcomes
-                .Should().OnlyContain(o => o.Outcomes == ServiceOutcomes.Widest, "no row measures <= against a boolean");
+                .Should().OnlyContain(o => o.Outcomes == ServiceOutcomes.Undefined, "an ordering of a string against true is undefined");
             ServiceLeaf.On(ServiceForm.CompareOf(CosmosServiceTest.NotEqual, S, Of("bikes")), strings, ProbeRows.Table, LeafReads.None).Outcomes
                 .Should().NotContain(o => o.Outcomes.HasFlag(ServiceOutcomes.Fails));
         }

@@ -286,6 +286,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A boolean compared with a parameter of its type compares as two booleans, false below true, in process
+        /// (<c>Calcite.ScalarsCompareByValue</c>, <c>Calcite.AParameterComparesAsItsComparand</c>) and at the service, which
+        /// orders a path against a boolean bound as a parameter so on both targets and every other value it holds undefined
+        /// (<c>Service.ComparisonWithinAType</c>, the probe account's run of 2026-11-24): every comparison of a
+        /// <c>BOOLEAN</c> reading and of the text cast to <c>BOOLEAN</c> with a parameter is Proven under both sets, over a
+        /// path that holds booleans and over one that may hold a null or nothing too, the guard chosen where SQL's null needs it.
+        /// </summary>
+        [Fact]
+        public void ABooleanComparedWithAParameterIsExactUnderEveryComparison()
+        {
+            var nullable = PathValues.OfTypes(ValueSet.Of(BooleanType, NullType));
+            foreach (var reading in new[] { OracleFixture.Typed(NamePath, "BOOLEAN"), Cast("BOOLEAN", Text(NamePath)) })
+                foreach (var values in new[] { PathValues.OfKinds(ValueSet.Of(BooleanType)), nullable })
+                    foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                        foreach (var op in Comparisons)
+                        {
+                            var answer = Generate(Cmp(reading, op, Param(0, "BOOLEAN")), set, values, Ascii);
+                            answer.Kind.Should().Be(RenderingVerdictKind.Proven, $"{reading} {op} ?:BOOLEAN under {set} over {values}: {answer.Reason}");
+                        }
+        }
+
+        /// <summary>
         /// A <c>VARIANT</c> compared with a parameter, ordered or equal, forms no pair, since a <c>VARIANT</c> parameter's reading
         /// has no kind (§3.1, §8.3 items 1 and 2), so S reads no atom of it and proves nothing; two <c>VARIANT</c> paths ordered
         /// raise on every pair cell (<see cref="RenderingPairTests"/>). So does a <c>DATE</c> or <c>TIMESTAMP</c> cast of a
