@@ -135,7 +135,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         [
             0m, 1m, -1m, 2147483647m, 2147483648m, -2147483648m, -2147483649m, 9007199254740991m, 9007199254740992m, 9007199254740993m, 9007199254740994m,
             -9007199254740992m, -9007199254740993m, 9223372036854775807m, -9223372036854775808m, 0.1m, 0.10000000000000001m, 1.5m, 2.5m, -2.5m, 6m,
-            6.0000000000000001m, 9007199254740992.5m, 9007199254740993.5m,
+            6.0000000000000001m, 9007199254740992.5m, 9007199254740993.5m, 9007199254740991.5m, -9007199254740992.5m,
         ];
 
         /// <summary>The imports a pair's sides are drawn from: every integer, every fraction, every number, integers within 2^53 of zero, a few about 2^53, and two points.</summary>
@@ -198,6 +198,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             // A number read by value is itself, and by double its double, exactly.
             static IEnumerable<decimal> Read(decimal x, (bool Value, bool Double) way) =>
                 new[] { way.Value ? x : (decimal?)null, way.Double && JsonValues.TryExactly(DoubleBound.Of(x), out var d) ? (decimal?)d : null }.OfType<decimal>();
+        }
+
+        /// <summary>
+        /// Where two numbers' doubles are level and the side read by its value is a point, the other side read by its double
+        /// is the point's own double, so the cell lies as the point's rounding does: fractions from 2^53 - 1 to 2^53, whose
+        /// doubles reach 2^53, against 2^53 + 1, which rounds down onto it, lie below, read by double against value; against
+        /// 2^53, its own double, level; and 2^53 + 1 read by value against them lies above. Where the side read by value is a
+        /// cell, of integers past 2^53, the cell lies no one way.
+        /// </summary>
+        [Fact]
+        public void ALevelPairWhoseValueSideIsAPointLiesAsThePointsRounding()
+        {
+            var fractions = new PathCell.Numbers(false, Bound.AtLeast(9007199254740991m), Bound.AtMost(9007199254740992m), ValueSet<string>.Empty);
+            var (byDouble, byValue) = ((false, true), (true, false));
+            new PathCell.Pair(fractions, new PathCell.Point(Of(9007199254740993m)), -1, 0).Compared(byDouble, byValue).Should().Be(-1, "2^53 + 1 rounds down onto 2^53");
+            new PathCell.Pair(fractions, new PathCell.Point(Of(9007199254740992m)), -1, 0).Compared(byDouble, byValue).Should().Be(0, "2^53 is its own double");
+            new PathCell.Pair(new PathCell.Point(Of(9007199254740993m)), fractions, 1, 0).Compared(byValue, byDouble).Should().Be(1, "read by value, 2^53 + 1 lies above the double 2^53");
+            var past = new PathCell.Numbers(true, Bound.Above(9007199254740992m), Bound.Below(9007199254740996m), ValueSet<string>.Empty);
+            new PathCell.Pair(fractions, past, -1, 0).Compared(byDouble, byValue).Should().BeNull("a cell of integers past 2^53 is no point, and its values round either way");
         }
 
         /// <summary>

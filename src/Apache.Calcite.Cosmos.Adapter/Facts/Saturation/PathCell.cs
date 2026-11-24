@@ -158,9 +158,10 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             /// is handed, by its value or by its double; <c>null</c> where the cell is not parted by both, or where the ways
             /// may part. Two read alike lie as the cell's order says, by value or by double; read apart, they lie so where
             /// both orders agree and are not level, since a number lies within half a unit of its double, and otherwise only
-            /// where the side read one way is a value its double is (<see cref="Representable"/>), which reads it either way.
-            /// The order of two concrete readings on a cell (d), which the facts graph's Calcite side and the service's both
-            /// read with the ways their rows give.
+            /// where the side read one way is a value its double is (<see cref="Representable"/>), which reads it either way,
+            /// or, where the doubles are level, where the side read by its value is a point: the other side's double is then
+            /// the point's own, which lies against the point as the point's rounding does. The order of two concrete readings
+            /// on a cell (d), which the facts graph's Calcite side and the service's both read with the ways their rows give.
             /// </summary>
             /// <param name="left">How the left side's value is read: by itself, by its double, or either.</param>
             /// <param name="right">How the right side's value is read.</param>
@@ -169,14 +170,22 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 if (Order is not int order || Doubled is not int doubled || left is (false, false) || right is (false, false))
                     return null;
 
-                var (leftExact, rightExact) = (Representable(Left), Representable(Right));
-                int? Apart(bool valueSideExact, bool doubleSideExact) =>
-                    order == doubled ? (order != 0 || valueSideExact || doubleSideExact ? order : null) : doubleSideExact ? order : valueSideExact ? doubled : null;
+                // The left read by its value and the right by its double, or the other way round: the sign of the left against
+                // the right.
+                int? Apart(bool valueIsLeft)
+                {
+                    var (valueSide, doubleSide) = valueIsLeft ? (Left, Right) : (Right, Left);
+                    if (doubled == 0 && valueSide is Point { Value: var p } && TryNumberOf(p, out var v))
+                        return (valueIsLeft ? -1 : 1) * DoubleBound.Compare(DoubleBound.Of(v), v);
+
+                    var (valueSideExact, doubleSideExact) = (Representable(valueSide), Representable(doubleSide));
+                    return order == doubled ? (order != 0 || valueSideExact || doubleSideExact ? order : null) : doubleSideExact ? order : valueSideExact ? doubled : null;
+                }
 
                 var signs = new HashSet<int?>();
                 foreach (var l in new[] { true, false }.Where(byValue => byValue ? left.Value : left.Double))
                     foreach (var r in new[] { true, false }.Where(byValue => byValue ? right.Value : right.Double))
-                        signs.Add(l == r ? (l ? order : doubled) : l ? Apart(leftExact, rightExact) : Apart(rightExact, leftExact));
+                        signs.Add(l == r ? (l ? order : doubled) : Apart(valueIsLeft: l));
 
                 return signs.Count == 1 ? signs.Single() : null;
             }
@@ -571,7 +580,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         };
 
         /// <summary>2^53: every integer from its negative to it is its own double, and the next one past it is not.</summary>
-        const long OwnDoubles = 1L << 53;
+        internal const long OwnDoubles = 1L << 53;
 
         static Bound? Stricter(Bound? a, Bound? b, Func<Bound, Bound, Bound> stricter) => a is Bound x ? b is Bound y ? stricter(x, y) : x : b;
 

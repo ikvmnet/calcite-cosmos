@@ -230,6 +230,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A <c>BIGINT</c> compared with a parameter of its type is exact over numbers within 2^53 of zero, a number written with
+        /// a point among them, under every operator and both sets: a column reads such a number as its whole double, and a
+        /// parameter whose double is that double is the double itself but for 2^53 + 1, which its places are cut at
+        /// (<c>ReaderEdgesTable</c>), so a cell of such numbers against the parameter lies one way read either way. Over every
+        /// number it is not, a number written with a point past 2^53 being read as its double by Calcite's column and held as
+        /// the int64 it is by Azure (§8.3 item 4's cause, met by an integer reading).
+        /// </summary>
+        [Fact]
+        public void ABigintComparedWithAParameterIsExactOverNumbersWithinTwoToTheFiftyThree()
+        {
+            var numbers = PathValues.Meet(PathValues.OfKinds(ValueSet.Of(IntegerType, FractionType)),
+                PathValues.Meet(PathValues.Above(Bound.AtLeast(-9007199254740992m)), PathValues.Below(Bound.AtMost(9007199254740992m))));
+            foreach (var set in new[] { RenderingSet.Production, RenderingSet.Emulator })
+                foreach (var op in Comparisons)
+                {
+                    var compared = Cmp(OracleFixture.Typed(NamePath, "BIGINT"), op, Param(0, "BIGINT"));
+                    var bare = ServiceForm.ComparePathsOf(Spelled(op), SqlValue.Spell(NamePath), PlaceSpellings.Parameter(0));
+                    var expected = op == PredicateAtom.NotEqual ? ProbeRows.All(Negated(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0))), bare) : bare;
+                    var answer = Generate(compared, set, numbers, Ascii);
+                    answer.Best.Should().Be(expected, $"{op} under {set}: {answer.Reason}");
+                }
+
+            Generate(Cmp(OracleFixture.Typed(NamePath, "BIGINT"), PredicateAtom.Equal, Param(0, "BIGINT")), RenderingSet.Production, PathValues.OfKinds(ValueSet.Of(IntegerType, FractionType)), Ascii)
+                .Kind.Should().Be(RenderingVerdictKind.Unproven, "a number written with a point past 2^53 is read as its double in process and held as its int64 by Azure");
+        }
+
+        /// <summary>
         /// A <c>TINYINT</c> compared with a parameter of its type compares as two unsigned bytes in process, a value below 0
         /// above every other (<c>Calcite.ScalarsCompareByValue</c>, <c>Calcite.AParameterComparesAsItsComparand</c>), where the
         /// service compares the stored number with the signed value the bind sends: <c>=</c> and <c>&lt;&gt;</c> are exact over

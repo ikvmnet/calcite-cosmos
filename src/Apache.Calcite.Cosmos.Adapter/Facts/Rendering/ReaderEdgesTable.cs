@@ -58,7 +58,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             [PredicateAtom.TypedReader("TINYINT")] = Turning(Limits("TINYINT", CutKind.Double), 0),
             [PredicateAtom.TypedReader("SMALLINT")] = Limits("SMALLINT", CutKind.Double),
             [PredicateAtom.TypedReader("INTEGER")] = Limits("INTEGER", CutKind.Double),
-            [PredicateAtom.TypedReader("BIGINT")] = Limits("BIGINT", CutKind.Double),
+            // A BIGINT column reads a number written with a point as its double, every integer within 2^53 of zero its own and
+            // the next past it, 2^53 + 1, the first that is not, so a pair of such a number and an integer turns there.
+            [PredicateAtom.TypedReader("BIGINT")] = Turning(Turning(Limits("BIGINT", CutKind.Double), -(PathCell.OwnDoubles + 1)), PathCell.OwnDoubles + 1),
             [PredicateAtom.TypedReader("FLOAT")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("REAL")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("DOUBLE")] = Row(CutKind.Double),

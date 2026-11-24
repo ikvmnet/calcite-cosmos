@@ -11309,6 +11309,21 @@ either side of 0, `c.k < ?` bound to -1 dropping a stored 5 that Calcite keeps; 
 process, a correctness fix (`RenderingNumberTests.TwoTinyintsCompareAsUnsignedBytes`,
 `RenderingParameterTests.ATinyintComparedWithAParameterIsExactUnderEqualityAlone`).
 
+**A `BIGINT` against a parameter, over numbers within 2^53 of zero.** The triage found a `BIGINT` reading of a number
+declared within ±2^53 unproved against a parameter where an `INTEGER` reading of the same numbers was proved. A column
+reads a number written with a point as its whole double and a parameter is read by its value, so a cell of such numbers
+against a cell of the parameter whose doubles are level lies one way only where the parameter's value is its own double.
+An `INTEGER` parameter's place is so; a `BIGINT` one's reaches past 2^53, where 2^53 + 1 rounds down onto 2^53, a double
+fractions within 2^53 reach, so the cell lay no one way. A `BIGINT` reading's places are now cut at ±(2^53 + 1)
+(`ReaderEdgesTable`), the first integers that are not their own doubles, so the place's cell within them is exact; and
+`Pair.Compared` places a level cell whose side read by value is a point as the point's rounding lies, the other side's
+double being the point's own, so 2^53 + 1 against fractions whose double is 2^53 lies above, on both sides of the gate.
+A `BIGINT` compared with a parameter is proved over numbers within 2^53 of zero, a number written with a point among
+them (`RenderingParameterTests.ABigintComparedWithAParameterIsExactOverNumbersWithinTwoToTheFiftyThree`,
+`PathCellTests.ALevelPairWhoseValueSideIsAPointLiesAsThePointsRounding`). Past 2^53 it is not: a number written with a
+point there is read as its double by Calcite's column and held as the int64 it is by Azure, §8.3 item 4's cause met by
+an integer reading, so from the switch such a comparison is computed in process, a correctness fix as item 4's is.
+
 **A side its reading reads no number of raises alone.** An integer type's reading of a number past its range, or of a
 fraction whose double is not whole within it, raises, and Calcite reads both sides of a comparison whatever either
 holds, a null among them, so `OnPair` answers such a cell's raise alone before the null tests, as it does a column's
@@ -11683,11 +11698,11 @@ parameter to the value converted.
 
 **What it found.** Over its 428 statements under both sets, 856, S's forms are sent for 840, the 48 over a `DECIMAL` or
 a `REAL` among them, which bind no value slot of their type, and nothing of S's for the 16 orderings of the boolean
-cast; each of the 844 forms printed is recorded as it implies; 13,312 bindings and 213,820 documents judged, every one
-kept or dropped as Calcite keeps or drops it, 107,784 more set aside where Calcite raises, none unmeasured; 602 bindings
+cast; each of the 844 forms printed is recorded as it implies; 13,744 bindings and 228,484 documents judged, every one
+kept or dropped as Calcite keeps or drops it, 122,616 more set aside where Calcite raises, none unmeasured; 602 bindings
 read again and 183 through a fallback; 156 failing by name on a lone surrogate, each beneath a `NOT`; no witness, and
 IrEval nowhere apart from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
-number and integer, the `BIGINT` ones over the integer, the `SMALLINT` ones, those of the casts to `INTEGER` and
+number and integer, the `BIGINT` ones over both, the `SMALLINT` ones, those of the casts to `INTEGER` and
 `BIGINT` and of `_ts`, and the boolean cast's and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
 1.5 and 2^53 and the integer limits meet exact forms; a `TINYINT`'s orderings, which compare unsigned bytes in process,
 and the paths that may hold an integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
