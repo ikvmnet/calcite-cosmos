@@ -9745,8 +9745,11 @@ at 400 RU/s, made and deleted by the class; 17:28:36Z to 17:28:43Z, 442.76 RU by
 cleanup; the account empty before and after). Each comparator against true and against false, bound as a parameter,
 over a value of each kind: Azure answers every cell as both emulators did, false below true, false against false and
 true against true level, and an ordering against a boolean undefined over every other value; the equalities as
-2026-10-21's record holds them. The record is `Runs/2026-11-24-probe-account.tsv`. What it gives S is
-*Two booleans ordered, measured on the probe account* (below).
+2026-10-21's record holds them. The record is `Runs/2026-11-24-probe-account.tsv`; the emulators' answers are in its
+header alone, since a committed emulator record is the witness probe's, whose five columns an outcome key's lines do not
+fill, and a row that grows a key keeps its family's date, so
+`CosmosAxiomsTests.EveryEmulatorRowSinceTheRecordsBeganHasARecordedRelease` asks none of it, every emulator leg holding
+the keys by the row's own test. What it gives S is *Two booleans ordered, measured on the probe account* (below).
 
 ### A test carries its reading's raise (raises)
 
