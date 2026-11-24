@@ -14,8 +14,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
     /// emulator's rule is the owner's cut (66824eba), now a missing row; request units are a decline with no correctness
     /// reason the spec names by item; and a push kept on the translator is one 3B lists and leaves (item 13). A decision
     /// holds only for the shape it names: a push no item names is open, <see cref="WhereTriage.Closable"/>. Beside the
-    /// spec's items, two correctness fixes the triage found and b12 read, which the pull request names: item 4's cause met by
-    /// a <c>BIGINT</c> column, and a <c>TINYINT</c> ordering against a parameter.
+    /// spec's items, two declines the triage found and b12 read, which the pull request names: a correctness fix, a
+    /// <c>TINYINT</c> ordering against a parameter, and request units, a <c>BIGINT</c> comparison past 2^53.
     /// </summary>
     internal static class OwnerDecisions
     {
@@ -47,9 +47,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
         static readonly Decision Double = new("4", "a DOUBLE comparison with a parameter over a path that may hold an integer past 2^53", CorrectnessFix,
             "Calcite's column reads the stored integer's double where the service compares the integer itself (2026-10-22)");
 
-        static readonly Decision Bigint = new("4", "a BIGINT comparison with a parameter over a path that may hold a number written with a point past 2^53", CorrectnessFix,
-            "Calcite's BIGINT column reads 9007199254740993.0 as its double, 2^53, where Azure holds it as the int64 2^53 + 1 (Service.IntegralNumbersReadBackAsHeld): "
-            + "item 4's cause met by an integer reading, which §8.3 names for DOUBLE alone (2026-10-22)");
+        static readonly Decision Bigint = new("", "a BIGINT comparison with a parameter over a path that may hold a number past 2^53", RequestUnits,
+            "each target returns such a number as it holds and compares it (Service.IntegralNumbersReadBackAsHeld, Service.NumbersBeyondLongCompareAsDoubles), "
+            + "but a cell keeps no spelling, so S reads a whole number there both as itself and as its double, and a cell of fractions there against the parameter's "
+            + "integers lies one way only where the parameter is its own double; no document is known on which the push answers otherwise than Calcite");
 
         static readonly Decision TinyintOrdering = new("", "a TINYINT ordering against a parameter", CorrectnessFix,
             "Calcite compares two TINYINT values as unsigned bytes, a value below 0 above every other, where the service compares the stored number with the signed value sent, "

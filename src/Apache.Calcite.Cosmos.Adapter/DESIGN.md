@@ -11332,9 +11332,16 @@ fractions within 2^53 reach, so the cell lay no one way. A `BIGINT` reading's pl
 double being the point's own, so 2^53 + 1 against fractions whose double is 2^53 lies above, on both sides of the gate.
 A `BIGINT` compared with a parameter is proved over numbers within 2^53 of zero, a number written with a point among
 them (`RenderingParameterTests.ABigintComparedWithAParameterIsExactOverNumbersWithinTwoToTheFiftyThree`,
-`PathCellTests.ALevelPairWhoseValueSideIsAPointLiesAsThePointsRounding`). Past 2^53 it is not: a number written with a
-point there is read as its double by Calcite's column and held as the int64 it is by Azure, §8.3 item 4's cause met by
-an integer reading, so from the switch such a comparison is computed in process, a correctness fix as item 4's is.
+`PathCellTests.ALevelPairWhoseValueSideIsAPointLiesAsThePointsRounding`). Past 2^53 it is not, though no document is
+known on which the service answers otherwise than Calcite: each target returns a number as it holds and compares it,
+Azure a stored 9007199254740993.0 as 9007199254740993 and the emulator as its double
+(`Service.IntegralNumbersReadBackAsHeld`), and a fraction held as its double is compared with an int64 by that double's
+value (`Service.NumbersBeyondLongCompareAsDoubles`), which is what Calcite's column reads of it. S cannot see it. A cell
+keeps no spelling, so past 2^53 a whole number is read both as itself and as its double, on Calcite's side as a column
+reads one written with a point and on the service's as the emulator holds one, Azure's comparator read so too (`TODO.md`,
+*The two numeric orders are evaluated as one*); and a cell of fractions there against a parameter's integers whose
+doubles are level lies one way only where the parameter is its own double, which no cut parts. So from the switch such a
+comparison is computed in process, at a cost in request units only, as §8.3 item 16's casts are.
 
 **Two booleans ordered, measured on the probe account.** The triage found the orderings of a `BOOLEAN` reading and of
 the text's cast to `BOOLEAN` against a parameter unproved, twelve pushes under Production, though their equalities were

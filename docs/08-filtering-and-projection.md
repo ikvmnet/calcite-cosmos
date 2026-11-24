@@ -241,9 +241,9 @@ WHERE JSON_VALUE(c."DOC", '$.stock' RETURNING INTEGER) < JSON_VALUE(c."DOC", '$.
 → WHERE (c.stock < c.reorder)
 ```
 
-Past 2^53 a `DOUBLE` or `FLOAT` reading reads every integer as its double, and `BIGINT` one written with a
-point, where the service may hold the integer it is, so over integers nothing bounds a `BIGINT`, `DOUBLE`
-or `FLOAT` comparison is made in process (Chapter 23). So is one where one of the two properties holds, in
+Past 2^53 a `DOUBLE` or `FLOAT` reading reads every integer as its double, where the service compares the
+integer it holds, and the plan does not yet prove a `BIGINT` comparison there, so over integers nothing bounds a
+`BIGINT`, `DOUBLE` or `FLOAT` comparison is made in process (Chapter 23). So is one where one of the two properties holds, in
 every document, a number its reading's type does not read, past its range or a fraction whose double is not
 whole within it, which fails as Calcite does. Elsewhere the service's answer stands on a document Calcite
 fails on, and that can be every document: a `RETURNING` is read as a column of its type, which reads what

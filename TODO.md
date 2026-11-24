@@ -2880,7 +2880,11 @@ across documents* and *A join of a container to itself* is the record.
   emulator holds as 2^54 and Azure as itself, neither tying another witness, measured on both targets, let the harness
   name `NumericPointedAsDouble` and the emulator's record read it; added to the catalogue, they leave the record of
   2026-10-21 short of Azure's claim (`CosmosAxiomsTests`), so they wait on the probe account's run of
-  `IntegersOrderExactly` over them.
+  `IntegersOrderExactly` over them. Since 3B it costs a `BIGINT` compared with a parameter over a path that may hold a
+  number past 2^53, computed in process from the switch (24 of the census's pushes under Production): Calcite's side
+  reads such a number both ways too, its column reading one written with a point by its double, so each target's own
+  read-back (`Service.IntegralNumbersReadBackAsHeld`) is to be read on both sides; a cell of fractions past 2^53 against
+  a parameter's integers stays unplaced even then (DESIGN.md, *A `BIGINT` against a parameter*).
 - **A comparison with a null literal has no row** — *small.* `ServiceLeaf` keys `c.v = null` over a null as
   `Equal/Null/Null`, which no planned row holds, so it answers widest. The translator records that the service equates
   a JSON null with a null (`CosmosRexTranslator`, its equality of two values that may be null), with no registry row; one

@@ -234,8 +234,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// a point among them, under every operator and both sets: a column reads such a number as its whole double, and a
         /// parameter whose double is that double is the double itself but for 2^53 + 1, which its places are cut at
         /// (<c>ReaderEdgesTable</c>), so a cell of such numbers against the parameter lies one way read either way. Over every
-        /// number it is not, a number written with a point past 2^53 being read as its double by Calcite's column and held as
-        /// the int64 it is by Azure (§8.3 item 4's cause, met by an integer reading).
+        /// number it is not: past 2^53 a cell keeps no spelling, so a whole number is read both as itself and as its double on
+        /// both sides, and a cell of fractions against the parameter's integers lies one way only where the parameter is its own
+        /// double.
         /// </summary>
         [Fact]
         public void ABigintComparedWithAParameterIsExactOverNumbersWithinTwoToTheFiftyThree()
@@ -253,7 +254,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 }
 
             Generate(Cmp(OracleFixture.Typed(NamePath, "BIGINT"), PredicateAtom.Equal, Param(0, "BIGINT")), RenderingSet.Production, PathValues.OfKinds(ValueSet.Of(IntegerType, FractionType)), Ascii)
-                .Kind.Should().Be(RenderingVerdictKind.Unproven, "a number written with a point past 2^53 is read as its double in process and held as its int64 by Azure");
+                .Kind.Should().Be(RenderingVerdictKind.Unproven, "past 2^53 a whole number is read both as itself and as its double, a cell keeping no spelling");
         }
 
         /// <summary>
