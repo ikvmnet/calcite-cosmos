@@ -25,8 +25,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
         const string Production = nameof(RenderingSet.Production), Emulator = nameof(RenderingSet.Emulator);
 
-        /// <summary>One item of the spec's §8.3, or one beside it (no number): its number, its name, its kind and its cause.</summary>
-        internal sealed record Decision(string Item, string Name, string Kind, string Cause)
+        /// <summary>
+        /// One item of the spec's §8.3, or one beside it (no number): its number, its name, its kind and its cause; and whether
+        /// the report lists each push it names with its IR (<see cref="WhereTriage.Report"/>), for a decision read off a push's
+        /// type alone where its cause is the path's declaration, so that a push it names for another cause is seen at the gate.
+        /// </summary>
+        internal sealed record Decision(string Item, string Name, string Kind, string Cause, bool Listed = false)
         {
 
             /// <summary>Where the decision stands: the spec's item, or beside §8.3.</summary>
@@ -50,7 +54,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
         static readonly Decision Bigint = new("", "a BIGINT comparison with a parameter over a path that may hold a number past 2^53", RequestUnits,
             "each target returns such a number as it holds and compares it (Service.IntegralNumbersReadBackAsHeld, Service.NumbersBeyondLongCompareAsDoubles), "
             + "but a cell keeps no spelling, so S reads a whole number there both as itself and as its double, and a cell of fractions there against the parameter's "
-            + "integers lies one way only where the parameter is its own double; no document is known on which the push answers otherwise than Calcite");
+            + "integers lies one way only where the parameter is its own double; no document is known on which the push answers otherwise than Calcite", Listed: true);
 
         static readonly Decision TinyintOrdering = new("", "a TINYINT ordering against a parameter", CorrectnessFix,
             "Calcite's column compares two TINYINT values as unsigned bytes, a value below 0 above every other, where the service compares the stored number with the signed value sent, "

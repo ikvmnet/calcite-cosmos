@@ -158,6 +158,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                     text.Append($"- Proven: {proven.Count():N0}, {proven.Key}\n");
                 text.Append($"- Units whose occurrences S classes apart, each classed by its worst: {byUnit.Count(g => g.Select(p => Class(p).Class).Distinct().Count() > 1):N0}.\n");
 
+                // Each occurrence a decision read off its type alone names, by unit, with its IR: the path it compares, whose
+                // declaration the decision's cause is (OwnerDecisions.Decision.Listed), and the class its unit takes, which a
+                // worse occurrence of the same text may give.
+                var named = byUnit.SelectMany(g => g.Select(p => (Unit: g, Push: p, Item: OwnerDecisions.Of(p))))
+                    .Where(u => u.Item is { Listed: true } && Class(u.Push).Class == u.Item.Kind).GroupBy(u => u.Item!.Name, StringComparer.Ordinal);
+                foreach (var decision in named.OrderBy(d => d.Key, StringComparer.Ordinal))
+                {
+                    var texts = decision.GroupBy(u => u.Unit.Key, StringComparer.Ordinal).OrderBy(u => u.Key, StringComparer.Ordinal).ToList();
+                    text.Append($"\nEach push under {set} declined as {decision.Key} ({texts.Count:N0} units), with the IR of every occurrence it names and its unit's class:\n\n");
+                    foreach (var unit in texts)
+                        text.Append($"- `{unit.First().Push.Written.Replace("`", "'")}` ({Class(Judged(unit.First().Unit)).Class}): "
+                            + $"{string.Join("; ", unit.Select(u => u.Push.Ir).Distinct().Order(StringComparer.Ordinal).Select(ir => $"`{ir}`"))} ({unit.First().Push.Origin})\n");
+                }
+
                 // Each unit line 6 leaves open, with the IR of every occurrence that leaves it open: what a closing row or rule reads.
                 var left = byUnit.Select(g => (Group: g, Judged: Judged(g))).Where(u => Class(u.Judged).Class is var c && Passes(c) == false && c is not (ListedApart or OwnerDecisions.Kept)).ToList();
                 if (left.Count > 0)
