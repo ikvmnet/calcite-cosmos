@@ -82,7 +82,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
             {
                 var refutation = own.Pos == Refuted ? own.Refutation : "over the anchored root " + own.AnchoredRefutation;
                 return item is { Kind: OwnerDecisions.CorrectnessFix }
-                    ? (item.Kind, $"§8.3 item {item.Item}: {item.Name}; {item.Cause}; the text refuted at {refutation}")
+                    ? (item.Kind, $"{item.Cited}: {item.Name}; {item.Cause}; the text refuted at {refutation}")
                     : ("refuted", refutation);
             }
 
@@ -91,7 +91,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                     + $"plain {own.Best}{(own.Best == Proven ? " (not printed)" : "")}, anchored {(own.AnchoredBest is "" ? "none" : own.AnchoredBest)}");
 
             if (item is not null)
-                return (item.Kind, $"§8.3 item {item.Item}: {item.Name}; {item.Cause}");
+                return (item.Kind, $"{item.Cited}: {item.Name}; {item.Cause}");
 
             return (Closable, "Unproven, and no §8.3 item names it");
         }

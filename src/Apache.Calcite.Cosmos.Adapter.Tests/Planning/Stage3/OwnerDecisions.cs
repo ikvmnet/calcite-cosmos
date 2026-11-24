@@ -13,7 +13,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
     /// row fails as Calcite fails it" (2026-11-08) and the rule that an unprovable push's decline is a correctness fix; the
     /// emulator's rule is the owner's cut (66824eba), now a missing row; request units are a decline with no correctness
     /// reason the spec names by item; and a push kept on the translator is one 3B lists and leaves (item 13). A decision
-    /// holds only for the shape it names: a push no item names is open, <see cref="WhereTriage.Closable"/>.
+    /// holds only for the shape it names: a push no item names is open, <see cref="WhereTriage.Closable"/>. Beside the
+    /// spec's items, two correctness fixes the triage found and b12 read, which the pull request names: item 4's cause met by
+    /// a <c>BIGINT</c> column, and a <c>TINYINT</c> ordering against a parameter.
     /// </summary>
     internal static class OwnerDecisions
     {
@@ -23,8 +25,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
         const string Production = nameof(RenderingSet.Production), Emulator = nameof(RenderingSet.Emulator);
 
-        /// <summary>One item of the spec's §8.3: its number, its name, its kind and its cause.</summary>
-        internal sealed record Decision(string Item, string Name, string Kind, string Cause);
+        /// <summary>One item of the spec's §8.3, or one beside it (no number): its number, its name, its kind and its cause.</summary>
+        internal sealed record Decision(string Item, string Name, string Kind, string Cause)
+        {
+
+            /// <summary>Where the decision stands: the spec's item, or beside §8.3.</summary>
+            public string Cited => Item.Length == 0 ? "beside §8.3" : "§8.3 item " + Item;
+
+        }
 
         static readonly Decision VariantOrdering = new("1", "a VARIANT ordering against a parameter", CorrectnessFix,
             "Calcite fails to compile it, and param:VARIANT has no reader kind, so no pair forms (2026-11-08)");
@@ -38,6 +46,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
         static readonly Decision Double = new("4", "a DOUBLE comparison with a parameter over a path that may hold an integer past 2^53", CorrectnessFix,
             "Calcite's column reads the stored integer's double where the service compares the integer itself (2026-10-22)");
+
+        static readonly Decision Bigint = new("4", "a BIGINT comparison with a parameter over a path that may hold a number written with a point past 2^53", CorrectnessFix,
+            "Calcite's BIGINT column reads 9007199254740993.0 as its double, 2^53, where Azure holds it as the int64 2^53 + 1 (Service.IntegralNumbersReadBackAsHeld): "
+            + "item 4's cause met by an integer reading, which §8.3 names for DOUBLE alone (2026-10-22)");
+
+        static readonly Decision TinyintOrdering = new("", "a TINYINT ordering against a parameter", CorrectnessFix,
+            "Calcite compares two TINYINT values as unsigned bytes, a value below 0 above every other, where the service compares the stored number with the signed value sent, "
+            + "so the push is wrong wherever the two lie either side of 0 (Calcite.ScalarsCompareByValue; 2026-10-22)");
 
         static readonly Decision Real = new("7", "a REAL comparison with a parameter", CorrectnessFix,
             "Calcite compares floats where the service compares the double it is sent, and no claim says how they meet (2026-10-22)");
@@ -62,7 +78,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
         /// <summary>Every item, for the report.</summary>
         internal static readonly IReadOnlyList<Decision> Items =
-            [VariantOrdering, VariantEquality, AnyEquality, IntegerSum, Double, EmulatorOrdering, Real, KeptAnchored, KeptSafeCast, DateCastFifteen, DateCastSixteen, Collection];
+            [VariantOrdering, VariantEquality, AnyEquality, IntegerSum, Double, Bigint, EmulatorOrdering, Real, KeptAnchored, KeptSafeCast, DateCastFifteen, DateCastSixteen, Collection,
+                TinyintOrdering];
 
         static readonly string[] Orderings = ["op:<", "op:<=", "op:>", "op:>="];
 
@@ -94,6 +111,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                 return Real;
             if (Typed("DOUBLE", "FLOAT"))
                 return Double;
+            if (push.Set == Production && Typed("BIGINT"))
+                return Bigint;
+            if (Typed("TINYINT") && Ordered())
+                return TinyintOrdering;
             if (push.Set == Emulator && Typed("CHAR", "VARCHAR") && Ordered())
                 return EmulatorOrdering;
             if (push.Set == Production && push.Comparisons > 0 && tags.Contains("opaque"))
