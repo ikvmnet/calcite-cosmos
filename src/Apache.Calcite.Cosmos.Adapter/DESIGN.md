@@ -11359,7 +11359,11 @@ the row's keys over a boolean alone, on the probe account on 2026-11-24 (probe r
 400 RU/s, 442.76 RU by the client; `Measurements/Runs/2026-11-24-probe-account.tsv`). Every target answers as Calcite:
 false below true, false against false and true against true level, and an ordering against a boolean undefined over
 every other value, a null and an absent path among them. S's pairs rules read the pair table off those outcomes, as the
-left against a literal of the right's value, so `ServiceLeaf.Paired` places a pair of two booleans; and the claim now
+left against a literal of the right's value (`Service.TwoPathsCompareAsAPathAndALiteral`), so `ServiceLeaf.Paired`
+places a pair of two booleans. With false on the right that licence is asked on the emulators alone, through
+`CosmosEvalServiceTests`: the row's measurement holds no false there, and grown so it would hold the probe account's
+record of run 1 short of lines of the expressions it ran (`CosmosAxiomsTests`), so on Azure two booleans ordered with
+false on the right rest on the licence until a probe-account run of the row asks it. And the claim now
 places them under every comparison, so a `BOOLEAN` reading or the text's cast compared with a `BOOLEAN` parameter, and
 two `BOOLEAN` readings, are proved under both sets
 (`RenderingParameterTests.ABooleanComparedWithAParameterIsExactUnderEveryComparison`,
