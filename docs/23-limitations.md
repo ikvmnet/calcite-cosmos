@@ -59,7 +59,7 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **Temporal functions** (`EXTRACT`, `TIMESTAMPADD`, …) | In process. *Not done — needs the stored shape.* |
 | **Array literals** (`ARRAY['a','b']`) | Not rendered, so functions taking one stay in process. *Not done.* |
 | **Many library functions** | In process where Cosmos has no counterpart; some have one and are not mapped yet (Appendix B). |
-| **`IS TRUE`, `IS FALSE` over anything but a declared boolean; `IS DISTINCT FROM`** | In process. *Not measured.* |
+| **`IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of** | In process. *Not measured.* |
 | **Partition routing from parameters** | Only literal partition key values route a statement; a parameter does not. *Not done.* |
 | **A comparison through a cast to `DOUBLE` that the schema rules out** — `CAST(JSON_VALUE(c."DOC", '$.n') AS DOUBLE) > 100` where `n` is an integer at most 100 | May be sent, one request that finds nothing, and on the partition key may be routed to a partition where it finds nothing (Chapters 7.3, 14.2). *Not done.* |
 | **A comparison of a partition key the schema fixes to one value** — `JSON_VALUE(c."DOC", '$.category') = 'bikes'` where a required `const` is `"bikes"` | May be dropped from the request as one the schema shows true, and the request may then read every partition (Chapter 7.3). *Not done.* |

@@ -421,6 +421,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A truth test of a comparison with a parameter, and <c>IS DISTINCT FROM</c> a parameter, are sent under Production
+        /// where the plan proves a form of them, as against a literal (Chapter 8.4); <c>IS NOT DISTINCT FROM</c> one is
+        /// computed in process, as against a literal.
+        /// </summary>
+        [Fact]
+        public void ATruthTestOfAComparisonWithAParameterIsSentWhereThePlanProvesAFormOfIt()
+        {
+            const string T = "JSON_VALUE(c.\"DOC\", '$.t')", N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)";
+            var container = Kinds(CosmosServiceTarget.Azure);
+            foreach (var predicate in new[] { $"({T} = ?) IS TRUE", $"({T} = ?) IS NOT TRUE", $"({T} = ?) IS FALSE", $"({N} > ?) IS NOT FALSE", $"{N} IS DISTINCT FROM ?" })
+            {
+                var (plan, queries) = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE {predicate}", container);
+                ReadsInProcess(plan).Should().BeFalse($"{predicate} is the service's: {plan}");
+                Slots(queries).Should().Contain(s => s.Presence == false, predicate);
+            }
+
+            foreach (var predicate in new[] { $"{N} IS NOT DISTINCT FROM ?", $"{N} IS NOT DISTINCT FROM 5" })
+                Plan($"SELECT c.\"id\" FROM kinds AS c WHERE {predicate}", container).Plan.Should().Contain("ClrCursorCalc", $"{predicate} is Calcite's");
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the

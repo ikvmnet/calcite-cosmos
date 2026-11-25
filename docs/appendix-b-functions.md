@@ -27,8 +27,8 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `CAST(x AS UUID)`; `CAST(x AS DATE)` or `AS TIMESTAMP` over a calendar date | the path, where the container declares the stored form | a date's cast compared with a parameter (Chapter 15.3), a parse to `TIMESTAMP`/`DATE` (`PARSE_DATETIME`, `CAST … FORMAT`) and a cast to `TIME` stay in process; Chapters 14, 15 |
 | `arr[n]` | `arr[n-1]` | SQL is one-based |
 | `x MEMBER OF arr` | `ARRAY_CONTAINS(arr, x)` | |
-| `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, `IS NOT FALSE` | `c.x = true`, … | over a boolean cast where the schema declares a boolean; in process otherwise. Selected, `IS TRUE` is sent as `IS_DEFINED(x) AND x = true`, false where `x` is missing |
-| `IS DISTINCT FROM` | — | in process |
+| `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, `IS NOT FALSE` | `c.x = true`, … | over a boolean cast where the schema declares a boolean, and over a comparison where the plan proves a form of it; in process otherwise. Selected, `IS TRUE` is sent as `IS_DEFINED(x) AND x = true`, false where `x` is missing |
+| `IS DISTINCT FROM` | via `? :` | where the plan proves a form of it; `IS NOT DISTINCT FROM` in process |
 | `SIMILAR TO`, `REGEXP_LIKE` | — | in process; use `REGEXMATCH` for Cosmos regular expressions |
 
 ## B.2 String functions

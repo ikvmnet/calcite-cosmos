@@ -371,9 +371,9 @@ condition, which selects an arm by its truth alone.
 at all, as SQL does. Selected rather than filtered on, `IS TRUE` is sent in the form that is false for a
 missing `offline`, since a column, unlike a `WHERE`, would read the service's *undefined* as null.
 Without the declaration the cast parses text — `"TRUE"` is true to Calcite and a string to Cosmos —
-and the test stays in process. Over anything else the truth tests, and `IS DISTINCT FROM`, are
-evaluated in process: reproducing their null semantics over a property that may be *absent* needs
-Cosmos behaviour that has not been measured, and a wrong answer is worse than a declined one.
+and the test stays in process. Over a comparison, with a literal or a parameter, a truth test and
+`IS DISTINCT FROM` are sent where the plan proves a form of them, as any condition is (8.1);
+`IS NOT DISTINCT FROM` is evaluated in process.
 
 ## 8.5 Partition routing and point reads
 
@@ -671,7 +671,7 @@ documents it has to read.
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and its null test is true over an object, where the service compares and tests the stored value (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
-| `IS TRUE`, `IS FALSE` over anything but a declared boolean; `IS DISTINCT FROM` | null-versus-absent behaviour not measured |
+| `IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of | null-versus-absent behaviour not measured |
 | a string function, `\|\|`, or a `CASE`/`COALESCE` arm over `JSON_VALUE`, where the path is not declared a string | the function reads the text, and the service the stored number or boolean (8.3) |
 | `UPPER`, `LOWER` and the case-insensitive `LIKE` rewrite over a string not proved ASCII, but `LOWER` over one holding no other character than ASCII and those from U+E000 up, and on Azure both over one holding no other character than ASCII and those beyond U+FFFF; `CHAR_LENGTH`, the library's `LENGTH`, `SUBSTRING`, `LEFT` and `RIGHT` over one that may hold a character beyond U+FFFF; `TRIM` over one that may hold a tab or other white space | Calcite's functions are Java's and the service's its own, and they part over those characters (Appendix B.2) |
 | `REPLACE`, and a `LIKE` of the `'%abc%'` shape, over a string that may hold U+0000 | Azure reads the string only up to its first U+0000 in those (Appendix B.2) |
