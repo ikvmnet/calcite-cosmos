@@ -63,6 +63,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 generated: generated);
         });
 
+        /// <summary>
+        /// Line 12 over what S writes of a parameter (3B), a run of its own, once a process: the differential's statements
+        /// with parameters, in a reasoning of their own, their records read with each run-time slot as its parameter's place.
+        /// Generate mode reads none of them: lines 1 and 2 judge a form by the service's model, which reads no parameter's
+        /// place, and line 35 judges a parameter's forms through the reader.
+        /// </summary>
+        public static readonly Lazy<RenderingCheckRun> WithParameters = new(() =>
+        {
+            var reasoning = new CosmosReasoning();
+            return Over(RenderingInputs.Differential("parameters", CosmosDifferentialTests.ParameterisedStatements,
+                RenderingInputs.Built([.. CosmosDifferentialTests.Containers.Select(c => c.WithReasoning(reasoning))])));
+        });
+
         readonly Action<RenderingSet, TimeSpan>? Timed;
 
         /// <param name="memo">The memo, or one of its own.</param>
@@ -134,29 +147,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// parameter's own place: the twin rule copies a plain leaf's agreement with a form to its anchored copy, and in check
         /// mode a plain leaf meets a form only through a claim of its root, as the admission asks both roots in one bundle.
         /// </param>
+        /// <param name="set">
+        /// The set the claim is asserted under: <see cref="AssertedSet"/>, or for a text holding an anchored comparison the set
+        /// its statement was planned under (3B), whose admission stood on the copy, an anchor place being written under a
+        /// bounded set alone.
+        /// </param>
         public (RenderingMemo.Entry Entry, ImportReport Import) Check(IReadOnlyList<SqlPredicate> conjuncts, ServiceForm form, IReadOnlyList<ServiceForm?> members,
             Verdict claim, Func<RenderingBundle?, ImportReport> import, IReadOnlyList<RenderingMemo.Beneath>? stated = null, IReadOnlyList<JsonFactRule>? rules = null,
-            IReadOnlyList<(SqlPredicate Root, ServiceForm Form)>? beside = null)
+            IReadOnlyList<(SqlPredicate Root, ServiceForm Form)>? beside = null, RenderingSet set = AssertedSet)
         {
             var ir = conjuncts.Count == 1 ? conjuncts[0] : new SqlPredicate.And(conjuncts);
             var report = import(null);
             var besides = beside ?? [];
-            var key = new RenderingMemoKey(ir.Digest, report.Digest, form.Text + string.Concat(besides.Select(b => " beside " + b.Root.Digest + " " + b.Form.Text)), claim, AssertedSet,
+            var key = new RenderingMemoKey(ir.Digest, report.Digest, form.Text + string.Concat(besides.Select(b => " beside " + b.Root.Digest + " " + b.Form.Text)), claim, set,
                 RenderingAnswerMemo.DigestOf(Graph.Current()));
             return (Memo.GetOrAdd(key, id =>
             {
                 var started = Stopwatch.GetTimestamp();
-                var (asserted, run, alone, failure, what) = Bundle(AssertedSet);
-                Timed?.Invoke(AssertedSet, Stopwatch.GetElapsedTime(started));
+                var (asserted, run, alone, failure, what) = Bundle(set);
+                Timed?.Invoke(set, Stopwatch.GetElapsedTime(started));
                 started = Stopwatch.GetTimestamp();
                 var (beside, besideRun, _, declined, _) = Bundle(BesideSet);
                 Timed?.Invoke(BesideSet, Stopwatch.GetElapsedTime(started));
                 return new RenderingMemo.Entry(id, key, asserted, run, beside, besideRun, alone, failure ?? declined, what);
             }), report);
 
-            (RenderingVerdict, RenderingRun, IReadOnlyList<RenderingVerdict?>, Exception?, RenderingMemo.Claimed?) Bundle(RenderingSet set)
+            (RenderingVerdict, RenderingRun, IReadOnlyList<RenderingVerdict?>, Exception?, RenderingMemo.Claimed?) Bundle(RenderingSet asking)
             {
-                using var bundle = Graph.Open(set);
+                using var bundle = Graph.Open(asking);
                 var each = conjuncts.Select(bundle.Write).ToList();
                 var root = bundle.Write(ir);
                 var plain = besides.Select(b => (Term: bundle.Write(b.Root), b.Form)).ToList();
@@ -178,7 +196,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     verdict = verdict with { Reason = "no exact join" };
 
                 return (verdict, run, [.. each.Select((c, i) => members[i] is { } member ? bundle.Read(c, member, claim) : null)], bundle.Failure,
-                    bundle.Failure is null && set == AssertedSet ? Claimed(bundle, conjuncts, form, members, stated ?? [], verdict.Refutation, rules) : null);
+                    bundle.Failure is null && asking == set ? Claimed(bundle, conjuncts, form, members, stated ?? [], verdict.Refutation, rules) : null);
             }
         }
 
@@ -388,14 +406,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 }
 
                 var conjuncts = held.Select((r, i) => skips[i] is null ? RootOf(r) : new SqlPredicate.Opaque(-1 - i)).ToList();
-                var beside = held.Where((r, i) => skips[i] is null && r.Comparisons.Count > 0).Select(r => (IrOf(r), ReadOf(r, anchors: false).Form)).ToList();
+                var beside = held.Where((r, i) => skips[i] is null && AnchoredSlots(r).Count > 0).Select(r => (IrOf(r), ReadOf(r, anchors: false).Form)).ToList();
                 var source = new ImportSource(string.Join(ImportSource.Separator, held.Select(r => r.Statement.Statement.Digest).Distinct()), "declaration", 1);
                 var beneath = Beneath(held, skips);
                 ImportReport Import(RenderingBundle? bundle) => RenderingImporter.Import(bundle, source, root.Context, root.Rules, held[0].Statement.DeclarationForCheck,
                     conjuncts.SelectMany(c => c.Paths), beneath.Select(b => (b.Atom, b.Source, b.Node, b.Rules)));
                 var stated = (Import(null).Stated ?? []).Select(s => beneath.First(b => b.Atom == s.Atom) is var b ? new RenderingMemo.Beneath(b.Conjunct, s.Atom, b.Source, s.Assumed, b.Assumes) : null!).ToList();
                 (entry, report) = Check(conjuncts, claimed.Form, [.. reads.Select((r, i) => skips[i] is null ? r.Form : null)], Verdict.Equal, Import, stated, held[0].Statement.DeclarationForCheck.Rules,
-                    beside);
+                    beside, anchored.Count > 0 ? held[0].Statement.RenderingFor(null)?.Rendering.Set ?? AssertedSet : AssertedSet);
             }
 
             var (conditional, later) = (held[0].Statement.DeclarationForCheck.IsConditional, held.Any(r => r.Statement.StratumOf(r.Conjunct) > 1));
@@ -431,8 +449,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// </summary>
         static bool Ours(CaptureRecord record) => record.Site == 3 || RenderingFamily.Owns(IrOf(record));
 
-        /// <summary>The value slots of the anchored comparisons a record's text holds, which the reader rechecks (3B).</summary>
-        static IReadOnlySet<string> AnchoredSlots(CaptureRecord record) => record.Comparisons.Select(c => c.Parameter).ToHashSet(StringComparer.Ordinal);
+        /// <summary>
+        /// The value slots of the anchored comparisons a record's text holds (3B): those the printer recorded with bands left
+        /// out, read over the anchor place. One exact for every value leaves none out and is read over its parameter's own
+        /// place, as it is sent, the keyset seek's equality among them.
+        /// </summary>
+        static IReadOnlySet<string> AnchoredSlots(CaptureRecord record) =>
+            record.Comparisons.Where(c => c.Outside != JsonCharacterBand.None).Select(c => c.Parameter).ToHashSet(StringComparer.Ordinal);
 
         /// <summary>
         /// A record's text as the check reads it: each run-time slot as its parameter's place, and, where <paramref name="anchors"/>
@@ -446,7 +469,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <see cref="CosmosFilterRendering.Admitted"/>), and its own conjunct otherwise.
         /// </summary>
         static SqlPredicate RootOf(CaptureRecord record) =>
-            record.Comparisons.Count == 0 ? IrOf(record)
+            AnchoredSlots(record).Count == 0 ? IrOf(record)
             : record.Statement.RenderingFor(null)?.Rendering.Admissions.GetValueOrDefault(record.Conjunct)?.Root
                 ?? CosmosFilterRendering.AnchoredRootOf(IrOf(record), CosmosRendering.HoldsStrings) ?? IrOf(record);
 

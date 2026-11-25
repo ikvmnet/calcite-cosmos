@@ -5001,7 +5001,8 @@ across documents* and *A join of a container to itself* is the record.
   `WHERE` S's composite proved" cannot be told apart from it; at the gate those forms took the coverage line past 5 % (82
   of 1,358). Every conjunct the check reads is S's now, so the coverage line — retired as a kill line by spec §7 — reports
   S's figures, and line 12's other parts hold: no refutation, every bundle complete. Checking each `WHERE` under the set
-  it was planned under too would let the kill be asserted, and S's forms be held to the line again.
+  it was planned under too would let the kill be asserted, and S's forms be held to the line again; since 3B a `WHERE`
+  holding an anchored comparison with a parameter is, an anchor place being written under `Production` alone.
 - **Source B's long run judges some forms on no measured document** — *small.* At 5,000 trials with S writing
   (`NoGeneratedFormHasAWitnessOverALongRun`, line 1b), 0 witnesses over 110,580 proofs, and 213 forms beneath a stratum
   no cell meets; but 621 forms S would send are judged on no measured document. The 40 it prints are each over a reading

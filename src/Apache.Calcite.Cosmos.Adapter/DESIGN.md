@@ -12093,12 +12093,19 @@ yes for every ordering against a parameter the declaration did not prove, refuse
 **The dead arm goes.** `CosmosImplementor.TranslateCondition` translated a condition with no container through the
 translator, and `FactsOf` read no facts for one; both constructors throw on a null container, so neither was reached.
 
-**What line 12 reads.** The check run judges every record S wrote, a parameter's among them: `CosmosSqlFormReader`
-reads each run-time slot as its parameter's place, a value slot compared with a path as the pair's comparison and a
-presence slot under `IS_NULL` as the place's null test, and a record the reader rechecks is claimed against the anchored
-copy its admission stands on, its anchored comparisons read over the anchor place, with its plain root claimed beside it
-in the one bundle, since the twin rule copies a plain leaf's agreement to its copy and a plain leaf meets a form only
-through a claim of its root. A translator's record holding a parameter is still skipped.
+**What line 12 reads.** The check run judges every record S wrote, a parameter's among them, the differential's
+statements with parameters in a run of their own (`RenderingCheckRun.WithParameters`): lines 1 and 2 judge a form by the
+service's model, which reads no parameter's place, and line 35 judges a parameter's forms through the reader.
+`CosmosSqlFormReader` reads each run-time slot as its parameter's place, a value slot compared with a path as the pair's
+comparison and a presence slot under `IS_NULL` as the place's null test. A record holding an anchored comparison, one the
+printer recorded with bands left out, is claimed against the anchored copy its admission stands on, that comparison read
+over the anchor place, under the set its statement was planned under, whose admission wrote the copy, an anchor place
+being written under a bounded set alone; its plain root is claimed beside it in the one bundle, since the twin rule
+copies a plain leaf's agreement to its copy and a plain leaf meets a form only through a claim of its root. A comparison
+beside it exact for every value, the keyset seek's equality, is read over its parameter's own place, as it is sent. Of
+the 33 statements' records 31 hold a run-time slot, 15 of them anchored, and each is proven
+(`RenderingCheckTests.LineTwelveJudgesWhatTheRenderingGraphWritesOfAParameter`). A translator's record holding a
+parameter is still skipped.
 
 **What it decides now.** Only statements holding a parameter plan otherwise. Against the digests that first held them,
 at both sizes and on both frameworks, 62 lines move under `Production` and 53 under the emulator's set, and every other
