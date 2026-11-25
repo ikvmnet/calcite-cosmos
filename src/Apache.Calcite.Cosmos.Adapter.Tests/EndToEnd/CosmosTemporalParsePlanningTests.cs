@@ -925,7 +925,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <remarks>
         /// A literal is written in the form only where it lands on it: rounded down onto the 15th, noon would keep a stored
         /// 15th under <c>&gt;=</c> and <c>=</c>, which Calcite drops, and drop it under <c>&lt;</c> and <c>&lt;&gt;</c>, where
-        /// Calcite keeps it. A parameter is rounded the way its comparison needs when the statement runs (below).
+        /// Calcite keeps it. A parameter is rounded the way its comparison needs when the statement runs, in a conjunct the
+        /// translator writes (below).
         /// </remarks>
         [Theory]
         [InlineData(">", "(c.at > @p0)")]
@@ -950,9 +951,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>TIMESTAMP</c> parameter against a calendar date read with a plain cast is rounded onto the date in the
-        /// direction an ordering comparison does not see, written unrounded for an equality or an inequality, and written
-        /// as the stored date when the statement runs.
+        /// A <c>TIMESTAMP</c> parameter against a calendar date read with a plain cast is computed in process where the
+        /// conjunct is the rendering graph's, its statement holding no slot, and in a conjunct the translator keeps, here
+        /// beside a test of the whole document, is rounded onto the date in the direction an ordering comparison does not
+        /// see, written unrounded for an equality or an inequality, and written as the stored date when the statement runs.
         /// </summary>
         /// <remarks>
         /// Noon of the 15th lies between the 15th's spelling and the 16th's: <c>&gt;</c> keeps what <c>&gt; 15th</c>
@@ -969,7 +971,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData("<>", "(c.at != @p0)", "2024-01-15T12:00:00.0000000Z")]
         public void AParameterAgainstADateCastIsRoundedTheWayTheComparisonNeeds(string op, string rendered, string written)
         {
-            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP)""", DatePattern);
+            var (alone, inProcess) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP)""", DatePattern);
+            inProcess.Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + inProcess);
+            alone.Parameters.Select(p => p.Value).OfType<Adapter.Sql.CosmosDynamicValue>().Should().BeEmpty("no slot reads the parameter: " + alone.Sql);
+
+            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP) OR c."DOC" IS NULL""", DatePattern);
 
             query.Sql.Should().Contain(rendered, query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);
@@ -980,13 +986,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>DATE</c> parameter against a calendar date read with a plain cast is written as the stored date, from the
-        /// days since the epoch Calcite holds it in.
+        /// A <c>DATE</c> parameter against a calendar date read with a plain cast in a conjunct the translator keeps is
+        /// written as the stored date, from the days since the epoch Calcite holds it in.
         /// </summary>
         [Fact]
         public void ADateParameterAgainstADateCastIsWrittenAsTheStoredDate()
         {
-            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE)""", DatePattern);
+            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE) OR c."DOC" IS NULL""", DatePattern);
 
             query.Sql.Should().Contain("(c.at < @p0)", query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);

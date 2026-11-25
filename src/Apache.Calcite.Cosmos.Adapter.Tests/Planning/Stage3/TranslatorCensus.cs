@@ -939,9 +939,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
 
         /// <summary>
         /// The planned sources (p) and (s) each plan under the sets they name, and find what the translator still writes since
-        /// the switch: the stored-form <c>UUID</c> through the arm and the parse comparisons and geography, opaque, each
-        /// listed apart; #267's date casts and its infinity case, a <c>DOUBLE</c> comparison, are the rendering graph's,
-        /// which declines them, and so no translator push.
+        /// the switch: the stored-form <c>UUID</c> through the arm and geography, opaque, each listed apart; #267's date
+        /// casts and its infinity case, a <c>DOUBLE</c> comparison, are the rendering graph's, which declines them, and so
+        /// no translator push; and the parse comparisons, opaque, are none since a parse was measured to read leniently,
+        /// the translator refusing each.
         /// </summary>
         [Fact]
         public void ThePlannedSourcesFindTheirPushes()
@@ -960,7 +961,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning.Stage3
                 bound.Should().NotContain(p => p.Set == set && p.Origin == "planned/p31", "the DOUBLE comparison is the rendering graph's, which declines it");
             }
 
-            bound.Where(p => p.Class == Apart.Parse).Select(p => p.Origin).Distinct().Should().Contain(["planned/t00", "planned/t10"]);
+            bound.Where(p => p.Class == Apart.Parse).Select(p => $"{p.Set} {p.Origin}").Should().BeEmpty("no format reads a stored form exactly, so the translator writes no parse comparison");
             bound.Where(p => p.Class == Apart.Geography).Select(p => p.Origin).Distinct().Should().Contain(["planned/g00", "planned/g01"]);
         }
 

@@ -53,6 +53,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 """)!))
             .WithServiceTarget(target);
 
+        /// <summary>
+        /// A container declaring <c>t</c> a string or null, <c>n</c> a small integer, and <c>label</c> a string and <c>ref</c>
+        /// a canonical <c>UUID</c> of the kind <c>x</c> and of the number 2: what a comparison with a parameter licenses
+        /// beside it is asked over it.
+        /// </summary>
+        static CosmosContainerMetadata Kinds(CosmosServiceTarget target) => TestReasoning.Bind(new CosmosContainerMetadata("kinds", ["/k"]))
+            .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse($$"""
+                { "type": "object", "properties": {
+                    "t": { "type": ["string", "null"] },
+                    "n": { "type": "integer", "minimum": -100, "maximum": 100 },
+                    "kind": { "type": "string" },
+                    "num": { "type": "integer" } },
+                  "allOf": [
+                    { "if": { "required": ["kind"], "properties": { "kind": { "const": "x" } } },
+                      "then": { "required": ["label"], "properties": { "label": { "type": "string" }, "ref": { "type": "string", "pattern": "{{Uuid}}" } } } },
+                    { "if": { "required": ["num"], "properties": { "num": { "const": 2 } } },
+                      "then": { "required": ["label"], "properties": { "label": { "type": "string" }, "ref": { "type": "string", "pattern": "{{Uuid}}" } } } } ] }
+                """)!))
+            .WithServiceTarget(target);
+
         /// <summary>A statement planned as the differential plans it, its plan's text and each Cosmos subtree's statement.</summary>
         static (string Plan, IReadOnlyList<CosmosQuery> Queries) Plan(string sql, params CosmosContainerMetadata[] containers)
         {
@@ -276,6 +296,70 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var (azure, azureQueries) = Plan($"SELECT c.\"id\" FROM strings AS c WHERE {A} > ?", [.. RenderingInputs.Containers.Select(c => c.WithServiceTarget(CosmosServiceTarget.Azure))]);
             ReadsInProcess(azure).Should().BeFalse("Azure's ordering is the service's: " + azure);
             azureQueries.Single().Sql.Should().Contain("(c.a > @p0)");
+        }
+
+        /// <summary>
+        /// A comparison with a parameter licenses beside it what its reading finds there whatever the parameter is bound to,
+        /// and only where the facts graph reads the reading exactly, as a literal's does: the path's null test is deleted
+        /// beside one through the text, an anchored ordering the reader rechecks among them, and sent beside one through a
+        /// typed number; a disjunction holding one is deleted where the literal beside it decides another arm and the
+        /// comparison is read exactly, and sent where it is not; and the discriminator compared with a parameter lowers no
+        /// comparison onto the form a kind declares, where one compared with the kind does.
+        /// </summary>
+        [Fact]
+        public void AComparisonWithAParameterLicensesWhatItsReadingFindsWhateverIsBound()
+        {
+            const string T = "JSON_VALUE(c.\"DOC\", '$.t')", N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)", Kind = "JSON_VALUE(c.\"DOC\", '$.kind')";
+            const string Ref = "CAST(JSON_VALUE(c.\"DOC\", '$.ref') AS UUID) = UUID '0e984725-c51c-4bf4-9960-e1c80e27aba0'";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Kinds(target);
+                (string Plan, CosmosQuery Query) Of(string predicate)
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE {predicate}", container);
+                    return (plan, queries.Single());
+                }
+
+                // The sibling a deletion rests on.
+                var (plan, query) = Of($"{T} = ? AND {T} IS NOT NULL");
+                ReadsInProcess(plan).Should().BeFalse($"{target}: {plan}");
+                query.Sql.Should().Contain("(c.t = @p0)", $"{target}").And.NotContain("IS_DEFINED(c.t)", $"{target}: the null test is implied whatever is bound");
+
+                (plan, query) = Of($"{T} > ? AND {T} IS NOT NULL");
+                ReadsInProcess(plan).Should().Be(target == CosmosServiceTarget.Emulator, $"{target}: {plan}");
+                if (target == CosmosServiceTarget.Azure)
+                {
+                    query.Sql.Should().Contain("(c.t > @p0)").And.NotContain("IS_DEFINED(c.t)", "the reader keeps only rows the anchored ordering is true of");
+                    query.Order!.Comparisons.Should().ContainSingle("the ordering is rechecked");
+                }
+                else
+                    query.Sql.Should().Contain("IS_DEFINED(c.t)", "the ordering is Calcite's, and the null test is sent");
+
+                (plan, query) = Of($"{N} = ? AND JSON_VALUE(c.\"DOC\", '$.n') IS NOT NULL");
+                ReadsInProcess(plan).Should().BeFalse($"{target}: {plan}");
+                query.Sql.Should().Contain("(c.n = @p0)", $"{target}").And.Contain("IS_DEFINED(c.n)", $"{target}: a typed number is read coarsely, so the null test is sent");
+
+                // The candidate deleted.
+                (_, query) = Of($"({T} = ? OR {T} IS NOT NULL) AND {T} = 'x'");
+                query.Sql.Should().EndWith("WHERE (c.t = @p0)", $"{target}: the disjunction is implied whatever is bound");
+                Slots([query]).Should().BeEmpty($"{target}: nothing sent reads the parameter");
+
+                (plan, query) = Of($"({N} = ? OR {T} IS NOT NULL) AND {T} = 'x'");
+                ReadsInProcess(plan).Should().BeFalse($"{target}: {plan}");
+                query.Sql.Should().Contain("(c.n = @p0)", $"{target}: a disjunction holding a comparison read coarsely is sent");
+
+                // A lowering, and the facts a later round's comparison rests on.
+                Of($"{Kind} = ? AND {Ref}").Query.Sql.Should().Contain("(c.kind = @p0)", $"{target}").And.NotContain("c.ref", $"{target}: no value of the kind is known, so no form is");
+                Of($"{Kind} = 'x' AND {Ref}").Query.Sql.Should().Contain("(c.ref = @p1)", $"{target}: the kind's form is declared");
+
+                (plan, query) = Of($"{Kind} = 'x' AND JSON_VALUE(c.\"DOC\", '$.label') = ?");
+                ReadsInProcess(plan).Should().BeFalse($"{target}: {plan}");
+                query.Sql.Should().Contain("(c.label = @p1)", $"{target}: beside the kind the label is a string");
+
+                (plan, query) = Of("JSON_VALUE(c.\"DOC\", '$.num' RETURNING INTEGER) = 2 AND JSON_VALUE(c.\"DOC\", '$.label') = ?");
+                ReadsInProcess(plan).Should().BeTrue($"{target}: the number is read coarsely, and no later round rests on it: {plan}");
+                Slots([query]).Should().BeEmpty($"{target}: no slot reads the parameter");
+            }
         }
 
         /// <summary>A data context holding nothing but the values a run supplies.</summary>
