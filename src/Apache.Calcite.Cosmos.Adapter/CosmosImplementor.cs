@@ -982,6 +982,9 @@ namespace Apache.Calcite.Cosmos.Adapter
             if (input is not CosmosRel rel)
                 throw new CosmosTranslationException($"Node '{input.getRelTypeName()}' is not in the Cosmos convention.");
 
+            // The subtree's root, the first node visited, whose parameters the statement answers for (Unsent).
+            _root ??= input;
+
             // Branch-only, 3B's census of row C2 (deleted at b16): the subtree's root, the first node this implementor visits.
             if (_planned == false)
             {
@@ -994,6 +997,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         }
 
         bool _planned;
+
+        RelNode? _root;
 
         /// <summary>
         /// Reads a row limit written into the plan, binding a parameter where the count is one.
@@ -1081,7 +1086,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         {
             var program = OrderProgram();
             var query = new CosmosQuery(_query.Build(), _parameters.Parameters, PartitionKeyValues, MaxItemCount(), PointReadId(), PartitionKeyIsComplete, PointReadIds(), program,
-                _parameters.Stored.Count > 0 ? new List<string>(_parameters.Stored) : null, SendsNothing());
+                _parameters.Stored.Count > 0 ? new List<string>(_parameters.Stored) : null, SendsNothing(), Unsent: Unsent());
 
             return fallbacks ? Fallbacks(query, program) : query;
         }
@@ -1151,6 +1156,20 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <param name="condition">The condition the filter sends.</param>
         internal void Filtered(RexNode condition) =>
             _filtered.Add((condition ?? throw new ArgumentNullException(nameof(condition)), _fields, _readings));
+
+        /// <summary>
+        /// Returns the parameters Calcite's plan of the subtree reads over every row that no slot of the statement binds
+        /// (<see cref="CosmosQuery.Unsent"/>), or <c>null</c> for none; a guard's slot binds no value.
+        /// </summary>
+        IReadOnlyList<CosmosDynamicValue>? Unsent()
+        {
+            if (_root is null)
+                return null;
+
+            var bound = _parameters.Parameters.Select(p => p.Value).OfType<CosmosDynamicValue>().Where(s => s.Presence == false).Select(s => (long)s.Ordinal).ToHashSet();
+            var unsent = CosmosCalcParameters.Of(_root, bound);
+            return unsent.Count > 0 ? unsent : null;
+        }
 
         /// <summary>
         /// Determines whether the statement need not be sent: its <c>WHERE</c> keeps no document the declaration admits and

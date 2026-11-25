@@ -54,15 +54,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             .WithServiceTarget(target);
 
         /// <summary>
-        /// A container declaring <c>t</c> a string or null, <c>n</c> a small integer, <c>flag</c> the text <c>true</c> or the
-        /// boolean, and <c>label</c> a string and <c>ref</c> a canonical <c>UUID</c> of the kind <c>x</c> and of the number 2:
-        /// what a comparison with a parameter licenses beside it is asked over it.
+        /// A container declaring <c>s</c> a string of every document, <c>t</c> a string or null, <c>n</c> a small integer,
+        /// <c>b</c> a boolean, <c>flag</c> the text <c>true</c> or the boolean, and <c>label</c> a string and <c>ref</c> a
+        /// canonical <c>UUID</c> of the kind <c>x</c> and of the number 2: what a comparison with a parameter licenses
+        /// beside it is asked over it.
         /// </summary>
         static CosmosContainerMetadata Kinds(CosmosServiceTarget target) => TestReasoning.Bind(new CosmosContainerMetadata("kinds", ["/k"]))
             .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse($$"""
-                { "type": "object", "properties": {
+                { "type": "object", "required": ["s"], "properties": {
+                    "s": { "type": "string" },
                     "t": { "type": ["string", "null"] },
                     "n": { "type": "integer", "minimum": -100, "maximum": 100 },
+                    "b": { "type": "boolean" },
                     "flag": { "enum": ["true", true] },
                     "kind": { "type": "string" },
                     "num": { "type": "integer" } },
@@ -402,6 +405,68 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         queries.Single().Sql.Should().EndWith(sent, $"{target}: {predicate}: the label is there, so its branch is");
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// A parameter the text sent leaves out is still read, as Calcite's plan reads it over every row: bound to a value
+        /// Calcite cannot convert to its type the statement fails by name before anything is sent, and bound to one it can,
+        /// or to a string no target can be sent, it is sent as it is written, without it. So left out by a conjunct its
+        /// siblings imply, through a text's cast and a boolean alike, by one the declaration alone implies, the whole of the
+        /// <c>WHERE</c>, beneath an aggregate and in a point read, and by a projected <c>CASE</c>'s condition. One Calcite's
+        /// own simplifier takes out of what it evaluates, beside the same test, in a filter above too, and beside a column of
+        /// a type that holds no null, Calcite's plan reads nowhere, and neither does the adapter.
+        /// </summary>
+        [Fact]
+        public void AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt()
+        {
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')", T = "JSON_VALUE(c.\"DOC\", '$.t')";
+            const string Cast = "CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ?", Flag = "JSON_VALUE(c.\"DOC\", '$.b' RETURNING BOOLEAN) = ?";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Kinds(target);
+                foreach (var (sql, sent, type) in new[]
+                {
+                    ($"SELECT c.\"id\" FROM kinds AS c WHERE ({Cast} OR {T} IS NOT NULL) AND {T} = 'x'", "WHERE (c.t = @p0)", "INTEGER"),
+                    ($"SELECT c.\"id\" FROM kinds AS c WHERE ({Flag} OR {T} IS NOT NULL) AND {T} = 'x'", "WHERE (c.t = @p0)", "BOOLEAN"),
+                    ($"SELECT c.\"id\" FROM kinds AS c WHERE {Cast} OR {S} IS NOT NULL", "FROM kinds c", "INTEGER"),
+                    ($"SELECT COUNT(*) FROM kinds AS c WHERE ({Cast} OR {T} IS NOT NULL) AND {T} = 'x'", "WHERE (c.t = @p0)", "INTEGER"),
+                    ($"SELECT c.\"id\" FROM kinds AS c WHERE c.\"id\" = 'a' AND c.\"$.k\" = 'p' AND ({Cast} OR {S} IS NOT NULL)", "WHERE ((c.id = @p0) AND (c.k = @p1))", "INTEGER"),
+                    ($"SELECT c.\"id\", CASE WHEN ({Cast} OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c", "FROM kinds c", "INTEGER"),
+                    ($"SELECT c.\"id\", CASE WHEN ({Flag} OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c", "FROM kinds c", "BOOLEAN"),
+                })
+                {
+                    var (plan, queries) = Plan(sql, container);
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {sql}: {plan}");
+                    var query = queries.Single();
+                    query.Sql.Should().EndWith(sent, $"{target}: {sql}");
+                    Slots(queries).Should().BeEmpty($"{target}: {sql}: the text leaves the parameter out");
+
+                    foreach (var refused in new object[] { "abc", java.lang.Double.valueOf(double.NaN) })
+                    {
+                        var bind = () => CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = refused }));
+                        bind.Should().Throw<CosmosExecutionException>($"{target}: {sql} bound to {refused}").WithMessage($"Parameter ?0 cannot be converted to its type, {type}, *");
+                    }
+
+                    foreach (var taken in new[] { type == "BOOLEAN" ? java.lang.Boolean.TRUE : java.lang.Integer.valueOf(5), (object?)null })
+                        CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = taken })).Parameters.Should().Equal(query.Parameters, $"{target}: {sql} bound to {taken}");
+                }
+
+                foreach (var (filtered, predicate) in new[]
+                {
+                    ("kinds", $"({Cast} OR {T} = 'x') AND {T} = 'x'"),
+                    ("kinds", $"{Cast} OR c.\"id\" IS NOT NULL"),
+                    ($"(SELECT * FROM kinds AS c WHERE ({Cast} OR {T} IS NOT NULL) AND {T} = 'x')", $"{T} IS NOT NULL"),
+                })
+                {
+                    var query = Plan($"SELECT c.\"id\" FROM {filtered} AS c WHERE {predicate}", container).Queries.Single();
+                    Slots([query]).Should().BeEmpty($"{target}: {predicate}");
+                    CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = "abc" })).Parameters.Should().Equal(query.Parameters, $"{target}: {predicate}: Calcite's plan reads no parameter");
+                }
+
+                var text = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE ({T} = ? OR {T} IS NOT NULL) AND {T} = 'x'", container).Queries.Single();
+                Slots([text]).Should().BeEmpty($"{target}");
+                CosmosQueries.Bind(text, new Values(new Dictionary<string, object?> { ["?0"] = "a\uD83D" })).Parameters.Should().Equal(text.Parameters, $"{target}: a value not sent need not be one a target can be sent");
             }
         }
 

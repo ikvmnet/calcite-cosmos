@@ -307,6 +307,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
+        /// A parameter the text leaves out (<see cref="CosmosQuery.Unsent"/>) is converted as one it names is, and sent
+        /// nothing for: a value Calcite cannot convert fails the statement by name, whether or not the text names another
+        /// parameter, and one it can convert leaves the statement as it was bound without it, a value the SDK cannot send
+        /// among them.
+        /// </summary>
+        [Fact]
+        public void AParameterTheTextLeavesOutIsConvertedAndNotSent()
+        {
+            CosmosQuery Leaving(SqlTypeName type, params CosmosParameter[] named) =>
+                new("SELECT VALUE c FROM c", named, Unsent: [new CosmosDynamicValue(0) { TypeName = type }]);
+
+            var other = new CosmosParameter("@p0", new CosmosDynamicValue(1) { TypeName = SqlTypeName.VARCHAR });
+            using var scope = new AssertionScope();
+            foreach (var named in new CosmosParameter[][] { [], [new("@p0", "x")], [other] })
+            {
+                var sent = named.Length == 0 ? [] : new object?[] { "x" };
+                foreach (var (type, held) in new (SqlTypeName, object)[]
+                {
+                    (SqlTypeName.INTEGER, "abc"), (SqlTypeName.INTEGER, java.lang.Double.valueOf(double.NaN)), (SqlTypeName.BOOLEAN, "abc"), (SqlTypeName.TIMESTAMP, java.lang.Integer.valueOf(1)),
+                })
+                    FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(type, named), new Context(("?0", held), ("?1", "x")))).Should().Throw<CosmosExecutionException>()
+                        .WithMessage($"Parameter ?0 cannot be converted to its type, {type.getName()}, as Calcite converts it when a row reads it (*");
+
+                foreach (var (type, held) in new (SqlTypeName, object?)[]
+                {
+                    (SqlTypeName.INTEGER, "7"), (SqlTypeName.INTEGER, null), (SqlTypeName.BOOLEAN, java.lang.Boolean.TRUE), (SqlTypeName.VARCHAR, "a\uD83D"), (SqlTypeName.DOUBLE, "1e400"),
+                    (SqlTypeName.ANY, java.lang.Double.valueOf(double.NaN)),
+                })
+                {
+                    var bound = CosmosQueries.Bind(Leaving(type, named), new Context(("?0", held), ("?1", "x")));
+                    bound.Parameters.Select(p => p.Value).Should().Equal(sent, $"{type} bound to {held}");
+                    bound.Deferred.Should().BeNull($"{type} bound to {held}");
+                }
+            }
+
+            FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(SqlTypeName.INTEGER), null!)).Should().Throw<ArgumentNullException>();
+        }
+
+        /// <summary>
         /// An unsigned type, in Calcite's numeric family, is converted through <c>toBigDecimal</c> and
         /// <c>UnsignedType</c>'s own conversion, as Calcite's generated code converts it, and a value past it fails by name.
         /// </summary>

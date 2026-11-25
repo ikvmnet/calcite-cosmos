@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 
 using org.apache.calcite.rex;
+using org.apache.calcite.sql;
 using org.apache.calcite.sql.type;
 
 namespace Apache.Calcite.Cosmos.Adapter.Sql
@@ -66,21 +67,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         internal static IReadOnlyDictionary<long, CosmosDynamicValue> In(RexNode node)
         {
             var slots = new Dictionary<long, CosmosDynamicValue>();
-            Walk(node);
+            Walk(node, slots, everyRow: false);
             return slots;
+        }
 
-            void Walk(RexNode n)
+        /// <summary>
+        /// Returns the slot of each parameter an expression reads over every row it is evaluated on, by its ordinal: what
+        /// <see cref="In"/> returns, but beneath a <c>CASE</c> its first condition's alone.
+        /// </summary>
+        /// <remarks>
+        /// Calcite evaluates both operands of a connective (<c>Calcite.ConnectivesAreKleene</c>), and of a <c>CASE</c> no arm
+        /// but the one taken (<c>Calcite.CaseTakesTheFirstTrueArm</c>): a parameter in an arm, or in a condition after the
+        /// first, is read only over the rows that reach it.
+        /// </remarks>
+        /// <param name="node">The expression.</param>
+        /// <returns>Each parameter's slot.</returns>
+        internal static IReadOnlyDictionary<long, CosmosDynamicValue> ReadOverEveryRow(RexNode node)
+        {
+            var slots = new Dictionary<long, CosmosDynamicValue>();
+            Walk(node, slots, everyRow: true);
+            return slots;
+        }
+
+        static void Walk(RexNode node, Dictionary<long, CosmosDynamicValue> slots, bool everyRow)
+        {
+            switch (node)
             {
-                switch (n)
-                {
-                    case RexDynamicParam parameter:
-                        slots.TryAdd(parameter.getIndex(), Of(parameter));
-                        break;
-                    case RexCall call:
-                        for (var i = 0; i < call.getOperands().size(); i++)
-                            Walk((RexNode)call.getOperands().get(i));
-                        break;
-                }
+                case RexDynamicParam parameter:
+                    slots.TryAdd(parameter.getIndex(), Of(parameter));
+                    break;
+                case RexCall call:
+                    var operands = everyRow && call.getKind() == SqlKind.CASE ? 1 : call.getOperands().size();
+                    for (var i = 0; i < operands; i++)
+                        Walk((RexNode)call.getOperands().get(i), slots, everyRow);
+                    break;
             }
         }
 

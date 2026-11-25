@@ -33,6 +33,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// ordinary case.
         /// </para>
         /// <para>
+        /// <b>A parameter the plan reads and the text leaves out is converted and not sent</b>
+        /// (<see cref="CosmosQuery.Unsent"/>), as Calcite's plan converts it over each row, so what the text leaves out
+        /// decides nothing of whether a value Calcite cannot convert fails the statement.
+        /// </para>
+        /// <para>
         /// The page size is recomputed rather than carried, for the reason
         /// <c>CosmosImplementor.MaxItemCount</c> gives: a limit the plan did not have could not size a
         /// page, and now that the value is here it still need not, since the <c>LIMIT</c> in the
@@ -55,11 +60,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         public static CosmosQuery Bind(CosmosQuery query, org.apache.calcite.DataContext root)
         {
             var parameters = query.Parameters;
-            if (HasDynamic(parameters) == false)
+            if (HasDynamic(parameters) == false && query.Unsent is null)
                 return query;
 
             if (root is null)
                 throw new ArgumentNullException(nameof(root), "The statement carries a parameter whose value belongs to the execution.");
+
+            foreach (var slot in query.Unsent ?? [])
+                Converted(root.get(slot.VariableName), slot);
 
             var bound = new CosmosParameter[parameters.Count];
             Dictionary<string, string>? deferred = null;

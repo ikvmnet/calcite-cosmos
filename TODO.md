@@ -2075,20 +2075,26 @@ the cost is still owed for every form that keeps it.
 The bind converts each parameter's value to its type with Calcite's own conversion (`CosmosQueries.Bind`,
 `Calcite.AParameterIsConvertedToItsTypeWhenRead`), and a value that conversion refuses — a string that spells no number
 bound to a numeric parameter, a NaN or an infinity bound to a numeric one, anything but a value of its type bound to a
-`BOOLEAN`, a `UUID`, a date or a timestamp — fails the statement by name before it is sent. Calcite fails only once a
-row reaches the parameter's reading, so two cases part from it:
+`BOOLEAN`, a `UUID`, a date or a timestamp — fails the statement by name before it is sent, whether its text names the
+parameter or leaves it out (`CosmosQuery.Unsent`). Calcite fails only once a row reaches the parameter's reading, so
+these cases part from it:
 
-- **where no row reaches the parameter's reading and the request reads it**, the adapter fails where Calcite answers:
-  over a container holding no row, Calcite answers no rows; and where rows reach the statement but none takes the `CASE`
-  arm that reads the parameter, Calcite answers the rows the other arms decide, through its own driver with any value it
-  cannot convert and through the ADO.NET driver with a NaN bound to a `DOUBLE` parameter
-  (`Calcite.AParameterIsConvertedToItsTypeWhenRead`);
+- **where no row reaches the parameter's reading and the request reads it, or leaves its condition out**, the adapter
+  fails where Calcite answers: over a container holding no row, Calcite answers no rows; where rows reach the statement
+  but none takes the `CASE` arm that reads the parameter, Calcite answers the rows the other arms decide, through its
+  own driver with any value it cannot convert and through the ADO.NET driver with a NaN bound to a `DOUBLE` parameter
+  (`Calcite.AParameterIsConvertedToItsTypeWhenRead`); and where Calcite's simplifier takes the reading out of what it
+  evaluates and the text holds it, as in `(n = ? OR t = 'x') AND t = 'x'` with `n` read through `RETURNING INTEGER`,
+  Calcite answers the rows the rest decides;
 - **beside a request the facts graph decides not to send** (`CosmosQuery.SendsNothing`), the adapter answers no rows
-  without reading the value, where Calcite's own plan, reading the container's rows, fails.
+  without reading the value, where Calcite's own plan, reading the container's rows, fails;
+- **where the adapter's plan reads it over fewer rows than Calcite's**, the adapter answers where Calcite fails: in a
+  condition computed in process above a request that returns no row, and in a `DELETE` of one partition sent as one
+  request, which reads none.
 
 **The proper fix** is the request decision reading the bound value, which could keep in Calcite whatever reads a value
 it cannot convert, so that the statement answers where no row reaches the parameter's reading and fails where one does,
-as Calcite's own plan does. No stage plans it. Both are rare: a value of the parameter's type is the ordinary case, and
+as Calcite's own plan does. No stage plans it. Each is rare: a value of the parameter's type is the ordinary case, and
 the ADO.NET driver refuses a string that spells no number bound to a `BIGINT`, and a NaN bound to a `BIGINT`, an
 `INTEGER` or a `DECIMAL`, before the statement runs (`Calcite.AParameterIsConvertedToItsTypeWhenRead`,
 `Calcite.ANonFiniteDoubleParameterRaises`).
@@ -3389,7 +3395,8 @@ across documents* and *A join of a container to itself* is the record.
   stored date's `SAFE_CAST` with 3C, geography and full text with 3E, and h42 at the latest.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
   every conjunct a deletion drops, removes the conjunct's evaluation with it; population D's redundancy check lets a
-  raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it. The
+  raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it, which reads
+  no parameter's conversion; a deleted conjunct's parameter is converted by the bind (`CosmosQuery.Unsent`). The
   never-read arm no longer depends on it: its `FALSE` is asked of the WHERE as written, a deleted conjunct among it
   (`CosmosDeclaredFactPlanningTests.AnArmBesideADeletedConjunctThatMayRaiseIsNotWrittenFalse`), so a deletion beside
   it is sent rather than answered empty with no request. A projected `CASE` condition deletes too, in the text sent:

@@ -356,6 +356,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
+        /// A parameter the looked-up side's condition reads and the text of its statement leaves out, a conjunct the
+        /// declaration implies taking it along, is converted when the join is opened and not sent: a value Calcite cannot
+        /// convert fails the join by name, with nothing sent to the container, and one it can is answered.
+        /// </remarks>
+        [Fact]
+        public async Task AParameterTheLookedUpSidesTextLeavesOutIsConverted()
+        {
+            string[] orders = ["""{"DOC":{"id":"a"},"id":"a","_ts":1,"_etag":"e","customer":"c1"}"""];
+            string[] products = ["""{"DOC":{"id":"a"},"id":"a","_ts":5,"_etag":"e","category":"bikes"}"""];
+            const string Sql = "SELECT o.id, p.\"$.category\" FROM orders o JOIN (SELECT * FROM products WHERE CAST(JSON_VALUE(\"DOC\", '$.n') AS INTEGER) = ? OR JSON_VALUE(\"DOC\", '$.s') IS NOT NULL) p ON o.id = p.id";
+            var declared = Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                """{ "type": "object", "required": ["s"], "properties": { "s": { "type": "string" }, "n": { "type": "integer", "minimum": -100, "maximum": 100 } } }""")!));
+
+            Given(orders, products, declared);
+            var plan = Plan(Sql);
+            FindLookup(plan).Should().NotBeNull(RelOptUtil.toString(plan));
+            (await Execute(plan, new Dictionary<string, object> { ["?0"] = java.lang.Integer.valueOf(1) })).Should().ContainSingle();
+            var statement = _productsExecutor.Executed.Should().ContainSingle().Subject;
+            statement.Sql.Should().NotContain("c.n", "the text leaves the comparison out");
+
+            Given(orders, products, declared);
+            plan = Plan(Sql);
+            await FluentActions.Awaiting(() => Execute(plan, new Dictionary<string, object> { ["?0"] = "abc" })).Should().ThrowAsync<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 cannot be converted to its type, INTEGER, *");
+            _productsExecutor.Executed.Should().BeEmpty("nothing is sent");
+        }
+
+        /// <remarks>
         /// Beside the restricted statement the lookup is handed the same statement without the restriction, which a batch
         /// holding a key that cannot be sent is fetched by (<c>CosmosLookup.Sent</c>): the probe's own
         /// <c>WHERE</c> alone, with its parameters and everything else the statement carries.

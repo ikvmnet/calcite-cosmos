@@ -228,6 +228,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
             if (query.PointReadIds is { } ids)
                 text += " | reads many " + string.Join(", ", ids);
 
+            foreach (var slot in query.Unsent ?? [])
+                text += " | converts " + Spell(slot);
+
             // What is sent where a value cannot be: each conjunct sent as true, and the fallback statement the reader then
             // reads, so that a listing sees both.
             foreach (var entry in query.Fallbacks ?? [])
