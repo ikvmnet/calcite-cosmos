@@ -11774,11 +11774,14 @@ vacuity is copied as it stands rather than read as false, since the rule writes 
 is kept; no form read one before, so no price moved.
 
 **The three-way read.** `CosmosFilterRendering` asks the anchored root in the same bundle as the conjunct, only where
-the conjunct holds an ordering against a character parameter and every such ordering stands at Pos beneath `AND` and
-`OR` alone, where the reader can recheck it. That choice is a cost cut, which can only decline: over the anchor place an
-equality agrees exactly where it agrees over the parameter's place, a pair the set's order parts being placed below or
-above and never equal, and a conjunct holding no such parameter has an anchored root equal to its own; a test asks the
-anchored root anyway of equality-only text conjuncts and of numeric ones and finds the plain root's verdict and form.
+an ordering against a character parameter in the conjunct stands at Pos beneath `AND` and `OR` alone, where the reader
+can recheck it. One beneath a `NOT` or in a `CASE` beside it keeps its parameter, so the copy proves the conjunct where
+that one is exact for every value and the standing one for every anchor: `s > ? OR NOT (a >= ?)` over a string `s` and
+an ASCII `a` (`RenderingParameterTests.AnOrderingIsAnchoredBesideOneBeneathANotOrInACase`). That choice is a cost cut,
+which declines nothing S proves: over the anchor place an equality agrees exactly where it agrees over the parameter's
+place, a pair the set's order parts being placed below or above and never equal, so a conjunct none of whose orderings
+against such a parameter stands has an anchored root S proves no more of than its own; a test asks the anchored root
+anyway of equality-only text conjuncts and of numeric ones and finds the plain root's verdict and form.
 The read takes the conjunct's own root where it is proven, exact for every value; otherwise its anchored root where that
 is proven and every comparison of its best with an anchor place stands beneath `AND` and `OR` alone, exact for every
 anchor value (a null test of the anchor place reads the slot's presence alone, the guard, and stands anywhere; no other

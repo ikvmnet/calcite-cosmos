@@ -751,7 +751,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             }
 
             AnchoredOf(Not(Cmp(Text(SeekPath), PredicateAtom.Less, Param(0)))).Should().BeNull("an ordering beneath a NOT is no row the reader can recheck");
-            AnchoredOf(And(Cmp(Text(SeekPath), PredicateAtom.Less, Param(0)), Not(Cmp(Text(BandsPath), PredicateAtom.Greater, Param(1))))).Should().BeNull("every such ordering stands beneath AND and OR alone, or none is anchored");
+        }
+
+        /// <summary>
+        /// The anchored root is written wherever an ordering against a character parameter stands beneath <c>AND</c> and
+        /// <c>OR</c> alone, whatever stands beside it: one beneath a <c>NOT</c> or in a <c>CASE</c> keeps its parameter, and
+        /// where it is exact for every value, over ASCII strings, the copy is proven though the conjunct's own root is not, so
+        /// the copy proves what the root cannot. Over strings in every band the one beneath the <c>NOT</c> is exact for no
+        /// anchor either, and neither root is proven.
+        /// </summary>
+        [Fact]
+        public void AnOrderingIsAnchoredBesideOneBeneathANotOrInACase()
+        {
+            SqlPredicate Standing(SqlValue value) => Cmp(Text(BandsPath), PredicateAtom.Greater, value);
+            var anchor = new SqlValue.Anchored(new SqlValue.Parameter(0, "VARCHAR"));
+            var (ascii, every) = (Not(Cmp(Text(AsciiPath), PredicateAtom.GreaterOrEqual, Param(1))), Not(Cmp(Text(BandsPath), PredicateAtom.GreaterOrEqual, Param(1))));
+            var inCase = new SqlPredicate.Case(Cmp(Text(AsciiPath), PredicateAtom.Greater, Param(1)), Eq(Text(NamePath), "a"), Eq(Text(NamePath), "b"));
+            foreach (var (beside, proven) in new (SqlPredicate, bool)[] { (ascii, true), (inCase, true), (every, false) })
+            {
+                var conjunct = Or(Standing(Param(0)), beside);
+                var copy = AnchoredOf(conjunct);
+                copy.Should().Be(Or(Standing(anchor), beside), "only the ordering that stands is anchored");
+                var answer = GenerateAll([conjunct, copy!], RenderingSet.Production);
+                (answer.Of(conjunct).Kind, answer.Of(copy!).Kind).Should().Be((RenderingVerdictKind.Unproven, proven ? RenderingVerdictKind.Proven : RenderingVerdictKind.Unproven), $"{conjunct}: {answer.Of(copy!).Reason}");
+                if (proven)
+                {
+                    CosmosFilterRendering.AnchorsStand(answer.Of(copy!).Best!).Should().BeTrue(conjunct.ToString());
+                    CosmosFilterRendering.Read(conjunct, copy, answer, _ => true)!.Value.Root.Should().Be(copy, conjunct.ToString());
+                    answer.Of(copy!).Best!.Subforms.Where(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right)).Should().ContainSingle(conjunct.ToString())
+                        .Which.Path.Should().Be(SqlValue.Spell(BandsPath));
+                }
+                else
+                    CosmosFilterRendering.Read(conjunct, copy, answer, _ => true).Should().BeNull(conjunct.ToString());
+            }
         }
 
         /// <summary>

@@ -263,6 +263,44 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// An ordering of a declared string against a parameter beside one that stands beneath a <c>NOT</c> or in a
+        /// <c>CASE</c>, of printable ASCII or of <c>_etag</c>, is sent under Production, the first anchored and rechecked:
+        /// the plan proves it exact for every value with nothing at or above U+D800, the other exact for every value. A lone
+        /// surrogate bound to the anchored ordering is sent its bound; bound to the other, which no recheck reaches, it fails
+        /// the statement by name. Under the emulator's set, which writes no anchor place, it is computed in process.
+        /// </summary>
+        [Fact]
+        public void AnOrderingIsAnchoredBesideOneBeneathANotOrInACase()
+        {
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')", A = "JSON_VALUE(c.\"DOC\", '$.a')";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var containers = RenderingInputs.Containers.Select(c => c.WithServiceTarget(target)).ToArray();
+                foreach (var sql in new[]
+                {
+                    $"SELECT c.\"id\" FROM strings AS c WHERE {S} > ? OR NOT ({A} >= ?)",
+                    $"SELECT c.\"id\" FROM ordering AS c WHERE {S} > ? OR NOT (c.\"_etag\" >= ?)",
+                    $"SELECT c.\"id\" FROM strings AS c WHERE {S} >= ? OR CASE WHEN {A} > ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END",
+                })
+                {
+                    var (plan, queries) = Plan(sql, containers);
+                    if (target == CosmosServiceTarget.Emulator)
+                    {
+                        ReadsInProcess(plan).Should().BeTrue($"{target}: {sql}: no anchor under the emulator: {plan}");
+                        continue;
+                    }
+
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {sql} is the service's: {plan}");
+                    var query = queries.Single();
+                    query.Order!.Comparisons.Should().ContainSingle($"{sql}: the ordering that stands is rechecked").Which.Expression.Should().Be("c.s");
+                    CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = "a\uD83D", ["?1"] = "m" })).Deferred!.Values.Should().Contain("?0", $"{sql}: the anchored ordering is sent its bound");
+                    var bind = () => CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = "m", ["?1"] = "a\uD83D" }));
+                    bind.Should().Throw<CosmosExecutionException>(sql).WithMessage("Parameter ?1 holds a lone surrogate*");
+                }
+            }
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the

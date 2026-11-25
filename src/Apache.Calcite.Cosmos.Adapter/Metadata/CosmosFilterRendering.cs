@@ -226,20 +226,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// The anchored root S is asked of beside a conjunct (3B, spec §3.4): the conjunct with each parameter a comparison
         /// standing at <c>Pos</c> beneath <c>AND</c> and <c>OR</c> alone compares, of a type whose values are strings, read
-        /// as an anchor (<see cref="SqlValue.Anchored"/>); none unless it holds an ordering against such a parameter and
-        /// every such ordering stands so, where the reader can recheck it. A comparison beneath a <c>NOT</c> or in a
-        /// <c>CASE</c> keeps its parameter: no anchor can stand there, and the facts graph, which reads no anchor, is asked of
-        /// a <c>CASE</c>'s conditions. A cost cut, which only declines: over the anchor place an equality agrees exactly
-        /// where it agrees over the parameter's own, a pair the set's order parts being placed below or above and never
-        /// equal, and a conjunct holding no such parameter has an anchored root equal to its own.
+        /// as an anchor (<see cref="SqlValue.Anchored"/>); none unless an ordering against such a parameter stands so, where
+        /// the reader can recheck it. A comparison beneath a <c>NOT</c> or in a <c>CASE</c> keeps its parameter: no anchor
+        /// can stand there, and the facts graph, which reads no anchor, is asked of a <c>CASE</c>'s conditions; so the copy
+        /// proves its conjunct where that comparison is exact for every value and the ordering beside it for every anchor. A
+        /// cost cut, which declines nothing S proves: over the anchor place an equality agrees exactly where it agrees over the
+        /// parameter's own, a pair the set's order parts being placed below or above and never equal, so a conjunct none of
+        /// whose orderings against such a parameter stands has an anchored root S proves no more of than its own.
         /// </summary>
         /// <param name="conjunct">The conjunct, as the loader read it.</param>
         /// <param name="holdsStrings">Whether a SQL type's values are strings, as S's type kinds say (<see cref="CosmosRendering.HoldsStrings"/>).</param>
         internal static SqlPredicate? AnchoredRootOf(SqlPredicate conjunct, Func<string, bool> holdsStrings)
         {
             bool Anchors(SqlPredicate.Compare c) => c.Right is SqlValue.Parameter { Type: var type } && holdsStrings(type);
-            var orderings = OrderingsOf(conjunct, standing: true).Where(o => Anchors(o.Compare)).ToList();
-            if (orderings.Count == 0 || orderings.Any(o => o.Standing == false))
+            if (OrderingsOf(conjunct, standing: true).Any(o => o.Standing && Anchors(o.Compare)) == false)
                 return null;
 
             // Each junction built anew, in the digest order an anchor's spelling may change: a record's copy would carry the

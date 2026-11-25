@@ -189,8 +189,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             [.. Readings.SelectMany(r => Operators.SelectMany(op => new[] { $"{r.Reading} {op} ?", $"NOT ({r.Reading} {op} ?)" }
                 .Select(p => $"SELECT c.\"id\" FROM {r.Container} AS c WHERE {p}")))];
 
-        /// <summary>Line 35's population: the differential's statements with parameters, held permanently, and the generated ones.</summary>
-        internal static IReadOnlyList<string> ParameterPopulation => [.. CosmosDifferentialTests.ParameterisedStatements.Concat(GeneratedParameterStatements).Distinct()];
+        /// <summary>
+        /// Orderings against a character parameter that stand beneath <c>AND</c> and <c>OR</c> alone beside one beneath a
+        /// <c>NOT</c> or in a <c>CASE</c>: the first read over its anchor place, the other over its parameter's own.
+        /// </summary>
+        static readonly string[] AnchoredBesideStatements =
+        [
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') > ? OR NOT (JSON_VALUE(c.\"DOC\", '$.a') >= ?)",
+            "SELECT c.\"id\" FROM ordering AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') > ? OR NOT (c.\"_etag\" >= ?)",
+            "SELECT c.\"id\" FROM ordering AS c WHERE JSON_VALUE(c.\"DOC\", '$.t') <= ? OR NOT (c.\"_etag\" < ?)",
+            "SELECT c.\"id\" FROM ordering AS c WHERE (JSON_VALUE(c.\"DOC\", '$.s') > ? AND NOT (c.\"_etag\" >= ?)) OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER) = ?",
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') >= ? OR CASE WHEN JSON_VALUE(c.\"DOC\", '$.a') > ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END",
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') > ? OR NOT (JSON_VALUE(c.\"DOC\", '$.s') >= ?)",
+        ];
+
+        /// <summary>
+        /// Line 35's population: the differential's statements with parameters, held permanently, the generated ones, and the
+        /// orderings anchored beside one that is not.
+        /// </summary>
+        internal static IReadOnlyList<string> ParameterPopulation =>
+            [.. CosmosDifferentialTests.ParameterisedStatements.Concat(GeneratedParameterStatements).Concat(AnchoredBesideStatements).Distinct()];
 
         /// <summary>The witnesses of a character parameter (spec §10.2): a lone high and a lone low surrogate among them, and <c>a</c> with one, against a stored <c>a</c> U+FFFD.</summary>
         internal static readonly string?[] TextWitnesses = [null, "", "x", "\0", "﷐", "�", "", "\U0001F600", "30", "\uD83D", "\uDE00", "a\uD83D", "a"];
