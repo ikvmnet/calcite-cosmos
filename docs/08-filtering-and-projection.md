@@ -532,8 +532,10 @@ wrote it before (Chapter 23). So a comparison the plan cannot prove is computed 
 sent: a `REAL` one, which Calcite compares as floats where the service compares the double it is sent, and
 which fails as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or `FLOAT` one
 over a property that may hold an integer past 2^53, which Calcite reads as its double; a `TINYINT`
-ordering, which Calcite compares as an unsigned byte, failing as Calcite does since `RETURNING TINYINT`
-boxes no number; a `BIGINT` one over a property that may hold a number past 2^53, which the plan does not
+one, which Calcite compares as an unsigned byte, failing as Calcite does since `RETURNING TINYINT`
+boxes no number, but an equality over a property the schema declares an integer, a number from 0 or
+something other than a number; arithmetic over a number, or a numeric function of one, as against a
+literal (8.8); a `BIGINT` one over a property that may hold a number past 2^53, which the plan does not
 yet prove; a `VARIANT` one, the partition key column's, which Calcite fails to compile as an ordering and,
 as an equality, compares otherwise than the service through Calcite's own driver; an array, a multiset or
 a map ordered against one; and a calendar date read through a plain cast (Chapter 15.3).
@@ -704,10 +706,11 @@ such inputs, guard them in the query.
 **Integer overflow is computed, not wrapped.** Cosmos does arithmetic in doubles, so
 `price * 100000000` is the true product. Calcite's `INTEGER` arithmetic wraps where SQL would raise,
 so the two disagree once a result passes about two billion. A filter over such arithmetic is computed
-in process wherever nothing bounds the column, so it keeps what Calcite keeps; a selected product is
-pushed, and fails the statement, not being an `INTEGER`. If your data can get there, make an operand a
-`DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value `RETURNING BIGINT` pushes the same way, but in
-process it fails for every value within an `INTEGER`'s range (Chapter 7).
+in process, against a literal or a parameter, the plan not yet proving that a sum stays within its type,
+so it keeps what Calcite keeps; a selected product is pushed, and fails the statement, not being an
+`INTEGER`. If your data can get there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading
+the value `RETURNING BIGINT` pushes the same way, but in process it fails for every value within an
+`INTEGER`'s range (Chapter 7).
 
 ---
 

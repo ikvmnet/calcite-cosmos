@@ -370,6 +370,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// Arithmetic over a number, and a numeric function of one, compared with a parameter are computed in process under
+        /// both targets, as against a literal, the plan proving no form of a computed number yet: a sum over an integer the
+        /// schema bounds within ±100, which cannot wrap, among them, its statement holding no slot. A <c>TINYINT</c>
+        /// equality with a parameter is sent over a property the schema declares an integer, and computed in process over
+        /// one it declares nothing of, which may hold a number with a point below 0.
+        /// </summary>
+        [Fact]
+        public void ArithmeticAndATinyintEqualityThePlanProvesNoFormOfAreComputedInProcess()
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)", D = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Kinds(target);
+                foreach (var predicate in new[] { $"{N} + 1 > ?", $"{N} + 1 > 5", $"{D} * 2 > ?", $"ROUND({D}) = ?", $"ABS({N}) > ?", "JSON_VALUE(c.\"DOC\", '$.u' RETURNING TINYINT) = ?" })
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE {predicate}", container);
+                    plan.Should().Contain("ClrCursorCalc", $"{target}: {predicate} is Calcite's: {plan}");
+                    queries.Single().Sql.Should().NotContainAny(["+", "*", "ROUND", "ABS", "= @p"], $"{target}: {predicate} sends at most a presence");
+                    Slots(queries).Should().BeEmpty($"{target}: {predicate} sends no slot of its parameter");
+                }
+
+                var (sent, sentQueries) = Plan("SELECT c.\"id\" FROM kinds AS c WHERE JSON_VALUE(c.\"DOC\", '$.n' RETURNING TINYINT) = ?", container);
+                ReadsInProcess(sent).Should().BeFalse($"{target}: the equality over a declared integer is the service's: {sent}");
+                sentQueries.Single().Sql.Should().Contain("(c.n = @p0)", $"{target}");
+            }
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the

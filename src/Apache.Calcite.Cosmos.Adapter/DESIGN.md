@@ -11555,7 +11555,9 @@ does, decision 2 setting the raise aside. The row claims `unsigned` of the readi
 each side's sign read by the ways its reading reads its numbers, by value or by whole double, -0.0 as 0. A `TINYINT`
 reading's places are cut at 0 (`ReaderEdgesTable`), where the order turns, so a cell lies on one side of it. The service
 compares by value, the bind sending the signed value (`ParameterValueKinds`, the Java byte read signed), and equality,
-one-to-one either way, is exact: `=` and `<>` of a `TINYINT` with a parameter or another `TINYINT` are proved. An
+one-to-one either way, is exact: `=` and `<>` of a `TINYINT` with a parameter or another `TINYINT` are proved over
+integers, and with a parameter over a number from 0 or no number too, but not over an undeclared path, a number that
+may be below 0 or an integer beside a string. An
 ordering is exact only where no cell holds a value below 0 against one that is not: two `TINYINT` paths each from 0 are
 proved ordered, but a parameter's place holds values below 0 whatever the path holds, so an ordering against a `TINYINT`
 parameter is never proved. Until the switch the translator sent it as written, answering where Calcite fails,
@@ -12065,26 +12067,31 @@ ordering against a parameter, which Calcite fails to compile, and a `VARIANT` eq
 has no edges and so pairs with nothing; an array, a multiset or a map ordered against one, which the anchored writer
 sent bound to the Java collection Calcite holds; a `DOUBLE` or `FLOAT` comparison over a path that may hold an integer
 past 2^53, which Calcite reads as its double; a `REAL` comparison, which Calcite compares as floats; a `TINYINT`
-ordering, which Calcite compares as an unsigned byte and fails over every number `RETURNING TINYINT` reads; an integer
-sum compared with one; and a date cast compared with one under `=`, `<>`, `<=`, `>` and `IN`, which the cast reads at
-day `00` where the stored text does not. At a cost in request units alone, the proof waiting on a reading S has not yet:
-the date casts under `<` and `>=`, where the text agrees; a `BIGINT` comparison over a path that may hold a number past
-2^53, where a cell keeps no spelling; and an `ANY` equality.
+comparison, which Calcite compares as an unsigned byte and fails over every number `RETURNING TINYINT` reads, but an
+equality S proves (*Two scalars are parted by the value both readings compare them by*); and a date cast compared with
+one under `=`, `<>`, `<=`, `>` and `IN`, which the cast reads at day `00` where the stored text does not. At a cost in
+request units alone, the proof waiting on a reading S has not yet: the date casts under `<` and `>=`, where the text
+agrees; a `BIGINT` comparison over a path that may hold a number past 2^53, where a cell keeps no spelling; and an `ANY`
+equality. Arithmetic over a number, and a numeric function of one, compared with a parameter are declined as against a
+literal since the switch (h15), no arithmetic place having an image: a correctness fix where an integer may wrap past
+its type or an operand leave a function's domain, which the service answers otherwise, and request units elsewhere, a
+sum over an integer the declaration bounds among them, the proof waiting on a magnitude class (`TODO.md`)
+(`CosmosParameterSwitchPlanningTests.ArithmeticAndATinyintEqualityThePlanProvesNoFormOfAreComputedInProcess`).
 
 **What a conjunct the translator keeps still writes.** A conjunct holding an opaque term or the arm's comparison is the
 translator's whole, so a comparison S declines elsewhere is written in it as before: a plain date cast in the stored
-spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, an integer sum, a
-`DOUBLE` or `REAL` comparison and a `TINYINT` ordering, which answers where Calcite fails. That is pre-existing, and the
-proper fix is each term leaving the translator: the arm at h26, a stored date's `SAFE_CAST` with 3C's rewrite, geography
-and full text at 3E, the rest at h42 (`TODO.md`). A term the translator refuses, a parse compared with a parameter among
-them (*A fact says which relations it preserves*), takes its conjunct into process whole, and the translator refuses an
-anchored verdict there (`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the
-writer that did is unreached (`TryWriteAnchoredComparison`, gone with the translator's recheck), and a conjunct it would
-have anchored is computed in process. No input of the census holds one; it costs request units alone, but for a
-`VARIANT` ordering and a collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter,
-which the anchored writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well,
-is declined where the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does,
-only the message changing.
+spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, arithmetic or a
+numeric function of a number, a `DOUBLE` or `REAL` comparison and a `TINYINT` comparison, which answers where Calcite
+fails. That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
+`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
+refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
+into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
+anchor makes exact, over its anchor place, so the writer that did is unreached (`TryWriteAnchoredComparison`, gone with
+the translator's recheck), and a conjunct it would have anchored is computed in process. No input of the census holds
+one; it costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are
+correctness fixes. A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose
+bind failed by name where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the
+translator keeps it, so it fails as Calcite's plan does, only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's

@@ -3393,11 +3393,12 @@ across documents* and *A join of a container to itself* is the record.
   recheck, where the key's declaration proves its order — under `Production` where it holds no string or only characters
   below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared
   with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver,
-  which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. An
-  integer sum, a `DOUBLE` comparison over a path that may hold an integer past 2^53, a `REAL` comparison and a `TINYINT`
-  ordering against a parameter are sent as before, the last answering where Calcite fails, `RETURNING TINYINT` boxing no
-  number. The translator refuses an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose
-  strings may hold a unit from U+E000, takes its conjunct into process, which fails as Calcite does. No input of the
+  which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none.
+  Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
+  2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last answering
+  where Calcite fails, `RETURNING TINYINT` boxing no number. The translator refuses an anchored verdict there, so a
+  `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from U+E000, takes its conjunct into
+  process, which fails as Calcite does. No input of the
   census holds one. Beside the arm until h26; beside an opaque term until the term leaves the translator, a stored
   date's `SAFE_CAST` with 3C, geography and full text with 3E, and h42 at the latest.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
@@ -4528,8 +4529,9 @@ across documents* and *A join of a container to itself* is the record.
   `REAL` compares floats where the service compares the double it holds or is sent. No order proves two of them
   compared, nor one compared with a parameter, which the rendering graph reads as a pair since 3B. A claim each waits on
   its measurement: how a `DECIMAL`'s exact text meets the service's double past a double's digits, and how a `REAL`'s
-  float meets a double. `TINYINT` claims its unsigned order, which proves its equalities; an ordering of one against a
-  parameter, which compares as an unsigned byte in process and by value at the service, is computed in process.
+  float meets a double. `TINYINT` claims its unsigned order, which proves its equalities over a path declared an
+  integer, a number from 0 or no number; an ordering of one against a parameter, which compares as an unsigned byte in
+  process and by value at the service, is computed in process, and so is an equality over another path.
 - **A `RETURNING` of an integer type compared with itself is sent over a number it reads none of** — *small, a row and a
   reading; older than 3B.* S places one reading compared with itself, `x = x` or `x < x`, by the reflexive order on its
   diagonal, beside the reading's raise, which decision 2 sets aside, so it is sent as the property compared with itself.
