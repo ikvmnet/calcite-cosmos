@@ -1067,8 +1067,8 @@ explained, and now every rule that reads a filter's facts asks it (*The oracle i
 The oracle loads a filter's conjuncts into the theory of JSON as terms, beside `JsonRules` in the same graph
 (`PredicateRules`), and answers with values: a verdict, a fact about a path, whether anything is left. It never
 answers with a term. Whether a conjunct renders is the rendering graph's to say since the switch (*The switch (h15)*),
-and for a conjunct holding a parameter or an opaque term still today's translator's, handed a `JsonFactSet` of the facts
-that question may use, whose answer is the host's.
+and for a conjunct holding an opaque term or a `UUID` cast compared with a parameter still today's translator's, handed
+a `JsonFactSet` of the facts that question may use, whose answer is the host's.
 
 **A reading is a constructor, not a SQL type used as a tag.** `CosmosPredicateLoader` decodes Calcite's types once,
 into the typed IR's predicate subset (`SqlValue`, `SqlPredicate`):
@@ -2679,9 +2679,9 @@ cleanly.
 
 **Since the switch (h15) a filter's conjuncts are S's.** What the sections below say the translator pushes, refuses or
 weakens in a `WHERE` is how a `WHERE` was written until then, and how a projection, a sort key and a filter's conjunct
-holding a parameter or an opaque term are written still. For every other conjunct S proves the form that is sent, the
-printer writes it, and its reasons are under *The rendering graph in generate mode* and *The switch (h15)*, where what
-the switch moved is listed.
+holding an opaque term or a `UUID` cast compared with a parameter are written still. For every other conjunct S proves
+the form that is sent, the printer writes it, and its reasons are under *The rendering graph in generate mode* and *The
+switch (h15)*, where what the switch moved is listed.
 
 Specific obligations:
 
@@ -3465,7 +3465,7 @@ discriminator, by the sibling-conjunct argument the fact rewriter makes. The con
 itself: the cast resolves to no path, and the fact extractor reads nothing from a comparison over one.
 Since the switch (h15) a filter's cast is S's: the loader reads it as the parse it is, the text cast to `BOOLEAN`
 (`Calcite.CastToBooleanParses`), and S sends what it proves of it beneath the conjunct's stratum, as of any reading; the
-translator writes the table above in a projection and beside a parameter or an opaque term.
+translator writes the table above in a projection and beside an opaque term or a `UUID` cast compared with a parameter.
 
 **Which operands.** The bare accessor and a raw value typed `ANY` or `VARIANT`, and not a field a
 projection bound to an accessor, although the comparisons take one. A behaviour clause substitutes a
@@ -5200,8 +5200,8 @@ that says its pattern and sent as the cheapest that agrees (`Priced`, *The switc
 case-insensitive candidate yet (`TODO.md`, *S's generate mode has no folded affix*), so where the fold is proved S sends
 the `LIKE`'s own test over the fold's call, `CONTAINS(UPPER(c.a), @p0)` (`ALikeOverAPathDeclaredAStringPushesExactly`):
 exact, the fold computed at the service where the flag asked the stored text. The translator asks `FoldOf` still for a
-conjunct it writes, one holding a parameter or an opaque term; no digested statement sends the flag, before the switch
-or since.
+conjunct it writes, one holding an opaque term or a `UUID` cast compared with a parameter; no digested statement sends
+the flag, before the switch or since.
 
 ### What is deliberately not done: inferring full text from a substring predicate
 
@@ -7170,9 +7170,8 @@ keeps satisfy and never stand in for an answer.
 
 *A statement that is sent* is planned as any other. Where every cell of a conjunct is a raise, S lifts nothing and the
 filter stays in Calcite, which fails on the first document (*A filter Calcite fails on every row fails as Calcite fails
-it*). Where some cells answer, S may lift the agreement, and the service finds nothing: one request. A conjunct holding
-a parameter is the translator's, since S owns none (`RenderingFamily.Owns`). Routing reads the Kept node, which pins
-nothing where it is contradictory, so such a statement fans out.
+it*). Where some cells answer, S may lift the agreement, and the service finds nothing: one request. Routing reads the
+Kept node, which pins nothing where it is contradictory, so such a statement fans out.
 
 *The never-read arm, and a projection's conditions.* `NeverWithin` asks under `OracleLicence.NeverRead`, a gated node
 of what `Arm` assumes of the statement as written, each gated on `W`: an arm is written `FALSE` only where those
@@ -7507,10 +7506,11 @@ any filter stacked beneath it that the implementor conjoined in. Two conjuncts p
 sent is one check: every conjunct of every statement it holds is written into one bundle as one IR junction and claimed
 as the reader reads the `WHERE` itself, and S reads the licence and the range need across all of it. A statement never
 sent is claimed as `Translate` would write what its rounds admitted, read from those texts joined, each one's parameter
-names apart. A conjunct whose IR holds a parameter or an opaque term, or whose text does not read back, is skipped,
-never one whose reading S cannot yet judge; it is written as an opaque term, which no form agrees with, so a check that
-holds one is unproven and nothing the service reads beside a checked conjunct is left out of its check. Each conjunct's
-own position is read from the same run, and reported beside, never claimed.
+names apart. A conjunct whose IR holds an opaque term, one the translator writes holding a parameter (any, until 3B's
+switch), or one whose text does not read back, is skipped, never one whose reading S cannot yet judge; it is written as
+an opaque term, which no form agrees with, so a check that holds one is unproven and nothing the service reads beside a
+checked conjunct is left out of its check. Each conjunct's own position is read from the same run, and reported beside,
+never claimed.
 
 **The import is the statements' root.** A bundle takes one source, and a check holds every conjunct its statements'
 rounds admitted. A stratum assumes the conjuncts admitted before it, and the node a residual conjunct renders from is
@@ -7992,10 +7992,9 @@ digest that does not move; `RenderingGenerateTests` over the three conjuncts thr
 ### Ownership, the reading precision, and generate mode's run
 
 **Who owns a conjunct is read off the IR, never off S's answer.** `RenderingFamily.Owns` holds a conjunct with no opaque
-term and no parameter, every comparison a reading against a literal, and every reading a key of the edges rows. It names
-no shape: within the family S's Unproven is the answer (O2), declined and listed, and a parameter stayed the
-translator's until 3B's switch, which owns it but beside a `UUID` cast compared with one (*Parameters in the rendering
-graph*, *The switch*). Every statement a plan admits reads it since the switch (g16).
+term and, since 3B's switch (*Parameters in the rendering graph*, *The switch*), no comparison of a `UUID` cast with a
+parameter. It names no shape: within the family S's Unproven is the answer (O2), declined and listed. Every statement a
+plan admits reads it since the switch (g16).
 
 **Which stratum a later round may rest on is a row.** `Calcite.TheFactsGraphReadsTheseReadingsExactly` names each
 reading the facts graph reads as Calcite does beside a literal of a class (`CosmosAxiom.ExactReadings`): the text
@@ -10286,19 +10285,19 @@ writes where it reads them, so the digests, which read none, are byte-equal.
   defines and `CalciteRows` carries to either root (F's from `CosmosReasoning.Rows`). F's statements hold none of those
   terms until the switch, so F's verdicts are what they were; F has 66 rules, S 191.
 
-**One reading, which S owns but for a parameter or an opaque term.** A filter's conjuncts are read once,
-`CosmosFilterStatement.Statement`, and both graphs read that reading: the legacy reading S read until now
+**One reading, which S owns but for an opaque term and, until 3B's switch, a parameter.** A filter's conjuncts are read
+once, `CosmosFilterStatement.Statement`, and both graphs read that reading: the legacy reading S read until now
 (`RenderingStatement`, the loader's `legacy` flag, which left opaque every shape S owned no family of) and the
 translator's own reading of places (`CosmosRexTranslator.Places`, the loader's `places` flag) are gone, so a raw reading
 through its column, a call the function rows name as a place, a boxed literal and a comparison with SQL's null are F's
-terms too. `RenderingFamily.Owns` is a walk for a parameter or an opaque term and nothing else, its refusing arm and its
-shape list (`Unboxed`, `HasEdges`) gone (G10): S owns every reading the loader makes, a type test, a `CASE`, a truth
+terms too. `RenderingFamily.Owns` became a walk for a parameter or an opaque term and nothing else, its refusing arm and
+its shape list (`Unboxed`, `HasEdges`) gone (G10): S owns every reading the loader makes, a type test, a `CASE`, a truth
 value, an affix, a call, a pair and an element among them, and within the family its Unproven is the answer (O2). A
 parameter stayed the translator's until S read one (3B's switch, which keeps on it only a `UUID` cast compared with a
-parameter), and an opaque term, of which S has no reading, stays for good; so admission reaches the translator for
-those alone, and implementation prints S's form for every other conjunct. The
-template rows' bridge (`RenderingTemplateRows.FromTheSwitch`: C4n, C2 and `TextAlternatives`) is gone with the reason it
-stood, a site W that pushed only what the translator wrote: production asks every template.
+parameter), and an opaque term, of which S has no reading, stays for good; so admission reaches the translator for those
+alone, and implementation prints S's form for every other conjunct. The template rows' bridge
+(`RenderingTemplateRows.FromTheSwitch`: C4n, C2 and `TextAlternatives`) is gone with the reason it stood, a site W that
+pushed only what the translator wrote: production asks every template.
 
 **What F reads exactly is F's to say.** A later round rests only on a stratum whose assumptions F reads as Calcite does
 (§5.2), and which those are was C#'s walk to the atoms (`RenderingFamily.ReadExactly`), asking the rows of each and
@@ -11171,10 +11170,10 @@ plan digests and the census were byte-equal to the parent's.
 census lines, moved with h15's first commit, and F's own verdict over `readsexactly`, rules over a conjunct's atoms in
 place of `RenderingFamily.ReadExactly`'s walk, with the switch (*The switch (h15)*). The translator writer's choice of
 which operand it sends in the stored spelling goes with the writer: h16 found it still reached from a parameter's
-conjunct (until h22), an opaque term's (until h42) and a column (until h37), so it goes with the last of them (*The
-deletions (h16)*); S's printer already spells every literal by its set. `ReaderEdgesTable`'s cast keys were
-hand-written beside `measuredcast`'s rows, `RenderingTheoryTests.TheEdgesTablesCastsAreTheMeasuredCasts` holding them
-equal, and moved with the loader's cast
+conjunct (since 3B's switch only beside a `UUID` cast compared with one, until h26), an opaque term's (until h42) and a
+column (until h37), so it goes with the last of them (*The deletions (h16)*); S's printer already spells every literal
+by its set. `ReaderEdgesTable`'s cast keys were hand-written beside `measuredcast`'s rows,
+`RenderingTheoryTests.TheEdgesTablesCastsAreTheMeasuredCasts` holding them equal, and moved with the loader's cast
 targets at h15b, where the table derives them from the rows (*Elements, forms apart and the emulator's `LIKE` (h15b)*).
 
 ### An element's raw value is a path's

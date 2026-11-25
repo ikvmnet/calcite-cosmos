@@ -4221,8 +4221,8 @@ across documents* and *A join of a container to itself* is the record.
   hold them, and the place's import read; no image, or no S asked (S turned off, a translator with no schema), keeps it
   in process. The legality the rows do not carry stays the bridge's (`CosmosFunctionSpellings.Refusals`). J1's `WHERE`
   half is S's since the switch (h15): a call in a filter is a computed place S proves and the printer spells, and the
-  bridge is asked only of a column and of a conjunct the translator still writes, one holding a parameter or an opaque
-  term. What S does not yet image that a user may miss:
+  bridge is asked only of a column and of a conjunct the translator still writes, one holding an opaque term or a `UUID`
+  cast compared with a parameter. What S does not yet image that a user may miss:
   - A `REPEAT` whose subject only a `maxLength` bounds: S keys its result by the longest string the subject's cells
     name (`RenderingImage.ResultKeys`, G6's fix), an `enum`'s or a literal's, and reads no length bound, so the service's
     10,000 code points are proved over a domain alone. S's import of a string's length bounds (`JsonFactSet.LengthsOf`)
@@ -4385,7 +4385,8 @@ across documents* and *A join of a container to itself* is the record.
   loading that reads places reads a number Calcite wrote cast as the casts' terms, and S's rules and rows derive what it
   denotes and which readings take it (DESIGN.md, *The comparand's casts are S's*), where `Comparand` decided both in C#;
   since the switch (h15) that loading is F's too, main's fold gone with the second reading, and the legality reads none,
-  `RenderingFamily.Owns` being a walk for a parameter or an opaque term and `ReadExactly` F's `Exactness` ruleset (G10).
+  `RenderingFamily.Owns` being a walk for an opaque term and, until h26, a `UUID` cast compared with a parameter, and
+  `ReadExactly` F's `Exactness` ruleset (G10).
   `Membership` still reads an `OR` of equalities as an `IN` over literals alone, so an `OR` of cast numbers stays a
   disjunction of atoms: sound, and wider to weaken. A raw reading, and a typed one no row names, compared with a cast
   number is a comparison with no atom, where the fold left it opaque.
