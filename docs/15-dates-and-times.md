@@ -159,9 +159,9 @@ and `2024-03-00` apart, where Calcite ties them for the next key (Chapter 23).
 
 **Compared with a parameter in a filter, it is computed in process**, whatever the value and the operator,
 for day `00`'s sake: the stored strings compared would lose or keep that document at a month's end. In a
-condition Chapter 23 names, and in a condition of a `CASE` in a select list or a grouping key, it is still
-sent on the stored strings, as is a date read through `SAFE_CAST` or `TRY_CAST` and compared with a
-parameter.
+condition Chapter 23 names, a filter on a `CASE`'s value among them, and in a condition of a `CASE` in a
+select list or a grouping key, it is still sent on the stored strings, as is a date read through
+`SAFE_CAST` or `TRY_CAST` and compared with a parameter.
 
 **A time of day read with a cast to `TIME` is computed in process.** The cast adds a field past its
 range on, so `12:60:00` is 13:00 and `12:30:99` is 12:31:39, though its text sorts before `12:31:00`,

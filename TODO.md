@@ -1207,12 +1207,13 @@ hand. Two tests pin both directions.
   is the rendering graph's (*A calendar date read through a cast and compared with a parameter is computed in
   process*), and the translator's stored slot still writes two cases: a `SAFE_CAST` or `TRY_CAST` of the stored
   date, which the loader reads as opaque, so its conjunct is the translator's; and a plain `DATE` or `TIMESTAMP`
-  cast in a conjunct the translator keeps, beside a `UUID` cast compared with a parameter or a term the loader
-  reads as opaque and the translator writes, `RenderingFamily.Owns` judging a conjunct whole. No input of 3B's
-  census holds either. The plain cast beside the `UUID` arm goes when 3C's switch takes the arm (h26) and its range
-  proves the cast, the rest when 3C deletes the writer (h27), and a projected condition's, which the slot writes
-  too, with 3D. The proper fix writes each of the four as a range over two days' spellings, `= v` as `x >= v AND
-  x < w` with `w` the next day's, which the probes measured to keep exactly Calcite's rows, and reads the sort's key
+  cast in a conjunct the translator keeps, beside a `UUID` cast compared with a parameter, or beside or within a
+  term the loader reads as opaque and the translator writes, a `CASE` whose value is compared among them,
+  `RenderingFamily.Owns` judging a conjunct whole. No input of 3B's census holds either. The plain cast beside
+  the `UUID` arm goes when 3C's switch takes the arm (h26) and its range proves the cast, the rest when 3C
+  deletes the writer (h27), and a projected condition's, which the slot writes too, with 3D. The proper fix
+  writes each of the four as a range over two days' spellings, `= v` as `x >= v AND x < w` with `w` the next
+  day's, which the probes measured to keep exactly Calcite's rows, and reads the sort's key
   as one that refines. It is not fixed in place because that takes a list of operators in C#, the decision the
   rendering graph is to make, and the sort's half is the order family's own change.
 
@@ -3385,20 +3386,20 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text) or a `UUID` cast compared with a parameter is the translator's whole
-  (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where the conjunct is its
-  own is written in it as before; a term the translator refuses, a parse among them, takes its conjunct into process
-  whole. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`,
-  no recheck, where the key's declaration proves its order — under `Production` where it holds no string or only
-  characters below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT`
-  compared with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own
-  driver, which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps
-  none. An integer sum, a `DOUBLE` comparison over a path that may hold an integer past 2^53, a `REAL` comparison and a
-  `TINYINT` ordering against a parameter are sent as before, the last answering where Calcite fails, `RETURNING TINYINT`
-  boxing no number. The translator refuses an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or
-  one whose strings may hold a unit from U+E000, takes its conjunct into process, which fails as Calcite does. No input
-  of the census holds one. Beside the arm until h26; beside an opaque term until the term leaves the translator, a
-  stored date's `SAFE_CAST` with 3C, geography and full text with 3E, and h42 at the latest.
+  `TRY_CAST`, geography, full text, a `CASE` whose value is compared) or a `UUID` cast compared with a parameter is the
+  translator's whole (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where
+  the conjunct is its own is written in it as before; a term the translator refuses, a parse among them, takes its
+  conjunct into process whole. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no
+  recheck, where the key's declaration proves its order — under `Production` where it holds no string or only characters
+  below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared
+  with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver,
+  which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. An
+  integer sum, a `DOUBLE` comparison over a path that may hold an integer past 2^53, a `REAL` comparison and a `TINYINT`
+  ordering against a parameter are sent as before, the last answering where Calcite fails, `RETURNING TINYINT` boxing no
+  number. The translator refuses an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose
+  strings may hold a unit from U+E000, takes its conjunct into process, which fails as Calcite does. No input of the
+  census holds one. Beside the arm until h26; beside an opaque term until the term leaves the translator, a stored
+  date's `SAFE_CAST` with 3C, geography and full text with 3E, and h42 at the latest.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
   every conjunct a deletion drops, removes the conjunct's evaluation with it; population D's redundancy check lets a
   raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it, which reads

@@ -139,11 +139,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// The conjuncts the translator keeps since the switch, each written as it was (the spec's §8.3 item 13, wrong
-        /// pushes left to 3C): a date cast compared with a parameter beside a <c>UUID</c> cast compared with one, and beside a
-        /// <c>SAFE_CAST</c> of the stored date, each in the stored spelling under both targets; and the partition key's
-        /// <c>VARIANT</c> ordered against a parameter beside a <c>UUID</c> cast compared with one, sent as written under
-        /// Production, whose key holds only characters below U+D800, though Calcite fails to compile the ordering. The
-        /// <c>UUID</c>'s slot is written from the box Calcite's runtime holds a <c>UUID</c> in.
+        /// pushes left to 3C): a date cast compared with a parameter beside a <c>UUID</c> cast compared with one, beside a
+        /// <c>SAFE_CAST</c> of the stored date, and in a <c>CASE</c> whose value is compared or tested, each in the stored
+        /// spelling under both targets; and the partition key's <c>VARIANT</c> ordered against a parameter beside a
+        /// <c>UUID</c> cast compared with one, sent as written under Production, whose key holds only characters below U+D800,
+        /// though Calcite fails to compile the ordering. The <c>UUID</c>'s slot is written from the box Calcite's runtime
+        /// holds a <c>UUID</c> in.
         /// </summary>
         [Fact]
         public void AConjunctTheTranslatorKeepsIsWrittenAsItWas()
@@ -152,7 +153,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
                 var container = Kept(target);
-                foreach (var predicate in new[] { $"{D} = ? OR {Ref} = ?", $"{D} = ? OR SAFE_CAST(JSON_VALUE(c.\"DOC\", '$.d') AS DATE) = ?" })
+                foreach (var predicate in new[]
+                {
+                    $"{D} = ? OR {Ref} = ?", $"{D} = ? OR SAFE_CAST(JSON_VALUE(c.\"DOC\", '$.d') AS DATE) = ?",
+                    $"CASE WHEN {D} = CAST(? AS DATE) THEN 1 ELSE 0 END = 1", $"CASE WHEN {D} = CAST(? AS DATE) THEN 1 END IS NOT NULL",
+                })
                 {
                     var (plan, queries) = Plan($"SELECT c.\"id\" FROM kept AS c WHERE {predicate}", container);
                     ReadsInProcess(plan).Should().BeFalse($"{target}: {predicate} is the service's: {plan}");
