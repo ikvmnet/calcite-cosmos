@@ -88,9 +88,10 @@ namespace Apache.Calcite.Cosmos.Adapter
     /// statement issued that names one fails by name (<c>CosmosQueries.Issued</c>); <c>null</c> for none.
     /// </param>
     /// <param name="Unsent">
-    /// The parameters the plan reads over every row and the text leaves out, a conjunct its siblings imply taking one with it,
-    /// or <c>null</c> for none. Calcite's plan converts each to its type over a row, so <see cref="Client.CosmosQueries.Bind"/>
-    /// converts it too, and sends nothing for it: a value Calcite cannot convert fails the statement as one the text names does.
+    /// The parameters the plan reads and the text leaves out, a conjunct its siblings imply taking one with it, or <c>null</c>
+    /// for none. Calcite's plan converts each to its type over each row that reaches its reading, so
+    /// <see cref="Client.CosmosQueries.Bind"/> converts it too, and sends nothing for it: a value Calcite cannot convert fails
+    /// the statement as one the text names does.
     /// </param>
     public readonly record struct CosmosQuery(string Sql, IReadOnlyList<CosmosParameter> Parameters, IReadOnlyList<object?>? PartitionKeyValues = null, int? MaxItemCount = null, string? PointReadId = null, bool PartitionKeyIsComplete = false, IReadOnlyList<string>? PointReadIds = null, CosmosOrderProgram? Order = null, IReadOnlyList<string>? Stored = null, bool SendsNothing = false,
         IReadOnlyList<CosmosSlotFallback>? Fallbacks = null, CosmosOrderProgram? Fallback = null, IReadOnlyDictionary<string, string>? Deferred = null, IReadOnlyList<CosmosDynamicValue>? Unsent = null);

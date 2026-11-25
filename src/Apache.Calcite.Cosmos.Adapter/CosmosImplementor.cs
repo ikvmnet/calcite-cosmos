@@ -1158,7 +1158,7 @@ namespace Apache.Calcite.Cosmos.Adapter
             _filtered.Add((condition ?? throw new ArgumentNullException(nameof(condition)), _fields, _readings));
 
         /// <summary>
-        /// Returns the parameters Calcite's plan of the subtree reads over every row that no slot of the statement binds
+        /// Returns the parameters Calcite's plan of the subtree reads that no slot of the statement binds
         /// (<see cref="CosmosQuery.Unsent"/>), or <c>null</c> for none; a guard's slot binds no value.
         /// </summary>
         IReadOnlyList<CosmosDynamicValue>? Unsent()

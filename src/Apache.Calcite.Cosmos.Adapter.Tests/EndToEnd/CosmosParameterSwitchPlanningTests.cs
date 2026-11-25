@@ -409,19 +409,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A parameter the text sent leaves out is still read, as Calcite's plan reads it over every row: bound to a value
-        /// Calcite cannot convert to its type the statement fails by name before anything is sent, and bound to one it can,
-        /// or to a string no target can be sent, it is sent as it is written, without it. So left out by a conjunct its
-        /// siblings imply, through a text's cast and a boolean alike, by one the declaration alone implies, the whole of the
-        /// <c>WHERE</c>, beneath an aggregate and in a point read, and by a projected <c>CASE</c>'s condition. One Calcite's
-        /// own simplifier takes out of what it evaluates, beside the same test, in a filter above too, and beside a column of
-        /// a type that holds no null, Calcite's plan reads nowhere, and neither does the adapter.
+        /// A parameter the text sent leaves out is still read, as Calcite's plan reads it: bound to a value Calcite cannot
+        /// convert to its type the statement fails by name before anything is sent, and bound to one it can, or to a string no
+        /// target can be sent, it is sent as it is written, without it. So left out by a conjunct its siblings imply, through a
+        /// text's cast and a boolean alike, by one the declaration alone implies, the whole of the <c>WHERE</c>, beneath an
+        /// aggregate and in a point read, and by a condition of a projected <c>CASE</c>: its first or a later one, one of a
+        /// <c>CASE</c> in its arm, and one whose own <c>CASE</c> reads the parameter in an arm, as one the text names is
+        /// converted wherever it stands. One Calcite's own simplifier takes out of what it evaluates, beside the same test, in
+        /// a filter above too, and beside a column of a type that holds no null, Calcite's plan reads nowhere, and neither
+        /// does the adapter.
         /// </summary>
         [Fact]
         public void AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt()
         {
             const string S = "JSON_VALUE(c.\"DOC\", '$.s')", T = "JSON_VALUE(c.\"DOC\", '$.t')";
             const string Cast = "CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ?", Flag = "JSON_VALUE(c.\"DOC\", '$.b' RETURNING BOOLEAN) = ?";
+            // A bare ? in an arm does not plan, so the parameter is typed by a cast.
+            const string Arm = "CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = CAST(? AS INTEGER)";
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
                 var container = Kinds(target);
@@ -434,6 +438,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     ($"SELECT c.\"id\" FROM kinds AS c WHERE c.\"id\" = 'a' AND c.\"$.k\" = 'p' AND ({Cast} OR {S} IS NOT NULL)", "WHERE ((c.id = @p0) AND (c.k = @p1))", "INTEGER"),
                     ($"SELECT c.\"id\", CASE WHEN ({Cast} OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c", "FROM kinds c", "INTEGER"),
                     ($"SELECT c.\"id\", CASE WHEN ({Flag} OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c", "FROM kinds c", "BOOLEAN"),
+                    ($"SELECT c.\"id\", CASE WHEN {T} = 'y' THEN 1 WHEN ({Cast} OR {T} IS NOT NULL) AND {T} = 'x' THEN 2 ELSE 0 END FROM kinds AS c", "FROM kinds c", "INTEGER"),
+                    ($"SELECT SUM(CASE WHEN {T} = 'y' THEN 1 WHEN {T} = 'z' THEN 3 WHEN ({Flag} OR {T} IS NOT NULL) AND {T} = 'x' THEN 2 ELSE 0 END) FROM kinds AS c", "FROM kinds c", "BOOLEAN"),
+                    ($"SELECT c.\"id\", CASE WHEN {T} = 'x' THEN CASE WHEN ({Arm} OR {T} IS NOT NULL) AND {T} = 'x' THEN 2 ELSE 1 END ELSE 0 END FROM kinds AS c", "FROM kinds c", "INTEGER"),
+                    ($"SELECT c.\"id\", CASE WHEN (CASE WHEN {S} = 'a' THEN {Arm} ELSE TRUE END OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c", "FROM kinds c", "INTEGER"),
                 })
                 {
                     var (plan, queries) = Plan(sql, container);

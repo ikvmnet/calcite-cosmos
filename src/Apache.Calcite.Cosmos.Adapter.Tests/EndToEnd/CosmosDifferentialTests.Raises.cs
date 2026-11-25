@@ -127,9 +127,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A parameter the text sent leaves out, in a conjunct its siblings imply, an aggregate above it or not, or in a
-        /// projected <c>CASE</c>'s condition, bound to a value Calcite cannot convert to its type fails pushed too, by name
-        /// and before anything is sent, where Calcite fails reading it over a row. Bound to a value it can convert, or taken
-        /// by Calcite's own simplifier out of what its plan evaluates, beside the same test and beneath a filter above, the
+        /// condition of a projected <c>CASE</c>, the first, a later one, one of a <c>CASE</c> in an arm or one whose own
+        /// <c>CASE</c> reads it in an arm, bound to a value Calcite cannot convert to its type fails pushed too, by name and
+        /// before anything is sent, where Calcite fails reading it over a row. Bound to a value it can convert, or taken by
+        /// Calcite's own simplifier out of what its plan evaluates, beside the same test and beneath a filter above, the
         /// statement answers as Calcite's does. A Calcite error refines to anything in <see cref="Refines"/>, so this asks
         /// the failure itself.
         /// </summary>
@@ -141,6 +142,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             const string Cast = "(CAST(JSON_VALUE(c.\"DOC\", '$.k') AS INTEGER) = ? OR " + T + " IS NOT NULL) AND " + T + " = 'apple'";
             const string Flag = "(JSON_VALUE(c.\"DOC\", '$.b' RETURNING BOOLEAN) = ? OR " + T + " IS NOT NULL) AND " + T + " = 'apple'";
+            const string Arm = "CAST(JSON_VALUE(c.\"DOC\", '$.k') AS INTEGER) = CAST(? AS INTEGER)";
+            const string Later = "SELECT c.\"id\", CASE WHEN " + T + " = 'Zebra' THEN 1 WHEN " + Cast + " THEN 2 ELSE 0 END FROM ordering AS c";
+            const string Nested = "SELECT c.\"id\", CASE WHEN " + T + " = 'apple' THEN CASE WHEN (" + Arm + " OR " + T + " IS NOT NULL) AND " + T + " = 'apple' THEN 2 ELSE 1 END ELSE 0 END FROM ordering AS c";
+            const string Within = "SELECT c.\"id\", CASE WHEN (CASE WHEN JSON_VALUE(c.\"DOC\", '$.s') = 'a' THEN " + Arm + " ELSE TRUE END OR " + T + " IS NOT NULL) AND " + T + " = 'apple' THEN 1 ELSE 0 END FROM ordering AS c";
             var (unspelled, nan) = ((object)"abc", (object)java.lang.Double.valueOf(double.NaN));
             var failing = new (string Sql, object? Value)[]
             {
@@ -151,6 +156,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 ("SELECT COUNT(*) FROM ordering AS c WHERE " + Cast, unspelled),
                 ("SELECT c.\"id\", CASE WHEN " + Cast + " THEN 1 ELSE 0 END FROM ordering AS c", unspelled),
                 ("SELECT c.\"id\", CASE WHEN " + Flag + " THEN 1 ELSE 0 END FROM ordering AS c", nan),
+                (Later, unspelled),
+                (Later, nan),
+                ("SELECT SUM(CASE WHEN " + T + " = 'Zebra' THEN 1 WHEN " + Flag + " THEN 2 ELSE 0 END) FROM ordering AS c", unspelled),
+                (Nested, unspelled),
+                (Within, unspelled),
             };
 
             var answering = new (string Sql, object? Value)[]
@@ -159,6 +169,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 (O(Cast), null),
                 (O(Flag), java.lang.Boolean.TRUE),
                 ("SELECT c.\"id\", CASE WHEN " + Cast + " THEN 1 ELSE 0 END FROM ordering AS c", java.lang.Integer.valueOf(1)),
+                (Later, java.lang.Integer.valueOf(1)),
+                (Later, null),
+                (Nested, java.lang.Integer.valueOf(1)),
+                (Within, null),
                 ("SELECT c.\"id\" FROM kinds AS c WHERE (CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ? OR JSON_VALUE(c.\"DOC\", '$.kind') = 'a') AND JSON_VALUE(c.\"DOC\", '$.kind') = 'a'", unspelled),
                 ("SELECT c.\"id\" FROM (SELECT c.\"id\", c.\"DOC\" FROM ordering AS c WHERE " + Cast + ") AS c WHERE " + T + " IS NOT NULL", unspelled),
             };

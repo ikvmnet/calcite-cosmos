@@ -601,10 +601,11 @@ the same way, so the service keeps the rows SQL does.
 **A value Calcite cannot convert to its parameter's type fails the statement** when it runs, as Calcite's
 own plan fails reading it: a string that spells no number bound to a numeric parameter, a NaN or an
 infinity bound to a numeric one, anything but a value of its type bound to a `BOOLEAN`, a `UUID`, a date
-or a timestamp one (Chapter 22). Calcite fails only once a row reaches the parameter's reading, so where
-the request reads the parameter, or drops the condition that does (Chapter 14.2), the adapter fails before
-anything is sent where Calcite answers: no rows over a container holding none, and what the other arms
-decide where no row takes the `CASE` arm that reads it. Where the plan has already proved the statement
+or a timestamp one (Chapter 22). Calcite fails only once a row reaches the parameter's reading, and the
+adapter before anything is sent, whether the request reads the parameter or drops what does (Chapter
+14.2). So it fails where Calcite answers: where there is no row, or the `WHERE` keeps none, for a parameter
+in the select list; where no row reaches the `CASE` condition or arm that reads the parameter; and where
+Calcite's own planning drops a reading the adapter keeps. Where the plan has already proved the statement
 keeps no document (Chapter 14.2), a value only a row reads is not read and it answers no rows, where
 Calcite fails reading a row.
 

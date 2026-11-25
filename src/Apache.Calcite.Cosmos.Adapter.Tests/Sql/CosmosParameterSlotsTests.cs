@@ -18,12 +18,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
     {
 
         /// <summary>
-        /// Every operand of a connective and of a comparison is read over every row, and of a <c>CASE</c> its first condition
-        /// alone, as Calcite evaluates them (<c>Calcite.ConnectivesAreKleene</c>, <c>Calcite.CaseTakesTheFirstTrueArm</c>); a
-        /// conjunct's own slots are those of every parameter it holds.
+        /// Every parameter an expression holds has its slot, however deep: beneath a connective, in a comparison, and in a
+        /// <c>CASE</c>'s later conditions and its arms as in its first condition.
         /// </summary>
         [Fact]
-        public void EveryRowReadsEveryOperandButACasesLaterConditionsAndItsArms()
+        public void EveryParameterAnExpressionHoldsHasItsSlot()
         {
             var types = new JavaTypeFactoryImpl();
             var rex = new RexBuilder(types);
@@ -34,10 +33,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             var @case = rex.makeCall(SqlStdOperatorTable.CASE, Equal(0), Equal(1), Equal(2), Equal(3), Equal(4));
             var node = rex.makeCall(SqlStdOperatorTable.AND, rex.makeCall(SqlStdOperatorTable.OR, @case, Equal(5)), rex.makeCall(SqlStdOperatorTable.NOT, Equal(6)));
 
-            var read = CosmosParameterSlots.ReadOverEveryRow(node);
-            read.Keys.Should().BeEquivalentTo([0L, 5L, 6L]);
-            read.Values.Should().OnlyContain(s => s.TypeName == SqlTypeName.INTEGER);
-            CosmosParameterSlots.In(node).Keys.Should().BeEquivalentTo(Enumerable.Range(0, 7).Select(i => (long)i));
+            var held = CosmosParameterSlots.In(node);
+            held.Keys.Should().BeEquivalentTo(Enumerable.Range(0, 7).Select(i => (long)i));
+            held.Values.Should().OnlyContain(s => s.TypeName == SqlTypeName.INTEGER);
         }
 
     }

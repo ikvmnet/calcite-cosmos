@@ -11,21 +11,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
 {
 
     /// <summary>
-    /// The parameters Calcite's own plan of a subtree reads over every row, which a statement whose text leaves one out
-    /// still converts (<see cref="CosmosQuery.Unsent"/>).
+    /// The parameters Calcite's own plan of a subtree reads, which a statement whose text leaves one out still converts
+    /// (<see cref="CosmosQuery.Unsent"/>).
     /// </summary>
     /// <remarks>
     /// What Calcite's plan reads is what it evaluates, and it evaluates a stack of filters and projections as one
     /// <c>Calc</c>: their programs merged (<c>CalcMergeRule</c>), and simplified from what the rows beneath are known to
     /// satisfy when the <c>Calc</c> is implemented (<c>EnumerableCalc.implement</c>), which may take a parameter out too. So
     /// Calcite's own merge and simplifier are asked, over the expressions the nodes hold, and only where the text leaves a
-    /// parameter out. It reads the plan's expressions, and says nothing of a document.
+    /// parameter out. It reads the plan's expressions, and says nothing of a document: which rows reach a parameter's
+    /// reading is not asked, as it is not of one the text names.
     /// </remarks>
     internal static class CosmosCalcParameters
     {
 
         /// <summary>
-        /// Returns the slot of each parameter Calcite's plan of a subtree reads over every row but those already bound.
+        /// Returns the slot of each parameter Calcite's plan of a subtree reads but those already bound.
         /// </summary>
         /// <param name="root">The subtree.</param>
         /// <param name="bound">The ordinals a slot of the statement binds the value of.</param>
@@ -66,7 +67,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                     .Select(i => (RexLocalRef?)evaluated.getProjectList().get(i))
                     .Append(evaluated.getCondition())
                     .OfType<RexLocalRef>()
-                    .SelectMany(e => CosmosParameterSlots.ReadOverEveryRow(evaluated.expandLocalRef(e)));
+                    .SelectMany(e => CosmosParameterSlots.In(evaluated.expandLocalRef(e)));
                 foreach (var (ordinal, slot) in read)
                     if (bound.Contains(ordinal) == false)
                         unbound.TryAdd(ordinal, slot);

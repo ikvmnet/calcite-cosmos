@@ -1233,16 +1233,18 @@ beside one the reader rechecks, an anchored ordering or a conjunct sent as `true
 on the conjunct and not on the weaker text: the reader keeps only the rows the conjunct is TRUE of, before anything
 above reads one.
 
-**A parameter the text leaves out is still converted.** Calcite's plan reads a parameter over each row, and fails
-converting a value that is not of its type, whatever decides the conjunct it stands in. A conjunct deleted, or the
-condition of a projected `CASE` written without it, would take that failure along: `(CAST(n AS INTEGER) = ? OR t IS NOT
-NULL) AND t = 'x'` is sent as `t = 'x'`, and bound to `'abc'` it answered where Calcite fails. So a statement carries
-the parameters Calcite's plan reads over every row and no slot of it binds (`CosmosQuery.Unsent`), and the bind converts
-each and sends nothing for it. Which those are is Calcite's to say: it evaluates a stack of filters and projections as
-one `Calc`, merged and simplified, which takes a parameter out too, `(n = ? OR t = 'x') AND t = 'x'` being `t = 'x'`
-there, so its own merge and simplifier are asked over the expressions the nodes hold (`CosmosCalcParameters`), and of a
-`CASE` the first condition alone is read over every row. Nothing here says what is true of a document, and what is sent
-is as it was (`CosmosParameterSwitchPlanningTests.AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt`).
+**A parameter the text leaves out is still converted.** Calcite's plan fails converting a value that is not of a
+parameter's type once a row reaches the parameter's reading, whatever decides the conjunct it stands in. A conjunct
+deleted, or a condition of a projected `CASE` written without it, would take that failure along: `(CAST(n AS INTEGER) =
+? OR t IS NOT NULL) AND t = 'x'` is sent as `t = 'x'`, and bound to `'abc'` it answered where Calcite fails. So a
+statement carries the parameters Calcite's plan reads and no slot of it binds (`CosmosQuery.Unsent`), and the bind
+converts each, as it converts one the text names, and sends nothing for it. Which those are is Calcite's to say: it
+evaluates a stack of filters and projections as one `Calc`, merged and simplified, which takes a parameter out too,
+`(n = ? OR t = 'x') AND t = 'x'` being `t = 'x'` there, so its own merge and simplifier are asked over the expressions
+the nodes hold (`CosmosCalcParameters`). Which rows reach a reading, in a `CASE`'s later condition or its arm, is not
+asked, as it is not of a parameter the text names, so the statement fails where none does too (`TODO.md`). Nothing here
+says what is true of a document, and what is sent is as it was
+(`CosmosParameterSwitchPlanningTests.AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt`).
 
 **An order the service computes is read through `CosmosServiceOrder` under the consumer's own row, and nowhere
 else.** The table gains no row for it: a sort and an extreme ask under the last stratum (L1), an ordering comparison
@@ -2852,9 +2854,9 @@ an array, a multiset or a map ordered against a parameter slots of its type unti
 statement reaches the step's interval multiplication or its binary length; both are kept so that the conversion is
 Calcite's for every type, as the test against Calcite's generated code holds it. A presence slot reads only whether a
 value is bound, so it is not converted, and a row count is read as Calcite's limit reads it, below. Calcite fails only
-once a row reaches the parameter's reading, which leaves a statement whose request reads the parameter, or leaves its
-condition out, failing where Calcite answers, over no row or where no row takes the `CASE` arm reading it, and one the
-facts graph decides not to send answering where Calcite fails; `TODO.md` records these and the rest.
+once a row reaches the parameter's reading, which leaves a statement whose request reads the parameter, or leaves out
+what reads it, failing where Calcite answers, no row reaching the reading, and one the facts graph decides not to send
+answering where Calcite fails; `TODO.md` records these and the rest.
 
 **A NaN or an infinity is never sent, and a parameter holding one fails by name, a bridge.** No JSON number holds
 either, and the SDK's default serializer writes one as the string `"NaN"`, `"Infinity"` or `"-Infinity"`, which the

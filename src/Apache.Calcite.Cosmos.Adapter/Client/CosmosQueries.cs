@@ -34,8 +34,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// </para>
         /// <para>
         /// <b>A parameter the plan reads and the text leaves out is converted and not sent</b>
-        /// (<see cref="CosmosQuery.Unsent"/>), as Calcite's plan converts it over each row, so what the text leaves out
-        /// decides nothing of whether a value Calcite cannot convert fails the statement.
+        /// (<see cref="CosmosQuery.Unsent"/>), as Calcite's plan converts it over each row that reaches its reading, so what
+        /// the text leaves out decides nothing of whether a value Calcite cannot convert fails the statement.
         /// </para>
         /// <para>
         /// The page size is recomputed rather than carried, for the reason
