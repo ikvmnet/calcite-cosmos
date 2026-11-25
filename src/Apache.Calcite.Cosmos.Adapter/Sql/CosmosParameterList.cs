@@ -16,14 +16,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// fetch counts are inlined instead — see <see cref="CosmosSql.WriteLiteral"/>.
     /// </para>
     /// <para>
-    /// <b>And the comparisons a bound value decides.</b> A comparison of a path with a parameter is
-    /// exact at the service only where the value is an anchor (<see cref="Metadata.CosmosOrderAnchor"/>),
-    /// which is known when the statement runs and not before. The translator writes it as it is and
-    /// records it here, beside the parameter it names, so that the reader can tell from the value
-    /// whether to read the statement or its fallback — see <see cref="CosmosOrderComparison"/> — and
-    /// the conjunct each sits in, which the reader rechecks whole (<see cref="CosmosRecheck"/>). They
-    /// are kept with the parameters because they are written with them, by whichever translator the
-    /// statement's clauses are rendered through.
+    /// <b>And the comparisons a bound value decides.</b> A comparison of a path with a parameter the
+    /// rendering graph proved over its anchor place is exact at the service only where the value is an
+    /// anchor, holding none of the bands its record leaves out (<see cref="CosmosOrderComparison.Outside"/>),
+    /// which is known when the statement runs and not before. The printer writes it as it is and records
+    /// it here, beside the parameter it names, so that the reader can tell from the value whether to
+    /// read the statement or its fallback — see <see cref="CosmosOrderComparison"/> — and the conjunct
+    /// each sits in, which the reader rechecks whole (<see cref="CosmosRecheck"/>). They are kept with
+    /// the parameters because they are written with them, by the printer the statement's conjuncts are
+    /// written through (<see cref="RenderingPrinter"/>).
     /// </para>
     /// </remarks>
     public sealed class CosmosParameterList

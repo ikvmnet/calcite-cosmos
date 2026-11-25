@@ -4463,7 +4463,7 @@ comparisons and the walk asked the declaration alone, which over-approximated wh
 comparison of two paths is refused: the rows the service drops never arrive.
 
 **One program, on the statement.** The node that asked records what the reader needs — a sort its keys
-(`CosmosImplementor.OrderAnchored`), an aggregate its extremes, a translator its comparisons — and `Build` assembles
+(`CosmosImplementor.OrderAnchored`), an aggregate its extremes, the printer its comparisons — and `Build` assembles
 `CosmosOrderProgram` beside the statement: the keys with how Calcite compares each (`CosmosOrderedKey`), the page, the
 statement unpaged, the comparisons and the extremes. A value the reader checks is selected once, under a member no
 column has, `"$k0": c.s`, so a key the statement does not select is still there to read; the row builders read columns by

@@ -21,7 +21,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// <b>Only where <c>AND</c> and <c>OR</c> alone lead to it from a conjunct of a <c>WHERE</c>.</b> A weaker leaf
     /// there makes a weaker conjunct, which beside the others the service applies keeps a superset of the conjunction;
     /// the reader rechecks the conjunct whole (<see cref="CosmosRecheck"/>). Under a <c>NOT</c> or in a value it would
-    /// not be weaker, and the translator refuses the comparison there, as it did every such comparison before.
+    /// not be weaker, and the printer writes none there (<see cref="Metadata.CosmosFilterStatement.Prints"/>).
     /// </para>
     /// <para>
     /// <b>And the comparisons the reader makes beside them.</b> In a conjunct the rendering graph's printer writes, every

@@ -1067,7 +1067,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Where a node recorded an order the plan proved only around anchors, or a translator a comparison a parameter's
+        /// Where a node recorded an order the plan proved only around anchors, or the printer a comparison a parameter's
         /// value decides, the statement carries the program that completes it (<see cref="CosmosOrderProgram"/>), and
         /// selects each value its reader checks — see <see cref="OrderProgram"/>.
         /// </para>

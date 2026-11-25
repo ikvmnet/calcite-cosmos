@@ -250,8 +250,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// Written whatever the value: the reader decides from the value itself whether the fallback is read at all, and
         /// a bound for one that is an anchor is never sent. Anything but a string — a null — has no bound, and its
         /// comparison is sent as it is: where its operator would keep a row for the JSON null a SQL NULL arrives as,
-        /// the statement tests the parameter beside it (<see cref="Sql.CosmosRexTranslator"/>'s
-        /// <c>WriteComparison</c>), so it keeps nothing, as Calcite's does.
+        /// the form the rendering graph's gate chose tests the parameter's presence beside it, its guard
+        /// (<see cref="Sql.RenderingPrinter"/>), so it keeps nothing, as Calcite's does.
         /// </remarks>
         /// <param name="root">The data context.</param>
         /// <param name="slot">The ordinal to read, and which bound to write.</param>
