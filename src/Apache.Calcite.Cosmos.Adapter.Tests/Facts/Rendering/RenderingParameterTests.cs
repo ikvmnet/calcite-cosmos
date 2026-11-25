@@ -515,13 +515,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// No predicate the loader builds has a parameter for its subject (review m6): a comparison stands with its place on
+        /// No comparison the loader builds has a parameter for its subject (review m6): a comparison stands with its place on
         /// the left, mirrored where the parameter was written first; and a parameter's null test, its equality with a literal,
         /// a membership of it and a <c>LIKE</c> of it are opaque. So no template's left reader is a parameter's reading
-        /// (<see cref="RenderingTemplatesTests"/>).
+        /// (<see cref="RenderingTemplatesTests"/>). A type test of a parameter, <c>IS_DEFINED</c> or <c>IS_STRING</c> as the
+        /// adapter's operators name them, is read with the parameter for its subject, and S makes no atom of it, no template
+        /// fitting a test of a parameter's place: it is unproven, its conjunct computed in process.
         /// </summary>
         [Fact]
-        public void NoPredicateTheLoaderBuildsHasAParameterForItsSubject()
+        public void OnlyATypeTestTheLoaderBuildsHasAParameterForItsSubject()
         {
             var loading = new CosmosPredicateLoader.Loading(Fields, Readings, CosmosImplementor.DefaultRootAlias);
             var parameter = Rex.makeDynamicParam(RenderingRexBuilderTests.Types.createSqlType(SqlTypeName.VARCHAR), 0);
@@ -537,6 +539,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             foreach (var condition in conditions)
                 loading.Read(condition).Subterms.Select(SubjectOf).Should().NotContain(subject => subject is SqlValue.Parameter, condition.ToString());
             loading.Read(conditions[0]).Should().Be(Cmp(Text(P("t")), PredicateAtom.Equal, Param(0)), "a comparison is mirrored to stand with its place on the left");
+
+            foreach (var test in new[] { Adapter.Sql.CosmosOperators.IsDefined, Adapter.Sql.CosmosOperators.IsString })
+            {
+                var read = loading.Read(Rex.makeCall(test, parameter));
+                read.Subterms.Select(SubjectOf).Should().Contain(Param(0), $"{test.getName()} of a parameter is read with the parameter for its subject: {read}");
+                var answer = Generate(read, RenderingSet.Production, PathValues.Anything, AllBands);
+                (answer.Kind, answer.Best).Should().Be((RenderingVerdictKind.Unproven, (ServiceForm?)null), $"{read}: S makes no atom of it");
+            }
         }
 
         static readonly JsonDocumentPath AsciiPath = P("ascii"), BandsPath = P("bands"), MixedPath = P("mixed"), SeekPath = P("s"), CountPath = P("n");

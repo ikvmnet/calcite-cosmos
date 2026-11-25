@@ -11718,9 +11718,11 @@ writes the translator's guard table: the parameter's null test under `=`, `<=` a
 beneath a `NOT`, the path's tests too under `<>` at Pos and `=` beneath a `NOT`, and the comparison bare elsewhere. Over
 a path never null it is bare but under `<>` at Pos and `=` beneath a `NOT`, where the service keeps a value against the
 parameter's null (`Service.InequalityOverNullIsTrue`) and Calcite's comparison is UNKNOWN, so only the parameter's null
-test writes it. No template's left reader is a parameter's reading: no predicate the loader builds has a parameter for
-its subject, since it reads a comparison with its place on the left and a parameter's null test, equality with a literal
-or membership as opaque.
+test writes it. No template's left reader is a parameter's reading: no comparison the loader builds has a parameter for
+its subject, since it reads one with its place on the left and a parameter's null test, equality with a literal or
+membership as opaque. A type test of a parameter, a schema's own `IS_DEFINED(?)` among them, is read with the parameter
+for its subject, of which S makes no atom, so its conjunct is declined
+(`RenderingParameterTests.OnlyATypeTestTheLoaderBuildsHasAParameterForItsSubject`).
 
 **A temporal cast of a parameter is the parameter.** The loader reads a `CAST`, `SAFE_CAST` or `TRY_CAST` between two
 precisions of one temporal type over a parameter, nested or not, as the parameter: which types and which kinds of cast
@@ -12071,11 +12073,12 @@ comparison, which Calcite compares as an unsigned byte and fails over every numb
 equality S proves (*Two scalars are parted by the value both readings compare them by*); and a date cast compared with
 one under `=`, `<>`, `<=`, `>` and `IN`, which the cast reads at day `00` where the stored text does not. At a cost in
 request units alone, the proof waiting on a reading S has not yet: the date casts under `<` and `>=`, where the text
-agrees; a `BIGINT` comparison over a path that may hold a number past 2^53, where a cell keeps no spelling; and an `ANY`
-equality. Arithmetic over a number, and a numeric function of one, compared with a parameter are declined as against a
-literal since the switch (h15), no arithmetic place having an image: a correctness fix where an integer may wrap past
-its type or an operand leave a function's domain, which the service answers otherwise, and request units elsewhere, a
-sum over an integer the declaration bounds among them, the proof waiting on a magnitude class (`TODO.md`)
+agrees; a `BIGINT` comparison over a path that may hold a number past 2^53, where a cell keeps no spelling; an `ANY`
+equality; and a type test of a parameter, a schema's own `IS_DEFINED(?)`, which was sent on Azure as `IS_DEFINED(@p0)`.
+Arithmetic over a number, and a numeric function of one, compared with a parameter are declined as against a literal
+since the switch (h15), no arithmetic place having an image: a correctness fix where an integer may wrap past its type
+or an operand leave a function's domain, which the service answers otherwise, and request units elsewhere, a sum over an
+integer the declaration bounds among them, the proof waiting on a magnitude class (`TODO.md`)
 (`CosmosParameterSwitchPlanningTests.ArithmeticAndATinyintEqualityThePlanProvesNoFormOfAreComputedInProcess`).
 
 **What a conjunct the translator keeps still writes.** A conjunct holding an opaque term or the arm's comparison is the
