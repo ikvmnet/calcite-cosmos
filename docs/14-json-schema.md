@@ -614,8 +614,8 @@ Beside the proving conjunct, a comparison is written in the branch's stored form
 branch guarantees is dropped (14.2), only where the adapter reads the proving conjunct as Calcite does,
 as it reads `JSON_VALUE(c."DOC", '$.kind') = 'shipment'`. Proved through the partition key's column
 cast to text — `CAST(c."$.kind" AS VARCHAR) = 'shipment'` where `kind` is the key — or through a
-number's `RETURNING` over a numeric discriminator, a UUID comparison on `trackingId` beside it is
-rechecked in process, and a guaranteed conjunct is sent.
+number's `RETURNING` over a numeric discriminator, a UUID comparison with a literal on `trackingId`
+beside it is rechecked in process, and a guaranteed conjunct is sent.
 
 A query can also prove the branch in other ways:
 
