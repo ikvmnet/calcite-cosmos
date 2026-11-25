@@ -89,8 +89,7 @@ concrete type is learned per row. In practice:
   body over a column (Appendix B.5). Calcite fails either on every row, and a filter holding one fails
   as it fails in Calcite: the adapter does not send it for the service to answer instead. Compare or test
   the path: `JSON_VALUE(c."DOC", '$.category') > 'a'`, `IS_DEFINED(JSON_VALUE(c."DOC", '$.category'))`.
-  One ordering is still sent: on Azure, the column against a parameter, `c."$.category" < ?`, is
-  answered by the service (Chapter 23).
+  Only in a condition Chapter 23 names may such an ordering be sent, against a parameter.
 - **It cannot be a lookup-join key** (Chapter 12) — there is no parameter type to bind a `VARIANT` as.
   Join on `JSON_VALUE(c."DOC", '$.category')` instead.
 - **A string function over it does not push.** `UPPER(CAST(c."$.category" AS VARCHAR))` reads the column
@@ -340,8 +339,9 @@ Prefer these spellings in views:
 - **Fallbacks**: `COALESCE(JSON_VALUE(…), …)`, not a `DEFAULT … ON EMPTY` clause, which keeps the
   column in process.
 - **UUIDs and dates stored as text**: see Chapters 14 and 15 — a declared stored form is what lets
-  those push. Of the temporal values, only a calendar date pushes through its cast; an instant read
-  through a parse is computed in process, though its text compares at the service as text (Chapter 15).
+  those push. Of the temporal values, only a calendar date pushes through its cast, compared with a
+  literal; compared with a parameter it is computed in process, and so is an instant read through a
+  parse, though its text compares at the service as text (Chapter 15).
 
 ## 7.8 Why there are no other columns
 

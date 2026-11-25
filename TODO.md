@@ -1202,12 +1202,19 @@ hand. Two tests pin both directions.
   agree. A sort on the cast before another key orders the two spellings of 29 February apart where
   Calcite ties them: `CosmosServiceOrder.ReadConversion` reads the date form through the cast as exact,
   where at day `00` it spells a value two ways and so may stand only last. The rewrite writes the
-  comparison against a literal and the translator against a parameter (`CosmosFactRewriter.TryStoredInstant`,
-  the stored slot), and a projected condition goes through the same rewrite. The proper fix writes each
-  of the four as a range over two days' spellings, `= v` as `x >= v AND x < w` with `w` the next day's,
-  which the probes measured to keep exactly Calcite's rows, and reads the sort's key as one that refines.
-  It is not fixed in place because that takes a list of operators in C#, the decision the rendering
-  graph is to make, and the sort's half is the order family's own change.
+  comparison against a literal (`CosmosFactRewriter.TryStoredInstant`), and a projected condition goes through
+  the same rewrite. Against a parameter a plain cast is computed in process since 3B's switch where its conjunct
+  is the rendering graph's (*A calendar date read through a cast and compared with a parameter is computed in
+  process*), and the translator's stored slot still writes two cases: a `SAFE_CAST` or `TRY_CAST` of the stored
+  date, which the loader reads as opaque, so its conjunct is the translator's; and a plain `DATE` or `TIMESTAMP`
+  cast in a conjunct the translator keeps, beside a `UUID` cast compared with a parameter or a term the loader
+  reads as opaque and the translator writes, `RenderingFamily.Owns` judging a conjunct whole. No input of 3B's
+  census holds either. The plain cast beside the `UUID` arm goes when 3C's switch takes the arm (h26) and its range
+  proves the cast, the rest when 3C deletes the writer (h27), and a projected condition's, which the slot writes
+  too, with 3D. The proper fix writes each of the four as a range over two days' spellings, `= v` as `x >= v AND
+  x < w` with `w` the next day's, which the probes measured to keep exactly Calcite's rows, and reads the sort's key
+  as one that refines. It is not fixed in place because that takes a list of operators in C#, the decision the
+  rendering graph is to make, and the sort's half is the order family's own change.
 
 - **`ORDER BY CAST(<path> AS TIMESTAMP)` still does not push** — measured, `SELECT VALUE c FROM items
   c` under a `ClrCursorSort`. This is the cast-drop the paragraph above calls *the* change, and it
@@ -2017,17 +2024,19 @@ under *Which facts may justify what*.
 written in the path's own spelling when the statement runs, the slot carrying the form and the way a
 value between two spellings rounds — `DESIGN.md` under *A prepared statement's value belongs to the
 execution*. The instant #182 reported reads through a parse, which reads leniently and is computed in
-process again; what keeps the move is a calendar date through a plain cast, with its day zero (*The
-date cast's day zero*, section 4). A declared UUID took it next (#207), the slot carrying the UUID form
-and the value spelled into it when it arrives. The numeric forms still lower against a literal only:
-the same move would take them, with an integer written into its width, and nothing has asked.
+process again; what keeps the move is a calendar date's cast, where the translator writes the comparison
+(below), with its day zero (*The date cast's day zero*, section 4). A declared UUID took it next
+(#207), the slot carrying the UUID form and the value spelled into it when it arrives. The numeric
+forms still lower against a literal only: the same move would take them, with an integer written into
+its width, and nothing has asked.
 
 **Since 3B it is the rendering graph's proof.** A comparison with a parameter is a pair of the path's place and the
 parameter's, so a declared string makes a text comparison exact by the graph's gate rather than by `WriteComparand`'s
-check. The instant and the `UUID` are written in the stored spelling only where the translator writes the conjunct: a
-parse, a stored date's `SAFE_CAST` or `TRY_CAST`, a `UUID` cast through `RenderingFamily.Owns`' arm, a conjunct it
-keeps. A calendar date read through a plain cast and compared with a parameter where the conjunct is the graph's is
-computed in process (*A calendar date read through a cast and compared with a parameter is computed in process*).
+check. The instant and the `UUID` are written in the stored spelling only where the translator writes the comparison: a
+stored date's `SAFE_CAST` or `TRY_CAST`, a `UUID` cast through `RenderingFamily.Owns`' arm, a conjunct it keeps, a
+projected condition. A calendar date read through a plain cast and compared with a parameter where the conjunct is the
+graph's is computed in process (*A calendar date read through a cast and compared with a parameter is computed in
+process*).
 
 ### A null parameter is not SQL's null at the service — *done; its cost on Azure is owed*
 
@@ -3364,9 +3373,10 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, a parse, geography, full text) or a `UUID` cast compared with a parameter is the translator's whole
+  `TRY_CAST`, geography, full text) or a `UUID` cast compared with a parameter is the translator's whole
   (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where the conjunct is its
-  own is written in it as before. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`,
+  own is written in it as before; a term the translator refuses, a parse among them, takes its conjunct into process
+  whole. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`,
   no recheck, where the key's declaration proves its order — under `Production` where it holds no string or only
   characters below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT`
   compared with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own
@@ -4022,22 +4032,12 @@ across documents* and *A join of a container to itself* is the record.
   the cast. Under `=`, `<>`, `<=`, `>` and `IN` that is a correctness fix: the cast reads day `00` as the month before's
   last day, and the stored text the translator compared lost or kept that document at a month's end. Under `<` and `>=`
   the text agrees and the decline costs request units alone. 3C proves both as a range over the stored spelling.
-- **A date compared with a parameter through `SAFE_CAST` or `TRY_CAST`, or through a plain cast in a conjunct the
-  translator keeps, is sent in the stored spelling** — *medium, a wrong answer, 3C.* The loader reads a stored date's
-  `SAFE_CAST` as opaque, so its conjunct is the translator's, whose instant writer sends it on the stored strings, wrong
-  at a month's last day under `=`, `<>`, `<=`, `>` and `IN` (day `00`, as above); and a plain `DATE` or `TIMESTAMP` cast
-  compared with a parameter beside a `UUID` cast compared with one, a stored date's `SAFE_CAST`, a parse, geography or
-  full text is written so too, `RenderingFamily.Owns` judging a conjunct whole. No input of the census holds one. The
-  plain cast beside the arm goes when 3C's switch takes the arm (h26) and its range proves the cast, the rest when 3C
-  deletes the writer (h27). When the pull request in which Calcite reads a stored instant leniently merges, its day-zero
-  entry takes both cases.
 - **A value the instant writer cannot write fails by name** — *small, 3C.* "Outside the range of the stored form"
   (`CosmosQueries`): a `DATE` or `TIMESTAMP` parameter before 0001-01-01 or past 9999-12-31, or a `TIMESTAMP` on
   9999-12-31 after midnight rounded up under `<` and `>=`, fails the statement where Calcite compares it; through
   Calcite's own driver a `TIMESTAMP` bound with `setLong` reaches 0000-12-31. It is reached through every comparison the
-  writer still serves: a parse compared with a parameter until the parse's licence is withdrawn, a stored date's
-  `SAFE_CAST` or `TRY_CAST`, a date cast in a conjunct the translator keeps, and a projected condition comparing a date
-  cast with a parameter. 3C's writer writes every value.
+  writer still serves: a stored date's `SAFE_CAST` or `TRY_CAST`, a date cast in a conjunct the translator keeps, and a
+  projected condition comparing a date cast with a parameter. 3C's writer writes every value.
 - **A `UUID` cast compared with a parameter keeps its conjunct on the translator** — *small, a bridge to h26.*
   `RenderingFamily.Owns` refuses a conjunct holding a comparison of a `UUID` cast with a parameter, legality read off
   the IR's syntax: the stored writer spells one `UUID` one way, so the comparison is sound, but whatever else the
@@ -4236,15 +4236,16 @@ across documents* and *A join of a container to itself* is the record.
   gating them on `readsexactly` would decline pushes that are provable: routes on the key's cast to text and on a
   numeric key through `RETURNING` (Chapters 7.3, 8.5) and sorts at the service beneath a filter through a typed number,
   10 of the pull-request digests' 1,181 lines and 17 of the gate's 3,492 (`DESIGN.md`, *Which facts may justify what*).
-  The translator's later rounds, which write a parameter or an opaque comparison from the chain node, rest on `Kept`
-  too, a bridge: 3B moves parameter comparisons into S's rounds, which read `StratumFor`, and the rest goes with the
-  translator (h42). The exposure left is a reading added later whose `Kept` is too narrow, which reaches every one of
-  these: planted, the narrow `Kept` a typed number had before 2026-11-11 routed a statement through a declared
-  conditional past documents Calcite keeps, grouped apart at the service what Calcite groups together, and let the
-  translator send a parameter comparison bare. The audit's list of readers (`PredicateAtomCellTests.KeptReaders`) is
-  written by hand, and a raw value read through `CHAR` is on it nowhere (below). The proper fix is an audit that takes
-  its readers from what the loader builds, so that no reading reaches anything resting on `Kept` unaudited, beside the
-  `CHAR` entry's own fix.
+  The translator's later rounds rest on `Kept` too, a bridge that goes with the translator (h42): from the chain node
+  they write an opaque comparison and, since 3B's switch, a comparison with a parameter only in a conjunct the
+  translator keeps, one holding an opaque term or a `UUID` cast compared with a parameter, every other being in S's
+  rounds, which read `StratumFor`. The exposure left is a reading added later whose `Kept` is too narrow, which reaches
+  every one of these: planted before that switch, the narrow `Kept` a typed number had before 2026-11-11 routed a
+  statement through a declared conditional past documents Calcite keeps, grouped apart at the service what Calcite
+  groups together, and let the translator send a parameter comparison bare. The audit's list of readers
+  (`PredicateAtomCellTests.KeptReaders`) is written by hand, and a raw value read through `CHAR` is on it nowhere
+  (below). The proper fix is an audit that takes its readers from what the loader builds, so that no reading reaches
+  anything resting on `Kept` unaudited, beside the `CHAR` entry's own fix.
 - **A raw value read through `CHAR` is read exactly by its reading's name** — *small, soundness.*
   `Calcite.TheFactsGraphReadsTheseReadingsExactly` names the raw value beside anything but a number, and
   `PredicateAtom.ReadExactly` keys a reading by its reader without its raw column (`Columnless`). A field typed `CHAR`,

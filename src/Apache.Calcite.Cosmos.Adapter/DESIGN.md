@@ -612,10 +612,11 @@ which no form answers, and is computed in process, declared or not.
 range. Where Calcite raises, a pushed plan's answer is set aside as it is for every reading; day `00`
 raises nothing, and it changes what `=`, `<>`, `<=` and `>` against a month's last day keep, and how a
 sort before another key orders, wherever they are written on the stored strings — by the rewrite
-against a literal and by the translator against a parameter. `<` and `>=` agree. Fixing it in place
-would take a list of operators in C#; the proper fix writes each of the four as a range over two days'
-spellings, `= v` as `x >= v AND x < w` with `w` the next day's, which keeps exactly Calcite's rows, and
-`TODO.md` holds it.
+against a literal, and against a parameter by the translator in a conjunct it writes or a projected
+condition, such a comparison in a conjunct of the rendering graph's being computed in process (*The switch*).
+`<` and `>=` agree. Fixing it in place would take a list of operators in C#; the proper fix writes each of
+the four as a range over two days' spellings, `= v` as `x >= v AND x < w` with `w` the next day's, which
+keeps exactly Calcite's rows, and `TODO.md` holds it.
 
 **What is spellable, measured.** The `%`-style and the `HH24`-style elements both read a form's
 canonical strings, quoting a literal `T` or `Z` as `'T'`, `'Z'`; a zero offset is `'+00:00'` or bare
@@ -1210,11 +1211,24 @@ self-join (`Kept`), a single filter's projection, sort, grouping and lookup key 
 and the reduce assume the conjuncts their rows above name, however the facts graph reads them, and rest on that audit by
 decision: each is provable on what each reading keeps, and gating them on exactness would decline pushes that are
 provable, losing routes the manual documents (Chapters 7.3 and 8.5) and sorts the service runs, 10 of the pull-request
-digests' 1,181 lines and 17 of the gate's 3,492, measured on Production. The translator's later rounds, which write a
-parameter or an opaque comparison from the chain node, rest on it too, a bridge that 3B ends for the parameter
-comparisons it moves into S's rounds, and the translator's removal (h42) for the rest. What the audit leaves open — a
-reading added later whose `Kept` is too narrow, and the raw value read through `CHAR`, which no list names — is
-`TODO.md`'s.
+digests' 1,181 lines and 17 of the gate's 3,492, measured on Production. The translator's later rounds rest on it too, a
+bridge: from the chain node they write an opaque comparison and, since 3B's switch, a comparison with a parameter only in
+a conjunct the translator keeps (*The switch*), every other being S's, whose rounds read `StratumFor`, and they go with
+the translator (h42). What the audit leaves open — a reading added later whose `Kept` is too narrow, and the raw value
+read through `CHAR`, which no list names — is `TODO.md`'s.
+
+**A comparison with a parameter licenses what its reading finds, whatever is bound.** The facts graph alone reads an atom
+of one, and reads it exactly where the row names its reading beside no number: through the text, `RETURNING BOOLEAN`,
+the text's cast to `INTEGER` or `BIGINT` and the raw value, and a typed number's coarsely, as beside a literal. What it
+learns of the documents is that the reading finds a value there (`KeptParameter`), which holds of every binding, and
+what it decides of the comparison is only that it is not TRUE where the reading finds none. So a comparison with a
+parameter implies its own path's null test and no value, no kind's branch and no stored form, and a disjunction holding
+one is always true only where another arm is: `JSON_VALUE(t) = ?` deletes the null test of `t` beside it and
+`RETURNING INTEGER = ?` does not, and neither lowers a comparison
+(`CosmosParameterSwitchPlanningTests.AComparisonWithAParameterLicensesWhatItsReadingFindsWhateverIsBound`). A deletion
+beside one the reader rechecks, an anchored ordering or a conjunct sent as `true` for a value no target is sent, stands
+on the conjunct and not on the weaker text: the reader keeps only the rows the conjunct is TRUE of, before anything
+above reads one.
 
 **An order the service computes is read through `CosmosServiceOrder` under the consumer's own row, and nowhere
 else.** The table gains no row for it: a sort and an extreme ask under the last stratum (L1), an ordering comparison
@@ -2729,18 +2743,19 @@ decision needs the value: whether the stored strings answer for the instants is 
 path and the operator, and `CosmosFactRewriter.TryStoredInstant` answers it for the literal and the
 parameter alike. So the translator writes `c.at > @p0` and binds the slot with the path's form;
 `CosmosQueries.Bind` writes the value in it when the statement runs, as the plan would have written the
-literal. Since 3B's switch that holds only where the translator writes the conjunct: a date read through
-`SAFE_CAST` or `TRY_CAST`, and a plain date cast in a conjunct the translator keeps. A calendar date read
-through a plain `DATE` or `TIMESTAMP` cast and compared with a parameter in a conjunct the rendering graph
-owns is computed in process: the cast reads day `00` as the month before's last day, which the stored text
-compares as itself, and the graph has no reading of the cast (*The switch*).
+literal. Since 3B's switch that holds only where the translator writes the comparison: one of a date read
+through `SAFE_CAST` or `TRY_CAST`, and one of a plain date cast in a conjunct the translator keeps or in a
+projected condition. A calendar date read through a plain `DATE` or `TIMESTAMP` cast and compared with a
+parameter in a conjunct the rendering graph owns is computed in process: the cast reads day `00` as the
+month before's last day, which the stored text compares as itself, and the graph has no reading of the
+cast (*The switch*).
 
 **The comparison #182 reported is computed in process again, by measurement.** It read its instant
 through a parse, and a parse was since measured to carry a field past its range over (*A fact says
 which relations it preserves*), so `TryStoredInstant` declines it against a parameter as against a
 literal, and the statement carries no slot for the value. The move stands for the one temporal
-conversion that still reads its form, a calendar date's cast, in a conjunct the translator writes (above),
-whose slot carries the date's form — with the day zero that section records.
+conversion that still reads its form, a calendar date's cast, where the translator writes the comparison
+(above), whose slot carries the date's form — with the day zero that section records.
 
 **A UUID against a declared form is the same move (#207)**, and it was the costlier gap: every Entity
 Framework and OData key filter parameterises its id, so an id lookup over a declared UUID path read the
@@ -2776,8 +2791,8 @@ a precision no spelling of the form has. The direction is fixed when the stateme
 `CosmosTemporalRounding` on the slot — and the value only decides how far. Against a form of
 millisecond precision or finer, which is the case #182 reported, every value lands and the rounding is
 never consulted. With every parse refused, the one form this reaches is the calendar date read through
-its cast in a conjunct the translator writes, where a value between two days is rounded as one between two
-seconds was.
+its cast, where the translator writes the comparison and a value between two days is rounded as one
+between two seconds was.
 
 | comparison | `12:00:00.500` against a seconds form is written as |
 | --- | --- |
@@ -2818,7 +2833,7 @@ the value in, which the SDK writes as an object, were answered where Calcite's p
 writes as objects, kept the document Calcite drops. Shaping the elements would not make that sound, nobody having shown
 the service's comparison of an array or an object to be Calcite's. A `UUID` compared with a path declared to spell one,
 and a date or an instant compared with a path declared to spell a calendar date and read with a cast, are written in
-that spelling, through a slot of their own, where the translator writes the conjunct (above); the anchored writer gave
+that spelling, through a slot of their own, where the translator writes the comparison (above); the anchored writer gave
 an array, a multiset or a map ordered against a parameter slots of its type until 3B's switch, which declines it. So no
 statement reaches the step's interval multiplication or its binary length; both are kept so that the conversion is
 Calcite's for every type, as the test against Calcite's generated code holds it. A presence slot reads only whether a
@@ -12034,14 +12049,15 @@ translator's whole, so a comparison S declines elsewhere is written in it as bef
 spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, an integer sum, a
 `DOUBLE` or `REAL` comparison and a `TINYINT` ordering, which answers where Calcite fails. That is pre-existing, and the
 proper fix is each term leaving the translator: the arm at h26, a stored date's `SAFE_CAST` with 3C's rewrite, geography
-and full text at 3E, the rest at h42 (`TODO.md`). But the translator refuses an anchored verdict there
-(`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the writer that did is
-unreached (`TryWriteAnchoredComparison`, gone with the translator's recheck), and a conjunct it would have anchored is
-computed in process. No input of the census holds one; it costs request units alone, but for a `VARIANT` ordering and a
-collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter, which the anchored
-writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well, is declined where
-the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does, only the message
-changing.
+and full text at 3E, the rest at h42 (`TODO.md`). A term the translator refuses, a parse compared with a parameter among
+them (*A fact says which relations it preserves*), takes its conjunct into process whole, and the translator refuses an
+anchored verdict there (`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the
+writer that did is unreached (`TryWriteAnchoredComparison`, gone with the translator's recheck), and a conjunct it would
+have anchored is computed in process. No input of the census holds one; it costs request units alone, but for a
+`VARIANT` ordering and a collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter,
+which the anchored writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well,
+is declined where the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does,
+only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's

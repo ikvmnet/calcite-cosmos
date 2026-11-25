@@ -309,9 +309,10 @@ FETCH NEXT 50 ROWS ONLY
 → … WHERE (c.seq > @p0) ORDER BY c.seq ASC OFFSET 0 LIMIT 50     -- where the schema declares seq an integer
 ```
 
-A keyset over a UUID or a calendar date read through its cast works the same way once the stored form
-is declared (Chapters 14 and 15); over an instant read through a parse it runs in process (Chapter
-15.2). **A keyset over `id` pushes too**:
+A keyset over a UUID read through its cast works the same way once the stored form is declared (Chapter
+14). Over a calendar date read through its cast, one against a literal does too, and one against a
+parameter runs in process (Chapter 15.3), as does any over an instant read through a parse (Chapter 15.2).
+**A keyset over `id` pushes too**:
 
 ```sql
 WHERE c."id" > ? ORDER BY c."id" FETCH NEXT 50 ROWS ONLY

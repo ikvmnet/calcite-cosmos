@@ -3584,10 +3584,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// the direction is decided once.
         /// </para>
         /// <para>
-        /// <b>Which facts.</b> The ones this translator was given, which is the same set the literal's
-        /// lowering is decided from in the filter rules: the conjunct cannot prove its own path's form,
-        /// a comparison against a parameter establishing nothing, so a guard proving it is a sibling
-        /// pushed beside it.
+        /// <b>Which facts.</b> The ones this translator was given, in a filter those the conjuncts
+        /// admitted in earlier rounds establish, however the facts graph reads them, where the literal's
+        /// lowering reads the siblings it reads exactly: the conjunct cannot prove its own path's form,
+        /// a comparison against a parameter saying only that its path is read, so a guard proving it is
+        /// a sibling pushed beside it.
         /// </para>
         /// </remarks>
         /// <param name="builder">The statement under construction.</param>
