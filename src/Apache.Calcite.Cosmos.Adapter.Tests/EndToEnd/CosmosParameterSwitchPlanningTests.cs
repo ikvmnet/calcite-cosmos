@@ -328,6 +328,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A statement whose text leaves out a parameter Calcite's plan reads is generated on a thread its plan was not made
+        /// on, the metadata query its cluster planned with invalidated, as one whose text names the parameter is, and still
+        /// converts the parameter: which parameters Calcite's plan of the subtree reads is asked of the programs its nodes
+        /// hold, simplified over no predicate of the rows beneath, as Calcite's own <c>Calc</c> over a scan, a page or
+        /// another <c>Calc</c> is.
+        /// </summary>
+        [Fact]
+        public void AStatementLeavingAParameterOutIsGeneratedOnAThreadItWasNotPlannedOn()
+        {
+            const string T = "JSON_VALUE(c.\"DOC\", '$.t')";
+            foreach (var (sql, sent, unsent) in new[]
+            {
+                ($"SELECT c.\"id\" FROM kinds AS c WHERE (CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ? OR {T} IS NOT NULL) AND {T} = 'x'", "WHERE (c.t = @p0)", 1),
+                ($"SELECT c.\"id\" FROM kinds AS c WHERE {T} = ?", "WHERE (NOT IS_NULL(@p1) AND (c.t = @p0))", 0),
+            })
+            {
+                var planned = RenderingInputs.Differential("switch", [sql], [Kinds(CosmosServiceTarget.Azure)]).Single().Plan();
+                var cosmos = PlanDigests.Subtrees(planned, n => n is CosmosRel).Single();
+                cosmos.getCluster().invalidateMetadataQuery();
+                CosmosQuery? query = null;
+                System.Exception? failure = null;
+                var thread = new System.Threading.Thread(() =>
+                {
+                    try
+                    {
+                        query = Adapter.Rel.Convert.CosmosConverters.GenerateQuery(cosmos, cosmos.getCluster().getRexBuilder()).Query;
+                    }
+                    catch (System.Exception e)
+                    {
+                        failure = e;
+                    }
+                });
+                thread.Start();
+                thread.Join();
+
+                failure.Should().BeNull(sql);
+                query!.Value.Sql.Should().EndWith(sent, sql);
+                (query.Value.Unsent ?? []).Should().HaveCount(unsent, $"{sql}: Calcite's plan reads the parameter the text leaves out");
+            }
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the

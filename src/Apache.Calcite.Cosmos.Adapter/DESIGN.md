@@ -1241,7 +1241,11 @@ statement carries the parameters Calcite's plan reads and no slot of it binds (`
 converts each, as it converts one the text names, and sends nothing for it. Which those are is Calcite's to say: it
 evaluates a stack of filters and projections as one `Calc`, merged and simplified, which takes a parameter out too,
 `(n = ? OR t = 'x') AND t = 'x'` being `t = 'x'` there, so its own merge and simplifier are asked over the expressions
-the nodes hold (`CosmosCalcParameters`). Which rows reach a reading, in a `CASE`'s later condition or its arm, is not
+the nodes hold (`CosmosCalcParameters`), with no predicate of the rows beneath, since Calcite's own `Calc` over the scan,
+or over a page of another `Calc`, has none pulled up; so no metadata query is read, which a plan implemented on a thread
+its cluster was not made on has none of
+(`CosmosParameterSwitchPlanningTests.AStatementLeavingAParameterOutIsGeneratedOnAThreadItWasNotPlannedOn`). Which rows
+reach a reading, in a `CASE`'s later condition or its arm, is not
 asked, as it is not of a parameter the text names, so the statement fails where none does too (`TODO.md`). An interval
 that does not end in a month is left unconverted: Calcite's code multiplies one, and so reads it only where something
 reads its value, which a null test of it does not

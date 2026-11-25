@@ -3,6 +3,7 @@ using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Sql;
 
+using org.apache.calcite.plan;
 using org.apache.calcite.rel;
 using org.apache.calcite.rel.core;
 using org.apache.calcite.rex;
@@ -16,11 +17,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
     /// </summary>
     /// <remarks>
     /// What Calcite's plan reads is what it evaluates, and it evaluates a stack of filters and projections as one
-    /// <c>Calc</c>: their programs merged (<c>CalcMergeRule</c>), and simplified from what the rows beneath are known to
-    /// satisfy when the <c>Calc</c> is implemented (<c>EnumerableCalc.implement</c>), which may take a parameter out too. So
-    /// Calcite's own merge and simplifier are asked, over the expressions the nodes hold, and only where the text leaves a
-    /// parameter out. It reads the plan's expressions, and says nothing of a document: which rows reach a parameter's
-    /// reading is not asked, as it is not of one the text names.
+    /// <c>Calc</c>: their programs merged (<c>CalcMergeRule</c>), and simplified when the <c>Calc</c> is implemented
+    /// (<c>EnumerableCalc.implement</c>), which may take a parameter out too, from the predicates the metadata query pulls
+    /// up from its input. In Calcite's own plan that input is the scan, or a page over another <c>Calc</c>, of neither of
+    /// which a predicate is pulled up, <c>RelMdPredicates</c> reading none of a <c>Calc</c>; the adapter's nodes beneath
+    /// the stack are its own, a filter among them. So Calcite's own merge and simplifier are asked, over the expressions the
+    /// nodes hold, with no predicate, and only where the text leaves a parameter out: no metadata query is read, which a
+    /// plan implemented on a thread its cluster was not made on has none of. It reads the plan's expressions, and says
+    /// nothing of a document: which rows reach a parameter's reading is not asked, as it is not of one the text names.
     /// </remarks>
     internal static class CosmosCalcParameters
     {
@@ -61,8 +65,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
 
             if (program is not null)
             {
-                var predicates = node.getCluster().getMetadataQuery().getPulledUpPredicates(node);
-                var evaluated = program.normalize(rexBuilder, new RexSimplify(rexBuilder, predicates, RexUtil.EXECUTOR));
+                var evaluated = program.normalize(rexBuilder, new RexSimplify(rexBuilder, RelOptPredicateList.EMPTY, RexUtil.EXECUTOR));
                 var read = Enumerable.Range(0, evaluated.getProjectList().size())
                     .Select(i => (RexLocalRef?)evaluated.getProjectList().get(i))
                     .Append(evaluated.getCondition())
