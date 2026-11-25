@@ -310,7 +310,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// A parameter the text leaves out (<see cref="CosmosQuery.Unsent"/>) is converted as one it names is, and sent
         /// nothing for: a value Calcite cannot convert fails the statement by name, whether or not the text names another
         /// parameter, and one it can convert leaves the statement as it was bound without it, a value the SDK cannot send
-        /// among them.
+        /// among them. A null is no value to convert, a <c>ROW</c>'s class asked only of a value; and an interval Calcite
+        /// multiplies is not converted (<see cref="AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt"/>).
         /// </summary>
         [Fact]
         public void AParameterTheTextLeavesOutIsConvertedAndNotSent()
@@ -326,6 +327,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 foreach (var (type, held) in new (SqlTypeName, object)[]
                 {
                     (SqlTypeName.INTEGER, "abc"), (SqlTypeName.INTEGER, java.lang.Double.valueOf(double.NaN)), (SqlTypeName.BOOLEAN, "abc"), (SqlTypeName.TIMESTAMP, java.lang.Integer.valueOf(1)),
+                    (SqlTypeName.INTERVAL_MONTH, "abc"), (SqlTypeName.INTERVAL_YEAR_MONTH, java.lang.Long.valueOf(1L)),
                 })
                     FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(type, named), new Context(("?0", held), ("?1", "x")))).Should().Throw<CosmosExecutionException>()
                         .WithMessage($"Parameter ?0 cannot be converted to its type, {type.getName()}, as Calcite converts it when a row reads it (*");
@@ -333,7 +335,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 foreach (var (type, held) in new (SqlTypeName, object?)[]
                 {
                     (SqlTypeName.INTEGER, "7"), (SqlTypeName.INTEGER, null), (SqlTypeName.BOOLEAN, java.lang.Boolean.TRUE), (SqlTypeName.VARCHAR, "a\uD83D"), (SqlTypeName.DOUBLE, "1e400"),
-                    (SqlTypeName.ANY, java.lang.Double.valueOf(double.NaN)),
+                    (SqlTypeName.ANY, java.lang.Double.valueOf(double.NaN)), (SqlTypeName.ROW, null), (SqlTypeName.INTERVAL_MONTH, null),
+                    (SqlTypeName.INTERVAL_DAY, null), (SqlTypeName.INTERVAL_DAY, "abc"), (SqlTypeName.INTERVAL_DAY, java.lang.Integer.valueOf(1)), (SqlTypeName.INTERVAL_YEAR, java.lang.Long.valueOf(1L)),
                 })
                 {
                     var bound = CosmosQueries.Bind(Leaving(type, named), new Context(("?0", held), ("?1", "x")));
@@ -342,7 +345,64 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 }
             }
 
+            FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(SqlTypeName.ROW), new Context(("?0", "x")))).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 is of type ROW, for which Calcite's type factory answers no class from the type's name alone (*");
             FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(SqlTypeName.INTEGER), null!)).Should().Throw<ArgumentNullException>();
+        }
+
+        /// <summary>
+        /// A parameter the text leaves out fails the statement where the code Calcite generates for its null test fails, and
+        /// nowhere else, over every type and value <see cref="TheConversionIsTheCodeCalciteGeneratesForAParameter"/> holds the
+        /// conversion to: that code converts the value, but of an interval it multiplies, held as a number no null is, whose
+        /// null test reads nothing and fails over no value.
+        /// </summary>
+        /// <remarks>
+        /// Converted as any other, such an interval failed the statement beside a null test of it, bound to a null or to a
+        /// value of another class, where Calcite's plan answers. One something reads the value of fails Calcite's plan over
+        /// both, and the bind leaves it (<c>TODO.md</c>).
+        /// </remarks>
+        [Fact]
+        public void AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt()
+        {
+            var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
+            var rex = new org.apache.calcite.rex.RexBuilder(types);
+
+            using var scope = new AssertionScope();
+            var raised = 0;
+            foreach (var type in Typed(types))
+            {
+                var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
+                var test = rex.makeCall(org.apache.calcite.sql.fun.SqlStdOperatorTable.IS_NULL, parameter);
+                var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(test), types.builder().build());
+                var query = new CosmosQuery("SELECT VALUE c FROM c", [], Unsent: [CosmosParameterSlots.Of(parameter)]);
+
+                foreach (var value in Held())
+                {
+                    var calcite = Raises(() =>
+                    {
+                        code.setDataContext(new Context(("?0", value)));
+                        code.execute();
+                    });
+
+                    raised += calcite ? 1 : 0;
+                    Raises(() => CosmosQueries.Bind(query, new Context(("?0", value)))).Should().Be(calcite, $"{type.getFullTypeString()} bound to {value ?? "null"}");
+                }
+            }
+
+            raised.Should().BePositive("a null test converts what it tests");
+
+            static bool Raises(Action read)
+            {
+                try
+                {
+                    read();
+                    return false;
+                }
+                catch (Exception)
+                {
+                    return true;
+                }
+            }
         }
 
         /// <summary>
@@ -381,6 +441,56 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
             var rex = new org.apache.calcite.rex.RexBuilder(types);
 
+            using var scope = new AssertionScope();
+            foreach (var type in Typed(types))
+            {
+                var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
+                var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(parameter), types.builder().build());
+                var slot = CosmosParameterSlots.Of(parameter);
+
+                foreach (var value in Held())
+                {
+                    var calcite = Outcome(() =>
+                    {
+                        code.setDataContext(new Context(("?0", value)));
+                        return code.execute()[0];
+                    });
+
+                    Outcome(() => CosmosQueries.Converted(value, slot)).Should().Be(calcite, $"{parameter.getType().getFullTypeString()} bound to {Outcome(() => value)}");
+                }
+            }
+
+            // The value and its class, or the innermost exception's class: the conversion's own, beneath the one naming it. A
+            // cast that fails is one exception, which IKVM raises as InvalidCastException from compiled code and as Java's
+            // ClassCastException from Class.cast.
+            static string Outcome(Func<object?> read)
+            {
+                try
+                {
+                    return read() switch
+                    {
+                        null => "null",
+                        string text => "java.lang.String " + text,
+                        java.lang.Object value => value.getClass().getName() + " " + value.toString(),
+                        var other => other.GetType().FullName + " " + other,
+                    };
+                }
+                catch (Exception e)
+                {
+                    while (e.InnerException is { } inner)
+                        e = inner;
+
+                    return "raises " + (e is InvalidCastException ? typeof(java.lang.ClassCastException).FullName : e.GetType().FullName);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The types a conversion is held to Calcite's over: the numeric, character, binary, boolean, datetime, <c>UUID</c>,
+        /// geometry, collection, <c>ANY</c> and <c>VARIANT</c> types, and every interval.
+        /// </summary>
+        static IReadOnlyList<org.apache.calcite.rel.type.RelDataType> Typed(org.apache.calcite.jdbc.JavaTypeFactoryImpl types)
+        {
             var typed = new List<org.apache.calcite.rel.type.RelDataType>
             {
                 types.createSqlType(SqlTypeName.TINYINT),
@@ -428,13 +538,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 typed.Add(types.createSqlIntervalType(new org.apache.calcite.sql.SqlIntervalQualifier(interval.getStartUnit(), end, org.apache.calcite.sql.parser.SqlParserPos.ZERO)));
             }
 
+            return typed;
+        }
+
+        /// <summary>The values bound to a parameter of each type: the classes a caller of Calcite's own driver binds, and null.</summary>
+        static IReadOnlyList<object?> Held()
+        {
             var list = new java.util.ArrayList();
             list.add(java.lang.Integer.valueOf(1));
             var map = new java.util.HashMap();
             map.put("a", java.lang.Integer.valueOf(1));
 
-            var held = new object?[]
-            {
+            return
+            [
                 java.lang.Long.valueOf(4294967298L), java.lang.Long.valueOf(-129L), java.lang.Long.valueOf(9007199254740993L), java.lang.Long.valueOf(long.MinValue),
                 java.lang.Long.valueOf(7L), java.lang.Integer.valueOf(70000), java.lang.Integer.valueOf(7), java.lang.Integer.valueOf(int.MinValue),
                 java.lang.Short.valueOf((short)300), java.lang.Byte.valueOf(unchecked((byte)(sbyte)-7)),
@@ -448,50 +564,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 org.apache.calcite.util.UuidValue.fromString("123e4567-e89b-12d3-a456-426614174000"), java.lang.Character.valueOf('7'),
                 new org.apache.calcite.avatica.util.ByteString([1]), new org.apache.calcite.avatica.util.ByteString([1, 2]), new org.apache.calcite.avatica.util.ByteString([1, 2, 3]),
                 list, map, Point(), null,
-            };
-
-            using var scope = new AssertionScope();
-            foreach (var type in typed)
-            {
-                var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
-                var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(parameter), types.builder().build());
-                var slot = CosmosParameterSlots.Of(parameter);
-
-                foreach (var value in held)
-                {
-                    var calcite = Outcome(() =>
-                    {
-                        code.setDataContext(new Context(("?0", value)));
-                        return code.execute()[0];
-                    });
-
-                    Outcome(() => CosmosQueries.Converted(value, slot)).Should().Be(calcite, $"{parameter.getType().getFullTypeString()} bound to {Outcome(() => value)}");
-                }
-            }
-
-            // The value and its class, or the innermost exception's class: the conversion's own, beneath the one naming it. A
-            // cast that fails is one exception, which IKVM raises as InvalidCastException from compiled code and as Java's
-            // ClassCastException from Class.cast.
-            static string Outcome(Func<object?> read)
-            {
-                try
-                {
-                    return read() switch
-                    {
-                        null => "null",
-                        string text => "java.lang.String " + text,
-                        java.lang.Object value => value.getClass().getName() + " " + value.toString(),
-                        var other => other.GetType().FullName + " " + other,
-                    };
-                }
-                catch (Exception e)
-                {
-                    while (e.InnerException is { } inner)
-                        e = inner;
-
-                    return "raises " + (e is InvalidCastException ? typeof(java.lang.ClassCastException).FullName : e.GetType().FullName);
-                }
-            }
+            ];
         }
 
         /// <summary>

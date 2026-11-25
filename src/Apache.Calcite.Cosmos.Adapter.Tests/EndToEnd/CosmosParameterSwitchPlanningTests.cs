@@ -417,7 +417,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <c>CASE</c> in its arm, and one whose own <c>CASE</c> reads the parameter in an arm, as one the text names is
         /// converted wherever it stands. One Calcite's own simplifier takes out of what it evaluates, beside the same test, in
         /// a filter above too, and beside a column of a type that holds no null, Calcite's plan reads nowhere, and neither
-        /// does the adapter.
+        /// does the adapter; nor does it read an interval's, whose null test Calcite's code answers without it, or a null.
         /// </summary>
         [Fact]
         public void AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt()
@@ -470,6 +470,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     var query = Plan($"SELECT c.\"id\" FROM {filtered} AS c WHERE {predicate}", container).Queries.Single();
                     Slots([query]).Should().BeEmpty($"{target}: {predicate}");
                     CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = "abc" })).Parameters.Should().Equal(query.Parameters, $"{target}: {predicate}: Calcite's plan reads no parameter");
+                }
+
+                foreach (var (test, taken) in new (string, object?)[] { ("CAST(? AS INTERVAL DAY) IS NULL", null), ("CAST(? AS INTERVAL DAY) IS NOT NULL", "abc"), ("CAST(? AS ROW(a INTEGER)) IS NULL", null) })
+                {
+                    var query = Plan($"SELECT c.\"id\", CASE WHEN ({test} OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c", container).Queries.Single();
+                    Slots([query]).Should().BeEmpty($"{target}: {test}");
+                    query.Unsent.Should().ContainSingle($"{target}: {test}: Calcite's plan holds the parameter");
+                    CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = taken })).Parameters.Should().Equal(query.Parameters, $"{target}: {test} bound to {taken}");
                 }
 
                 var text = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE ({T} = ? OR {T} IS NOT NULL) AND {T} = 'x'", container).Queries.Single();

@@ -35,7 +35,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// <para>
         /// <b>A parameter the plan reads and the text leaves out is converted and not sent</b>
         /// (<see cref="CosmosQuery.Unsent"/>), as Calcite's plan converts it over each row that reaches its reading, so what
-        /// the text leaves out decides nothing of whether a value Calcite cannot convert fails the statement.
+        /// the text leaves out decides nothing of whether a value Calcite cannot convert fails the statement. A null is no
+        /// value to convert; and an interval the step after the conversion multiplies is left, since Calcite's code reads
+        /// one only where something reads its value, which a null test of it does not (TODO.md).
         /// </para>
         /// <para>
         /// The page size is recomputed rather than carried, for the reason
@@ -67,7 +69,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 throw new ArgumentNullException(nameof(root), "The statement carries a parameter whose value belongs to the execution.");
 
             foreach (var slot in query.Unsent ?? [])
-                Converted(root.get(slot.VariableName), slot);
+                if (root.get(slot.VariableName) is { } held && (slot.TypeName is SqlTypeName type && IsMultiplied(type)) == false)
+                    Converted(held, slot);
 
             var bound = new CosmosParameter[parameters.Count];
             Dictionary<string, string>? deferred = null;
@@ -491,8 +494,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// character, binary, boolean, datetime, interval, <c>UUID</c>, geometry, collection, <c>ANY</c> and <c>VARIANT</c>
         /// types (<c>CosmosQueriesTests.TheConversionIsTheCodeCalciteGeneratesForAParameter</c>), beside the measurement.
         /// The translator writes no parameter of a binary or an interval type
-        /// (<see cref="Sql.CosmosRexLiterals.IsNeverSent"/>), so no statement reaches those two steps; they are
-        /// kept so that the conversion is Calcite's for every type.
+        /// (<see cref="Sql.CosmosRexLiterals.IsNeverSent"/>), so the length of a binary one is reached by one the text leaves
+        /// out alone (<see cref="CosmosQuery.Unsent"/>) and the multiplication by none, <see cref="Bind"/> converting no such
+        /// interval; both are kept so that the conversion is Calcite's for every type.
         /// </para>
         /// <para>
         /// <b>A value Calcite cannot convert fails the statement by name</b>, as Calcite's own plan fails reading it: a
@@ -530,7 +534,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 {
                     string text when slot.Length is int length => slot.Padded ? SqlFunctions.truncateOrPad(text, length) : SqlFunctions.truncate(text, length),
                     org.apache.calcite.avatica.util.ByteString bytes when slot.Length is int length => slot.Padded ? SqlFunctions.truncateOrPad(bytes, length) : SqlFunctions.truncate(bytes, length),
-                    _ when SqlTypeName.INTERVAL_TYPES.contains(type) && EndUnit(type) != 1 => Multiplied(read, boxed, EndUnit(type)),
+                    _ when IsMultiplied(type) => Multiplied(read, boxed, EndUnit(type)),
                     _ => read,
                 };
             }
@@ -561,6 +565,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 _ => number,
             };
         }
+
+        /// <summary>
+        /// Determines whether the step after the conversion multiplies the number a parameter of a type is read from: an
+        /// interval type's whose end unit's multiplier is not one, every interval that does not end in a month.
+        /// </summary>
+        /// <param name="type">The parameter's type.</param>
+        static bool IsMultiplied(SqlTypeName type) => SqlTypeName.INTERVAL_TYPES.contains(type) && EndUnit(type) != 1;
 
         /// <summary>
         /// Answers what Calcite multiplies an interval read from a number by: its end unit's multiplier, in the

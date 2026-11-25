@@ -1242,8 +1242,11 @@ converts each, as it converts one the text names, and sends nothing for it. Whic
 evaluates a stack of filters and projections as one `Calc`, merged and simplified, which takes a parameter out too,
 `(n = ? OR t = 'x') AND t = 'x'` being `t = 'x'` there, so its own merge and simplifier are asked over the expressions
 the nodes hold (`CosmosCalcParameters`). Which rows reach a reading, in a `CASE`'s later condition or its arm, is not
-asked, as it is not of a parameter the text names, so the statement fails where none does too (`TODO.md`). Nothing here
-says what is true of a document, and what is sent is as it was
+asked, as it is not of a parameter the text names, so the statement fails where none does too (`TODO.md`). An interval
+that does not end in a month is left unconverted: Calcite's code multiplies one, and so reads it only where something
+reads its value, which a null test of it does not
+(`CosmosQueriesTests.AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt`). Nothing here says what is true of a
+document, and what is sent is as it was
 (`CosmosParameterSwitchPlanningTests.AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt`).
 
 **An order the service computes is read through `CosmosServiceOrder` under the consumer's own row, and nowhere
@@ -2851,12 +2854,13 @@ the service's comparison of an array or an object to be Calcite's. A `UUID` comp
 and a date or an instant compared with a path declared to spell a calendar date and read with a cast, are written in
 that spelling, through a slot of their own, where the translator writes the comparison (above); the anchored writer gave
 an array, a multiset or a map ordered against a parameter slots of its type until 3B's switch, which declines it. So no
-statement reaches the step's interval multiplication or its binary length; both are kept so that the conversion is
-Calcite's for every type, as the test against Calcite's generated code holds it. A presence slot reads only whether a
-value is bound, so it is not converted, and a row count is read as Calcite's limit reads it, below. Calcite fails only
-once a row reaches the parameter's reading, which leaves a statement whose request reads the parameter, or leaves out
-what reads it, failing where Calcite answers, no row reaching the reading, and one the facts graph decides not to send
-answering where Calcite fails; `TODO.md` records these and the rest.
+statement reaches the step's interval multiplication, and its binary length is reached only where the text leaves the
+parameter out (`CosmosQuery.Unsent`); both are kept so that the conversion is Calcite's for every type, as the test
+against Calcite's generated code holds it. A presence slot reads only whether a value is bound, so it is not converted,
+and a row count is read as Calcite's limit reads it, below. Calcite fails only once a row reaches the parameter's
+reading, which leaves a statement whose request reads the parameter, or leaves out what reads it, failing where Calcite
+answers, no row reaching the reading, and one the facts graph decides not to send answering where Calcite fails;
+`TODO.md` records these and the rest.
 
 **A NaN or an infinity is never sent, and a parameter holding one fails by name, a bridge.** No JSON number holds
 either, and the SDK's default serializer writes one as the string `"NaN"`, `"Infinity"` or `"-Infinity"`, which the

@@ -131,8 +131,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <c>CASE</c> reads it in an arm, bound to a value Calcite cannot convert to its type fails pushed too, by name and
         /// before anything is sent, where Calcite fails reading it over a row. Bound to a value it can convert, or taken by
         /// Calcite's own simplifier out of what its plan evaluates, beside the same test and beneath a filter above, the
-        /// statement answers as Calcite's does. A Calcite error refines to anything in <see cref="Refines"/>, so this asks
-        /// the failure itself.
+        /// statement answers as Calcite's does, and so does one whose interval's null test Calcite's code answers without
+        /// reading the parameter, and one bound to a null of a <c>ROW</c>. A Calcite error refines to anything in
+        /// <see cref="Refines"/>, so this asks the failure itself.
         /// </summary>
         [Fact]
         public async Task AParameterTheTextLeavesOutFailsAsCalciteFailsReadingIt()
@@ -173,9 +174,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 (Later, null),
                 (Nested, java.lang.Integer.valueOf(1)),
                 (Within, null),
+                (Case("CAST(? AS INTERVAL DAY) IS NULL"), null),
+                (Case("CAST(? AS INTERVAL DAY) IS NOT NULL"), unspelled),
+                (Case("CAST(? AS INTERVAL YEAR) IS NULL"), java.lang.Long.valueOf(1L)),
+                (Case("CAST(? AS ROW(a INTEGER)) IS NULL"), null),
                 ("SELECT c.\"id\" FROM kinds AS c WHERE (CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ? OR JSON_VALUE(c.\"DOC\", '$.kind') = 'a') AND JSON_VALUE(c.\"DOC\", '$.kind') = 'a'", unspelled),
                 ("SELECT c.\"id\" FROM (SELECT c.\"id\", c.\"DOC\" FROM ordering AS c WHERE " + Cast + ") AS c WHERE " + T + " IS NOT NULL", unspelled),
             };
+
+            static string Case(string test) => "SELECT c.\"id\", CASE WHEN (" + test + " OR " + T + " IS NOT NULL) AND " + T + " = 'apple' THEN 1 ELSE 0 END FROM ordering AS c";
 
             var wrong = new List<string>();
             foreach (var (sql, value) in failing)

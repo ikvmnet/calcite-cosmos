@@ -2092,7 +2092,11 @@ these cases part from it:
   without reading the value, where Calcite's own plan, reading the container's rows, fails;
 - **where the adapter's plan reads it over fewer rows than Calcite's**, the adapter answers where Calcite fails: in a
   condition computed in process above a request none of whose rows reaches the reading, and in a `DELETE` of one
-  partition sent as one request, which reads none.
+  partition sent as one request, which reads none;
+- **where the text leaves out an interval that does not end in a month**, the adapter answers where Calcite fails, over
+  a null or a value of another class whose value something reads, as `CAST(? AS INTERVAL DAY) = INTERVAL '1' DAY` does:
+  Calcite's code reads one only there and not in a null test, and the bind, which is not told which, converts none
+  (`CosmosQueriesTests.AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt`).
 
 **The proper fix** is the request decision reading the bound value, which could keep in Calcite whatever reads a value
 it cannot convert, so that the statement answers where no row reaches the parameter's reading and fails where one does,
