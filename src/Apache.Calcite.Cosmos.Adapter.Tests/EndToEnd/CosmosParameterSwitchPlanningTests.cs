@@ -442,6 +442,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A calendar date's plain cast compared with a parameter in a condition of a <c>CASE</c> in a select list, a grouping
+        /// key or a sort key is still written on the stored strings under both targets, the parameter's slot carrying the
+        /// stored form, as the manual says (Chapter 15.3): a projected condition is written by the adapter's older writer.
+        /// </summary>
+        [Fact]
+        public void ADateCastComparedWithAParameterInAProjectedCaseIsWrittenOnTheStoredStrings()
+        {
+            const string Case = "CASE WHEN CAST(JSON_VALUE(c.\"DOC\", '$.d') AS DATE) = CAST(? AS DATE) THEN 1 ELSE 0 END";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var sql in new[]
+                {
+                    $"SELECT c.\"id\", {Case} FROM kept AS c",
+                    $"SELECT COUNT(*) FROM kept AS c GROUP BY {Case}",
+                    $"SELECT c.\"id\" FROM kept AS c ORDER BY {Case}",
+                })
+                    Slots(Plan(sql, Kept(target)).Queries).Select(s => s.Form).Should().Contain(CosmosTemporalForms.Iso8601Date, $"{target}: {sql} writes the stored spelling");
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the
