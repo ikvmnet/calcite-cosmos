@@ -311,10 +311,11 @@ If the values are numbers in the documents, prefer `RETURNING` to `CAST`: it is 
 
 ### Text that spells a number, a UUID or a date
 
-A property holding `"00042"`, `"123e4567-…"` or `"2024-01-15T12:30:00Z"` is a string to Cosmos and a
-number, UUID or timestamp to the query. Comparing it as the latter has no Cosmos form — unless the
-container declares how the value is written. Chapter 14 (numbers and UUIDs) and Chapter 15 (dates and
-times) cover what to declare and what it unlocks.
+A property holding `"00042"`, `"123e4567-…"` or `"2024-01-15"` is a string to Cosmos and a number, UUID
+or date to the query. Comparing it as the latter has no Cosmos form — unless the container declares how
+the value is written. Chapter 14 (numbers and UUIDs) and Chapter 15 (dates and times) cover what to
+declare and what it unlocks; an instant such as `"2024-01-15T12:30:00Z"`, read through a parse, is
+compared in process whatever is declared (Chapter 15.2).
 
 ## 8.4 `NOT` and nulls
 
@@ -516,26 +517,26 @@ includes the row limit — `OFFSET ? ROWS FETCH NEXT ? ROWS ONLY` becomes `OFFSE
 prepared statement serves every page. A parameter of an interval, a date or a time, a `UUID`, a binary
 type, an array, a multiset or a map is never sent, as no literal of one is: what reads it is computed in
 process. A `UUID` compared with a property declared to spell one is the exception, sent in that spelling
-(Chapter 14.2), and so is a date read through `SAFE_CAST` or `TRY_CAST`, and a date or an instant read
-with a parse (Chapter 15.2); a date read through a plain cast is computed in process (Chapter 15.3), but in
-a condition Chapter 23 names.
+(Chapter 14.2), and so is a date or an instant compared with a property declared to spell a calendar date
+and read with `SAFE_CAST` or `TRY_CAST`; one read with a plain `CAST` is computed in process but in a
+condition Chapter 23 names, where it is sent in that spelling too (Chapter 15.3).
 
 **A comparison with a parameter is reasoned as one with a literal is** (8.1). It is sent in a form the
 plan proves keeps exactly the rows SQL keeps for every value of its type; or for every value with nothing
 at or above U+D800, the value deciding when it arrives and the rest checked in process (below); or, where
 neither is proved, the comparison stays in process and only what the plan proves it implies is sent. A
 condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
-through `SAFE_CAST` or `TRY_CAST` or with a parse, a geography or full-text test, a function such as
-`MOD`, a test of the whole document — is the exception, written whole as the adapter wrote it before
-(Chapter 23). So a comparison the plan cannot prove is computed in process where it was sent: a `REAL`
-one, which Calcite compares as floats where the service compares the double it is sent, and which fails
-as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or `FLOAT` one over a
-property that may hold an integer past 2^53, which Calcite reads as its double; a `TINYINT` ordering,
-which Calcite compares as an unsigned byte, failing as Calcite does since `RETURNING TINYINT` boxes no
-number; a `BIGINT` one over a property that may hold a number past 2^53, which the plan does not yet
-prove; a `VARIANT` one, the partition key column's, which Calcite fails to compile as an ordering and, as
-an equality, compares otherwise than the service through Calcite's own driver; an array, a multiset or a
-map ordered against one; and a calendar date read through a plain cast (Chapter 15.3).
+through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `MOD`, a test of the
+whole document — is the exception, written whole as the adapter wrote it before (Chapter 23). So a
+comparison the plan cannot prove is computed in process where it was sent: a `REAL` one, which Calcite
+compares as floats where the service compares the double it is sent, and which fails as Calcite does over
+a stored number, string or boolean (Chapter 7); a `DOUBLE` or `FLOAT` one over a property that may hold an
+integer past 2^53, which Calcite reads as its double; a `TINYINT` ordering, which Calcite compares as an
+unsigned byte, failing as Calcite does since `RETURNING TINYINT` boxes no number; a `BIGINT` one over a
+property that may hold a number past 2^53, which the plan does not yet prove; a `VARIANT` one, the
+partition key column's, which Calcite fails to compile as an ordering and, as an equality, compares
+otherwise than the service through Calcite's own driver; an array, a multiset or a map ordered against
+one; and a calendar date read through a plain cast (Chapter 15.3).
 
 **A number is sent as one Cosmos reads as itself.** Cosmos reads a number written with a decimal point
 as a double, and keeps a stored integer exact. So a whole number beyond 2^53
@@ -571,8 +572,7 @@ with a text parameter in process and reading back what the service answered for 
 there would make the condition stronger. A grouping, a `DISTINCT` or a ranking over such a filter runs in
 process too, there being no row of the comparison's left to recheck. Comparisons with parameters over
 `_ts`, `_etag` and the `RETURNING` accessors of a type that is sent are exact already, but those named
-above, and so is a comparison with a parameter of an instant read with a parse — the value is written in
-the stored spelling when the statement runs (Chapter 15).
+above.
 
 On the emulator, which stores U+0000 as U+FDD0 `0` — above every character from U+0001 to U+FDCF, where
 SQL puts U+0000 first — and compares what it stores, a text ordering (`<`, `<=`, `>`, `>=`, `BETWEEN`) over
