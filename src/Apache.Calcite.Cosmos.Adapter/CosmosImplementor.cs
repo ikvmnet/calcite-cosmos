@@ -1084,11 +1084,13 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <exception cref="InvalidOperationException">The accumulated clauses form a statement Cosmos does not accept.</exception>
         public CosmosQuery Build(bool fallbacks = true)
         {
-            var program = OrderProgram();
+            // The member each value the reader checks is selected under, by its expression.
+            var members = new Dictionary<string, string>(StringComparer.Ordinal);
+            var program = OrderProgram(members);
             var query = new CosmosQuery(_query.Build(), _parameters.Parameters, PartitionKeyValues, MaxItemCount(), PointReadId(), PartitionKeyIsComplete, PointReadIds(), program,
                 _parameters.Stored.Count > 0 ? new List<string>(_parameters.Stored) : null, SendsNothing(), Unsent: Unsent());
 
-            return fallbacks ? Fallbacks(query, program) : query;
+            return fallbacks ? Fallbacks(query, program, members) : query;
         }
 
         /// <summary>
@@ -1110,24 +1112,11 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// before. A pushed weakening's entry needs no rows: Calcite's own filter above holds the conjunct, so it is kept
         /// wherever it was written. The entries are never among the program's comparisons, so they never reach that throw.
         /// </para>
-        /// <para>
-        /// <b>A value already selected is read again.</b> A comparison's path or a predicate the program, or an entry before,
-        /// selects is read from that member, so the fallback statement selects each value once.
-        /// </para>
         /// </remarks>
-        CosmosQuery Fallbacks(CosmosQuery query, CosmosOrderProgram? program)
+        CosmosQuery Fallbacks(CosmosQuery query, CosmosOrderProgram? program, Dictionary<string, string> members)
         {
             if (_parameters.Fallbacks.Count == 0)
                 return query;
-
-            var members = new Dictionary<(string Prefix, string Expression), string>();
-            if (program is not null)
-            {
-                foreach (var comparison in program.Comparisons)
-                    members.TryAdd(("c", comparison.Expression), comparison.Member!);
-                foreach (var recheck in program.Rechecks)
-                    Selections(recheck, members);
-            }
 
             var rows = _query.HasProjection && (_query.Distinct || _query.HasGroupBy || _query.FlatProjection || _query.HasOrderByRank) == false;
             var entries = new List<CosmosSlotFallback>(_parameters.Fallbacks.Count);
@@ -1247,6 +1236,11 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// recheck.
         /// </para>
         /// <para>
+        /// <b>Each value is selected once</b>, whichever check reads it first: a sort's key, a comparison over the same path,
+        /// the keyset seek's equality among them, and a predicate two conjuncts hold are each read again from the member they
+        /// have, and a fallback's recheck likewise (<see cref="Fallbacks"/>).
+        /// </para>
+        /// <para>
         /// <b>The fallback is the same statement without its page</b>, rendered after the members are added so that it
         /// selects them too. The comparisons are weakened in it by the reader, which alone knows which parameters are no
         /// anchors, and the conjunct each sits in is rechecked whole: a predicate beside one under an <c>OR</c> is
@@ -1254,7 +1248,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// (<see cref="CosmosRecheck"/>).
         /// </para>
         /// </remarks>
-        CosmosOrderProgram? OrderProgram()
+        /// <param name="members">Receives the member each value is selected under, by its expression.</param>
+        CosmosOrderProgram? OrderProgram(Dictionary<string, string> members)
         {
             var comparisons = _parameters.Comparisons;
             if (_anchoredKeys.Count == 0 && comparisons.Count == 0 && _anchoredExtremes.Count == 0)
@@ -1270,16 +1265,16 @@ namespace Apache.Calcite.Cosmos.Adapter
 
             var keys = new List<CosmosOrderedKey>(_anchoredKeys.Count);
             foreach (var (expression, key) in _anchoredKeys)
-                keys.Add(key with { Member = key.Member ?? Reserve("k", expression) });
+                keys.Add(key with { Member = key.Member ?? Reserve("k", expression, members) });
 
             var rechecked = new List<CosmosOrderComparison>(comparisons.Count);
             foreach (var comparison in comparisons)
-                rechecked.Add(comparison with { Member = Reserve("c", comparison.Expression) });
+                rechecked.Add(comparison with { Member = Reserve("c", comparison.Expression, members) });
 
             // A predicate beside a comparison in its conjunct is read back as the service answers it.
             var conjuncts = new List<CosmosRecheck>(_parameters.Rechecks.Count);
             foreach (var conjunct in _parameters.Rechecks)
-                conjuncts.Add(Selected(conjunct));
+                conjuncts.Add(Selected(conjunct, members));
 
             var extremes = new List<CosmosOrderExtreme>(_anchoredExtremes.Count);
             foreach (var (expression, extreme) in _anchoredExtremes)
@@ -1291,18 +1286,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <summary>
         /// Selects the members a rechecked conjunct reads back as the service answered them: each predicate leaf's.
         /// </summary>
-        CosmosRecheck Selected(CosmosRecheck node) => node.Kind switch
-        {
-            CosmosRecheckKind.Predicate => node with { Member = Reserve("b", node.Expression!) },
-            CosmosRecheckKind.Comparison => node,
-            _ => node with { Operands = node.Operands.Select(Selected).ToList() },
-        };
-
-        /// <summary>
-        /// Selects the members a rechecked conjunct reads back, reading again a predicate <paramref name="members"/> already
-        /// names.
-        /// </summary>
-        CosmosRecheck Selected(CosmosRecheck node, Dictionary<(string Prefix, string Expression), string> members) => node.Kind switch
+        CosmosRecheck Selected(CosmosRecheck node, Dictionary<string, string> members) => node.Kind switch
         {
             CosmosRecheckKind.Predicate => node with { Member = Reserve("b", node.Expression!, members) },
             CosmosRecheckKind.Comparison => node,
@@ -1310,35 +1294,15 @@ namespace Apache.Calcite.Cosmos.Adapter
         };
 
         /// <summary>
-        /// Records the member each predicate of a rechecked conjunct is read back from.
+        /// Selects a value the reader checks, once: reads it from the member <paramref name="members"/> names for it, or
+        /// selects it under a member no column of the statement is named — the first of <c>$k0</c>, <c>$k1</c> and so on, or
+        /// of <c>$c0</c> and on, that nothing the statement selects already has — and records it there.
         /// </summary>
-        static void Selections(CosmosRecheck node, Dictionary<(string Prefix, string Expression), string> members)
+        string Reserve(string prefix, string expression, Dictionary<string, string> members)
         {
-            if (node.Kind == CosmosRecheckKind.Predicate)
-                members.TryAdd(("b", node.Expression!), node.Member!);
-
-            foreach (var operand in node.Operands)
-                Selections(operand, members);
-        }
-
-        /// <summary>
-        /// Reads a value from the member <paramref name="members"/> already names for it, or selects it under a new one
-        /// (<see cref="Reserve(string, string)"/>) and records it there.
-        /// </summary>
-        string Reserve(string prefix, string expression, Dictionary<(string Prefix, string Expression), string> members)
-        {
-            if (members.TryGetValue((prefix, expression), out var member))
+            if (members.TryGetValue(expression, out var member))
                 return member;
 
-            return members[(prefix, expression)] = Reserve(prefix, expression);
-        }
-
-        /// <summary>
-        /// Selects a value the reader checks under a member no column of the statement is named: the first of <c>$k0</c>,
-        /// <c>$k1</c> and so on, or of <c>$c0</c> and on, that nothing the statement selects already has.
-        /// </summary>
-        string Reserve(string prefix, string expression)
-        {
             // The reader reads a row's members, and a member beside the document needs the row constructed: the converter
             // projects every output field before it builds (CosmosConverters.GenerateQuery).
             if (_query.HasProjection == false)
@@ -1350,7 +1314,7 @@ namespace Apache.Calcite.Cosmos.Adapter
 
             var name = "$" + prefix + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture);
             _query.SelectProperty(name, expression);
-            return name;
+            return members[expression] = name;
         }
 
         /// <summary>

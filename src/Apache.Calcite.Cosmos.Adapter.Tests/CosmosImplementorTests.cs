@@ -712,23 +712,62 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
         [Fact]
         public void TheFallbackStatementReadsAgainWhatTheProgramSelects()
         {
-            var seek = Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
-            [
-                PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.T, 0, anchor: true),
-                Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
-                [
-                    PrinterTests.Guard(1),
-                    PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, PrinterTests.T, 1),
-                    PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.K, 2, anchor: true),
-                ]),
-            ]);
-
-            var query = Printed(seek).Build();
+            var query = Printed(Seek()).Build();
 
             query.Order.Should().NotBeNull("the anchored orderings are rechecked");
             query.Fallback!.Unpaged.Should().Be(query.Sql, "the fallback statement selects nothing the statement sent does not");
             var entry = query.Fallbacks.Should().ContainSingle().Subject;
             entry.Comparisons.Select(c => c.Member).Should().BeSubsetOf(query.Order!.Comparisons.Select(c => c.Member));
+        }
+
+        /// <summary>The keyset seek past two keys as the rendering graph admits it: its orderings anchored, its equality guarded and plain.</summary>
+        static Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm Seek() => Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+        [
+            PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.T, 0, anchor: true),
+            Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
+            [
+                PrinterTests.Guard(1),
+                PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, PrinterTests.T, 1),
+                PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.K, 2, anchor: true),
+            ]),
+        ]);
+
+        /// <summary>
+        /// The statement sent selects each value its reader checks once, whichever check reads it: the keyset seek's equality
+        /// is read from the member the ordering of its path selects, beneath the sort by both keys every comparison from the
+        /// member its key is read from, and where two rechecked conjuncts order one path, the second comparison from the
+        /// first's member and a predicate both hold from one.
+        /// </summary>
+        [Fact]
+        public void TheStatementSelectsEachValueItsReaderChecksOnce()
+        {
+            const string Where = "((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))";
+            var seek = Printed(Seek()).Build();
+            seek.Sql.Should().Be($"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.t, \"$c1\": c.k, \"$b0\": NOT IS_NULL(@p5) }} FROM products c WHERE {Where}");
+            seek.Order!.Comparisons.Select(c => c.Member).Should().Equal("$c0", "$c0", "$c1");
+
+            var key = new CosmosOrderedKey(null, CosmosOrderedKeyKind.Text, false, false, CosmosOrderAnchor.Text);
+            var sorted = Printed(Seek());
+            sorted.OrderAnchored([("c.t", key), ("c.k", key)]);
+            sorted.Query.AddOrderBy("c.t", descending: false);
+            sorted.Query.AddOrderBy("c.k", descending: false);
+            var page = sorted.Build();
+            page.Sql.Should().Be($"SELECT VALUE {{ \"id\": c.id, \"$k0\": c.t, \"$k1\": c.k, \"$b0\": NOT IS_NULL(@p5) }} FROM products c WHERE {Where} ORDER BY c.t ASC, c.k ASC");
+            page.Order!.Keys.Select(k => k.Member).Should().Equal("$k0", "$k1");
+            page.Order.Comparisons.Select(c => c.Member).Should().Equal("$k0", "$k0", "$k1");
+            page.Fallback!.Unpaged.Should().Be(page.Sql, "and so does the fallback statement");
+
+            // t > ?0 OR k IS NULL, beside t < ?1 OR k IS NULL.
+            var between = Printed(Beside(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, 0));
+            between.Query.Where = $"({between.Query.Where} AND {RenderingPrinter.Print(Beside(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Less, 1), PrinterTests.ParameterPaths, between.RootAlias, between.Parameters, slots: PrinterTests.Slots)})";
+            var range = between.Build();
+            range.Sql.Should().StartWith("SELECT VALUE { \"id\": c.id, \"$c0\": c.t, \"$b0\": IS_NULL(c.k) } FROM products c WHERE ");
+            range.Order!.Comparisons.Select(c => c.Member).Should().Equal("$c0", "$c0");
+            range.Order.Rechecks.Select(r => r.Operands.Single(o => o.Kind == CosmosRecheckKind.Predicate).Member).Should().Equal("$b0", "$b0");
+
+            static Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm Beside(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest op, long ordinal) =>
+                Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+                    [PrinterTests.Against(op, PrinterTests.T, ordinal, anchor: true), Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.TestOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.IsNull, PrinterTests.K)]);
         }
 
         /// <summary>

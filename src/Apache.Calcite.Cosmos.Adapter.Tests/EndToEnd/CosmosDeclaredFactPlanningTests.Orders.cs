@@ -169,6 +169,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// The seek past two keys chapter 9.5 recommends, over a partition key and an <c>id</c> whose characters nothing
+        /// declares, selects each key the reader checks once, whichever check reads it: beneath its sort under the key's own
+        /// member, which its comparisons are read from too, and without one under the first comparison's, which the equality
+        /// is read from.
+        /// </summary>
+        [Fact]
+        public void ASeekPastTwoKeysSelectsEachKeyOnce()
+        {
+            var index = new CosmosCompositeIndex(new[] { new CosmosCompositeIndexPath("/category", false), new CosmosCompositeIndexPath("/id", false) });
+            var container = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/category" }, new[] { index }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "required": ["category"], "properties": { "category": { "type": "string" } } }""")!));
+
+            const string Category = """JSON_VALUE(c."DOC", '$.category')""";
+            const string Seek = $"SELECT c.\"id\" FROM items AS c WHERE {Category} > ? OR ({Category} = ? AND c.\"id\" > ?)";
+
+            var sorted = PlanToCosmos($"{Seek} ORDER BY {Category}, c.\"id\" FETCH NEXT 50 ROWS ONLY", container, out _);
+            PlanText(sorted).Should().NotContain("ClrCursorFilter", "the seek is sent whole: " + PlanText(sorted)).And.NotContain("ClrCursorSort");
+            var page = Query(FindCosmos(sorted), container);
+            page.Sql.Should().EndWith("ORDER BY c.category ASC, c.id ASC OFFSET 0 LIMIT 50");
+            page.Order!.Keys.Select(k => k.Member).Should().Equal("$k0", "$k1");
+            page.Order.Comparisons.Select(c => (c.Expression, c.Member)).Distinct().Should().BeEquivalentTo([("c.category", "$k0"), ("c.id", "$k1")]);
+            page.Sql.Should().Contain("\"$k0\": c.category, \"$k1\": c.id").And.NotContain("\"$c");
+
+            var unsorted = PlanToCosmos(Seek, container, out _);
+            PlanText(unsorted).Should().NotContain("ClrCursorFilter", "the seek is sent whole: " + PlanText(unsorted));
+            var seek = Query(FindCosmos(unsorted), container);
+            seek.Order!.Comparisons.Should().HaveCount(3);
+            seek.Order.Comparisons.Select(c => (c.Expression, c.Member)).Distinct().Should().BeEquivalentTo([("c.category", "$c0"), ("c.id", "$c1")]);
+            seek.Sql.Should().Contain("\"$c0\": c.category, \"$c1\": c.id").And.NotContain("\"$c2\"");
+        }
+
+        /// <summary>
         /// A comparison the reader may recheck is the rows the <c>WHERE</c> kept, one each: a grouping or a
         /// <c>DISTINCT</c> over it leaves none to recheck, and stays in process while the filter pushes.
         /// </summary>

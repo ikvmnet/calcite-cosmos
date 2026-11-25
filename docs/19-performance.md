@@ -154,8 +154,7 @@ bounds. What that costs:
   reads. A `DISTINCT` under an `OFFSET` is read that way from the start.
 - **Where a keyset seek's parameter holds such a character**, the comparison is sent weakened to a bound
   made from the part of the value below U+D800 and rechecked in process: the page reads from a little
-  before the value rather than from it. The seek's equality is compared in process then too, from a member
-  of its own the statement selects, a few bytes a row.
+  before the value rather than from it. The seek's equality is compared in process then too.
 - **Where a parameter holds a lone surrogate** — half of a character beyond U+FFFF, which no statement can
   carry — and the conjunct compares it elsewhere than in an ordering the bound serves, the conjunct is sent
   as `true` in a statement written for that case, without its `OFFSET`/`LIMIT`, and rechecked in process:

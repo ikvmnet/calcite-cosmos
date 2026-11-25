@@ -4461,8 +4461,8 @@ comparison of two paths is refused: the rows the service drops never arrive.
 **One program, on the statement.** The node that asked records what the reader needs — a sort its keys
 (`CosmosImplementor.OrderAnchored`), an aggregate its extremes, a translator its comparisons — and `Build` assembles
 `CosmosOrderProgram` beside the statement: the keys with how Calcite compares each (`CosmosOrderedKey`), the page, the
-statement unpaged, the comparisons and the extremes. A value the reader checks is selected under a member no column
-has, `"$k0": c.s`, so a key the statement does not select is still there to read; the row builders read columns by
+statement unpaged, the comparisons and the extremes. A value the reader checks is selected once, under a member no
+column has, `"$k0": c.s`, so a key the statement does not select is still there to read; the row builders read columns by
 name and never see one. A `DISTINCT` is given none — a member it de-duplicated by would change what it returns — and
 its keys are read from the members it already selects, which hold the key's value or null as the key's reading does.
 `CosmosCursors.OpenAsync` hands a statement carrying a program to `CosmosOrderedCursor`; one whose orders are proved
@@ -12103,12 +12103,12 @@ at both sizes and on both frameworks, 62 lines move under `Production` and 53 un
 line is byte-equal. Twenty under `Production` and eleven under the emulator's are respelled, the same documents kept:
 a guard dropped over a path that holds no JSON null, the path's tests dropped beneath a `NOT` where the service's
 undefined answers as Calcite's unknown does, a conjunct's members in another order, the recheck reading a guard from a
-member of its own and comparing the seek's equality in process, a fallback entry written beside a text comparison. The
-42 date casts a set are declined: the thirty under `=`, `<>`, `<=`, `>` and `IN` as correctness fixes, the twelve under
-`<` and `>=` at a cost in request units. Each line holding a slot is classed two ways, joined to the census's class for
-its push and evaluated with each slot bound to every witness of its type over documents the container's declaration
-admits, and the two agree on every line. The differential's statements with parameters agree with the oracle on both
-emulators. S still has 216 rules: the switch adds none.
+member of its own, comparing the seek's equality in process and reading a path compared twice from one member, a
+fallback entry written beside a text comparison. The 42 date casts a set are declined: the thirty under `=`, `<>`, `<=`,
+`>` and `IN` as correctness fixes, the twelve under `<` and `>=` at a cost in request units. Each line holding a slot is
+classed two ways, joined to the census's class for its push and evaluated with each slot bound to every witness of its
+type over documents the container's declaration admits, and the two agree on every line. The differential's statements
+with parameters agree with the oracle on both emulators. S still has 216 rules: the switch adds none.
 
 ## Differential testing
 

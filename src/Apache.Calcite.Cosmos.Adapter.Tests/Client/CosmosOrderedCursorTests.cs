@@ -601,10 +601,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// The keyset seek past two keys as the printer writes it, built into its statement as a plan builds it
         /// (<see cref="CosmosImplementor.Build"/>): its orderings anchored, its equality plain, one value in both.
         /// </summary>
-        static CosmosQuery Seek(out IReadOnlyList<(string Member, string Expression)> members)
+        static CosmosQuery Seek(out IReadOnlyList<(string Member, string Expression)> members, bool sorted = false)
         {
             var implementor = new CosmosImplementor(new org.apache.calcite.rex.RexBuilder(new org.apache.calcite.jdbc.JavaTypeFactoryImpl()), TestReasoning.Bind(new CosmosContainerMetadata("products")));
             implementor.Query.SelectProperty("id", "c.id");
+            if (sorted)
+            {
+                var key = new CosmosOrderedKey(null, CosmosOrderedKeyKind.Text, false, false, CosmosOrderAnchor.Text);
+                implementor.OrderAnchored([("c.t", key), ("c.k", key)]);
+                implementor.Query.AddOrderBy("c.t", descending: false);
+                implementor.Query.AddOrderBy("c.k", descending: false);
+                implementor.Query.Offset = 0;
+                implementor.Query.Fetch = 3;
+            }
+
             var seek = Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
             [
                 Printed.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, Printed.T, 0, anchor: true),
@@ -666,6 +676,43 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             var sent = executor.Executed.Should().ContainSingle().Subject;
             sent.Sql.Should().Be(query.Fallback!.Unpaged.Replace(Conjunct, "true"), "the conjunct is replaced whole, before any of its leaves");
             sent.Parameters.Select(p => p.Name).Should().Equal(["@p5"], "only the guard's presence, which the recheck's members name");
+        }
+
+        /// <summary>
+        /// The seek beneath the sort by both its keys, paged, whose statement selects each key once: the reader orders the
+        /// rows and rechecks the conjunct's comparisons from the same members, for a value below U+D800, sent as written, for
+        /// one above, the ordering weakened, and for one holding a lone surrogate, the conjunct sent as <c>true</c>. Each page
+        /// is Calcite's, over rows in the service's order.
+        /// </summary>
+        [Fact]
+        public async Task ASeekBeneathItsSortIsCheckedFromItsKeysMembers()
+        {
+            var query = Seek(out _, sorted: true);
+            (string Member, string Expression)[] members = [("$k0", "c.t"), ("$k1", "c.k"), ("$b0", "")];
+            query.Order!.Keys.Select(k => k.Member).Should().Equal("$k0", "$k1");
+            query.Order.Comparisons.Select(c => (c.Member, c.Expression)).Distinct().Should().Equal(("$k0", "c.t"), ("$k1", "c.k"));
+
+            foreach (var (value, conjunct) in new[]
+            {
+                ("a", "((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))"),
+                ("a\uE000", "((c.t >= @p1) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))"),
+                ("a\uD83D", "true"),
+            })
+            {
+                bool Keeps((string Id, string T, string K) d) => string.CompareOrdinal(d.T, value) > 0 || string.CompareOrdinal(d.T, value) == 0 && string.CompareOrdinal(d.K, "m") > 0;
+
+                // The service's order is by code point; sent as written, it keeps the seek's rows and takes the page.
+                var byCodePoint = Comparer<string>.Create(ServiceOrderModel.CompareCodePoints);
+                var served = Seeked.OrderBy(d => d.T, byCodePoint).ThenBy(d => d.K, byCodePoint).ToList();
+                var executor = new StubExecutor(q => served.Where(d => q.Sql.Contains("@p0", StringComparison.Ordinal) == false || Keeps(d))
+                    .Take(q.Sql.EndsWith(" LIMIT 3", StringComparison.Ordinal) ? 3 : served.Count).Select(d => SeekRow(d.Id, d.T, d.K, members)));
+
+                var rows = await Read(executor, query, new Context(("?0", value), ("?1", value), ("?2", "m")));
+
+                rows.Should().Equal(Seeked.Where(Keeps).OrderBy(d => d.T, StringComparer.Ordinal).ThenBy(d => d.K, StringComparer.Ordinal).Take(3).Select(d => d.Id), $"Calcite's page past {JsonSerializer.Serialize(value)}");
+                executor.Executed.Should().OnlyContain(q => q.Sql.Contains("\"$k0\": c.t, \"$k1\": c.k, \"$b0\": NOT IS_NULL(@p5) }", StringComparison.Ordinal));
+                executor.Executed[^1].Sql.Should().Contain($" WHERE {conjunct} ORDER BY ");
+            }
         }
 
         /// <summary>
