@@ -461,6 +461,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A lone surrogate bound to a text comparison beneath a truth test is sent through the fallback where the test is
+        /// <c>IS TRUE</c>, the comparison standing as it is, and fails the statement by name beneath any other, where no
+        /// recheck reaches, as the manual says (Chapter 8.7); a parameter a projected <c>CASE</c> leaves out is converted
+        /// when the statement is bound, a page past the last row among the statements that answer no rows in Calcite.
+        /// </summary>
+        [Fact]
+        public void WhatALoneSurrogateOrAValueLeftOutMeetsBeneathATruthTestOrAPage()
+        {
+            const string T = "JSON_VALUE(c.\"DOC\", '$.t')";
+            var container = Kinds(CosmosServiceTarget.Azure);
+            var standing = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE ({T} = ?) IS TRUE", container).Queries.Single();
+            CosmosQueries.Bind(standing, new Values(new Dictionary<string, object?> { ["?0"] = "a\uD83D" })).Deferred!.Values.Should().Contain("?0", "IS TRUE is the comparison as it stands");
+            foreach (var test in new[] { "IS NOT TRUE", "IS FALSE" })
+            {
+                var query = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE ({T} = ?) {test}", container).Queries.Single();
+                var bind = () => CosmosQueries.Bind(query, new Values(new Dictionary<string, object?> { ["?0"] = "a\uD83D" }));
+                bind.Should().Throw<CosmosExecutionException>(test).WithMessage("Parameter ?0 holds a lone surrogate*");
+            }
+
+            var paged = Plan($"SELECT c.\"id\", CASE WHEN (CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ? OR {T} IS NOT NULL) AND {T} = 'x' THEN 1 ELSE 0 END FROM kinds AS c "
+                + "ORDER BY c.\"_ts\" OFFSET 50 ROWS FETCH FIRST 5 ROWS ONLY", container).Queries.Single();
+            paged.Unsent.Should().ContainSingle("the parameter the text leaves out is Calcite's plan's");
+            var converted = () => CosmosQueries.Bind(paged, new Values(new Dictionary<string, object?> { ["?0"] = "abc" }));
+            converted.Should().Throw<CosmosExecutionException>("the value is converted before anything is read").WithMessage("Parameter ?0 cannot be converted to its type, INTEGER, *");
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the

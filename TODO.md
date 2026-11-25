@@ -1492,10 +1492,10 @@ the distribution the gate is sized for.
     statement written for it and rechecked whole by the reader, and a pushed weakening naming one is sent as `true`,
     Calcite's filter above rechecking it (`CosmosSlotFallback`, `CosmosQuery.Fallback`, written by the printer since
     3B's switch). A parameter any statement sent still names is refused by name (`CosmosQueries.Bind` and `Issued`,
-    `Client/CosmosEncodable.cs`), where Calcite would have answered: a comparison beneath a `NOT` or in a `CASE`, whose
-    recheck is not two-valued; a statement beneath a grouping, a `DISTINCT`, a flat projection or a rank, whose rows the
-    reader does not read; a lookup's probe, which binds each batch's statement itself; and a conjunct the translator
-    keeps (`docs/23`'s conditions), whose slots carry no fallback entry.
+    `Client/CosmosEncodable.cs`), where Calcite would have answered: a comparison beneath a `NOT`, in a `CASE` or
+    beneath a truth test but `IS TRUE`, whose recheck is not two-valued; a statement beneath a grouping, a `DISTINCT`, a
+    flat projection or a rank, whose rows the reader does not read; a lookup's probe, which binds each batch's statement
+    itself; and a conjunct the translator keeps (`docs/23`'s conditions), whose slots carry no fallback entry.
   - **`POSITION` over a supplementary character differs on the emulator**, whose `INDEX_OF` counts code points;
     Azure's counts units as Calcite does, and the function is pushed (`Service.IndexOfCountsUnits`). The
     differential corpus asks it only over strings without one, and the `ORDER BY` yardstick names it as the
@@ -2081,14 +2081,14 @@ parameter or leaves it out (`CosmosQuery.Unsent`). Calcite fails only once a row
 these cases part from it:
 
 - **where no row reaches the parameter's reading and the request reads it, or leaves out what reads it**, the adapter
-  fails where Calcite answers: over a container holding no row, or where the `WHERE` keeps none, for a parameter in the
-  select list, Calcite answers no rows; where rows reach the statement but none the `CASE` condition or arm that reads
-  the parameter, Calcite answers what the rest of the `CASE` decides, through its own driver with any value it cannot
-  convert and through the ADO.NET driver with a NaN bound to a `DOUBLE` parameter
-  (`Calcite.AParameterIsConvertedToItsTypeWhenRead`, of an arm); and where Calcite's simplifier takes the reading out of
-  what it evaluates and the adapter's plan keeps it, in the text, as in `(n = ? OR t = 'x') AND t = 'x'` with `n` read
-  through `RETURNING INTEGER`, or in a condition computed in process above a filter that is sent, Calcite answers the
-  rows the rest decides;
+  fails where Calcite answers: over a container holding no row, where the `WHERE` keeps none, or where a page begins
+  past the last row, for a parameter in the select list, Calcite answers no rows; where rows reach the statement but
+  none the `CASE` condition or arm that reads the parameter, Calcite answers what the rest of the `CASE` decides,
+  through its own driver with any value it cannot convert and through the ADO.NET driver with a NaN bound to a `DOUBLE`
+  parameter (`Calcite.AParameterIsConvertedToItsTypeWhenRead`, of an arm); and where Calcite's simplifier takes the
+  reading out of what it evaluates and the adapter's plan keeps it, in the text, as in `(n = ? OR t = 'x') AND t = 'x'`
+  with `n` read through `RETURNING INTEGER`, or in a condition computed in process above a filter that is sent, Calcite
+  answers the rows the rest decides;
 - **beside a request the facts graph decides not to send** (`CosmosQuery.SendsNothing`), the adapter answers no rows
   without reading the value, where Calcite's own plan, reading the container's rows, fails;
 - **where the adapter's plan reads it over fewer rows than Calcite's**, the adapter answers where Calcite fails: in a

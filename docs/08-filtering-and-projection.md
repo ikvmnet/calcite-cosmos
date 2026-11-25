@@ -564,9 +564,9 @@ value, and the rows are rechecked against the value as it was bound, unit by uni
 Where the conjunct holds the value elsewhere too, as the keyset seek's equality does, the conjunct is sent
 as `true` in a statement read for it alone, and rechecked whole; and a weaker form sent for a comparison
 kept in process that names such a value is sent as `true`, Calcite's filter above checking the rows.
-Beneath a `NOT` or in a `CASE`, beneath a grouping, a `DISTINCT`, a flattened projection or a ranking, in
-a join's looked-up side, or in a condition Chapter 23 names, which is written whole as before, such a value
-still fails the statement by name (Chapter 22). A `pattern`
+Beneath a `NOT`, in a `CASE` or beneath a truth test but `IS TRUE`, beneath a grouping, a `DISTINCT`, a
+flattened projection or a ranking, in a join's looked-up side, or in a condition Chapter 23 names, which is
+written whole as before, such a value still fails the statement by name (Chapter 22). A `pattern`
 declaring the path's characters (Chapter 14.4) makes it exact when the plan is made. A comparison is sent
 this way wherever `AND` and `OR` alone lead to it from a conjunct of the `WHERE` — the keyset seek past two
 keys of Chapter 9.5 among them — and the reader rechecks that conjunct whole, comparing each comparison
@@ -606,11 +606,13 @@ own plan fails reading it: a string that spells no number bound to a numeric par
 infinity bound to a numeric one, anything but a value of its type bound to a `BOOLEAN`, a `UUID`, a date
 or a timestamp one (Chapter 22). Calcite fails only once a row reaches the parameter's reading, and the
 adapter before anything is sent, whether the request reads the parameter or drops what does (Chapter
-14.2). So it fails where Calcite answers: where there is no row, or the `WHERE` keeps none, for a parameter
-in the select list; where no row reaches the `CASE` condition or arm that reads the parameter; and where
-Calcite's own planning drops a reading the adapter keeps. Where the plan has already proved the statement
-keeps no document (Chapter 14.2), a value only a row reads is not read and it answers no rows, where
-Calcite fails reading a row.
+14.2). So it fails where Calcite answers: where there is no row, the `WHERE` keeps none or a page begins
+past the last row, for a parameter in the select list; where no row reaches the `CASE` condition or arm that
+reads the parameter; and where Calcite's own planning drops a reading the adapter keeps. Where the plan has
+already proved the statement keeps no document (Chapter 14.2), a value only a row reads is not read and it
+answers no rows, where Calcite fails reading a row; and an interval the text leaves out that does not end in
+a month is not converted, so where something reads its value, bound to a null or a value of another class,
+it answers where Calcite fails.
 
 **A number that is NaN or an infinity fails the statement.** A finite value can become an infinity in
 the conversion: through Calcite's own driver, the string `'1e400'` bound to a `DOUBLE` parameter, or the

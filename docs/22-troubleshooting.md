@@ -211,8 +211,9 @@ never sent; a parameter the service reads is not known until it is bound. A text
 statement runs (Chapter 8.7) is sent without the value, and answers; so does any other text comparison with it
 that `AND` and `OR` alone lead to from a conjunct of the `WHERE` but one in a condition Chapter 23 names, the
 keyset seek's equality among them, its conjunct sent as `true` and rechecked in process, and a weaker form
-sent for a comparison kept in process, sent as `true` too. Beneath a `NOT` or in a `CASE`, beneath a
-grouping, a `DISTINCT`, a flattened projection or a ranking, in a join's looked-up side, or in a condition
+sent for a comparison kept in process, sent as `true` too. Beneath a `NOT`, in a `CASE` or beneath a truth
+test but `IS TRUE`, beneath a grouping, a `DISTINCT`, a flattened projection or a ranking, in a join's
+looked-up side, or in a condition
 Chapter 23 names, which is written whole as before, the statement still fails. Bind a whole character, or
 compare in the application. Chapter 8.
 
