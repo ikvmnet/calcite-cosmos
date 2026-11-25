@@ -398,6 +398,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// The manual's example of parameters (Chapter 8.7) is sent whole under both targets, its sort and its page among it,
+        /// over a container whose schema declares <c>category</c> a string; the partition key column compared with a
+        /// parameter in its place is computed in process, and the sort and the page with it.
+        /// </summary>
+        [Fact]
+        public void TheManualsExampleOfParametersIsSentWhole()
+        {
+            const string Tail = " AND JSON_VALUE(c.\"DOC\", '$.price' RETURNING INTEGER) > ? ORDER BY c.\"_ts\" DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var products = TestReasoning.Bind(new CosmosContainerMetadata("products", ["/category"]))
+                    .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "category": { "type": "string" } } }""")!))
+                    .WithServiceTarget(target);
+                var (plan, queries) = Plan("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.category') = ?" + Tail, products);
+                ReadsInProcess(plan).Should().BeFalse($"{target}: the example is the service's: {plan}");
+                queries.Single().Sql.Should().EndWith("WHERE ((c.category = @p0) AND (c.price > @p1)) ORDER BY c._ts DESC OFFSET @p2 LIMIT @p3", $"{target}");
+
+                var (key, _) = Plan("SELECT c.\"id\" FROM products AS c WHERE c.\"$.category\" = ?" + Tail, products);
+                ReadsInProcess(key).Should().BeTrue($"{target}: the partition key column compared with a parameter is Calcite's: {key}");
+            }
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the

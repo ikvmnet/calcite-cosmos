@@ -494,12 +494,13 @@ future case fails while the statement is prepared rather than after rows have st
 
 ## 8.7 Parameters
 
-Parameters are written as `?` and bound positionally:
+Parameters are written as `?` and bound positionally, here over a container whose schema declares
+`category` a string (Chapter 14):
 
 ```csharp
 command.CommandText = """
     SELECT c."id" FROM "products" AS c
-    WHERE c."$.category" = ? AND JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > ?
+    WHERE JSON_VALUE(c."DOC", '$.category') = ? AND JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > ?
     ORDER BY c."_ts" DESC
     OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
     """;
@@ -636,7 +637,7 @@ WHERE JSON_VALUE(c."DOC", '$.t') = ?
 → WHERE (NOT IS_NULL(@p1) AND (c.t = @p0))
 
 WHERE NOT (JSON_VALUE(c."DOC", '$.t') = ?)
-→ WHERE (NOT (((c.t = @p0) OR …) OR IS_NULL(@p1)))
+→ WHERE (NOT ((c.t = @p0) OR … OR IS_NULL(@p1)))
 ```
 
 `<` and `>` need no test where they are not negated, nor `<=` and `>=` where they are: Cosmos answers
