@@ -1220,11 +1220,14 @@ read through `CHAR`, which no list names — is `TODO.md`'s.
 **A comparison with a parameter licenses what its reading finds, whatever is bound.** The facts graph alone reads an atom
 of one, and reads it exactly where the row names its reading beside no number: through the text, `RETURNING BOOLEAN`,
 the text's cast to `INTEGER` or `BIGINT` and the raw value, and a typed number's coarsely, as beside a literal. What it
-learns of the documents is that the reading finds a value there (`KeptParameter`), which holds of every binding, and
-what it decides of the comparison is only that it is not TRUE where the reading finds none. So a comparison with a
-parameter implies its own path's null test and no value, no kind's branch and no stored form, and a disjunction holding
-one is always true only where another arm is: `JSON_VALUE(t) = ?` deletes the null test of `t` beside it and
-`RETURNING INTEGER = ?` does not, and neither lowers a comparison
+learns of the documents is that the reading finds a value there (`KeptParameter`), which holds of every value the
+comparison is made with, and where the reading finds none it decides the comparison UNKNOWN. So a comparison with a
+parameter implies its own path's null test and the kinds its reading finds, and through them whatever the declaration
+says of a document whose path is so, a branch the path's presence guards among it: a value or a stored form declared
+there is what a deletion or a lowering beside the comparison, in an arm too, then rests on. It implies nothing of the
+value bound: a discriminator compared with a parameter lowers no comparison onto the form a kind declares, and a
+disjunction holding one is always true only where another arm is. `JSON_VALUE(t) = ?` deletes the null test of `t`
+beside it and `RETURNING INTEGER = ?` does not
 (`CosmosParameterSwitchPlanningTests.AComparisonWithAParameterLicensesWhatItsReadingFindsWhateverIsBound`). A deletion
 beside one the reader rechecks, an anchored ordering or a conjunct sent as `true` for a value no target is sent, stands
 on the conjunct and not on the weaker text: the reader keeps only the rows the conjunct is TRUE of, before anything

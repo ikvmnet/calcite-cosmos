@@ -54,15 +54,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             .WithServiceTarget(target);
 
         /// <summary>
-        /// A container declaring <c>t</c> a string or null, <c>n</c> a small integer, and <c>label</c> a string and <c>ref</c>
-        /// a canonical <c>UUID</c> of the kind <c>x</c> and of the number 2: what a comparison with a parameter licenses
-        /// beside it is asked over it.
+        /// A container declaring <c>t</c> a string or null, <c>n</c> a small integer, <c>flag</c> the text <c>true</c> or the
+        /// boolean, and <c>label</c> a string and <c>ref</c> a canonical <c>UUID</c> of the kind <c>x</c> and of the number 2:
+        /// what a comparison with a parameter licenses beside it is asked over it.
         /// </summary>
         static CosmosContainerMetadata Kinds(CosmosServiceTarget target) => TestReasoning.Bind(new CosmosContainerMetadata("kinds", ["/k"]))
             .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse($$"""
                 { "type": "object", "properties": {
                     "t": { "type": ["string", "null"] },
                     "n": { "type": "integer", "minimum": -100, "maximum": 100 },
+                    "flag": { "enum": ["true", true] },
                     "kind": { "type": "string" },
                     "num": { "type": "integer" } },
                   "allOf": [
@@ -70,6 +71,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                       "then": { "required": ["label"], "properties": { "label": { "type": "string" }, "ref": { "type": "string", "pattern": "{{Uuid}}" } } } },
                     { "if": { "required": ["num"], "properties": { "num": { "const": 2 } } },
                       "then": { "required": ["label"], "properties": { "label": { "type": "string" }, "ref": { "type": "string", "pattern": "{{Uuid}}" } } } } ] }
+                """)!))
+            .WithServiceTarget(target);
+
+        /// <summary>
+        /// A container declaring, of every document that holds a <c>label</c>, the kind <c>x</c> and <c>ref</c> a canonical
+        /// <c>UUID</c>: a branch its path's presence alone guards.
+        /// </summary>
+        static CosmosContainerMetadata Labelled(CosmosServiceTarget target) => TestReasoning.Bind(new CosmosContainerMetadata("labelled", ["/k"]))
+            .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse($$"""
+                { "type": "object", "properties": { "label": { "type": "string" } },
+                  "if": { "required": ["label"] },
+                  "then": { "required": ["kind"], "properties": { "kind": { "const": "x" }, "ref": { "type": "string", "pattern": "{{Uuid}}" } } } }
                 """)!))
             .WithServiceTarget(target);
 
@@ -303,8 +316,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// and only where the facts graph reads the reading exactly, as a literal's does: the path's null test is deleted
         /// beside one through the text, an anchored ordering the reader rechecks among them, and sent beside one through a
         /// typed number; a disjunction holding one is deleted where the literal beside it decides another arm and the
-        /// comparison is read exactly, and sent where it is not; and the discriminator compared with a parameter lowers no
-        /// comparison onto the form a kind declares, where one compared with the kind does.
+        /// comparison is read exactly, and sent where it is not; where the reading finds nothing the comparison is UNKNOWN,
+        /// so beneath a <c>NOT</c> it keeps nothing beside the path's null; and the discriminator compared with a parameter
+        /// lowers no comparison onto the form a kind declares, where one compared with the kind does. Through what the reading
+        /// finds it licenses what the declaration says of a document whose path is so: the branch the path's presence guards,
+        /// whose value is deleted beside it and whose stored form a comparison beside it and one in its arm are lowered onto,
+        /// and over a path declared the text <c>true</c> or the boolean, that the text of one is <c>true</c>.
         /// </summary>
         [Fact]
         public void AComparisonWithAParameterLicensesWhatItsReadingFindsWhateverIsBound()
@@ -359,6 +376,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 (plan, query) = Of("JSON_VALUE(c.\"DOC\", '$.num' RETURNING INTEGER) = 2 AND JSON_VALUE(c.\"DOC\", '$.label') = ?");
                 ReadsInProcess(plan).Should().BeTrue($"{target}: the number is read coarsely, and no later round rests on it: {plan}");
                 Slots([query]).Should().BeEmpty($"{target}: no slot reads the parameter");
+
+                // Where the reading finds nothing, UNKNOWN; and what the declaration says where it finds something.
+                Of($"NOT ({T} = ?) AND {T} IS NULL").Query.SendsNothing.Should().BeTrue($"{target}: over a null the comparison is UNKNOWN, as its negation is");
+                Of("JSON_VALUE(c.\"DOC\", '$.flag' RETURNING BOOLEAN) = ? AND JSON_VALUE(c.\"DOC\", '$.flag') = 'true'").Query.Sql.Should()
+                    .EndWith("WHERE (c.flag = @p0)", $"{target}: a flag the reading finds is true, whose text is so");
+
+                var labelled = Labelled(target);
+                const string Label = "JSON_VALUE(c.\"DOC\", '$.label')";
+                foreach (var (predicate, sent) in new[]
+                {
+                    ($"{Label} = ? AND {Kind} = 'x'", "WHERE (c.label = @p0)"),
+                    ($"{Label} = ? AND {Kind} IS NOT NULL", "WHERE (c.label = @p0)"),
+                    ($"{Label} = ? AND {Ref}", "WHERE ((c.label = @p0) AND (c.ref = @p1))"),
+                    ($"CASE WHEN {Label} = ? THEN {Ref} ELSE FALSE END", "WHERE ((c.label = @p0) AND (c.ref = @p1))"),
+                    ($"{Kind} = ? AND {Ref}", null),
+                })
+                {
+                    var (guarded, queries) = Plan($"SELECT c.\"id\" FROM labelled AS c WHERE {predicate}", labelled);
+                    if (sent is null)
+                        queries.Single().Sql.Should().NotContain("c.ref", $"{target}: {predicate}: the kind's presence is no guard");
+                    else
+                    {
+                        ReadsInProcess(guarded).Should().BeFalse($"{target}: {guarded}");
+                        queries.Single().Sql.Should().EndWith(sent, $"{target}: {predicate}: the label is there, so its branch is");
+                    }
+                }
             }
         }
 
