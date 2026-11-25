@@ -435,9 +435,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
         /// <summary>
         /// Determines whether the reader may recheck a row a filter's condition keeps: <see cref="Rechecks"/> of the statement
-        /// it is and of its rendering form, the one sent where it renders (<see cref="CosmosFactRewriter.Rewrite(RexNode?, IReadOnlyList{CosmosPath?}?, CosmosContainerMetadata?, string, RexBuilder, IReadOnlyList{CosmosReading}?)"/>),
-        /// so that a clause above the filter is decided by whichever is written; and <c>false</c>, building no statement,
-        /// for a condition holding no parameter.
+        /// the filter sends, as <see cref="Rel.CosmosFilter.Sent"/> chooses it, so that a clause above the filter is decided
+        /// by what is written; and <c>false</c>, building no statement, for a condition holding no parameter. The rendering
+        /// form (<see cref="CosmosFactRewriter.Rewrite(RexNode?, IReadOnlyList{CosmosPath?}?, CosmosContainerMetadata?, string, RexBuilder, IReadOnlyList{CosmosReading}?)"/>)
+        /// is sent where it renders and fails on nothing, whatever stands beneath, a conjunct it deletes left out; otherwise
+        /// the condition as it is may be, where a <c>WHERE</c> stands beneath, and both are read.
         /// </summary>
         /// <param name="condition">The filter's condition.</param>
         /// <param name="fields">The binding of the filtered input.</param>
@@ -449,12 +451,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             if (container is null || CosmosParameterSlots.In(condition).Count == 0)
                 return false;
 
-            if (Of(condition, fields, readings, container, rexBuilder).Rechecks)
-                return true;
-
             var sent = CosmosFactRewriter.Rewrite(condition, fields, container, CosmosImplementor.DefaultRootAlias, rexBuilder, readings);
-            return ReferenceEquals(sent, condition) == false && (sent is RexLiteral literal && literal.isAlwaysTrue()) == false
-                && Of(sent, fields, readings, container, rexBuilder).Rechecks;
+            if (ReferenceEquals(sent, condition))
+                return Of(condition, fields, readings, container, rexBuilder).Rechecks;
+
+            if (sent is RexLiteral literal && literal.isAlwaysTrue())
+                return false;
+
+            var rendered = Of(sent, fields, readings, container, rexBuilder);
+            return rendered.Rechecks || (rendered.Renders && rendered.FailureFree) == false && Of(condition, fields, readings, container, rexBuilder).Rechecks;
         }
 
         /// <summary>

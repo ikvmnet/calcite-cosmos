@@ -301,6 +301,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A clause above a filter is decided by the statement the filter sends: where the conjunct holding an anchored
+        /// ordering is one its siblings imply, the text sent leaves it out, records no recheck, and a count above it is
+        /// the service's under Production; where the ordering is sent, the reader rechecks it, and the count is made in
+        /// process over the rows it keeps. Each statement is the one the plan's converter generates.
+        /// </summary>
+        [Fact]
+        public void AClauseAboveAFilterIsDecidedByTheStatementItSends()
+        {
+            const string T = "JSON_VALUE(c.\"DOC\", '$.t')";
+            (string Plan, CosmosQuery Query) Generated(string sql)
+            {
+                var planned = RenderingInputs.Differential("switch", [sql], [Kept(CosmosServiceTarget.Azure)]).Single().Plan();
+                var cosmos = PlanDigests.Subtrees(planned, n => n is CosmosRel).Single();
+                return (RelOptUtil.toString(planned), Adapter.Rel.Convert.CosmosConverters.GenerateQuery(cosmos, cosmos.getCluster().getRexBuilder()).Query);
+            }
+
+            var (left, leftQuery) = Generated($"SELECT COUNT(*) FROM kept AS c WHERE ({T} > ? OR {T} IS NOT NULL) AND {T} = 'apple'");
+            left.Should().Contain("CosmosAggregate", "the conjunct holding the ordering is left out of the text sent: " + left).And.NotContain("ClrCursorAggregate");
+            leftQuery.Sql.Should().Be("SELECT COUNT(1) AS \"EXPR$0\" FROM kept c WHERE (c.t = @p0)");
+            leftQuery.Order.Should().BeNull("nothing sent is rechecked");
+
+            var (sent, sentQuery) = Generated($"SELECT COUNT(*) FROM kept AS c WHERE {T} > ? AND {T} IS NOT NULL");
+            sent.Should().Contain("ClrCursorAggregate", "the ordering sent is rechecked, so the count is made over the rows the reader keeps: " + sent);
+            sentQuery.Order!.Comparisons.Should().ContainSingle();
+        }
+
+        /// <summary>
         /// A text comparison with a parameter alone is sent with a fallback entry under both targets, so a lone surrogate
         /// bound to it is left for the statement's issue to send <c>true</c> in its place; in a conjunct the translator keeps,
         /// beside a <c>UUID</c> cast compared with a parameter or a stored date's <c>SAFE_CAST</c>, it carries none, and the
