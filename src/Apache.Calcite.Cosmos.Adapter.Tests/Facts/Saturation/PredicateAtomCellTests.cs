@@ -171,7 +171,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// Every reading the rows call exact (<c>Calcite.TheFactsGraphReadsTheseReadingsExactly</c>, <c>readsexactly</c>),
-        /// beside each literal it is exact beside, is read by
+        /// beside each literal it is exact beside, and beside a parameter under every comparison, is read by
         /// the facts graph as its cells answer: the coarse answer on a cell's state holds every truth the cell gives, and
         /// what a row of each truth can be (<see cref="PredicateAtom.Kept(bool, ReadingTable, RawTruths)"/>) admits every value Calcite gives that truth on,
         /// through every reader the reading stands for. So a stratum that assumes such an atom leaves out no document Calcite
@@ -183,7 +183,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         {
             var (inexact, (asked, tossed)) = (new List<string>(), (0, 0));
             var (readers, presences) = (new HashSet<string>(), new HashSet<string>());
-            foreach (var atom in Atoms(boundaries: true).Concat(Readers.Select(PredicateAtom.IsDefined)).Where(a => FactsReadings.ReadExactly(Predicate(a))))
+            foreach (var atom in Atoms(boundaries: true).Concat(Readers.Select(PredicateAtom.IsDefined)).Concat(ParameterOrders(Readers)).Where(a => FactsReadings.ReadExactly(Predicate(a))))
             {
                 (atom.Test == PredicateAtom.DefinedTest ? presences : readers).Add(atom.Reader);
                 foreach (var cell in Partitions(atom).SelectMany(p => p.Coarse.Cells.Concat(p.Fine.Cells)))
@@ -231,8 +231,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var (unkept, (asked, tossed)) = (new List<string>(), (0, 0));
             var readers = new HashSet<string>();
             var atoms = Atoms(KeptReaders, reader => PredicateAtom.IsRaw(reader) ? [.. KeptNumbers, .. KeptTexts] : Textual(reader) ? KeptTexts : KeptNumbers)
-                .Concat(KeptReaders.SelectMany(reader => new[] { "<>", "<", "<=", ">", ">=" }
-                    .Select(op => PredicateAtom.CompareParameter(reader, op))));
+                .Concat(ParameterOrders(KeptReaders));
             foreach (var atom in atoms)
             {
                 var kept = new[] { atom.Kept(false, FactsReadings.Rows, FactsReadings.Columns), atom.Kept(true, FactsReadings.Rows, FactsReadings.Columns) };
@@ -350,6 +349,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// </summary>
         static IEnumerable<PredicateAtom> Atoms(bool boundaries = false) =>
             Atoms(Readers, reader => boundaries ? PredicateAtom.Columnless(reader) == "cast:VARCHAR:raw" ? Rendered : Boundaries : []);
+
+        /// <summary>A comparison of each reading with a parameter under each operator but <c>=</c>, which the grid holds.</summary>
+        static IEnumerable<PredicateAtom> ParameterOrders(string[] readers) =>
+            readers.SelectMany(reader => new[] { "<>", "<", "<=", ">", ">=" }.Select(op => PredicateAtom.CompareParameter(reader, op)));
 
         /// <summary>The atoms over some readers, as <see cref="Atoms(bool)"/>, each reader compared with the literals <paramref name="beside"/> gives it.</summary>
         static IEnumerable<PredicateAtom> Atoms(string[] readers, Func<string, string[]> beside) => PredicateAtomTests.Grid(readers)
