@@ -3784,10 +3784,11 @@ across documents* and *A join of a container to itself* is the record.
   carried into the vocabulary's parameter atom) would keep the reductions where the parameter is typed.
 - **A typed comparison with a parameter raises over every scalar** — *small, precision.* `Typed.Parameter` is
   `Answers(state, T | F | U)`, which adds R over every scalar, so `RETURNING DOUBLE = ?` never reduces over a path that
-  may hold a number, even a fraction, where `= 0.5` would; beside a contradicted `status` it is sent
-  (`CosmosDeclaredFactPlanningTests.ATypedComparisonWithAParameterBesideAContradictionIsSent`). A typed `ParameterOn`
-  that answers as the reading's own cell answer does, from
-  `CalciteParameterMeasurementTests`' rows, would keep those reductions.
+  may hold a number, even a fraction, where `= 0.5` would; over a number declared within 2^53 of zero it is sent beside
+  a contradicted `status`
+  (`CosmosDeclaredFactPlanningTests.ATypedComparisonWithAParameterBesideAContradictionIsJudgedByItsPath`). A typed
+  `ParameterOn` that answers as the reading's own cell answer does, from `CalciteParameterMeasurementTests`' rows, would
+  keep those reductions.
 - **A number pins no partition unless the declaration leaves the key one value** — *medium, routing.* Since 2026-11-10
   `Kept` keeps a numeric equality's window, which is no domain of one, so an equality with a number on a key routes to
   no single partition, makes no point read and deletes no partition in one request, through an `ANY`, `DOUBLE` or

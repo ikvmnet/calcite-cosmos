@@ -10073,8 +10073,9 @@ column is vacuous, which S lifts not (*Vacuity is a table*). Eight `Production` 
 policy is the owner's, so the column reads as the row says; the owner decided on 2026-11-08 that such a filter fails as
 Calcite fails it, and the raises step names the eight (*Vacuity is a table*). Since 2026-11-10 the reduce does not
 answer such a filter with no rows either, beside a literal: the column's compile failure is a raise `RaisesOver`
-counts. Against a parameter the ordering is the translator's, which sends it under `Production` (`TODO.md`, *A raw
-ordering against a parameter is sent where Calcite fails*).
+counts. Against a parameter, since 3B's switch, the rendering graph declines the ordering where the conjunct is its own,
+and Calcite fails; in a conjunct the translator keeps it is still sent where the key's declaration proves its order
+(`TODO.md`, *A conjunct the translator keeps still sends what the rendering graph declines elsewhere*).
 
 **Population D through each column.** Each raw atom is drawn again through one column, bare and negated, after the rest
 so the stream before moves not, a `VARCHAR` beside a literal that is no string read as `ANY`, since the loader casts a
