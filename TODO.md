@@ -1492,10 +1492,11 @@ the distribution the gate is sized for.
     statement written for it and rechecked whole by the reader, and a pushed weakening naming one is sent as `true`,
     Calcite's filter above rechecking it (`CosmosSlotFallback`, `CosmosQuery.Fallback`, written by the printer since
     3B's switch). A parameter any statement sent still names is refused by name (`CosmosQueries.Bind` and `Issued`,
-    `Client/CosmosEncodable.cs`), where Calcite would have answered: a comparison beneath a `NOT`, in a `CASE` or
-    beneath a truth test but `IS TRUE`, whose recheck is not two-valued; a statement beneath a grouping, a `DISTINCT`, a
-    flat projection or a rank, whose rows the reader does not read; a lookup's probe, which binds each batch's statement
-    itself; and a conjunct the translator keeps (`docs/23`'s conditions), whose slots carry no fallback entry.
+    `Client/CosmosEncodable.cs`), where Calcite would have answered: a comparison the plan leaves beneath a `NOT`, in a
+    `CASE` or beneath a truth test but `IS TRUE`, whose recheck is not two-valued; a statement beneath a grouping, a
+    `DISTINCT`, a flat projection or a rank, whose rows the reader does not read; a lookup's probe, which binds each
+    batch's statement itself; and a conjunct the translator keeps (`docs/23`'s conditions), whose slots carry no
+    fallback entry.
   - **`POSITION` over a supplementary character differs on the emulator**, whose `INDEX_OF` counts code points;
     Azure's counts units as Calcite does, and the function is pushed (`Service.IndexOfCountsUnits`). The
     differential corpus asks it only over strings without one, and the `ORDER BY` yardstick names it as the

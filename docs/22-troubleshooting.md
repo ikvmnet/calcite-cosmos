@@ -214,7 +214,7 @@ keyset seek's equality among them, its conjunct sent as `true` and rechecked in 
 sent for a comparison kept in process, sent as `true` too. Beneath a `NOT`, in a `CASE` or beneath a truth
 test but `IS TRUE`, beneath a grouping, a `DISTINCT`, a flattened projection or a ranking, in a join's
 looked-up side, or in a condition
-Chapter 23 names, which is written whole as before, the statement still fails. Bind a whole character, or
+Chapter 23 names, which is written whole as before, the statement may still fail. Bind a whole character, or
 compare in the application. Chapter 8.
 
 **"Parameter ?0 cannot be converted to its type, BIGINT, as Calcite converts it when a row reads it"

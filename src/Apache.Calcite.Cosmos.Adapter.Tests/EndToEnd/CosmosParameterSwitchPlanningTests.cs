@@ -303,11 +303,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A lone surrogate bound to a text comparison that <c>AND</c> and <c>OR</c> alone lead to is left for the statement's
         /// issue to send <c>true</c> in its conjunct's place, which the reader rechecks whole, where the conjunct also holds a
-        /// text comparison with a parameter beneath a <c>NOT</c>, beneath a truth test but <c>IS TRUE</c> or in a <c>CASE</c>,
-        /// under both targets: its entry names the slots of the comparisons that stand alone, the other answered whole in the
-        /// recheck as the service answers it, so a lone surrogate bound there fails the statement by name (Chapter 8.7), as
-        /// beside a <c>NOT</c> over a literal nothing fails. Under Production an ordering beside them is sent its bound; under
-        /// the emulator's set, which writes no anchor place, that conjunct is computed in process.
+        /// text comparison with a parameter the plan leaves beneath a <c>NOT</c>, beneath a truth test but <c>IS TRUE</c> or in
+        /// a <c>CASE</c>, under both targets: its entry names the slots of the comparisons that stand alone, the other answered
+        /// whole in the recheck as the service answers it, so a lone surrogate bound there fails the statement by name (Chapter
+        /// 8.7), as beside a <c>NOT</c> over a literal nothing fails. One the plan moves out, from a <c>NOT</c> over an
+        /// <c>IN</c> or from a <c>CASE</c> it reads as the comparison or an <c>AND</c>, stands, and a lone surrogate bound to it
+        /// is answered too. Under Production an ordering beside them is sent its bound; under the emulator's set, which writes
+        /// no anchor place, that conjunct is computed in process.
         /// </summary>
         [Fact]
         public void ALoneSurrogateIsAnsweredWhereItsComparisonStandsBesideOneBeneathANotOrInACase()
@@ -323,6 +325,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     ($"{A} = ? OR CASE WHEN {W} = ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END", [0], 1),
                     ($"{A} = ? OR NOT ({W} = 'x')", [0], null),
                     ($"{S} > ? OR {A} = ? OR NOT ({W} = ?)", [0, 1], 2),
+                    ($"{A} = ? OR NOT ({W} IN (?, 'x'))", [0, 1], null),
+                    ($"{A} = ? OR CASE WHEN {W} = ? THEN TRUE ELSE FALSE END", [0, 1], null),
+                    ($"CASE WHEN {A} = ? THEN {W} = 'x' ELSE FALSE END OR {S} = ?", [0, 1], null),
                 })
                 {
                     var (plan, queries) = Plan($"SELECT c.\"id\" FROM strings AS c WHERE {predicate}", containers);

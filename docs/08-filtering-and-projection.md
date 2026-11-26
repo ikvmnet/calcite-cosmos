@@ -566,7 +566,7 @@ as `true` in a statement read for it alone, and rechecked whole; and a weaker fo
 kept in process that names such a value is sent as `true`, Calcite's filter above checking the rows.
 Beneath a `NOT`, in a `CASE` or beneath a truth test but `IS TRUE`, beneath a grouping, a `DISTINCT`, a
 flattened projection or a ranking, in a join's looked-up side, or in a condition Chapter 23 names, which is
-written whole as before, such a value still fails the statement by name (Chapter 22). A `pattern`
+written whole as before, such a value may still fail the statement by name (Chapter 22). A `pattern`
 declaring the path's characters (Chapter 14.4) makes it exact when the plan is made. A comparison is sent
 this way wherever `AND` and `OR` alone lead to it from a conjunct of the `WHERE` — the keyset seek past two
 keys of Chapter 9.5 among them — and the reader rechecks that conjunct whole, comparing each comparison
