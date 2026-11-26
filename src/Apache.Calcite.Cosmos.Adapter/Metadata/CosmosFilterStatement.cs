@@ -379,7 +379,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         internal (ServiceForm? Form, RexNode? Rex) WeakeningOf(int conjunct, RenderingSet? set = null)
         {
             var form = RenderingFor(set)?.Resolution.Weakenings.GetValueOrDefault(conjunct);
-            return (form, form is null ? null : RenderingRexBuilder.Build(form, _rexBuilder, AccessorsOf(conjunct)));
+            return (form, form is null ? null : RenderingRexBuilder.Build(form, _rexBuilder, AccessorsOf(conjunct), ParametersOf(conjunct)));
         }
 
         /// <summary>
@@ -397,6 +397,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
         /// <summary>Each path a conjunct reads, by its spelling, and its accessor: what the Rex builder writes its weakening over.</summary>
         internal IReadOnlyDictionary<string, RenderingRexBuilder.Accessor> AccessorsOf(int conjunct) => _loading.AccessorsOf(Conjuncts[conjunct], _rexBuilder);
+
+        /// <summary>Each parameter a conjunct holds, its own <c>RexDynamicParam</c> by its ordinal: what the Rex builder writes a comparison with one against (3B).</summary>
+        internal IReadOnlyDictionary<long, RexDynamicParam> ParametersOf(int conjunct) => CosmosParameterSlots.ParametersIn(Conjuncts[conjunct]);
 
         /// <summary>The statement's scope, for the rendering check's importer.</summary>
         internal CosmosStatementScope ScopeForCheck => Scope;

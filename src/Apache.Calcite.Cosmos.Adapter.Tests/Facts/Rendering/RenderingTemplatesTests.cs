@@ -28,7 +28,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     public sealed class RenderingTemplatesTests
     {
 
-        static readonly string Path = SqlValue.Spell(LabelPath);
+        static readonly string Path = SqlValue.Spell(LabelPath), Other = SqlValue.Spell(KindPath);
 
         /// <summary>
         /// Statements whose one conjunct the translator writes, each with the template whose form its text is: those whose
@@ -103,8 +103,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// The parameter templates spell a comparison with a parameter over its pair's spelling, the path's and the
         /// parameter's own (3B): beside the parameter's null test, at <c>Pos</c> where it is not null and beneath a <c>NOT</c>
-        /// where it is; restricted to the path holding a value of the reading's type and the parameter not null; and
-        /// completed. Every <c>fits</c> row naming a parameter's reading is asked of a pair of its shape and spells a form, not
+        /// where it is; restricted to the path holding a value of the reading's type and the parameter not null; completed;
+        /// and the literal's string branch with the parameter for its literal, at <c>Pos</c> over a text reading's inequality
+        /// or ordering. Every <c>fits</c> row naming a parameter's reading is asked of a pair of its shape and spells a form, not
         /// the sentinel; and none names a parameter's reading on the left, since no atom the loader builds has one there.
         /// </summary>
         [Fact]
@@ -119,12 +120,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Neg, atom, pair).Should().Be(Any(core, unbound));
             ProbeRows.Spell(TemplateId.ParameterRestricted, RenderPosition.Pos, atom, pair).Should().Be(All(defined, Negated(isNull), primitive, Negated(unbound), core));
             ProbeRows.Spell(TemplateId.ParameterCompleted, RenderPosition.Neg, atom, pair).Should().Be(Any(core, isNull, Negated(defined), Negated(primitive), unbound));
+            ProbeRows.Spell(TemplateId.ParameterStringBranch, RenderPosition.Pos, atom, pair).Should().Be(All(defined, Any(Negated(ServiceForm.TestOf(CosmosServiceTest.IsString, Path)), core)),
+                "the literal's string branch with the parameter for its literal");
             ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Pos, PredicateAtom.Compare(PredicateAtom.TextReader, PredicateAtom.NotEqual, JsonValues.Of("x")), Path).Kind
                 .Should().Be(ServiceFormKind.Opaque, "a parameter template spells no comparison with a literal");
 
             Measured.Fits.Should().NotContain(f => f.Shape.StartsWith(PredicateAtom.ParameterReaders + ":", StringComparison.Ordinal), "no atom has a parameter's reading on the left");
             var asked = Measured.Fits.Where(f => f.Shape.Contains(RenderingTemplates.ReadingKind + PredicateAtom.ParameterReaders + ":", StringComparison.Ordinal)).ToList();
-            asked.Select(f => f.Item1).Distinct().Should().BeEquivalentTo([TemplateId.ComparePaths, TemplateId.ParameterGuarded, TemplateId.ParameterRestricted, TemplateId.ParameterCompleted]);
+            asked.Select(f => f.Item1).Distinct().Should().BeEquivalentTo([TemplateId.ComparePaths, TemplateId.ParameterGuarded, TemplateId.ParameterRestricted, TemplateId.ParameterCompleted,
+                TemplateId.ParameterStringBranch]);
             foreach (var (id, shape) in asked)
             {
                 var parts = shape.Split('/');
@@ -356,9 +360,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// The Rex builder writes a string comparison over any reader, an ordering over a <c>VARIANT</c> field among them, a
         /// number over a <c>RETURNING</c> of a number type,
         /// never over a cast of the text nor <c>RETURNING DECIMAL</c>, which parse a string the service compares as none, a
-        /// boolean over <c>RETURNING BOOLEAN</c> alone, every type test over any reading, a call's among them; constants and
-        /// the connectives over them; nothing else. What Calcite answers of a member written over a field or a call is not the
-        /// grammar's: the filter beneath proves the Rex again and drops what it declines.
+        /// boolean over <c>RETURNING BOOLEAN</c> alone, every type test over any reading, a call's among them; a comparison with
+        /// a parameter (3B) through the text or the raw value cast to <c>VARCHAR</c>, and only beside <c>NOT IS_STRING</c> of its
+        /// path in an <c>OR</c>, never bare, beside <c>IS_STRING</c> in an <c>AND</c>, against an anchor or beside its null test,
+        /// and no test of a parameter; constants and the connectives over them; nothing else. What Calcite answers of a member
+        /// written over a field or a call is not the grammar's: the filter beneath proves the Rex again and drops what it declines.
         /// </summary>
         [Fact]
         public void RexWritableFollowsTheGrammar()
@@ -367,6 +373,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             ServiceForm Compare(string literal) => ServiceForm.CompareOf(CosmosServiceTest.Greater, Path, literal);
             var (text, raw, integer, boolean, cast) = (PredicateAtom.TextReader, PredicateAtom.RawReader, PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("BOOLEAN"),
                 PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader));
+            var (parameter, anchored) = (ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Path, PlaceSpellings.Parameter(0)), ServiceForm.ComparePathsOf(CosmosServiceTest.Less, Path, PlaceSpellings.Anchor(0)));
+            var (notString, defined) = (ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, Path)), ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path));
 
             var (s, n, f, t) = (JsonValues.Of("x"), JsonValues.Of(30m), JsonValues.Of(2.5m), JsonValues.Of(true));
             var cases = new (ServiceForm Form, string Reader, bool Writes)[]
@@ -387,6 +395,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 (ServiceForm.CompareOf(CosmosServiceTest.Equal, Path, s), PredicateAtom.RawIn("VARIANT"), true), (ServiceForm.CompareOf(CosmosServiceTest.NotEqual, Path, s), PredicateAtom.RawIn("VARIANT"), true),
                 (Compare(s), PredicateAtom.RawIn("ANY"), true),
                 (ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path), PredicateAtom.CallReaders, true),
+                (parameter, text, false), (Any(notString, parameter), text, true), (Any(notString, parameter), PredicateAtom.CastReader("VARCHAR", raw), true),
+                (All(defined, Any(notString, parameter)), text, true), (Any(notString, parameter), raw, false), (Any(notString, parameter), integer, false),
+                (All(ServiceForm.TestOf(CosmosServiceTest.IsString, Path), parameter), text, false), (Any(notString, anchored), text, false),
+                (Any(ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, Other)), parameter), text, false),
+                (Any(notString, ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Path, Other)), text, false),
+                (ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0)), text, false),
+                (Any(notString, All(ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0))), parameter)), text, false),
             };
 
             cases.Select(c => (c.Form.Text, c.Reader, Writes(c.Form, c.Reader))).Should().Equal(cases.Select(c => (c.Form.Text, c.Reader, c.Writes)));

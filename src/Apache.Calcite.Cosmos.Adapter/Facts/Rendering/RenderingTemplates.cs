@@ -82,7 +82,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 // Over a pair's spelling, its two paths' (PlaceSpellings).
                 TemplateId.ComparePaths => atom.Against is not null && Op(atom.Test) is { } compared && PlaceSpellings.Sides(path) is (var left, var right)
                     ? ServiceForm.ComparePathsOf(compared, left, right) : null,
-                TemplateId.ParameterGuarded or TemplateId.ParameterRestricted or TemplateId.ParameterCompleted => Parameter(id, pos, atom, path),
+                TemplateId.ParameterGuarded or TemplateId.ParameterRestricted or TemplateId.ParameterCompleted or TemplateId.ParameterStringBranch => Parameter(id, pos, atom, path),
                 _ when atom.Against is not null => null,
                 _ when AffixOf(id) is var (test, rendered) => atom.Test == PredicateAtom.LikeTest && Affix(test, atom, units, path) is { } matched
                     ? rendered ? All([ServiceForm.NotOf(number), ServiceForm.NotOf(ServiceForm.TestOf(IsBool, path)), matched]) : matched : null,
@@ -109,8 +109,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// <summary>
         /// A comparison with a parameter beside the parameter's null test (3B), over a pair's spelling, the path's and the
         /// parameter's own (<see cref="PlaceSpellings"/>): guarded, at <c>Pos</c> where the parameter is not null and at
-        /// <c>Neg</c> where it is; restricted, the literal's <see cref="TemplateId.Restricted"/> with it; and completed, the
-        /// literal's <see cref="TemplateId.Completed"/> with it. None for any other atom.
+        /// <c>Neg</c> where it is; restricted, the literal's <see cref="TemplateId.Restricted"/> with it; completed, the
+        /// literal's <see cref="TemplateId.Completed"/> with it; and its string branch, the literal's
+        /// <see cref="TemplateId.StringBranch"/> with the parameter for its literal. None for any other atom.
         /// </summary>
         static ServiceForm? Parameter(TemplateId id, bool pos, PredicateAtom atom, string path)
         {
@@ -125,6 +126,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 TemplateId.ParameterGuarded => pos ? All([ServiceForm.NotOf(parameterNull), core]) : Any([core, parameterNull]),
                 TemplateId.ParameterRestricted => All([defined, ServiceForm.NotOf(isNull), .. typed, ServiceForm.NotOf(parameterNull), core]),
                 TemplateId.ParameterCompleted => Any([core, isNull, ServiceForm.NotOf(defined), .. typed.Select(ServiceForm.NotOf), parameterNull]),
+                TemplateId.ParameterStringBranch => All([defined, Any([ServiceForm.NotOf(ServiceForm.TestOf(IsString, left)), core])!]),
                 _ => null,
             };
         }

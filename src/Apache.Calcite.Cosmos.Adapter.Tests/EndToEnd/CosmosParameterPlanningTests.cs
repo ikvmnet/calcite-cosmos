@@ -232,27 +232,68 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// unfortunate: the rows are right either way.
         /// </para>
         /// <para>
-        /// The weakening is the rendering graph's, which reads a parameter as presence and no candidate, so every operator
-        /// sends the property's presence alone. An inequality sent the string branch before the switch,
-        /// <c>(NOT IS_STRING(c.type)) OR (… c.type != @p0)</c>: an O7 loss, request units and never rows, held here
-        /// since the switch's listing planned no statement with a parameter (<c>TODO.md</c>).
+        /// The weakening is the rendering graph's, of the comparison with the parameter's place, which holds every string
+        /// the value may be. An inequality sends its string branch: the property a value of another kind, which Calcite
+        /// renders, or a string unequal to the value, beside the value's null test, which SQL's null needs where the service
+        /// keeps a string unequal to null. An equality, an ordering over strings whose orders may part and a <c>LIKE</c>
+        /// send the property's presence alone.
         /// </para>
         /// </remarks>
         [Theory]
-        [InlineData("=")]
-        [InlineData("<>")]
-        [InlineData(">")]
-        [InlineData("<=")]
-        [InlineData("LIKE")]
-        public void OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused(string op)
+        [InlineData("=", "IS_DEFINED(c.type)")]
+        [InlineData("<>", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))")]
+        [InlineData(">", "IS_DEFINED(c.type)")]
+        [InlineData("<=", "IS_DEFINED(c.type)")]
+        [InlineData("LIKE", "IS_DEFINED(c.type)")]
+        public void OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused(string op, string weakening)
         {
             var sql = $"""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.type') {op} ?""";
 
-            Query(sql).Sql.Should().EndWith("WHERE IS_DEFINED(c.type)",
+            Query(sql).Sql.Should().EndWith("WHERE " + weakening,
                 "the restriction the comparison implies still reaches the service, and only that");
 
             PlanText(sql).Should().Contain("ClrCursorFilter",
                 "and the comparison itself is rechecked above: " + PlanText(sql));
+        }
+
+        /// <summary>
+        /// Over a property that may hold a number or a boolean but whose declared strings stay below U+D800, an
+        /// <c>enum</c> here, an ordering with a parameter sends its string branch on Azure, as the inequality does: there the
+        /// service's code point order is Calcite's UTF-16 order against every value. Under the emulator's set, whose stored
+        /// order moves U+0000, which the value bound may hold whatever the property holds, an ordering sends the property's
+        /// presence, and the inequality its branch.
+        /// </summary>
+        /// <remarks>
+        /// The branch names the value's slot, so it carries a fallback entry with its recheck, which a lone surrogate, which
+        /// no target can be sent, sends as <c>true</c>
+        /// (<c>RenderingSoundnessTests.AnOrderingsStringBranchAgainstAParameterAnswersAsCalciteDoes</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("<", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type < @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData("<=", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type <= @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData(">", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type > @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData(">=", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type >= @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData("<>", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))",
+            "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))")]
+        public void OverAPropertyWhoseDeclaredStringsStayBelowD800AnOrderingSendsItsStringBranchOnAzure(string op, string azure, string emulator)
+        {
+            var sql = $"""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.type') {op} ?""";
+            foreach (var (target, weakening) in new[] { (CosmosServiceTarget.Azure, azure), (CosmosServiceTarget.Emulator, emulator) })
+            {
+                var enumerated = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                    .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "type": { "enum": ["open", "closed", 0, 1, true] } } }""")))
+                    .WithServiceTarget(target);
+                var best = PlanToCosmos(sql, null, enumerated);
+                RelOptUtil.toString(best).Should().Contain("ClrCursorFilter", $"the comparison itself is rechecked above under {target}");
+
+                var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+                query.Sql.Should().EndWith("WHERE " + weakening, $"what the comparison implies is sent under {target}");
+                if (weakening.Contains("@p0", System.StringComparison.Ordinal))
+                    query.Fallbacks.Should().ContainSingle(f => f.Slots.SequenceEqual(new[] { "@p0" }) && f.Recheck != null,
+                        $"the branch names the value's slot, which a value no target can be sent sends as true, under {target}");
+                else
+                    query.Fallbacks.Should().BeNullOrEmpty($"presence names no slot under {target}");
+            }
         }
 
         /// <summary>

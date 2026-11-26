@@ -30,9 +30,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// document column's where the conjunct reads the path through a field, an item or a cast (h15b), and where the input
     /// holds no document column, or the place is a call's, over the field or the call; a constant, <c>NOT</c>, <c>AND</c> and <c>OR</c> as Calcite's,
     /// in the form's order, and the ternary as a <c>CASE</c>; an <c>IN</c> as its points' equalities, the membership the
-    /// loader reads back. No carrier operator: what reaches the service is the form S proves of the filter beneath, which
-    /// drops what it declines (<c>CosmosFilterSplitRule.Admitted</c>), a test over a node the body raises over among it, so
-    /// nothing here declines a member for what Calcite would answer of it.
+    /// loader reads back; and a comparison with a parameter (3B) beside <c>NOT IS_STRING(p)</c> in an <c>OR</c> as
+    /// <c>CASE WHEN IS_STRING(raw) THEN acc op ? ELSE TRUE END</c>, through the conjunct's own reading of the path as text
+    /// and against its own <c>RexDynamicParam</c>, the guard left to the <c>CASE</c>. No carrier operator: what reaches the
+    /// service is the form S proves of the filter beneath, which drops what it declines (<c>CosmosFilterSplitRule.Admitted</c>),
+    /// a test over a node the body raises over among it, so nothing here declines a member for what Calcite would answer of
+    /// it.
     /// </para>
     /// <para>
     /// <b>Never a member left out.</b> Beneath an <c>OR</c> or an odd number of <c>NOT</c>s a member left out strengthens
@@ -83,7 +86,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <param name="weakening">S's weakening of a residual conjunct.</param>
         /// <param name="rexBuilder">Builds the nodes, over the conjunct's types.</param>
         /// <param name="accessors">Each path the conjunct reads, by its spelling, and how it reads it.</param>
-        public static RexNode? Build(ServiceForm weakening, RexBuilder rexBuilder, IReadOnlyDictionary<string, Accessor> accessors)
+        /// <param name="parameters">Each parameter the conjunct holds, its own <c>RexDynamicParam</c> by its ordinal (3B), which
+        /// a comparison with one is written against; none where it holds none.</param>
+        public static RexNode? Build(ServiceForm weakening, RexBuilder rexBuilder, IReadOnlyDictionary<string, Accessor> accessors,
+            IReadOnlyDictionary<long, RexDynamicParam>? parameters = null)
         {
             RexNode? Write(ServiceForm f) => f.Kind switch
             {
@@ -99,24 +105,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             Accessor? Of(string path) => accessors.TryGetValue(path, out var accessor) ? accessor : null;
 
-            // A junction's members, each comparison its guard decides written as the guarded CASE and the guard left out.
+            // A junction's members, each comparison its guard decides written as the guarded CASE and the guard left out: a
+            // number's beside IS_NUMBER(p), and a comparison with a parameter beside IS_STRING(p) (3B).
             RexNode? Guarded(ServiceForm f)
             {
-                var (guards, otherwise, cased) = (RenderingRexGrammar.GuardsOf(f), f.Kind == ServiceFormKind.Or, new HashSet<string>(System.StringComparer.Ordinal));
+                var (guards, strings, otherwise) = (RenderingRexGrammar.GuardsOf(f), RenderingRexGrammar.StringGuardsOf(f), f.Kind == ServiceFormKind.Or);
+                var (cased, stringCased) = (new HashSet<string>(System.StringComparer.Ordinal), new HashSet<string>(System.StringComparer.Ordinal));
                 var written = new List<RexNode?>();
                 foreach (var m in f.Members)
                 {
                     var guarded = m.Kind == ServiceFormKind.Compare && guards.Contains(m.Path!) && Comparison(m.Test, m.Path!, m.Literal!, m.Reader) is null;
+                    var compared = m.Kind == ServiceFormKind.ComparePaths && strings.Contains(m.Path!);
                     if (guarded)
                         cased.Add(m.Path!);
-                    written.Add(guarded ? Case(m, otherwise) : Write(m));
+                    if (compared)
+                        stringCased.Add(m.Path!);
+                    written.Add(guarded ? Case(m, otherwise) : compared ? CaseParameter(m, otherwise) : Write(m));
                 }
 
-                return Junction(otherwise ? SqlStdOperatorTable.OR : SqlStdOperatorTable.AND, [.. written.Where((_, i) => IsGuard(f.Members[i], otherwise, cased) == false)]);
+                return Junction(otherwise ? SqlStdOperatorTable.OR : SqlStdOperatorTable.AND,
+                    [.. written.Where((_, i) => IsGuard(f.Members[i], otherwise, CosmosServiceTest.IsNumber, cased) == false && IsGuard(f.Members[i], otherwise, CosmosServiceTest.IsString, stringCased) == false)]);
             }
 
-            static bool IsGuard(ServiceForm member, bool otherwise, ISet<string> cased) => (otherwise ? member.Kind == ServiceFormKind.Not ? member.Members[0] : null : member) is
-                { Kind: ServiceFormKind.Test, Test: CosmosServiceTest.IsNumber, Path: var p } && cased.Contains(p!);
+            static bool IsGuard(ServiceForm member, bool otherwise, CosmosServiceTest test, ISet<string> cased) =>
+                (otherwise ? member.Kind == ServiceFormKind.Not ? member.Members[0] : null : member) is { Kind: ServiceFormKind.Test, Path: var p } tested && tested.Test == test && cased.Contains(p!);
 
             // CASE WHEN IS_NUMBER(raw) THEN acc op n ELSE FALSE|TRUE END, over the reader the member was judged over: the guard
             // over the raw value the conjunct holds, or the document column's (h15b), never a typed accessor's, which raises.
@@ -132,6 +144,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     : node;
                 return rexBuilder.makeCall(SqlStdOperatorTable.CASE, rexBuilder.makeCall(CosmosOperators.IsNumber, raw),
                     rexBuilder.makeCall(comparison, number, Number(rexBuilder, member.Literal!)), rexBuilder.makeLiteral(otherwise));
+            }
+
+            // CASE WHEN IS_STRING(raw) THEN acc op ? ELSE TRUE END (3B): a comparison with a parameter, the conjunct's own
+            // RexDynamicParam, through the conjunct's reading of the path that reads a string as itself, guarded as the number's
+            // pair is, over the raw value or the document column's accessor, so that the filter beneath reads the comparison
+            // beneath the arm's licence, its path a string there. None for an anchor, which no weakening reads.
+            RexNode? CaseParameter(ServiceForm member, bool otherwise)
+            {
+                if (ComparisonOf(member.Test) is not { } comparison || PlaceSpellings.ParameterOf(member.Right) is not (var ordinal, false)
+                    || parameters is null || parameters.TryGetValue(ordinal, out var parameter) == false
+                    || Of(member.Path!) is not { Tested: { } raw } accessor || (ReferenceEquals(raw, accessor.Raw) || ReferenceEquals(raw, accessor.Retyped)) == false)
+                    return null;
+
+                var node = RenderingRexGrammar.ParameterReaders.Select(r => accessor.Readers.GetValueOrDefault(r)).FirstOrDefault(n => n is not null);
+                return node is null ? null : rexBuilder.makeCall(SqlStdOperatorTable.CASE, rexBuilder.makeCall(CosmosOperators.IsString, raw),
+                    rexBuilder.makeCall(comparison, node, parameter), rexBuilder.makeLiteral(otherwise));
             }
 
             // A string as Calcite writes one beside the raw value: boxed beside a VARIANT field, which Calcite compares with a

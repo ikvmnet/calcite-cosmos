@@ -66,15 +66,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         internal static IReadOnlyDictionary<long, CosmosDynamicValue> In(RexNode node)
         {
             var slots = new Dictionary<long, CosmosDynamicValue>();
-            Walk(node);
+            foreach (var (ordinal, parameter) in ParametersIn(node))
+                slots.Add(ordinal, Of(parameter));
             return slots;
+        }
+
+        /// <summary>
+        /// Returns each parameter an expression holds, its own <c>RexDynamicParam</c> by its ordinal, the first of each in
+        /// the expression's order: what a weakening written for a conjunct compares with (3B, <c>RenderingRexBuilder</c>).
+        /// </summary>
+        /// <param name="node">The expression.</param>
+        /// <returns>Each parameter.</returns>
+        internal static IReadOnlyDictionary<long, RexDynamicParam> ParametersIn(RexNode node)
+        {
+            var parameters = new Dictionary<long, RexDynamicParam>();
+            Walk(node);
+            return parameters;
 
             void Walk(RexNode n)
             {
                 switch (n)
                 {
                     case RexDynamicParam parameter:
-                        slots.TryAdd(parameter.getIndex(), Of(parameter));
+                        parameters.TryAdd(parameter.getIndex(), parameter);
                         break;
                     case RexCall call:
                         for (var i = 0; i < call.getOperands().size(); i++)

@@ -8086,8 +8086,8 @@ P6 listed** (owner, 2026-10-24): its C4 form compares the price through a cast, 
 its weakening keeps presence beneath the `NOT` where J's carried K's window, O7's loss 1 with every number comparison
 over a cast or `RETURNING DECIMAL` until Stage 3's guarded spelling. P4's kill reads "no unlisted looser", so its `>=
 '30'`, looser under `Emulator` and `Portable` where J's string branch is unproven to S, passes on O7's loss 5. A
-comparison with a parameter left residual weakens to its presence alone. On a service each exact gain's text keeps
-Calcite's rows.
+comparison with a parameter left residual weakened to its presence alone, until 3B gave it a string branch
+(*The string branch against a parameter*). On a service each exact gain's text keeps Calcite's rows.
 
 **What holds it.** `RenderingSentTests`, `RenderingSoundnessTests.NoGeneratedFormHasAWitness` and, at the gate,
 `NoOpaqueWeakeningHasAWitnessInProcess`, `RenderingPairwiseTests`, `RenderingRewriteTests`, `RenderingGainsTests`,
@@ -11395,7 +11395,8 @@ S reads a comparison with a parameter as it reads one with a literal, and the tr
 it keeps. Each step below says what it moved; until the switch (*The switch*) `RenderingFamily.Owns` refused every
 conjunct holding a parameter, so the translator wrote each and S was asked of one only for a residual's weakening, and
 each step's *What it decides now* says what S answered when asked directly. After it, the lookup join's restriction is
-asked of S (*The lookup's restriction*).
+asked of S (*The lookup's restriction*), and a text comparison with a parameter may weaken to its string branch (*The
+string branch against a parameter*).
 
 ### The per-path atom is the facts graph's alone
 
@@ -11413,9 +11414,9 @@ attempted for function outcomes`).
 **What S gave it, it gives without it.** No `fits` row named the atom's shape and `Spell` refused it, so no template was
 asked of it, and S's one answer for a residual conjunct holding one was presence. That is strictness's: a predicate over
 a strict value implies its path present where a test is written over a reading of it, which reads the predicate and the
-value, not the atom. So a residual comparison with a parameter still weakens to its presence alone
-(`RenderingSentTests.AParameterAtomsWeakeningIsPresenceAlone`, `RenderingOracleTests.AParameterNeverReachesTheKey`), and
-the plan digests are byte-equal.
+value, not the atom. So at that step a residual comparison with a parameter still weakened to its presence alone, and
+the plan digests were byte-equal; a string branch came after the switch (*The string branch against a
+parameter*).
 
 **What the facts graph keeps.** Its rules and truths are unchanged, 88 in `Analyse`, `Establish` and `Decide` beside nine
 in `Exactness`: its raise question reads the atom on a cell through `PredicateAtom.ParameterOn`, a raw reading's column
@@ -12199,6 +12200,60 @@ undeclared `$.n` and a text key over a path only the probe's kind declares a str
 is restated by S's verdict, the join then Calcite's own, and the unrestricted fetch, the key match and the `-0.0`
 departure stay under test over a path declared a number within 2^53 of zero, where S takes a `DOUBLE` or `FLOAT` key. S
 still has 216 rules: check mode adds none.
+
+### The string branch against a parameter
+
+**What moved.** A text inequality or ordering with a parameter at `Pos` is asked a template of its own,
+`ParameterStringBranch`: the literal's string branch C1 with the parameter for its literal, `IS_DEFINED(l) AND (NOT
+IS_STRING(l) OR (l op ?n))`, fitted over the text and the raw value cast to `VARCHAR` against each parameter's reading.
+The Rex grammar writes a comparison with a parameter through those two readers alone, and only beside `NOT IS_STRING` of
+its path in an `OR` (`RenderingRexGrammar.ParameterReaders`, `StringGuardsOf`): never bare, beside `IS_STRING` in an
+`AND`, against an anchor, nor a test of a parameter, none of which the builder writes. The builder writes it as the
+number's guarded pair is written, `CASE WHEN IS_STRING(raw) THEN acc op ? ELSE TRUE END` with the guard left to the
+`CASE`, through the conjunct's own reading of the path as text and against the conjunct's own `RexDynamicParam`
+(`CosmosFilterStatement.ParametersOf`, `CosmosParameterSlots.ParametersIn`). S gathers it beside the presence its strict
+reading gives, so a residual `JSON_VALUE(c."DOC", '$.type') <> ?` over a property no declaration types weakens to the
+branch, where it weakened to presence since the switch.
+
+**Why the literal's shape, with `TRUE` for the else.** The filter the weakening is pushed in proves its Rex again, atom by
+atom. Bare, `l != ?` is the conjunct it weakens, which the split rule never pushes beneath itself, and over the raw value
+it is a comparison of no kind, which pairs with nothing. Beside `IS_STRING(l)` in an `AND`, the spec's `(IS_STRING(l)
+AND (l op r)) OR IS_NUMBER(l) OR IS_BOOL(l)`, the guard's `CASE … ELSE FALSE END` is a junction again in the planning
+form, which takes such a `CASE` apart where its arm raises nowhere (`CosmosFactRewriter.Planned`), and the filter beneath
+then reads the comparison over every kind its path holds, where a stored 30 is unequal to a bound `'30'` at the service
+and equal in Calcite: it proves nothing, and only the presence went down. The disjunction's `CASE … ELSE TRUE END` is
+kept, and the filter beneath reads its comparison beneath the arm's licence, the path a string there, so it proves the
+arm, the parameter's null test beside it, as the gate chooses for an inequality over a path never null. What is sent is
+that form, `(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`; the spec's
+shape would have left out the objects, arrays and nulls the text reads as null, the request units of those documents
+alone (`CosmosParameterPlanningTests.OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused`,
+`RenderingSentTests.AParameterisedResidualWeakensToItsStringBranch`, `RenderingOracleTests.AParameterNeverReachesTheKey`).
+`RenderingRexBuilderTests.EveryWritableShapeRoundTrips` holds the round trip over a parameter pair: the text accessor and
+a text field compared with a parameter, the branch held implied, built, read back by the loader, proven beneath and
+printed as that form under both sets.
+
+**A value no target can be sent.** The filter beneath admits the branch as a conjunct of its own and prints it as it
+prints any, so its value slot carries that conjunct's entry with its recheck (*The reader and the bind*): bound to a
+lone surrogate, the branch is sent as `true` in the fallback statement, the reader rechecks it against the value as it
+was bound, and Calcite's filter above holds the inequality. The entry with no recheck the printer writes for a weakening
+is the one S's weakening carries where it is printed in the statement it weakens, as line 35 and the capture print it; the
+filter the weakening is pushed in cannot tell its conjunct is one, so the rows are rechecked twice where once would do,
+at a cost only when such a value is bound. Planned as a plan plans it and run through the real reader under both sets,
+bound to every witness of a character parameter, the statement keeps every document Calcite keeps, and a lone surrogate
+is answered (`RenderingSoundnessTests.AnInequalitysStringBranchAgainstAParameterAnswersAsCalciteDoes`).
+
+**What it decides now.** No plan digest moves, at either size or on either framework: no digest statement compares a
+property that may hold a number or a boolean with a text parameter. The plans that move are the parameter planning
+test's inequality and the check run's parameterised residual, each sent the branch where it was sent presence, a tighter
+weakening with the inequality rechecked above; and on Azure an ordering over a property that may hold a number or a
+boolean whose declared strings stay below U+D800, an `enum` or a `pattern`, where the service's code point order is
+Calcite's UTF-16 order against every value, sent its branch with the ordering rechecked above
+(`CosmosParameterPlanningTests.OverAPropertyWhoseDeclaredStringsStayBelowD800AnOrderingSendsItsStringBranchOnAzure`,
+`RenderingSoundnessTests.AnOrderingsStringBranchAgainstAParameterAnswersAsCalciteDoes`). An equality, a `LIKE` and an
+ordering over strings whose orders may part still weaken to presence: no template proposes a form of the first two, and
+the third's branch is not implied where the service orders a string otherwise than Calcite, on Azure over a string that
+may hold a unit at or above U+D800, and under the emulator's set, where the value bound may hold U+0000, whatever the
+path holds. S still has 216 rules: a template and a grammar row add none.
 
 ## Differential testing
 

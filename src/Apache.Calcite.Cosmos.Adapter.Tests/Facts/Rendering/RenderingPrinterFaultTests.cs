@@ -54,7 +54,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             foreach (var fault in Faults)
                 using (RenderingPrinterFaults.Plant(fault))
                 {
-                    var parted = chosen.Select(c => (c, Parts: RenderingPrinterTests.RoundTrip(c.Form, c.Paths, c.Computed) is not null)).ToList();
+                    var parted = chosen.Select(c => (c, Parts: RenderingPrinterTests.RoundTrip(c.Form, c.Paths, c.Computed, c.Slots) is not null)).ToList();
                     caught[fault] = (chosen.Count(c => Meets(fault, c.Form, c.Paths)), parted.Count(p => p.Parts), parted.Count(p => p.Parts == false && Meets(fault, p.c.Form, p.c.Paths)));
                 }
 

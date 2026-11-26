@@ -33,6 +33,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             .. Affixes.SelectMany(t => new[] { (t, RenderPosition.Pos), (t, RenderPosition.Neg) }), .. AffixesRendered.Select(t => (t, RenderPosition.Neg)),
             (StructureTest, RenderPosition.Pos), (StructureTest, RenderPosition.Neg),
             (ParameterGuarded, RenderPosition.Pos), (ParameterGuarded, RenderPosition.Neg), (ParameterRestricted, RenderPosition.Pos), (ParameterCompleted, RenderPosition.Neg),
+            (ParameterStringBranch, RenderPosition.Pos),
         ];
 
         /// <summary>The templates of a <c>LIKE</c>, one a test that may say its pattern (B1).</summary>
@@ -75,7 +76,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 .Concat(Fit(TextAlternatives, text, [PredicateAtom.Equal], [NumeralKind]))
                 .Concat(Fit(ComparePaths, readers, comparisons, readers.Select(r => ReadingKind + r))).Concat(Fit(ComparePaths, readers, comparisons, parameters))
                 .Concat(Fit(ParameterGuarded, readers, comparisons, parameters)).Concat(Fit(ParameterRestricted, readers, comparisons, parameters))
-                .Concat(Fit(ParameterCompleted, readers, comparisons, parameters))
+                .Concat(Fit(ParameterCompleted, readers, comparisons, parameters)).Concat(Fit(ParameterStringBranch, textual, [PredicateAtom.NotEqual, .. orderings], parameters))
                 .Concat(Affixes.SelectMany(t => Fit(t, [.. textual, PredicateAtom.RawReader, PredicateAtom.TypedReader("VARCHAR")], [PredicateAtom.LikeTest], strings)))
                 .Concat(AffixesRendered.SelectMany(t => Fit(t, textual, [PredicateAtom.LikeTest], strings)))
                 .Concat(Fit(StructureTest, [PredicateAtom.QueryReader], [PredicateAtom.NullTest], [NoOperand]));

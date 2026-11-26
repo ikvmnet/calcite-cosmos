@@ -90,6 +90,12 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         ParameterRestricted,
         /// <summary>At <c>Neg</c>: a comparison with a parameter, or the path absent, null or of another type, or the parameter null (3B).</summary>
         ParameterCompleted,
+        /// <summary>
+        /// C1 against a parameter, at <c>Pos</c> (3B): a text comparison with a parameter where the path holds a string,
+        /// anything else present admitted, <c>IS_DEFINED(l) AND (NOT IS_STRING(l) OR (l op r))</c>, the literal's
+        /// <see cref="StringBranch"/> with the parameter for its literal.
+        /// </summary>
+        ParameterStringBranch,
 
     }
 

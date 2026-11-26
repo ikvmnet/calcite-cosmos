@@ -176,7 +176,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// A parameter is spelled by its ordinal and type: one prepared statement, whatever it is executed with, is one key,
         /// which holds no value. S reads the comparison as an atom of the pair of the path and the parameter's place (3B), and
         /// over this declaration the label may hold a number, which the text reading renders and the service compares with no
-        /// string, so the inequality is unproven and weakens to the label's presence.
+        /// string, so the inequality is unproven and weakens to its string branch, the literal's with the parameter for its
+        /// literal: the label present, and a string unequal to the value or another kind.
         /// </summary>
         [Fact]
         public void AParameterNeverReachesTheKey()
@@ -185,8 +186,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var conjunct = Cmp(Text(LabelPath), "<>", Param(0));
             var answer = Ask(oracle, [conjunct]);
             answer.Key!.Roots.Should().Be(conjunct.Digest).And.Contain("?0:VARCHAR");
-            (answer.Of(conjunct).Kind, answer.Of(conjunct).Best, answer.Of(conjunct).Weakening)
-                .Should().Be((RenderingVerdictKind.Unproven, (ServiceForm?)null, ServiceForm.TestOf(CosmosServiceTest.IsDefined, Label)));
+            var branch = ServiceForm.JunctionOf(CosmosServiceTest.And, [ServiceForm.TestOf(CosmosServiceTest.IsDefined, Label), ServiceForm.JunctionOf(CosmosServiceTest.Or,
+                [ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, Label)), ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Label, PlaceSpellings.Parameter(0))])]);
+            (answer.Of(conjunct).Kind, answer.Of(conjunct).Best, answer.Of(conjunct).Weakening?.Text)
+                .Should().Be((RenderingVerdictKind.Unproven, (ServiceForm?)null, branch.Text));
             Ask(oracle, [conjunct]).Cost.Hits.Should().Be(1);
         }
 

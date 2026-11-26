@@ -123,21 +123,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// The parameterised residual the inputs gain (spec g05): its conjunct is S's since 3B's switch, which proves no form
-        /// of it, the label being undeclared and the text inequality's string branch no form S proposes yet, and its
-        /// weakening, under each set and in each statement that holds it, is the presence its strict reading gives alone. S
-        /// reads its comparison with a parameter as an atom of the pair of the path and the parameter's place, and no form
-        /// over the pair is implied, so the weakening is still strictness's.
+        /// of it, the label being undeclared, and its weakening, under each set and in each statement that holds it, is the
+        /// text inequality's string branch, the literal's with the parameter for its literal (3B): S reads the comparison as
+        /// an atom of the pair of the path and the parameter's place, the branch is implied over it, and the Rex builder
+        /// writes it, so the presence its strict reading gives stands beside it.
         /// </summary>
         [Fact]
-        public void AParameterAtomsWeakeningIsPresenceAlone()
+        public void AParameterisedResidualWeakensToItsStringBranch()
         {
             var generated = RenderingCheckRun.PerPullRequest.Value.Generated!;
-            var label = ServiceForm.TestOf(CosmosServiceTest.IsDefined, ProbeRows.Label);
+            var (label, defined) = (ProbeRows.Label, ServiceForm.TestOf(CosmosServiceTest.IsDefined, ProbeRows.Label));
+            var branch = ServiceForm.JunctionOf(CosmosServiceTest.And, [defined, ServiceForm.JunctionOf(CosmosServiceTest.Or,
+                [ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, label)), ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, label, PlaceSpellings.Parameter(0))])]);
             foreach (var set in RenderingGenerateRun.Sets)
             {
                 var rows = generated.Weakenings.Where(w => w.Set == set && w.Name == RenderingInputs.ParameterisedResidual && w.Owned).ToList();
                 TestContext.Current.TestOutputHelper?.WriteLine($"{set}: " + string.Join("; ", rows.Select(w => $"{w.Ir}: {w.Mine?.Text}")));
-                rows.Should().NotBeEmpty(set.ToString()).And.OnlyContain(w => label.Equals(w.Mine), "J's string branch is O7's listed loss, and S keeps presence");
+                rows.Should().NotBeEmpty(set.ToString()).And.OnlyContain(w => w.Mine != null && w.Mine.Text == branch.Text, "an inequality with a parameter weakens to its string branch");
             }
         }
 

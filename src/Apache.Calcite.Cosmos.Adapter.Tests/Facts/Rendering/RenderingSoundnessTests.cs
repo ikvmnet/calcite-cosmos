@@ -217,7 +217,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                         {
                             judged[i]++;
                             failed[i] += calcite is { Count: 0 } ? 1 : 0;
-                            if (tally.Judge(calcite, forms[i].Form.Node, forms[i].Form.Form, forms[i].Form.Claim, forms[i].Form.Position, document, targets,
+                            if (tally.Judge(calcite, forms[i].Form.Node, InWorld(forms[i].Form.Form, forms[i].Form.Node, world), forms[i].Form.Claim, forms[i].Form.Position, document, targets,
                                 $"{source} {bundle.Set} bundle {bundle.Id} ({forms[i].Form.What})", exact))
                                 measured[i]++;
                         }
@@ -290,6 +290,43 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 var document = RenderingDocumentSampler.Document(paths, [.. combinations[j], .. others.Select(p => witnesses[p][j % witnesses[p].Count])]);
                 yield return (document, Holds(claim, document, world, assumes));
             }
+        }
+
+        /// <summary>
+        /// A form as the service is sent it in a world (3B): each comparison with a parameter's place, or its anchor place,
+        /// against the value the world binds the parameter to, as the bind sends the value Calcite compares, and each null
+        /// test of the place as whether that value is null; any other form as it is. <see cref="Tally.Calcite"/> reads the same
+        /// world's value, so both sides of a judgement read one binding; line 35 judges a form over a parameter with every
+        /// witness of its type.
+        /// </summary>
+        internal static ServiceForm InWorld(ServiceForm form, SqlPredicate ir, World world)
+        {
+            var parameters = ir.Subterms.OfType<SqlPredicate.Compare>().SelectMany(c => new[] { c.Left, c.Right })
+                .Select(v => v is SqlValue.Anchored { Plain: var plain } ? plain : v as SqlValue.Parameter).OfType<SqlValue.Parameter>().DistinctBy(p => p.Ordinal).ToDictionary(p => p.Ordinal);
+            if (parameters.Count == 0)
+                return form;
+
+            string? Value(string? spelling) => PlaceSpellings.ParameterOf(spelling) is (var ordinal, _) && parameters.TryGetValue(ordinal, out var parameter) ? world.Parameter(parameter) switch
+            {
+                SqlDatum.NullDatum => NullValue,
+                SqlDatum.Text t => Of(t.Value),
+                SqlDatum.Exact e => Of(e.Value),
+                SqlDatum.Double d => Of(d.Value),
+                SqlDatum.Boolean b => Of(b.Value),
+                _ => null,
+            } : null;
+
+            ServiceForm Rebound(ServiceForm f) => f.Kind switch
+            {
+                ServiceFormKind.ComparePaths when Value(f.Right) is { } value => ServiceForm.CompareOf(f.Test, f.Path!, value),
+                ServiceFormKind.Test when f.Test == CosmosServiceTest.IsNull && Value(f.Path) is { } value => ServiceForm.ConstantOf(value == NullValue),
+                ServiceFormKind.Not => ServiceForm.NotOf(Rebound(f.Members[0])),
+                ServiceFormKind.And or ServiceFormKind.Or => ServiceForm.JunctionOf(f.Test, f.Members.Select(Rebound)),
+                ServiceFormKind.Choose => ServiceForm.ChosenOf(Rebound(f.Members[0]), Rebound(f.Members[1]), Rebound(f.Members[2])),
+                _ => f,
+            };
+
+            return Rebound(form);
         }
 
         /// <summary>How many documents a generate bundle whose later round is stated beneath a stratum draws, so that its stratum's conjuncts hold on some.</summary>
@@ -432,7 +469,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             /// not modelled is unmeasured. Returns whether it was measured.
             /// </summary>
             public bool Judge(SqlPredicate ir, ServiceForm form, Verdict claim, J.Obj document, World world, string where) =>
-                Judge(Calcite(ir, document, world), ir, form, claim, RenderPosition.Pos, document, RenderingCheckRun.Targets, where);
+                Judge(Calcite(ir, document, world), ir, InWorld(form, ir, world), claim, RenderPosition.Pos, document, RenderingCheckRun.Targets, where);
 
             /// <summary>
             /// Calcite's truths of a predicate on a document, every typed mode and, where a raw value is read through its

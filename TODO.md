@@ -1489,14 +1489,15 @@ the distribution the gate is sized for.
     parameters alone is computed above the statement and never sent; an anchored ordering is sent its bound alone, the
     value's slot left out, and the rows rechecked against the value bound; a conjunct holding such a value in any other
     comparison that `AND` and `OR` alone lead to, the keyset seek's equality among them, is sent as `true` in a
-    statement written for it and rechecked whole by the reader, and a pushed weakening naming one is sent as `true`,
-    Calcite's filter above rechecking it (`CosmosSlotFallback`, `CosmosQuery.Fallback`, written by the printer since
-    3B's switch). A parameter any statement sent still names is refused by name (`CosmosQueries.Bind` and `Issued`,
-    `Client/CosmosEncodable.cs`), where Calcite would have answered: a comparison the plan leaves beneath a `NOT`, in a
-    `CASE` or beneath a truth test but `IS TRUE`, whose recheck is not two-valued; a statement beneath a grouping, a
-    `DISTINCT`, a flat projection or a rank, whose rows the reader does not read; a lookup's probe, which binds each
-    batch's statement itself; and a conjunct the translator keeps (`docs/23`'s conditions), whose slots carry no
-    fallback entry.
+    statement written for it and rechecked whole by the reader, and so is a pushed weakening naming one, a string
+    branch: the filter it is pushed in admits it as a conjunct of its own, which it cannot tell is a weakening, so the
+    reader rechecks what Calcite's filter above checks again, where sending it as `true` alone would do
+    (`CosmosSlotFallback`, `CosmosQuery.Fallback`, written by the printer since 3B's switch). A parameter any statement
+    sent still names is refused by name (`CosmosQueries.Bind` and `Issued`, `Client/CosmosEncodable.cs`), where Calcite
+    would have answered: a comparison the plan leaves beneath a `NOT`, in a `CASE` or beneath a truth test but
+    `IS TRUE`, whose recheck is not two-valued; a statement beneath a grouping, a `DISTINCT`, a flat projection or a
+    rank, whose rows the reader does not read; a lookup's probe, which binds each batch's statement itself; and a
+    conjunct the translator keeps (`docs/23`'s conditions), whose slots carry no fallback entry.
   - **`POSITION` over a supplementary character differs on the emulator**, whose `INDEX_OF` counts code points;
     Azure's counts units as Calcite does, and the function is pushed (`Service.IndexOfCountsUnits`). The
     differential corpus asks it only over strings without one, and the `ORDER BY` yardstick names it as the
@@ -4955,18 +4956,17 @@ across documents* and *A join of a container to itself* is the record.
   is presence still); a compound compared with `TRUE`, with `FALSE` or unequal to `FALSE`, read as the compound or its
   negation (loss 3); an element path, read as any path's (its type tests S's beneath, below); and a number
   compared through a numeric cast against a literal within 2^53, as the guarded pair (C4n and C2 at h09,
-  `ANumberComparedThroughACastSendsTheGuardedPair`). Still lost: a compound unequal to `TRUE`, which the loader reads no
+  `ANumberComparedThroughACastSendsTheGuardedPair`); and, since 3B, a parameter compared by an inequality over a path
+  not declared a string, as the literal's string branch with the parameter for its literal
+  (`CosmosParameterPlanningTests`). Still lost: a compound unequal to `TRUE`, which the loader reads no
   reading of (`CosmosPredicateLoader.Truth`), though it is the compound's negation as `= FALSE` is, as nothing; `LIKE`'s
   string branch where a number's text or a boolean's may match the pattern, as presence (loss 4, below); presence the
   translator read through a term the IR holds opaque — a cast to `DATE`, `UUID` or a wrapping type, a cast Calcite widens
   around another to compare a literal past the target's range, a nested accessor, a typed reading compared with a
   fraction — as nothing (loss 5); arithmetic, as presence; a number compared through a cast against a literal past 2^53
   or through `RETURNING DECIMAL`, as presence, S proving no pair implied beneath (*S declines at the filter beneath
-  some guarded pairs the gate holds implied*); and a
-  parameter compared over a path not declared a string, as presence, where the translator sent an inequality's string
-  branch (S reads no atom of a comparison with a parameter, so gives presence and no candidate). Each the gate plans
-  is held in the listing by its statement. The listing digests no inequality with a parameter over such a path, so the
-  last is held by `CosmosParameterPlanningTests` alone, and the cast of a cast by `CosmosPlannerTests`.
+  some guarded pairs the gate holds implied*). Each the gate plans is held in the listing by its statement, and the
+  cast of a cast by `CosmosPlannerTests`.
 - **The declared-fact rewrite lowers before S** — *medium, Stage 3.* `CosmosFactRewriter` turns a UUID or instant
   comparison into a string one from the declared stored form before any statement is built, so S proves forms for the
   lowered conjunct and the lowering itself is C#'s. Line 33 checks it against S meanwhile (`RenderingRewriteTests`).

@@ -33,11 +33,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Every form S chose over the run's inputs, under each set, once a text: each root's best, with the paths its bundle's
-        /// roots read and the computed places they read (h10), each by its spelling.
+        /// roots read, the computed places they read (h10), each by its spelling, and the parameters they compare (3B), each
+        /// by its ordinal, as the filter the form is printed for types it.
         /// </summary>
-        internal static IReadOnlyList<(ServiceForm Form, IReadOnlyDictionary<string, JsonDocumentPath> Paths, IReadOnlyDictionary<string, SqlValue.Call> Computed)> Chosen() =>
-            [.. RenderingCheckRun.PerPullRequest.Value.Generated!.Bundles.SelectMany(b => b.Answers.Values.Select(a => a.Best).OfType<ServiceForm>().Select(f => (f, PathsOf(b.Roots), ComputedOf(b.Roots))))
+        internal static IReadOnlyList<(ServiceForm Form, IReadOnlyDictionary<string, JsonDocumentPath> Paths, IReadOnlyDictionary<string, SqlValue.Call> Computed,
+            IReadOnlyDictionary<long, RenderingPrinter.Slot> Slots)> Chosen() =>
+            [.. RenderingCheckRun.PerPullRequest.Value.Generated!.Bundles.SelectMany(b => b.Answers.Values.Select(a => a.Best).OfType<ServiceForm>().Select(f => (f, PathsOf(b.Roots), ComputedOf(b.Roots), SlotsOf(b.Roots))))
                 .DistinctBy(c => c.Item1.Text)];
+
+        /// <summary>
+        /// Each parameter the predicates compare, by its ordinal: the value slot its type gives it, its values strings where
+        /// S's type kinds say so, as <c>CosmosFilterStatement.Print</c> builds one from the conjunct's own parameter.
+        /// </summary>
+        internal static IReadOnlyDictionary<long, RenderingPrinter.Slot> SlotsOf(IEnumerable<SqlPredicate> predicates) =>
+            predicates.SelectMany(p => p.Subterms).OfType<SqlPredicate.Compare>().SelectMany(c => new[] { c.Left, c.Right }).OfType<SqlValue.Parameter>().DistinctBy(p => p.Ordinal)
+                .ToDictionary(p => p.Ordinal, p => new RenderingPrinter.Slot(new CosmosDynamicValue(checked((int)p.Ordinal)) { TypeName = SqlTypeName.get(p.Type) }, CosmosRendering.HoldsStrings(p.Type), null));
 
         /// <summary>Each computed place the predicates read, by its spelling.</summary>
         internal static IReadOnlyDictionary<string, SqlValue.Call> ComputedOf(IEnumerable<SqlPredicate> predicates) =>
@@ -50,21 +60,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// What a round trip finds wrong with a form, or <c>null</c>: its print read back as another form or written otherwise,
         /// printed again from what was read as another text or other values, or not printed at all. A computed place is
-        /// printed as its call and read back by it (<see cref="CosmosSqlFormReader.PlacesOf"/>).
+        /// printed as its call and read back by it (<see cref="CosmosSqlFormReader.PlacesOf"/>), and a parameter's place as
+        /// its slot and read back as the place (3B).
         /// </summary>
-        internal static string? RoundTrip(ServiceForm form, IReadOnlyDictionary<string, JsonDocumentPath> paths, IReadOnlyDictionary<string, SqlValue.Call>? computed = null)
+        internal static string? RoundTrip(ServiceForm form, IReadOnlyDictionary<string, JsonDocumentPath> paths, IReadOnlyDictionary<string, SqlValue.Call>? computed = null,
+            IReadOnlyDictionary<long, RenderingPrinter.Slot>? slots = null)
         {
             try
             {
                 var parameters = new CosmosParameterList();
-                var text = RenderingPrinter.Print(form, paths, Alias, parameters, computed: computed);
-                var read = CosmosSqlFormReader.Read(text, parameters.Parameters, places: computed is null ? null : CosmosSqlFormReader.PlacesOf(computed.Values));
+                var text = RenderingPrinter.Print(form, paths, Alias, parameters, computed: computed, slots: slots);
+                var read = CosmosSqlFormReader.Read(text, parameters.Parameters, places: computed is null ? null : CosmosSqlFormReader.PlacesOf(computed.Values), slots: slots is { Count: > 0 });
                 // The reader a member carries stays in process: the text is what is printed.
                 if (read.Form.Text != form.Text || read.Written != text)
                     return $"{form} printed {text}, read back as {read.Form} written {read.Written}";
 
                 var again = new CosmosParameterList();
-                var reprinted = RenderingPrinter.Print(read.Form, paths, Alias, again, computed: computed);
+                var reprinted = RenderingPrinter.Print(read.Form, paths, Alias, again, computed: computed, slots: slots);
                 return reprinted == text && again.Parameters.SequenceEqual(parameters.Parameters) ? null : $"{form} printed {text}, and again {reprinted}";
             }
             catch (Exception e) when (e is ArgumentException or CosmosTranslationException)
@@ -89,7 +101,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             TestContext.Current.TestOutputHelper?.WriteLine($"{chosen.Count} forms chosen; their subforms by kind: {string.Join(", ", kinds.OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value}"))}");
 
             chosen.Should().HaveCountGreaterThan(200);
-            chosen.Select(c => RoundTrip(c.Form, c.Paths, c.Computed)).OfType<string>().Should().BeEmpty();
+            chosen.Select(c => RoundTrip(c.Form, c.Paths, c.Computed, c.Slots)).OfType<string>().Should().BeEmpty();
         }
 
         /// <summary>

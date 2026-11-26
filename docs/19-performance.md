@@ -106,7 +106,9 @@ statement used and which it could have used.
   a rare filter of many conditions up to about 300 ms — and the same filter planned again over the same
   schema looks the answer up, in a millisecond or less. A filter that differs only in a literal is a new
   filter, so an application that writes its values inline pays this for each new value; a parameter costs
-  nothing here, but over a path not declared a string sends only the property's presence (Chapter 8). A
+  nothing here, but over a path not declared a string sends only the property's presence, or for `<>`, and on
+  Azure for an ordering over a property whose declared strings stay below U+D800, that it holds another kind
+  or a string that compares so with the value (Chapter 8). A
   schema remembers its last 4,096 answers, about 4 MB, and beside them those the statements its planner
   still remembers were given: up to 256 statements for each container that declares a schema, and 256 for
   those that declare none. Each distinct filter also leaves values in the schema's rendering reasoning that

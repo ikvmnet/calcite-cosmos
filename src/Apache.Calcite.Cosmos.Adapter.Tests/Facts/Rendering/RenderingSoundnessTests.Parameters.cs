@@ -126,6 +126,115 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A text inequality with a parameter over a property no declaration types (3B; the census's p04) sends its string
+        /// branch, which the filter beneath reads as a conjunct of its own and proves, the value's slot named in it, while
+        /// Calcite's own filter above holds the inequality. Planned as a plan plans it, under both sets, and run through the
+        /// real reader over the documents line 35 draws, bound to every witness of a character parameter, the statement the
+        /// plan built keeps every document Calcite keeps, so the plan answers as Calcite answers; and a lone surrogate, which
+        /// no target can be sent, sends the branch as <c>true</c> and is rechecked in process rather than failing by name.
+        /// </summary>
+        [Fact]
+        public void AnInequalitysStringBranchAgainstAParameterAnswersAsCalciteDoes() =>
+            StringBranchAnswersAsCalciteDoes(() => new CosmosContainerMetadata("undeclared", ["/k"]), _ => true, "<>",
+                _ => "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))");
+
+        /// <summary>
+        /// An ordering with a text parameter over a property that may hold a number, whose declaration keeps its strings below
+        /// U+D800 (a <c>pattern</c> here), sends its string branch on Azure, where the service's code point order is Calcite's
+        /// UTF-16 order against every value, and the property's presence under the emulator's set, whose stored order moves
+        /// U+0000, which the value may hold. Planned and run as the inequality is, over the documents the declaration allows,
+        /// the statement keeps every document Calcite keeps under both sets, and on Azure a lone surrogate sends the branch as
+        /// <c>true</c> and is rechecked in process.
+        /// </summary>
+        [Theory]
+        [InlineData("<")]
+        [InlineData("<=")]
+        [InlineData(">")]
+        [InlineData(">=")]
+        public void AnOrderingsStringBranchAgainstAParameterAnswersAsCalciteDoes(string op) =>
+            StringBranchAnswersAsCalciteDoes(() => new CosmosContainerMetadata("ascii", ["/k"]).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
+                    """{ "type": "object", "properties": { "type": { "type": ["string", "number"], "pattern": "^[A-Za-z0-9 ]*$" } } }""")!)),
+                value => value is null or J.Num || value is J.Str s && Regex.IsMatch(s.Value, "^[A-Za-z0-9 ]*$"), op,
+                target => target == CosmosServiceTarget.Azure ? $"(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type {op} @p0)))" : "IS_DEFINED(c.type)");
+
+        /// <summary>
+        /// Plans <c>JSON_VALUE(c."DOC", '$.type') op ?</c> over the container as a plan plans it under both sets, holds the
+        /// statement to the condition each sends, and runs it through the real reader over the documents the declaration
+        /// allows, bound to every witness of a character parameter: every document Calcite keeps is kept, and where the string
+        /// branch is sent its fallback entry carries a recheck and a lone surrogate sends it as <c>true</c>.
+        /// </summary>
+        /// <param name="container">The container, made afresh for each set's reasoning.</param>
+        /// <param name="allows">Whether the declaration allows a document's <c>type</c> to hold a value, absent among them.</param>
+        /// <param name="op">The comparison.</param>
+        /// <param name="sent">The condition each set sends.</param>
+        static void StringBranchAnswersAsCalciteDoes(Func<CosmosContainerMetadata> container, Func<J?, bool> allows, string op, Func<CosmosServiceTarget, string> sent)
+        {
+            var type = SqlValue.Spell(JsonDocumentPath.Root.Property("type"));
+            var documents = DocumentValues.Where(allows).Select((value, k) =>
+            {
+                var document = RenderingDocumentSampler.Document([type], [value]);
+                document.Properties[Row] = new J.Num(k);
+                return document;
+            }).ToList();
+
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var set = CosmosRendering.SetFor(target);
+                var probe = new Opened();
+                var reasoning = new CosmosReasoning(new JsonFactGenerations(CosmosReasoning.Rows), new RenderingOracle(RenderingCheckRun.Measured, remembered: 1 << 10, wait: Timeout.InfiniteTimeSpan), probe);
+                var metadata = container();
+                var bound = RenderingInputs.Built([metadata.WithReasoning(reasoning).WithServiceTarget(target)]);
+                var plan = RenderingInputs.Differential("string branch", [$"SELECT c.\"id\" FROM {metadata.Name} AS c WHERE JSON_VALUE(c.\"DOC\", '$.type') {op} ?"], bound).Single().Plan();
+                var cosmos = Cosmos(plan) ?? throw new InvalidOperationException("the plan reads the container");
+                var query = Adapter.Rel.Convert.CosmosConverters.GenerateQuery(cosmos, cosmos.getCluster().getRexBuilder()).Query;
+
+                var where = sent(target);
+                var branch = where.Contains("@p0", StringComparison.Ordinal);
+                org.apache.calcite.plan.RelOptUtil.toString(plan).Split('\n')[0].Should().Contain("$condition=").And.Contain(op + "(", $"Calcite's own filter above holds the comparison under {set}");
+                query.Sql.Should().EndWith("WHERE " + where, $"what the comparison implies is sent under {set}");
+                if (branch)
+                {
+                    var entry = query.Fallbacks.Should().ContainSingle(f => f.Slots.SequenceEqual(new[] { "@p0" }) && f.Recheck != null,
+                        "the filter beneath admitted the branch, and rechecks it where its value cannot be sent").Which;
+                    entry.Text.Should().Contain($"c.type {(op == "<>" ? "!=" : op)} @p0", "the entry is the branch's");
+                    where.Should().Contain(entry.Text, "and names its text in the condition sent");
+                }
+                else
+                    query.Fallbacks.Should().BeNullOrEmpty($"presence names no slot under {set}");
+
+                var statement = probe.Statements.First(s => s.Statement.Conjuncts is [SqlPredicate.Compare { Right: SqlValue.Parameter }]);
+                var (fields, readings) = statement.BindingForCheck;
+                var calcite = CalciteInProcess.Bound(statement.Conjuncts[0], fields, readings) ?? throw new InvalidOperationException("Calcite compiles the comparison");
+                var (kept, fellBack) = (0, 0);
+                foreach (var witness in TextWitnesses)
+                {
+                    var named = new Dictionary<string, object?>(StringComparer.Ordinal) { ["?0"] = witness };
+                    var model = new ServiceModel(documents, ProbeRows.Measured.Serves[set].Single(), query, new Dictionary<string, SqlValue.Call>(StringComparer.Ordinal));
+                    var rows = new HashSet<int>();
+                    using (var cursor = CosmosCursors.Open(model, new Bound(named), query, row => row.GetProperty(Row).GetInt32()))
+                        while (cursor.Read())
+                            rows.Add(cursor.Current);
+
+                    model.Problems.Should().BeEmpty(Shown(witness));
+                    var replaced = branch && witness is not null && CosmosEncodable.Unencodable(witness) is not null;
+                    model.Statements.Any(s => s.Contains(" " + RenderingPrinter.Replacement, StringComparison.Ordinal)).Should().Be(replaced, $"{Shown(witness)} under {set}");
+                    fellBack += replaced ? 1 : 0;
+                    for (var k = 0; k < documents.Count; k++)
+                        if (calcite(documents[k], named) == Truths.True)
+                        {
+                            rows.Should().Contain(k, $"{Shown(witness)} under {set}: Calcite keeps {Documents.Json(documents[k])}");
+                            kept++;
+                        }
+                }
+
+                (kept > 0, fellBack > 0).Should().Be((true, branch), $"Calcite keeps documents, and where the branch is sent the witnesses holding a lone surrogate are sent it as true, under {set}");
+            }
+
+            static org.apache.calcite.rel.RelNode? Cosmos(org.apache.calcite.rel.RelNode node) => node is Adapter.Rel.CosmosRel ? node
+                : Enumerable.Range(0, node.getInputs().size()).Select(i => Cosmos((org.apache.calcite.rel.RelNode)node.getInputs().get(i))).FirstOrDefault(n => n is not null);
+        }
+
+        /// <summary>
         /// A container of line 35's own, declaring a number <c>x</c> and an integer <c>i</c> within ±2^53, and an integer
         /// <c>j</c> within ±100: a path over which S proves a <c>DOUBLE</c>, a <c>FLOAT</c> and a <c>BIGINT</c> comparison
         /// with a parameter, and a <c>TINYINT</c> and a <c>SMALLINT</c> one within its type, which no declaration of the
@@ -218,11 +327,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         ];
 
         /// <summary>
+        /// Text inequalities with a parameter over a property that may hold a number, beside an admitted equality and alone:
+        /// each weakens to its string branch (3B), which names the value's slot, sent as <c>true</c> where the value cannot be.
+        /// </summary>
+        static readonly string[] WeakenedStatements =
+        [
+            RenderingInputs.ParameterisedSql,
+            "SELECT c.\"id\" FROM typed AS c WHERE JSON_VALUE(c.\"DOC\", '$.label') <> ?",
+        ];
+
+        /// <summary>
         /// Line 35's population: the differential's statements with parameters, held permanently, the generated ones, the
-        /// orderings anchored beside one that is not, and the comparisons answered beside one that is not.
+        /// orderings anchored beside one that is not, the comparisons answered beside one that is not, and the inequalities
+        /// weakened to their string branch.
         /// </summary>
         internal static IReadOnlyList<string> ParameterPopulation =>
-            [.. CosmosDifferentialTests.ParameterisedStatements.Concat(GeneratedParameterStatements).Concat(AnchoredBesideStatements).Concat(AnsweredBesideStatements).Distinct()];
+            [.. CosmosDifferentialTests.ParameterisedStatements.Concat(GeneratedParameterStatements).Concat(AnchoredBesideStatements).Concat(AnsweredBesideStatements)
+                .Concat(WeakenedStatements).Distinct()];
 
         /// <summary>The witnesses of a character parameter (spec §10.2): a lone high and a lone low surrogate among them, and <c>a</c> with one, against a stored <c>a</c> U+FFFD.</summary>
         internal static readonly string?[] TextWitnesses = [null, "", "x", "\0", "﷐", "�", "", "\U0001F600", "30", "\uD83D", "\uDE00", "a\uD83D", "a"];

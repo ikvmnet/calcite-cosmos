@@ -525,7 +525,11 @@ condition Chapter 23 names, where it is sent in that spelling too (Chapter 15.3)
 **A comparison with a parameter is reasoned as one with a literal is** (8.1). It is sent in a form the
 plan proves keeps exactly the rows SQL keeps for every value of its type; or for every value with nothing
 at or above U+D800, the value deciding when it arrives and the rest checked in process (below); or, where
-neither is proved, the comparison stays in process and only what the plan proves it implies is sent. A
+neither is proved, the comparison stays in process and only what the plan proves it implies is sent: for
+`<>` over a property that may hold a number or a boolean, and on Azure for an ordering over one whose
+declared strings stay below U+D800 (an `enum` or a `pattern`, Chapter 14.4), that it holds another kind or a
+string that compares so with the value, as against text a number renders as (8.3); for `<>`,
+`(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
 condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
 through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `MOD`, a `CASE` whose
 value is compared or tested, a test of the whole document — is the exception, written whole as the adapter
