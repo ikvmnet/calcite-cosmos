@@ -11,6 +11,7 @@ using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
 using Apache.Calcite.Extensions.Runtime;
 
 using FluentAssertions;
+using FluentAssertions.Execution;
 
 using Microsoft.Azure.Cosmos;
 
@@ -355,6 +356,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             CosmosLookup.Normalize(new java.math.BigDecimal("7.00"), SqlTypeName.DECIMAL).Should().Be(CosmosLookup.Normalize((decimal)7, SqlTypeName.DECIMAL));
             CosmosLookup.Normalize(java.lang.Boolean.TRUE, SqlTypeName.BOOLEAN).Should().Be(true);
             CosmosLookup.Normalize(java.lang.Boolean.FALSE, SqlTypeName.BOOLEAN).Should().Be(CosmosLookup.Normalize(false, SqlTypeName.BOOLEAN));
+        }
+
+        /// <summary>
+        /// A key is sent as the kind of value a parameter of the join's comparison type is sent as
+        /// (<see cref="Cosmos.Facts.ParameterValueKinds"/>), whichever box a batch holds it in, and in the emulator's stored
+        /// spelling too: an integer type's a long, an approximate type's a double, a character type's a string,
+        /// <c>BOOLEAN</c>'s a boolean. The rendering graph proves the restriction over a parameter of that type, placing a
+        /// stored value against the key by the kind the table gives, so what the lookup sends is held to the table here, as
+        /// the bind is (<c>CosmosQueriesTests.AValueIsSentAsTheKindTheRenderingGraphReadsItsTypeAs</c>).
+        /// </summary>
+        [Fact]
+        public void AKeyIsSentAsTheKindTheRenderingGraphReadsItsComparisonTypeAs()
+        {
+            object[] numbers = [java.lang.Byte.valueOf((byte)7), unchecked((byte)0xF9), java.lang.Short.valueOf((short)7), java.lang.Integer.valueOf(7), 7,
+                java.lang.Long.valueOf(7L), 7L, java.lang.Float.valueOf(0.5f), 0.5f, java.lang.Double.valueOf(0.1d), 0.1d];
+            var held = new Dictionary<string, object[]>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = numbers,
+                [Cosmos.Facts.ParameterValueKinds.Double] = numbers,
+                [Cosmos.Facts.ParameterValueKinds.String] = ["x", "", "a", "a\u0000"],
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = [java.lang.Boolean.TRUE, java.lang.Boolean.FALSE, true],
+            };
+            var sentAs = new Dictionary<string, Type>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = typeof(long),
+                [Cosmos.Facts.ParameterValueKinds.Double] = typeof(double),
+                [Cosmos.Facts.ParameterValueKinds.String] = typeof(string),
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = typeof(bool),
+            };
+
+            using var scope = new AssertionScope();
+            Cosmos.Facts.ParameterValueKinds.ByType.Should().NotBeEmpty();
+            foreach (var (name, kind) in Cosmos.Facts.ParameterValueKinds.ByType)
+            {
+                var type = SqlTypeName.get(name);
+                foreach (var key in held[kind])
+                {
+                    var normalized = CosmosLookup.Normalize(key, type);
+                    CosmosLookup.Sent(normalized).Should().BeOfType(sentAs[kind], $"{name} held as {key} ({key.GetType().Name})");
+                    CosmosLookup.Sent(CosmosLookup.SpellStored(null)(normalized!)).Should().BeOfType(sentAs[kind], $"{name} held as {key} ({key.GetType().Name}) in the emulator's spelling");
+                }
+            }
         }
 
         /// <summary>A <c>DoubleAdder</c> holding <paramref name="value"/>, a Java number Calcite holds no value in.</summary>

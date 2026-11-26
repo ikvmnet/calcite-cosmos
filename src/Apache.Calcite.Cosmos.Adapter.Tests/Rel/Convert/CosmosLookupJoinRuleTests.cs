@@ -75,6 +75,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                     { "properties": { "kind": { "const": "b" }, "label": { "type": "integer" } } } ] }
                 """)));
 
+        /// <summary>
+        /// A container declaring <c>label</c> a string, <c>whole</c> an integer and <c>fraction</c> a number within 2^53 of
+        /// zero, <c>small</c> an integer a <c>TINYINT</c> holds and <c>share</c> a number whose <c>minimum</c> is 0;
+        /// <c>n</c> and <c>price</c> undeclared.
+        /// </summary>
+        static readonly CosmosContainerMetadata Gauges = TestReasoning.Bind(new CosmosContainerMetadata("gauges", new[] { "/category" }))
+            .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""
+                { "type": "object",
+                  "properties": {
+                    "label": { "type": "string" },
+                    "whole": { "type": "integer", "minimum": -9007199254740992, "maximum": 9007199254740992 },
+                    "fraction": { "type": "number", "minimum": -9007199254740992, "maximum": 9007199254740992 },
+                    "small": { "type": "integer", "minimum": -128, "maximum": 127 },
+                    "share": { "type": "number", "minimum": 0 } } }
+                """)));
+
+        CosmosTable _gauges = null!;
         CosmosTable _kinds = null!;
         CosmosTable _products = null!;
         CosmosTable _orders = null!;
@@ -90,6 +107,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             _parks = new CosmosTable(Parks);
             _labels = new CosmosTable(Labels);
             _kinds = new CosmosTable(Kinds);
+            _gauges = new CosmosTable(Gauges);
         }
 
         RelNode PlanLogical(string sql, bool expand = false)
@@ -103,6 +121,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             rootSchema.add("parks", _parks);
             rootSchema.add("labels", _labels);
             rootSchema.add("kinds", _kinds);
+            rootSchema.add("gauges", _gauges);
 
             var properties = new java.util.Properties();
             properties.setProperty("caseSensitive", "true");
@@ -164,6 +183,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                 planner.addRule(rule);
 
             foreach (var rule in CosmosRules.GetRules(_kinds.Convention))
+                planner.addRule(rule);
+
+            foreach (var rule in CosmosRules.GetRules(_gauges.Convention))
                 planner.addRule(rule);
 
             foreach (var rule in ClrCursorRules.Rules())
@@ -381,25 +403,129 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             """;
 
         /// <summary>
-        /// A key read as text is restricted on the stored value where what the probe's filter keeps says the value is a
-        /// string: kind <c>a</c> declares <c>label</c> one, and kind <c>b</c> an integer, whose rendering is not its value.
+        /// A key read as text over a path only the probe's own filter makes a string is no lookup: the rendering graph asks
+        /// the restriction of the container's declaration, which gives <c>label</c> a string in kind <c>a</c> and an
+        /// integer in kind <c>b</c>, whose rendering is not its value.
         /// </summary>
         /// <remarks>
-        /// The restriction is written beside the probe's <c>WHERE</c>, so it has to be exact only on the rows that keeps
-        /// (L1). Read off the declaration alone, as it was, neither kind's view was a lookup.
+        /// The rule restricted kind <c>a</c>'s view on what its filter keeps (L1) before the graph decided the restriction.
+        /// Declining it costs request units alone: the join reads the container side's documents of kind <c>a</c>, and
+        /// matches them as before. <c>TODO.md</c> records it.
         /// </remarks>
         [Fact]
-        public void ATextKeyOverAPathTheProbesKindDeclaresAStringIsALookup()
+        public void ATextKeyOverAPathOnlyTheProbesKindDeclaresAStringIsNotALookup()
         {
-            var plan = Plan(string.Format(ByKindLabel, "'a'"));
+            foreach (var kind in new[] { "'a'", "'b'" })
+            {
+                var plan = Plan(string.Format(ByKindLabel, kind));
+                FindAll<CosmosLookupJoin>(plan).Should().NotContain(j => ReferenceEquals(j.getRight().getConvention(), _kinds.Convention),
+                    "the declaration lets label hold a number, whose rendering the restriction would not find:\n" + Text(plan));
+                Claimed(PlanLogical(string.Format(ByKindLabel, kind))).Should().BeNull(kind);
+            }
+        }
 
-            var lookup = Find<CosmosLookupJoin>(plan);
-            lookup.Should().NotBeNull("the kind a documents are fetched by key:\n" + Text(plan));
-            lookup!.getRight().getConvention().Should().BeSameAs(_kinds.Convention);
+        // ── The restriction asked of the rendering graph ──────────────────────────
 
-            var integers = Plan(string.Format(ByKindLabel, "'b'"));
-            FindAll<CosmosLookupJoin>(integers).Should().NotContain(j => ReferenceEquals(j.getRight().getConvention(), _kinds.Convention),
-                "a stored 30 renders as '30', and the restriction compares the raw value:\n" + Text(integers));
+        /// <summary>
+        /// The verdict the rendering graph gives a join's restriction: the key column equal to a parameter of the join's
+        /// comparison type, over the probe's binding, claimed in check mode as the form <c>path = @k</c>, as
+        /// <c>CosmosLookupJoinRule.TryProbeKey</c> asks it.
+        /// </summary>
+        static Apache.Calcite.Cosmos.Facts.Rendering.Verdict? Claimed(RelNode logical)
+        {
+            var join = Find<org.apache.calcite.rel.core.Join>(logical)!;
+            var probe = ((java.lang.Integer)join.analyzeCondition().rightKeys.get(0)).intValue();
+            CosmosImplementor.TryBindOutput(join.getRight(), out var fields, out var readings, out _, out _, out var container).Should().BeTrue();
+
+            var rex = join.getCluster().getRexBuilder();
+            var condition = rex.makeCall(org.apache.calcite.sql.fun.SqlStdOperatorTable.EQUALS, RexInputRef.of(probe, join.getRight().getRowType()),
+                rex.makeDynamicParam(Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(join)!, 0));
+            var statement = CosmosFilterStatement.Of(condition, fields, readings, container!, rex);
+            var compare = statement.Statement.Conjuncts.Should().ContainSingle().Which.Should().BeOfType<Apache.Calcite.Cosmos.Facts.SqlPredicate.Compare>().Subject;
+            return statement.Claims(0, Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.ComparePathsOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal,
+                Apache.Calcite.Cosmos.Facts.SqlValue.Spell(compare.Left.PathRead!.Value), Apache.Calcite.Cosmos.Facts.Rendering.PlaceSpellings.Parameter(0)));
+        }
+
+        /// <summary>A small side of one key of a type, joined to a column of <c>gauges</c>.</summary>
+        static string ByGauge(string key, string column) => $"""
+            SELECT p."id"
+            FROM (VALUES ({key})) AS v(k)
+            JOIN (SELECT c."id", {column} AS "m" FROM gauges AS c) AS p
+              ON v.k = p."m"
+            """;
+
+        /// <summary>
+        /// The restriction is taken where the rendering graph proves the equality's form keeps exactly the documents the
+        /// equality keeps, or every one of them, the join's own comparison dropping the rest; and declined where it proves
+        /// neither, the join then Calcite's own, reading the container whole.
+        /// </summary>
+        /// <remarks>
+        /// <list type="bullet">
+        /// <item><description><c>id</c>, a string in every document, keeps exactly the equality's documents.</description></item>
+        /// <item><description>A text key over a path declared a string is the stored value; over an undeclared path it is a
+        /// rendering, and a stored <c>30</c> would be lost to the key <c>'30'</c>.</description></item>
+        /// <item><description>A typed key over a path that may hold another type, a JSON null among them, keeps every
+        /// document the equality keeps, and more: the documents holding null, which a null key would keep and no batch
+        /// holds. Over a path declared a number, which holds no null, it keeps exactly the equality's.</description></item>
+        /// <item><description>A <c>BIGINT</c> key over a path that may hold an integer past 2^53, where the graph keeps no
+        /// spelling of a whole number, is declined at a cost in request units; within 2^53 of zero it is taken.</description></item>
+        /// <item><description>A <c>REAL</c> key over a path that may hold a number is declined, a <c>REAL</c> column reading
+        /// a stored number as its float, and a <c>DOUBLE</c> or <c>FLOAT</c> key over a path that may hold an integer past
+        /// 2^53, which its column reads as its double: correctness fixes, the restriction having lost the document Calcite's
+        /// own join matches. Over a path declared a number within 2^53 of zero, a <c>DOUBLE</c> or <c>FLOAT</c> key is
+        /// taken.</description></item>
+        /// <item><description>A <c>TINYINT</c> key is taken where the declaration makes the path an integer or a number whose
+        /// <c>minimum</c> is 0 or more, and declined where it may hold a number with a point below 0.</description></item>
+        /// <item><description>A typed key over a path declared another kind, a string for a <c>REAL</c> key or an integer
+        /// for a <c>BOOLEAN</c> one, is taken: its column fails on every value the path holds, which the graph sets aside as
+        /// it does a filter's, so the join answers where Calcite's own join fails on a document holding one
+        /// (<c>TODO.md</c>'s <i>The lookup join answers where Calcite's own join fails on a document no key
+        /// fetches</i>).</description></item>
+        /// </list>
+        /// </remarks>
+        [Theory]
+        [InlineData("'x'", "c.\"id\"", "Equal")]
+        [InlineData("'30'", "JSON_VALUE(c.\"DOC\", '$.label')", "Equal")]
+        [InlineData("'30'", "JSON_VALUE(c.\"DOC\", '$.n')", null)]
+        [InlineData("120", "JSON_VALUE(c.\"DOC\", '$.price' RETURNING INTEGER)", "Implies")]
+        [InlineData("CAST(7 AS SMALLINT)", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING SMALLINT)", "Implies")]
+        [InlineData("CAST(9007199254740993 AS BIGINT)", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT)", null)]
+        [InlineData("CAST(7 AS BIGINT)", "JSON_VALUE(c.\"DOC\", '$.whole' RETURNING BIGINT)", "Equal")]
+        [InlineData("CAST(0.1 AS REAL)", "JSON_VALUE(c.\"DOC\", '$.fraction' RETURNING REAL)", null)]
+        [InlineData("CAST(0.1 AS REAL)", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING REAL)", null)]
+        [InlineData("9007199254740992e0", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE)", null)]
+        [InlineData("CAST(9007199254740992e0 AS FLOAT)", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING FLOAT)", null)]
+        [InlineData("1.5e0", "JSON_VALUE(c.\"DOC\", '$.fraction' RETURNING DOUBLE)", "Equal")]
+        [InlineData("CAST(1.5e0 AS FLOAT)", "JSON_VALUE(c.\"DOC\", '$.fraction' RETURNING FLOAT)", "Equal")]
+        [InlineData("CAST(-1 AS TINYINT)", "JSON_VALUE(c.\"DOC\", '$.small' RETURNING TINYINT)", "Equal")]
+        [InlineData("CAST(-1 AS TINYINT)", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING TINYINT)", null)]
+        [InlineData("CAST(7 AS TINYINT)", "JSON_VALUE(c.\"DOC\", '$.share' RETURNING TINYINT)", "Equal")]
+        [InlineData("CAST(7 AS TINYINT)", "JSON_VALUE(c.\"DOC\", '$.fraction' RETURNING TINYINT)", null)]
+        [InlineData("CAST(0.1 AS REAL)", "JSON_VALUE(c.\"DOC\", '$.label' RETURNING REAL)", "Equal")]
+        [InlineData("TRUE", "JSON_VALUE(c.\"DOC\", '$.whole' RETURNING BOOLEAN)", "Equal")]
+        public void TheRestrictionIsTakenWhereTheRenderingGraphProvesIt(string key, string column, string? verdict)
+        {
+            var sql = ByGauge(key, column);
+            var claimed = Claimed(PlanLogical(sql));
+            (claimed?.ToString()).Should().Be(verdict, sql);
+
+            var plan = Plan(sql);
+            FindAll<CosmosLookupJoin>(plan).Any(j => ReferenceEquals(j.getRight().getConvention(), _gauges.Convention))
+                .Should().Be(verdict is not null, "the restriction is taken where the graph proves it:\n" + Text(plan));
+        }
+
+        /// <summary>
+        /// A <c>BIGINT</c> key over a path that may hold a number with a point, whose <c>BIGINT</c> column fails in Calcite
+        /// on a document holding <c>1.5</c>: the rendering graph takes the restriction, setting the failure aside as it does
+        /// a filter's, so the join answers where Calcite's own join fails on such a document no key fetches
+        /// (<c>TODO.md</c>'s <i>The lookup join answers where Calcite's own join fails on a document no key fetches</i>).
+        /// </summary>
+        [Fact]
+        public void ABigintKeyOverAPathThatMayHoldAFractionIsRestricted()
+        {
+            var sql = ByGauge("CAST(7 AS BIGINT)", "JSON_VALUE(c.\"DOC\", '$.fraction' RETURNING BIGINT)");
+            Claimed(PlanLogical(sql)).Should().Be(Apache.Calcite.Cosmos.Facts.Rendering.Verdict.Equal);
+            FindAll<CosmosLookupJoin>(Plan(sql)).Should().Contain(j => ReferenceEquals(j.getRight().getConvention(), _gauges.Convention));
         }
 
         // ── Not chosen, and each for a reason ─────────────────────────────────────

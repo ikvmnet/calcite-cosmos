@@ -1837,20 +1837,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>Three operators act on the stored value in the field's place, and each has to ask.</b> A
+        /// <b>Two operators act on the stored value in the field's place, and each has to ask.</b> A
         /// field bound to a path lets an operator above it address the document — which is what the
         /// binding is for, and which says nothing about whether the stored value and the column agree.
-        /// The lookup join restricts <c>path IN (@k…)</c> and matches the column; a grouping key groups
-        /// the value the service holds and SQL groups the column; a sort orders by the path and SQL
-        /// orders the column. Each is right exactly where the two are the same value, and that is a
-        /// question about the field's <see cref="CosmosReading"/>, asked here once so that the three
-        /// cannot answer it three ways.
-        /// </para>
-        /// <para>
-        /// <b>The lookup join asks it</b>, of a key column the probe side reads as text: its
-        /// restriction is the raw <c>path IN (@k…)</c>, which is an equality against a parameter once
-        /// per key. See <c>CosmosLookupJoinRule.TryProbeKey</c>. So do a grouping key and a sort key.
-        /// Each asks <see cref="IsDeclared"/> of the facts it was handed.
+        /// A grouping key groups the value the service holds and SQL groups the column; a sort orders by
+        /// the path and SQL orders the column. Each is right exactly where the two are the same value,
+        /// and that is a question about the field's <see cref="CosmosReading"/>, asked here once so that
+        /// the two cannot answer it two ways. Each asks <see cref="IsDeclared"/> of the facts it was
+        /// handed. The lookup join's restriction, <c>path IN (@k…)</c> matched to the column, is an
+        /// equality with a parameter once per key, and the rendering graph decides it as it decides one
+        /// in a filter (<c>CosmosLookupJoinRule.TryProbeKey</c>).
         /// </para>
         /// <para>
         /// <b>Read as declared</b>, the column is the stored value — unless a <c>RETURNING</c> asserted
@@ -1881,10 +1877,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// A caller with an exception of its own takes it before asking. A grouping by the document
         /// column groups nothing, no two documents being equal, and a grouping by a field read as
         /// declared groups what the projection wrote, which for a typed accessor is its guard and not
-        /// the path — see <c>CosmosAggregate.GroupsAsTheColumnReads</c>. A lookup key read as
-        /// declared is bound as a parameter of its type, which no stored value of another type equals
-        /// — see <c>CosmosLookupJoinRule.IsRestrictedAsStored</c>. And a sort refuses an array however
-        /// it is read, the service's order over arrays not being SQL's — see
+        /// the path — see <c>CosmosAggregate.GroupsAsTheColumnReads</c>. And a sort refuses an array
+        /// however it is read, the service's order over arrays not being SQL's — see
         /// <c>CosmosSort.TryResolveSortKeys</c>.
         /// </para>
         /// </remarks>

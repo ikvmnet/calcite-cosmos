@@ -18,8 +18,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
     /// <summary>
     /// S as production asks it: one generate bundle a question, of one statement round's roots, imported from the node the
-    /// round renders from with later rounds' atoms stated beneath their strata; remembered by its content across statements,
-    /// plans and generations, and declined, never thrown, where S cannot answer. Every filter a plan pushes asks it.
+    /// round renders from with later rounds' atoms stated beneath their strata, or one check bundle of a form claimed of a
+    /// root (3B, a lookup's restriction); remembered by its content across statements, plans and generations, and declined,
+    /// never thrown, where S cannot answer. Every filter a plan pushes asks it.
     /// </summary>
     /// <remarks>
     /// It decides whether an answer may be read and kept, never what it is: <c>DESIGN.md</c>, <i>The production oracle</i>.
@@ -105,11 +106,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public void Warm() => _graph.Warm();
 
         /// <summary>
-        /// Generate mode's answer of each root, from one bundle: imported from <paramref name="root"/>, each atom
-        /// <paramref name="beneath"/> names stated beneath its stratum, run, and read; the remembered answer where one is
-        /// filed under the question's key, whether a generation answers or not. A decline is returned and counted, never
-        /// remembered, and nothing throws: a node its owner let go, and so disposed, declines too, so the caller keeps the
-        /// node's owner reachable (<see cref="CosmosStatementScope.ContextFor"/>).
+        /// Generate mode's answer of each root, or check mode's of a form claimed of one, from one bundle: imported from
+        /// <paramref name="root"/>, each atom <paramref name="beneath"/> names stated beneath its stratum, run, and read; the
+        /// remembered answer where one is filed under the question's key, whether a generation answers or not. A decline is
+        /// returned and counted, never remembered, and nothing throws: a node its owner let go, and so disposed, declines too,
+        /// so the caller keeps the node's owner reachable (<see cref="CosmosStatementScope.ContextFor"/>).
         /// </summary>
         /// <param name="set">The set the statement is planned under.</param>
         /// <param name="roots">The pending conjuncts and the round's junctions.</param>
@@ -123,10 +124,18 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// run, and the time from opening it to its roots' answers: what a test's probe judges and the cost instrument counts,
         /// read off the one bundle that answered.
         /// </param>
+        /// <param name="claim">
+        /// A form claimed of one of the roots, which the bundle asks in check mode in place of generate mode (3B, a lookup's
+        /// restriction): the gate judges the form alone, and the answer says the strongest verdict it holds at
+        /// (<see cref="RenderingBundleAnswer.Claimed"/>). None for generate mode.
+        /// </param>
         public RenderingBundleAnswer Ask(RenderingSet set, IReadOnlyList<SqlPredicate> roots, IReadOnlyDictionary<long, SqlValue>? opaques, ImportSource source,
             Scope? root, PredicateRules? rules, IReadOnlyList<(SqlPredicate Atom, ImportSource Source, Scope? Node, PredicateRules? Rules)>? beneath = null,
-            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened = null)
+            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened = null, (SqlPredicate Root, ServiceForm Form)? claim = null)
         {
+            if (claim is var (claimed, _) && roots.All(r => r.Digest != claimed.Digest))
+                throw new ArgumentException("A form is claimed of a root the question does not ask.", nameof(claim));
+
             var started = Stopwatch.GetTimestamp();
             var paths = roots.SelectMany(r => r.Places).ToList();
             RenderingBundleAnswer? answer = null;
@@ -145,7 +154,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             // A remembered answer needs no generation: every generation defined alike hashes alike, so a hit is served while
             // none answers, the first built or a successor building.
             if (import is not null && _graph.Digest is { } digest)
-                answer = Memo.GetOrAdd(_keyOf(RenderingQuestionKey.Of(roots, opaques, import, set, digest)), null, out hit);
+                answer = Memo.GetOrAdd(_keyOf(RenderingQuestionKey.Of(roots, opaques, import, set, digest, claim)), null, out hit);
 
             if (import is not null && answer is null)
             {
@@ -153,8 +162,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                     answer = Declined(roots, Unavailable, _graph.Failure?.Message ?? "no generation within " + _wait);
                 else
                 {
-                    var key = _keyOf(RenderingQuestionKey.Of(roots, opaques, import, set, RenderingAnswerMemo.DigestOf(theory)));
-                    answer = Memo.GetOrAdd(key, () => Generated(key, theory, set, roots, opaques, source, root, rules, paths, beneath, opened), out hit)!;
+                    var key = _keyOf(RenderingQuestionKey.Of(roots, opaques, import, set, RenderingAnswerMemo.DigestOf(theory), claim));
+                    answer = Memo.GetOrAdd(key, () => Generated(key, theory, set, roots, opaques, source, root, rules, paths, beneath, opened, claim), out hit)!;
                 }
             }
 
@@ -177,7 +186,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// </summary>
         RenderingBundleAnswer Generated(RenderingQuestionKey key, RenderingTheory theory, RenderingSet set, IReadOnlyList<SqlPredicate> roots, IReadOnlyDictionary<long, SqlValue>? opaques,
             ImportSource source, Scope? root, PredicateRules? rules, List<JsonDocumentPath> paths, IReadOnlyList<(SqlPredicate, ImportSource, Scope?, PredicateRules?)>? beneath,
-            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened)
+            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened, (SqlPredicate Root, ServiceForm Form)? claim)
         {
             var started = Stopwatch.GetTimestamp();
             RenderingBundleAnswer Failed(Exception e)
@@ -194,6 +203,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 var asked = roots.DistinctBy(r => r.Digest).ToList();
                 var terms = asked.Select(r => bundle.Write(r, opaques)).ToList();
                 var import = RenderingImporter.Import(bundle, source, root, rules, null, paths, beneath, Readings, roots.SelectMany(r => r.Computed));
+                if (claim is var (claimed, form))
+                    return Checked(key, bundle, asked, terms, asked.FindIndex(r => r.Digest == claimed.Digest), form, import, opened, started, Failed);
+
                 foreach (var term in terms)
                     bundle.Generate(term);
 
@@ -216,6 +228,33 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             {
                 return Failed(e);
             }
+        }
+
+        /// <summary>
+        /// Check mode's answer of one bundle (3B, a lookup's restriction): a form claimed of a root at <c>Pos</c>, run as the
+        /// check runs, and read at both verdicts; the root's answer the claim's at <c>Equal</c>, with no best, and the
+        /// strongest verdict the form holds at beside it, a proof holding of nothing, Calcite raising on every cell, read as
+        /// none, as the lift reads one (<see cref="RenderingBundleAnswer.Claimed"/>).
+        /// </summary>
+        static RenderingBundleAnswer Checked(RenderingQuestionKey key, RenderingBundle bundle, List<SqlPredicate> asked, List<Pred> terms, int index, ServiceForm form,
+            ImportReport import, Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened, long started, Func<Exception, RenderingBundleAnswer> failed)
+        {
+            var claimed = terms[index];
+            bundle.Claim(claimed, form);
+            var run = bundle.Run();
+            var (equal, implies) = (bundle.Read(claimed, form, Verdict.Equal), bundle.Read(claimed, form, Verdict.Implies));
+            if (bundle.Failure is { } failure)
+                return failed(failure);
+
+            opened?.Invoke(bundle, terms, import, run, Stopwatch.GetElapsedTime(started));
+
+            var answers = asked.Select((r, i) => (r.Digest, Answer: i == index
+                ? new RenderingAnswer(equal.Kind, null, null, equal.Proof, equal.Reason)
+                : new RenderingAnswer(RenderingVerdictKind.Unproven, null, null, null, "no form claimed"))).ToDictionary(a => a.Digest, a => a.Answer);
+            var declined = equal.Kind == RenderingVerdictKind.Conflict || implies.Kind == RenderingVerdictKind.Conflict ? Conflict : null;
+            Verdict? held = equal is { Kind: RenderingVerdictKind.Proven, Vacuous: false } ? Verdict.Equal
+                : implies is { Kind: RenderingVerdictKind.Proven, Vacuous: false } ? Verdict.Implies : null;
+            return new(answers, declined, key, new(0, 1, declined is null ? 0 : 1, bundle.Iterations, TimeSpan.Zero), Claimed: held);
         }
 
         /// <summary>
@@ -348,10 +387,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// answer's its lookup alone; the spelling S chose of each computed place's call its roots read
         /// (<c>callspelling</c>, G6), which the printer writes, none for a call every spelling of whose function is one; and
         /// the classes each anchored parameter's anchor place holds, by its ordinal (3B), which the printer records the bands
-        /// an anchored comparison leaves out from, none where S wrote no anchor place.
+        /// an anchored comparison leaves out from, none where S wrote no anchor place; and of a form claimed in check mode
+        /// (3B, a lookup's restriction), the strongest verdict it holds at, <see cref="Verdict.Equal"/> or
+        /// <see cref="Verdict.Implies"/>, none where it holds at neither, the bundle declined or the question was generate
+        /// mode's.
         /// </summary>
         internal sealed record RenderingBundleAnswer(IReadOnlyDictionary<string, RenderingAnswer> Roots, string? Declined, RenderingQuestionKey? Key, RenderingCost Cost,
-            IReadOnlyDictionary<SqlValue.Call, long>? Spellings = null, IReadOnlyDictionary<long, ValueSet<string>>? Anchors = null)
+            IReadOnlyDictionary<SqlValue.Call, long>? Spellings = null, IReadOnlyDictionary<long, ValueSet<string>>? Anchors = null, Verdict? Claimed = null)
         {
 
             /// <summary>The answer of one root.</summary>

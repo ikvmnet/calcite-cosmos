@@ -78,7 +78,8 @@ booleans as booleans, a geometry as its GeoJSON object. A lookup join's keys mus
 booleans, or `UUID`s read from a path whose schema gives it a UUID format, which are sent in the stored
 spelling; a `VARIANT` or `ANY` key cannot be bound (Chapter 12). A string key read by `JSON_VALUE`
 without `RETURNING` is a rendering of whatever the path holds, and is bound only where the schema
-declares the path a string.
+declares the path a string; a number key only where the plan proves the column reads the numbers the
+path may hold as the service holds them (Chapter 12).
 
 A partition key value recovered from a predicate is built from the literal's type — a string, a
 boolean, a number, or null.

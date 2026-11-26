@@ -107,7 +107,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         void ICosmosRenderingProbe.Opened(CosmosFilterStatement statement, CosmosFilterRendering.Question question, RenderingBundle bundle, IReadOnlyList<Pred> terms,
             ImportReport import, RenderingRun run, TimeSpan elapsed)
         {
-            var key = RenderingQuestionKey.Of(question.Roots, statement.Statement.Opaques, import, question.Set, RenderingAnswerMemo.DigestOf(bundle.Theory));
+            var key = RenderingQuestionKey.Of(question.Roots, statement.Statement.Opaques, import, question.Set, RenderingAnswerMemo.DigestOf(bundle.Theory), question.Claim);
             var id = Interlocked.Increment(ref _next);
             var nodes = question.Roots.SelectMany(r => r.Subterms).DistinctBy(n => n.Digest).ToList();
 

@@ -339,6 +339,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
         }
 
+        /// <summary>
+        /// S's verdict on a form C# would write for a conjunct, claimed at <c>Pos</c> in check mode under the statement's own
+        /// set, from the declaration (3B, spec §3.8, a lookup's restriction): the strongest of <see cref="Verdict.Equal"/> and
+        /// <see cref="Verdict.Implies"/> it holds at; none where it holds at neither, S declines, the conjunct is the
+        /// translator's or a test turned S off. Asked of the schema's oracle and remembered there as the admission's questions
+        /// are, a test's probe told of its bundle as of theirs, opening no stratum.
+        /// </summary>
+        internal Verdict? Claims(int conjunct, ServiceForm form)
+        {
+            if (_container.Reasoning is null or { RenderingOff: true } || Owned(conjunct) == false)
+                return null;
+
+            lock (_lock)
+                return new CosmosFilterRendering(this, CosmosRendering.SetFor(_container.ServiceTarget), _container.Reasoning.Probe, _owned!, _container.Name).Claims(Scope, conjunct, form);
+        }
+
         /// <summary>The form S chose for a conjunct it admitted, which implementation prints; none where S was asked nothing.</summary>
         internal ServiceForm? Form(int conjunct) => RenderingFor(null) is { } r && Scope.StratumOf(conjunct) > 0 ? r.Resolution.Forms.GetValueOrDefault(conjunct) : null;
 

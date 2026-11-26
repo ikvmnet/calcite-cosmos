@@ -3613,39 +3613,19 @@ across documents* and *A join of a container to itself* is the record.
   same, an empty `Values` and no request. The fix wants the lookup join offered only where nothing above it that reads
   the probe side may raise, asked of the facts graph, or such a filter kept beneath the probe side, which reads every
   document and fails as Calcite does.
-- **Calcite's own join never matches a `REAL`, `FLOAT` or `DOUBLE` `-0.0` key with `0.0`, and the lookup join matches it
-  as `=` does** — *small, a row Calcite's own join does not answer, in a left join in place of its unmatched one;
+- **Calcite's own join never matches a `FLOAT` or `DOUBLE` `-0.0` key with `0.0`, and the lookup join matches it as
+  `=` does** — *small, a row Calcite's own join does not answer, in a left join in place of its unmatched one;
   recorded, not planned.* Calcite's equi-join in process, a hash join for the lookup join's own shape and a merge join
   between two in-process tables, never matches `-0.0` with `0.0`, alone or beside one
-  (`CosmosLookupJoinTests.ANegativeZeroKeyMatchesAStoredZeroWhereCalcitesOwnJoinDoesNot` over each of the three,
+  (`CosmosLookupJoinTests.ANegativeZeroKeyMatchesAStoredZeroWhereCalcitesOwnJoinDoesNot`,
   `Calcite.AnEquiJoinMatchesKeysAsEquality`), where `=` matches them. `CosmosLookup.Normalize` compares a key as `=`
-  compares it after Calcite's cast to the join's comparison type, so a small side's `-0.0` is joined to the documents
+  compares it after Calcite's cast to the join's comparison type, so where the restriction is taken, a `FLOAT` or
+  `DOUBLE` key over a path declared a number within 2^53 of zero, a small side's `-0.0` is joined to the documents
   holding `0`, which Calcite's own join leaves unmatched. The service reads a stored `-0` or `-0.0` back as `0`
-  (`Service.IntegralNumbersReadBackAsHeld`), but a `REAL` column reads a negative number too small for a float, such as
-  a stored `-1e-50`, as `-0.0`
-  (`CosmosLookupJoinTests.CalcitesOwnJoinMatchesAMinusZeroKeyWithANumberARealColumnReadsAsMinusZero`). Calcite's own
-  join matches a small side's `-0.0` with that document, which the restriction, sending `0`, never fetches (the next
-  entry); fetched, it would be joined to a small side's `0.0` as well, which Calcite's own join does not do. Following
-  Calcite's joins would answer by the plan Calcite chose rather than by the condition the query wrote.
-- **The lookup join's restriction leaves out a document whose typed column reads its number as another value** —
-  *medium, a wrong answer, older than the key match; settled when the rendering graph is asked for the restriction
-  (3B).* `CosmosLookupJoinRule` restricts a typed key column outright (`IsRestrictedAsStored`), and the restriction
-  `path IN (@k0, …)` names each key's number, which the service compares by value with the number a document holds. A
-  typed column reads some stored numbers as another value (`Calcite.ColumnReadsWholeNumbersAsItsType`): a `REAL`
-  column reads a stored `0.1` as the float nearest it, `1e-50` and `-1e-50` as `0.0` and `-0.0`, and a `DOUBLE` or
-  `FLOAT` column a stored integer past 2^53 as its double. A key equal to what the column reads is sent as a number the
-  document does not hold, so the document Calcite's own join matches is never fetched. On the emulator, each in a
-  planned lookup, a `REAL` key `0.1` lost the document holding `0.1`, a `REAL` `0.0` the one holding `1e-50` and a
-  `-0.0` the one holding `-1e-50`, and a `BIGINT` key 2^53 + 1, which the join casts to the double 2^53, joined to a
-  `DOUBLE` column the one holding `9007199254740993`; against a stub returning every document the same joins agree, but
-  for the `-0.0` departure the entry above records. A filter by an `IN` list of twenty or more numbers loses such a
-  document too, since Calcite turns such a list into a join with its values, planned as a lookup: on the emulator a list
-  of twenty holding `9007199254740993` lost the document holding it from a `REAL` and from a `DOUBLE` column, and one
-  holding a `REAL` `0.1` the document holding `0.1` from a `REAL` column, where shorter lists, filtered in process, kept
-  them. `main` sends the same numbers, so the key match neither causes nor changes it. The rendering graph, asked of the
-  bare equality the restriction is a disjunction of, leaves `REAL` unplaced and declines a `DOUBLE` comparison past
-  2^53; its tests should hold a `REAL` key `0.1` against a stored `0.1` and a `DOUBLE` or `FLOAT` key 2^53 against a
-  stored `9007199254740993`, and one of them through an `IN` list.
+  (`Service.IntegralNumbersReadBackAsHeld`). A `REAL` key over a path that may hold a number, whose column reads a
+  negative number too small for a float as `-0.0`, is never restricted, so its join is Calcite's own
+  (`CosmosLookupJoinTests.ARealKeyIsJoinedAsCalcitesOwnJoinJoinsIt`). Following Calcite's joins would answer by the
+  plan Calcite chose rather than by the condition the query wrote.
 - **The lookup join answers where Calcite's own join fails on a document no key fetches** — *medium, an answer where
   Calcite fails, older than the key match; left for a change of its own after "fail like Calcite", with "A filter above
   a lookup join".* `CosmosLookupJoin` reads only the documents its keys fetch, where Calcite's own join reads every
@@ -3662,8 +3642,17 @@ across documents* and *A join of a container to itself* is the record.
   fails, as does a `BIGINT` key beside a price of 3000000000. `main` answers each the same. The fix wants the lookup
   join offered only where nothing the probe side reads can fail on a document its declaration admits, asked of the facts
   graph, or such a probe side read whole, which fails as Calcite does: the fix "A filter above a lookup join" wants.
-  When the restriction is asked of the rendering graph (3B), its tests should hold a `BIGINT` key over a path holding
-  1.5.
+  The rendering graph decides the restriction now, and so narrows it. A key it declines is joined by Calcite's own
+  join, which fails as Calcite does: over a path that may hold a number, a `REAL` key, a `DOUBLE`, `FLOAT` or `BIGINT`
+  one where the number may lie past 2^53, and a `TINYINT` one where the path is not declared an integer or a number
+  whose `minimum` is 0 or more; so the cases above whose key is a `BIGINT` or a `TINYINT` over an undeclared path now
+  fail as Calcite does. A key it takes over a path its column may fail on still answers where Calcite fails, the graph
+  setting the failure aside as it does a filter's: an `INTEGER` or `SMALLINT` key over an undeclared path, a `BIGINT`
+  one over a path declared a number within 2^53 of zero, which may hold `1.5`
+  (`CosmosLookupJoinRuleTests.ABigintKeyOverAPathThatMayHoldAFractionIsRestricted`), a typed key over a path declared
+  another kind, a string or a boolean for a number key and a number for a `BOOLEAN` one, whose column fails on every
+  value the path holds (`CosmosLookupJoinRuleTests.TheRestrictionIsTakenWhereTheRenderingGraphProvesIt`), and any key
+  beside a projected column that may fail.
 - **How a `DECIMAL` lookup key is sent is decided beside how a statement's decimal parameter is** — *small, a bridge
   until a statement's parameter is converted by its SQL type.* `CosmosLookup.Sent` sends a decimal key by
   `CosmosRexLiterals.TryGetExactNumberValue`, as `CosmosQueries.Value` sends a decimal parameter, and adds the key's
@@ -4528,8 +4517,9 @@ across documents* and *A join of a container to itself* is the record.
   compared, nor one compared with a parameter, which the rendering graph reads as a pair since 3B. A claim each waits on
   its measurement: how a `DECIMAL`'s exact text meets the service's double past a double's digits, and how a `REAL`'s
   float meets a double. `TINYINT` claims its unsigned order, which proves its equalities over a path declared an
-  integer, a number from 0 or no number; an ordering of one against a parameter, which compares as an unsigned byte in
-  process and by value at the service, is computed in process, and so is an equality over another path.
+  integer, a number whose `minimum` is 0 or more or no number; an ordering of one against a parameter, which compares
+  as an unsigned byte in process and by value at the service, is computed in process, and so is an equality over
+  another path.
 - **A `RETURNING` of an integer type compared with itself is sent over a number it reads none of** — *small, a row and a
   reading; older than 3B.* S places one reading compared with itself, `x = x` or `x < x`, by the reflexive order on its
   diagonal, beside the reading's raise, which decision 2 sets aside, so it is sent as the property compared with itself.
@@ -5067,6 +5057,13 @@ What the lookup join still declines, after #193 took left joins and `UUID` keys:
 - **Other converted keys** — *small each.* A `CAST(… AS INTEGER)` over a path declared integer, or an
   instant over a declared ISO shape, is restricted the same way: spell the key in the stored form. Only
   the `UUID` was asked for.
+- **A key only the probe's own filter makes restrictable** — *small, request units.* The rendering graph is asked of
+  the restriction over the container's declaration (`CosmosLookupJoinRule.TryProbeKey`), where the rule asked what the
+  probe's filters establish (L1, `OracleLicence.Key`), so a text key over a path only a kind the probe's `WHERE` keeps
+  declares a string is joined by reading the container side, as Calcite's own join does
+  (`CosmosLookupJoinRuleTests.ATextKeyOverAPathOnlyTheProbesKindDeclaresAStringIsNotALookup`). The claim could be
+  stated beneath the probe's filter, as an admission's later round is beneath what the rounds before admitted, the
+  restriction being written beside that filter.
 - **A text key over a path not declared a string** — *small, and a measurement first.* Such a key is a
   rendering, and the raw `path IN (@k…)` loses a stored number or boolean that renders as a key, so it
   is declined (see `DESIGN.md` under *What the lookup join reaches*). Guarding the restriction —

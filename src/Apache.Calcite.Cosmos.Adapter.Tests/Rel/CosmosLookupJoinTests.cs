@@ -53,6 +53,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         static readonly CosmosContainerMetadata Orders = TestReasoning.Bind(new CosmosContainerMetadata("orders", new[] { "/customer" }));
 
         /// <summary>
+        /// The products, declaring <c>n</c> a number within 2^53 of zero: a <c>DOUBLE</c> or <c>FLOAT</c> column reads each
+        /// such number as the service holds it, so the rendering graph takes a restriction over it.
+        /// </summary>
+        static readonly CosmosContainerMetadata Fractions = Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""
+            { "type": "object", "properties": { "n": { "type": "number", "minimum": -9007199254740992, "maximum": 9007199254740992 } } }
+            """)!));
+
+        /// <summary>The products, declaring <c>n</c> an integer, which a <c>TINYINT</c> equality is proven over.</summary>
+        static readonly CosmosContainerMetadata Integers = Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""
+            { "type": "object", "properties": { "n": { "type": "integer" } } }
+            """)!));
+
+        /// <summary>
         /// Answers with documents and records every statement it was given.
         /// </summary>
         sealed class StubExecutor : ICosmosQueryExecutor
@@ -125,12 +138,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <summary>
         /// Plans a statement as the adapter does, or, where <paramref name="lookup"/> is <c>false</c>, without the lookup
-        /// join, which leaves the join to Calcite's own plan in process.
+        /// join, which leaves the join to Calcite's own plan in process; where <paramref name="hosted"/> is set, as a host
+        /// plans it, an <c>IN</c> longer than Calcite inlines expanded into a join against its values, and the join rules a
+        /// host's standard set carries putting that on the build side, as <c>CosmosLookupJoinRuleTests</c> plans one.
         /// </summary>
-        RelNode Plan(string sql, bool lookup = true)
+        RelNode Plan(string sql, bool lookup = true, bool hosted = false)
         {
-            var logical = PlanLogical(sql);
+            var logical = PlanLogical(sql, expand: hosted);
             var planner = (VolcanoPlanner)logical.getCluster().getPlanner();
+
+            if (hosted)
+            {
+                planner.addRule(org.apache.calcite.rel.rules.CoreRules.JOIN_COMMUTE);
+                planner.addRule(org.apache.calcite.rel.rules.CoreRules.PROJECT_TO_SEMI_JOIN);
+                planner.addRule(org.apache.calcite.rel.rules.CoreRules.JOIN_TO_SEMI_JOIN);
+            }
 
             foreach (var rule in CosmosRules.GetRules(_orders.Convention))
                 planner.addRule(rule);
@@ -150,7 +172,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             return ToCalc(planner.findBestExp());
         }
 
-        RelNode PlanLogical(string sql)
+        RelNode PlanLogical(string sql, bool expand = false)
         {
             var properties = new java.util.Properties();
             properties.setProperty("caseSensitive", "true");
@@ -165,7 +187,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             planner.addRelTraitDef(org.apache.calcite.rel.RelCollationTraitDef.INSTANCE);
 
             var cluster = RelOptCluster.create(planner, new RexBuilder(_typeFactory));
-            var converter = new SqlToRelConverter(null, validator, catalogReader, cluster, StandardConvertletTable.INSTANCE, SqlToRelConverter.config());
+            var converter = new SqlToRelConverter(null, validator, catalogReader, cluster, StandardConvertletTable.INSTANCE, expand ? SqlToRelConverter.config().withExpand(true) : SqlToRelConverter.config());
             return converter.convertQuery(validator.validate(parsed), false, true).project();
         }
 
@@ -397,7 +419,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             var join = FindLookup(plan);
             join.Should().NotBeNull(RelOptUtil.toString(plan));
 
-            var (query, unrestricted, _, _) = global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosConverters.GenerateLookupQuery(join!.getRight(), join.getCluster().getRexBuilder(), join.ProbeKey, "@k", 3);
+            global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(join!.getRight(), join.ProbeKey, global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(join)!, _ => join.Facts!, out var key)
+                .Should().BeTrue();
+            var (query, unrestricted, _, _) = global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosConverters.GenerateLookupQuery(join.getRight(), join.getCluster().getRexBuilder(), join.ProbeKey, "@k", 3, key.Restricted);
 
             unrestricted.Sql.Should().NotContain("@k");
             var where = unrestricted.Sql[(unrestricted.Sql.IndexOf(" WHERE ", System.StringComparison.Ordinal) + " WHERE ".Length)..];
@@ -532,36 +556,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
-        /// Keys are compared as the join compares them, after Calcite's cast to its comparison type, <c>BIGINT</c> here:
-        /// 2^53 + 1 matches the document holding 2^53 + 1 and not the one holding 2^53, which one double holds alike and
-        /// every number used to be compared as. The key is bound as that long, exactly.
+        /// A <c>BIGINT</c> key over a path that may hold an integer past 2^53 is no lookup: the rendering graph keeps no
+        /// spelling of a whole number there, so it proves no restriction, and the join is Calcite's own, at a cost in request
+        /// units alone. That join compares keys after its cast to the comparison type, <c>BIGINT</c> here: 2^53 + 1 matches
+        /// the document holding 2^53 + 1 and not the one holding 2^53, which one double holds alike, and so does the lookup's
+        /// own match (<c>CosmosLookup.Normalize</c>), where it fetches.
         /// </remarks>
         [Fact]
-        public async Task KeysPastTwoTo53AreMatchedAsTheJoinsComparisonType()
+        public async Task AKeyPastTwoTo53OverAPathThatMayHoldOneIsJoinedAsCalcitesOwnJoinJoinsIt()
         {
-            Given(
-                orders: System.Array.Empty<string>(),
-                products: new[]
-                {
-                    """{"id":"low","n":9007199254740992}""",
-                    """{"id":"high","n":9007199254740993}""",
-                });
+            var products = new[]
+            {
+                """{"id":"low","n":9007199254740992}""",
+                """{"id":"high","n":9007199254740993}""",
+            };
+            const string Sql = "SELECT t.\"id\" FROM (VALUES (7), (9007199254740993)) AS v(k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
 
-            var plan = Plan("SELECT t.\"id\" FROM (VALUES (7), (9007199254740993)) AS v(k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"");
-
+            Given(orders: System.Array.Empty<string>(), products: products);
+            var plan = Plan(Sql);
             var text = RelOptUtil.toString(plan);
-            text.Should().Contain("CosmosLookupJoin", "the container side is fetched by key: " + text);
+            text.Should().NotContain("CosmosLookupJoin", "the graph proves no restriction over a path that may hold an integer past 2^53: " + text);
+            (await Execute(plan)).Should().BeEquivalentTo(new object[] { "high" });
+            Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Should().BeEmpty("the container is read whole");
 
-            var rows = await Execute(plan);
-            rows.Should().BeEquivalentTo(new object[] { "high" });
-
-            Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Distinct().Should().BeEquivalentTo(new object?[] { 7L, 9007199254740993L });
+            Given(orders: System.Array.Empty<string>(), products: products);
+            (await Execute(Plan(Sql, lookup: false))).Should().BeEquivalentTo(new object[] { "high" }, "Calcite's own join answers the same");
         }
 
         /// <remarks>
         /// Calcite holds a <c>TINYINT</c> as a Java byte, which IKVM surfaces as a CLR byte, so a small side Calcite computes
         /// hands the join <c>-1</c> as <c>0xFF</c>. Read as unsigned, it was sent and matched as 255, and <c>-128</c> as 128,
-        /// and the join lost both rows Calcite's own join answers.
+        /// and the join lost both rows Calcite's own join answers. Over a path the container declares an integer, where the
+        /// rendering graph proves a <c>TINYINT</c> equality.
         /// </remarks>
         [Fact]
         public async Task ATinyintKeyOfAComputedSideIsSigned()
@@ -573,7 +599,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
                     """{"id":"pm1","n":-1}""",
                     """{"id":"p127","n":127}""",
                     """{"id":"pm128","n":-128}""",
-                });
+                },
+                declared: Integers);
 
             var plan = Plan("SELECT t.\"id\" FROM (VALUES (1, CAST(-1 AS TINYINT)), (2, CAST(127 AS TINYINT)), (3, CAST(-128 AS TINYINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING TINYINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"");
 
@@ -616,18 +643,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
-        /// A <c>REAL</c>, <c>FLOAT</c> or <c>DOUBLE</c> <c>-0.0</c> on the small side matches the container's <c>0</c> as
-        /// <c>=</c> does, alone, beside a <c>0.0</c> or in a left join, where Calcite's own join of the same statement, a
-        /// hash join once the lookup is not offered, leaves it unmatched: a row the lookup answers and Calcite's own join
-        /// does not (<c>TODO.md</c>).
+        /// A <c>FLOAT</c> or <c>DOUBLE</c> <c>-0.0</c> on the small side matches the container's <c>0</c> as <c>=</c> does,
+        /// alone, beside a <c>0.0</c> or in a left join, where the lookup takes the restriction, over a path the container
+        /// declares a number within 2^53 of zero; Calcite's own join of the same statement, a hash join once the lookup is not
+        /// offered, leaves it unmatched: a row the lookup answers and Calcite's own join does not (<c>TODO.md</c>). A
+        /// <c>REAL</c> key, and a <c>FLOAT</c> or <c>DOUBLE</c> one over a path that may hold an integer past 2^53, is no
+        /// lookup, the rendering graph proving no restriction, and the join is Calcite's own, which answers as it does.
         /// </remarks>
         [Theory]
-        [InlineData("REAL")]
-        [InlineData("FLOAT")]
-        [InlineData("DOUBLE")]
-        public async Task ANegativeZeroKeyMatchesAStoredZeroWhereCalcitesOwnJoinDoesNot(string type)
+        [InlineData("REAL", false)]
+        [InlineData("REAL", true)]
+        [InlineData("FLOAT", false)]
+        [InlineData("FLOAT", true)]
+        [InlineData("DOUBLE", false)]
+        [InlineData("DOUBLE", true)]
+        public async Task ANegativeZeroKeyMatchesAStoredZeroWhereCalcitesOwnJoinDoesNot(string type, bool declared)
         {
             var products = new[] { """{"id":"p0","n":0}""", """{"id":"p15","n":1.5}""" };
+            var restricted = declared && type != "REAL";
 
             string Sql(string join, string values) => $"SELECT t.\"id\" FROM (VALUES {values}) AS v(i, k) {join} (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING {type}) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
 
@@ -639,14 +672,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
                 ("LEFT JOIN", $"(1, CAST('-0.0' AS {type})), (2, CAST(1.5 AS {type}))", ["p0", "p15"], [null, "p15"]),
             })
             {
-                Given(orders: System.Array.Empty<string>(), products: products);
+                Given(orders: System.Array.Empty<string>(), products: products, declared: declared ? Fractions : null);
                 var plan = Plan(Sql(join, values));
-                RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin");
-                (await Execute(plan)).Should().BeEquivalentTo(matched, values);
-                Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Select(k => BitConverter.DoubleToInt64Bits((double)k!)).Distinct()
-                    .Should().BeEquivalentTo(new[] { BitConverter.DoubleToInt64Bits(0d), BitConverter.DoubleToInt64Bits(1.5d) }, "the minus zero is sent as the 0 the service reads back");
+                RelOptUtil.toString(plan).Contains("CosmosLookupJoin").Should().Be(restricted, RelOptUtil.toString(plan));
+                (await Execute(plan)).Should().BeEquivalentTo(restricted ? matched : calcites, values);
+                if (restricted)
+                    Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Select(k => BitConverter.DoubleToInt64Bits((double)k!)).Distinct()
+                        .Should().BeEquivalentTo(new[] { BitConverter.DoubleToInt64Bits(0d), BitConverter.DoubleToInt64Bits(1.5d) }, "the minus zero is sent as the 0 the service reads back");
 
-                Given(orders: System.Array.Empty<string>(), products: products);
+                Given(orders: System.Array.Empty<string>(), products: products, declared: declared ? Fractions : null);
                 var own = Plan(Sql(join, values), lookup: false);
                 RelOptUtil.toString(own).Should().Contain("ClrCursorHashJoin").And.NotContain("CosmosLookupJoin");
                 (await Execute(own)).Should().BeEquivalentTo(calcites, values);
@@ -654,58 +688,89 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
-        /// A <c>REAL</c> column reads a negative number too small for a float, a stored <c>-1e-50</c>, as <c>-0.0</c>, so the
-        /// container side can hold one. Calcite's own join of the same statement, a hash join once the lookup is not offered,
-        /// matches a small side's <c>-0.0</c> with that document and a <c>0.0</c> with the <c>0</c> alone. The lookup, where
-        /// its fetch brings the document back, as this stub's does, joins both keys to both documents, as <c>=</c> does. Its
-        /// restriction sends <c>0</c>, which a service does not find <c>-1e-50</c> equal to, so there the document is never
-        /// fetched (<c>TODO.md</c>).
+        /// A <c>REAL</c> column reads a negative number too small for a float, a stored <c>-1e-50</c>, as <c>-0.0</c>, and a
+        /// stored <c>0.1</c> as the float nearest it, so the container side can hold one. Calcite's own join of the same
+        /// statement, a hash join once the lookup is not offered, matches a small side's <c>-0.0</c> with that document, a
+        /// <c>0.0</c> with the <c>0</c> alone, and a <c>REAL</c> <c>0.1</c> with the document holding <c>0.1</c>. The
+        /// restriction sent <c>0</c> and the double of the float, which a service does not find <c>-1e-50</c> or <c>0.1</c>
+        /// equal to, so the documents were never fetched (<c>TODO.md</c>). The rendering graph places no comparison of a
+        /// <c>REAL</c>, so a <c>REAL</c> key is no lookup, and the join answers as Calcite's own does.
         /// </remarks>
         [Fact]
-        public async Task CalcitesOwnJoinMatchesAMinusZeroKeyWithANumberARealColumnReadsAsMinusZero()
+        public async Task ARealKeyIsJoinedAsCalcitesOwnJoinJoinsIt()
         {
-            var products = new[] { """{"id":"p0","n":0}""", """{"id":"pm1em50","n":-1e-50}""" };
+            var products = new[] { """{"id":"p0","n":0}""", """{"id":"pm1em50","n":-1e-50}""", """{"id":"p01","n":0.1}""" };
 
             string Sql(string zero) => $"SELECT t.\"id\" FROM (VALUES (1, CAST('{zero}' AS REAL))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING REAL) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
 
-            foreach (var (zero, calcites) in new (string, object[])[] { ("-0.0", ["pm1em50"]), ("0.0", ["p0"]) })
+            foreach (var (key, calcites) in new (string, object[])[] { ("-0.0", ["pm1em50"]), ("0.0", ["p0"]), ("0.1", ["p01"]) })
             {
                 Given(orders: System.Array.Empty<string>(), products: products);
-                var own = Plan(Sql(zero), lookup: false);
+                var own = Plan(Sql(key), lookup: false);
                 RelOptUtil.toString(own).Should().Contain("ClrCursorHashJoin").And.NotContain("CosmosLookupJoin");
-                (await Execute(own)).Should().BeEquivalentTo(calcites, zero);
+                (await Execute(own)).Should().BeEquivalentTo(calcites, key);
 
                 Given(orders: System.Array.Empty<string>(), products: products);
-                var plan = Plan(Sql(zero));
-                RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin");
-                (await Execute(plan)).Should().BeEquivalentTo(new object[] { "p0", "pm1em50" }, zero);
-                Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Select(k => BitConverter.DoubleToInt64Bits((double)k!)).Distinct()
-                    .Should().Equal(new[] { BitConverter.DoubleToInt64Bits(0d) }, "either zero is sent as 0");
+                var plan = Plan(Sql(key));
+                RelOptUtil.toString(plan).Should().NotContain("CosmosLookupJoin", "no restriction of a REAL key is proven");
+                (await Execute(plan)).Should().BeEquivalentTo(calcites, key);
+                Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Should().BeEmpty("the container is read whole");
             }
         }
 
         /// <remarks>
-        /// A <c>REAL</c> column reads a stored <c>1e39</c> and <c>-1e39</c> as the infinities, and Calcite's own join of the
-        /// same statement, a hash join once the lookup is not offered, matches a small side's infinite keys with them. An
-        /// infinity has no JSON number, so the batch holding one is fetched by the statement without the key restriction,
-        /// and the lookup answers what Calcite's own join answers. Sent restricted, as the string the SDK writes for it, an
-        /// infinity lost both documents on the emulator.
+        /// A <c>DOUBLE</c> or <c>FLOAT</c> column reads a stored integer past 2^53 as its double, so a key 2^53 matches the
+        /// document holding <c>9007199254740993</c> in Calcite's own join, a hash join once the lookup is not offered. The
+        /// restriction named the key's number, which the service does not find the stored one equal to, so the document was
+        /// never fetched (<c>TODO.md</c>); by an <c>IN</c> list of twenty or more numbers too, which Calcite turns into a join
+        /// with its values. Over a path that may hold such an integer the rendering graph proves no restriction, so the join
+        /// is Calcite's own and answers as it does.
+        /// </remarks>
+        [Theory]
+        [InlineData("DOUBLE")]
+        [InlineData("FLOAT")]
+        public async Task ADoubleKeyOverAPathThatMayHoldAnIntegerPastTwoTo53IsJoinedAsCalcitesOwnJoinJoinsIt(string type)
+        {
+            var products = new[] { """{"id":"high","n":9007199254740993}""", """{"id":"one","n":1}""" };
+            var joined = $"SELECT t.\"id\" FROM (VALUES (1, CAST(9007199254740992e0 AS {type}))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING {type}) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
+            var listed = $"SELECT t.\"id\" FROM (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING {type}) AS \"n\" FROM products AS c) AS t WHERE t.\"n\" IN ("
+                + string.Join(", ", Enumerable.Range(0, 20).Select(i => i == 0 ? $"CAST(9007199254740992e0 AS {type})" : $"CAST({i + 1}e0 AS {type})")) + ")";
+
+            foreach (var (sql, hosted) in new[] { (joined, false), (listed, true) })
+            {
+                Given(orders: System.Array.Empty<string>(), products: products);
+                var plan = Plan(sql, hosted: hosted);
+                RelOptUtil.toString(plan).Should().NotContain("CosmosLookupJoin", "no restriction is proven over a path that may hold an integer past 2^53: " + sql);
+                (await Execute(plan)).Should().Contain("high", sql);
+
+                Given(orders: System.Array.Empty<string>(), products: products);
+                (await Execute(Plan(sql, lookup: false, hosted: hosted))).Should().Contain("high", "Calcite's own join answers the same: " + sql);
+            }
+        }
+
+        /// <remarks>
+        /// A <c>DOUBLE</c> key that is an infinity has no number the restriction could name, so the batch holding one is
+        /// fetched by the statement without the key restriction, and the lookup answers what Calcite's own join answers, a
+        /// hash join once the lookup is not offered: a <c>DOUBLE</c> column reads no stored number as an infinity, so the
+        /// infinite keys match nothing. Over a path the container declares a number within 2^53 of zero, where the rendering
+        /// graph takes the restriction. Sent restricted, as the string the SDK writes for it, an infinity lost every document
+        /// it should have matched on the emulator.
         /// </remarks>
         [Fact]
         public async Task AnInfiniteKeysBatchIsFetchedWithoutTheRestriction()
         {
-            var products = new[] { """{"id":"pinf","n":1e39}""", """{"id":"pminf","n":-1e39}""", """{"id":"p15","n":1.5}""", """{"id":"p0","n":0}""" };
-            const string sql = "SELECT t.\"id\" FROM (VALUES (1, CAST('Infinity' AS REAL)), (2, CAST('-Infinity' AS REAL)), (3, CAST(1.5 AS REAL))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING REAL) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
+            var products = new[] { """{"id":"p7","n":7}""", """{"id":"p15","n":1.5}""", """{"id":"p0","n":0}""" };
+            const string sql = "SELECT t.\"id\" FROM (VALUES (1, CAST('Infinity' AS DOUBLE)), (2, CAST('-Infinity' AS DOUBLE)), (3, 1.5e0)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
 
-            Given(orders: System.Array.Empty<string>(), products: products);
+            Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions);
             var own = Plan(sql, lookup: false);
             RelOptUtil.toString(own).Should().Contain("ClrCursorHashJoin").And.NotContain("CosmosLookupJoin");
-            (await Execute(own)).Should().BeEquivalentTo(new object[] { "pinf", "pminf", "p15" });
+            (await Execute(own)).Should().BeEquivalentTo(new object[] { "p15" });
 
-            Given(orders: System.Array.Empty<string>(), products: products);
+            Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions);
             var plan = Plan(sql);
             RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin");
-            (await Execute(plan)).Should().BeEquivalentTo(new object[] { "pinf", "pminf", "p15" });
+            (await Execute(plan)).Should().BeEquivalentTo(new object[] { "p15" });
 
             var sent = _productsExecutor.Executed.Should().ContainSingle().Which;
             sent.Sql.Should().NotContain(CosmosLookupJoin.KeyPrefix, "an infinity has no number the restriction could name");
@@ -721,15 +786,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         [Fact]
         public async Task AnInfiniteKeysBatchFailsWhereCalcitesOwnJoinFailsOnADocument()
         {
-            var products = new[] { """{"id":"pinf","n":1e39,"q":1}""", """{"id":"p15","n":1.5,"q":2}""", """{"id":"pfrac","n":7,"q":2.5}""" };
-            const string sql = "SELECT t.\"id\", t.\"q\" FROM (VALUES (1, CAST('Infinity' AS REAL)), (2, CAST(1.5 AS REAL))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING REAL) AS \"n\", JSON_VALUE(c.\"DOC\", '$.q' RETURNING INTEGER) AS \"q\" FROM products AS c) AS t ON v.k = t.\"n\"";
+            var products = new[] { """{"id":"p7","n":7,"q":1}""", """{"id":"p15","n":1.5,"q":2}""", """{"id":"pfrac","n":7,"q":2.5}""" };
+            const string sql = "SELECT t.\"id\", t.\"q\" FROM (VALUES (1, CAST('Infinity' AS DOUBLE)), (2, 1.5e0)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE) AS \"n\", JSON_VALUE(c.\"DOC\", '$.q' RETURNING INTEGER) AS \"q\" FROM products AS c) AS t ON v.k = t.\"n\"";
 
-            Given(orders: System.Array.Empty<string>(), products: products);
+            Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions);
             var own = Plan(sql, lookup: false);
             RelOptUtil.toString(own).Should().Contain("ClrCursorHashJoin").And.NotContain("CosmosLookupJoin");
             var calcites = await FluentActions.Awaiting(() => Execute(own)).Should().ThrowAsync<CosmosMaterializationException>();
 
-            Given(orders: System.Array.Empty<string>(), products: products);
+            Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions);
             var plan = Plan(sql);
             RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin");
             (await FluentActions.Awaiting(() => Execute(plan)).Should().ThrowAsync<CosmosMaterializationException>())
@@ -773,13 +838,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <remarks>
         /// A batch fetched without the restriction pairs every document the probe keeps with a key by its own plan's
-        /// reading, and the <c>REAL</c>, <c>DOUBLE</c> and <c>FLOAT</c> plans of one probe render one restricted statement
-        /// but read a stored number differently: a <c>REAL</c> column reads <c>16777217</c> as <c>16777216</c>, <c>0.1</c> as
-        /// the float nearest it, <c>±1e-50</c> as zero and <c>1e39</c> as an infinity. So what such a batch fetched is
-        /// remembered for its own execution alone. Remembered across executions under the restricted statement, it gave a
-        /// <c>DOUBLE</c> or <c>FLOAT</c> plan after a <c>REAL</c> plan whose batch held an infinity the <c>REAL</c> plan's
-        /// rows, and a <c>REAL</c> plan of an infinity after a <c>DOUBLE</c> plan's infinity batch nothing, where Calcite's
-        /// own join and the same plan over a fresh cache answer otherwise.
+        /// reading, so what it fetched is remembered for its own execution alone. Plans of one probe render one restricted
+        /// statement, and a cache across executions is keyed by it: remembered under it, a batch an infinity sent
+        /// unrestricted would answer a later plan's keys from documents its own restriction never asked for. Here the
+        /// <c>DOUBLE</c> and <c>FLOAT</c> plans of one probe over a path declared a number within 2^53 of zero, the one batch
+        /// holding an infinity, the other answered from its own request, as a fresh cache and Calcite's own join answer it.
+        /// The <c>REAL</c> plan of the same probe, whose column reads a stored number as its float, is no lookup: the
+        /// rendering graph proves no restriction of a <c>REAL</c> key.
         /// </remarks>
         [Fact]
         public async Task ABatchFetchedWithoutTheRestrictionIsRememberedForItsOwnExecutionAlone()
@@ -787,47 +852,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             var products = new[]
             {
                 """{"id":"p2p24","n":16777216}""", """{"id":"p2p24p1","n":16777217}""", """{"id":"p01","n":0.1}""", """{"id":"p0","n":0}""",
-                """{"id":"pm1em50","n":-1e-50}""", """{"id":"p1em50","n":1e-50}""", """{"id":"pinf","n":1e39}""",
+                """{"id":"pm1em50","n":-1e-50}""", """{"id":"p1em50","n":1e-50}""",
             };
 
             string Sql(string values, string type) => $"SELECT t.\"id\" FROM (VALUES {values}) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING {type}) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"";
 
-            var realInfinity = Sql("(1, CAST('Infinity' AS REAL)), (2, CAST(16777216 AS REAL)), (3, CAST(0.1 AS REAL)), (4, CAST(0 AS REAL))", "REAL");
-            var doubleInfinity = Sql("(1, CAST('Infinity' AS DOUBLE)), (2, 16777216e0)", "DOUBLE");
-
             foreach (var (first, second, answer) in new (string, string, object[])[]
             {
-                (realInfinity, Sql("(2, 16777216e0), (3, 0.10000000149011612e0), (4, 0e0)", "DOUBLE"), ["p2p24", "p0"]),
-                (realInfinity, Sql("(2, CAST(16777216 AS FLOAT)), (3, CAST(0.10000000149011612e0 AS FLOAT)), (4, CAST(0 AS FLOAT))", "FLOAT"), ["p2p24", "p0"]),
-                // A REAL column reads the stored 1e39 as the infinity a DOUBLE column does not.
-                (doubleInfinity, Sql("(1, CAST('Infinity' AS REAL))", "REAL"), ["pinf"]),
+                (Sql("(1, CAST('Infinity' AS DOUBLE)), (2, 16777216e0), (3, 0.1e0)", "DOUBLE"),
+                    Sql("(2, CAST(16777217 AS FLOAT)), (3, CAST(0.1e0 AS FLOAT)), (4, CAST(0 AS FLOAT))", "FLOAT"), ["p2p24p1", "p01", "p0"]),
+                (Sql("(1, CAST('Infinity' AS FLOAT)), (2, CAST(16777216 AS FLOAT)), (3, CAST(1e-50 AS FLOAT))", "FLOAT"),
+                    Sql("(2, 16777217e0), (3, 1e-50), (4, -1e-50)", "DOUBLE"), ["p2p24p1", "p1em50", "pm1em50"]),
             })
             {
                 var cache = new CosmosLookupCache(1000, TimeSpan.FromMinutes(10));
 
-                Given(orders: System.Array.Empty<string>(), products: products, cache: cache);
+                Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions, cache: cache);
                 var plan = Plan(first);
                 RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin");
                 await Execute(plan);
                 Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Should().BeEmpty("the batch holds an infinity, which the restriction cannot name");
                 var remembered = cache.Rows;
 
-                Given(orders: System.Array.Empty<string>(), products: products, cache: cache);
+                Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions, cache: cache);
                 plan = Plan(second);
                 RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin");
                 (await Execute(plan)).Should().BeEquivalentTo(answer, second);
                 _productsExecutor.Executed.Should().ContainSingle("the first execution left nothing to answer it from");
                 remembered.Should().Be(0, "what a batch fetched without the restriction pairs is its own plan's reading");
 
-                Given(orders: System.Array.Empty<string>(), products: products, cache: new CosmosLookupCache(1000, TimeSpan.FromMinutes(10)));
+                Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions, cache: new CosmosLookupCache(1000, TimeSpan.FromMinutes(10)));
                 (await Execute(Plan(second)))
                     .Should().BeEquivalentTo(answer, "a fresh cache answers the same: " + second);
 
-                Given(orders: System.Array.Empty<string>(), products: products);
+                Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions);
                 var own = Plan(second, lookup: false);
                 RelOptUtil.toString(own).Should().Contain("ClrCursorHashJoin").And.NotContain("CosmosLookupJoin");
                 (await Execute(own)).Should().BeEquivalentTo(answer, "Calcite's own join answers the same: " + second);
             }
+
+            Given(orders: System.Array.Empty<string>(), products: products, declared: Fractions);
+            RelOptUtil.toString(Plan(Sql("(1, CAST('Infinity' AS REAL)), (2, CAST(16777216 AS REAL))", "REAL"))).Should().NotContain("CosmosLookupJoin", "no restriction of a REAL key is proven");
         }
 
         /// <remarks>
@@ -876,12 +941,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         /// <remarks>
         /// No container column reads a <c>DECIMAL</c>: the translator leaves <c>RETURNING DECIMAL</c> to the engine, which
         /// parses what the path holds. So no key is ever compared as a <c>DECIMAL</c> by a planned lookup, and a small side's
-        /// <c>DECIMAL</c> key meets a container's number cast to the container's type, a <c>DOUBLE</c> here.
+        /// <c>DECIMAL</c> key meets a container's number cast to the container's type, a <c>DOUBLE</c> here, over a path the
+        /// container declares a number within 2^53 of zero, where the rendering graph takes the restriction.
         /// </remarks>
         [Fact]
         public void NoPlannedLookupComparesADecimalKey()
         {
-            Given(orders: System.Array.Empty<string>(), products: new[] { """{"id":"p1","n":1}""" });
+            Given(orders: System.Array.Empty<string>(), products: new[] { """{"id":"p1","n":1}""" }, declared: Fractions);
 
             var text = RelOptUtil.toString(Plan("SELECT t.\"id\" FROM (VALUES (1, 1.00), (2, 2.5)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING DECIMAL) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\""));
             text.Should().NotContain("CosmosLookupJoin", "no container column reads a DECIMAL: " + text);
@@ -889,7 +955,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             var plan = Plan("SELECT t.\"id\" FROM (VALUES (1, 1.00), (2, 1.0)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"");
             var join = FindLookup(plan);
             join.Should().NotBeNull("the container side is fetched by key: " + RelOptUtil.toString(plan));
-            global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(join!).Should().Be(org.apache.calcite.sql.type.SqlTypeName.DOUBLE);
+            global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(join!)!.getSqlTypeName().Should().Be(org.apache.calcite.sql.type.SqlTypeName.DOUBLE);
         }
 
         static CosmosLookupJoin? FindLookup(RelNode node)
@@ -1024,11 +1090,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             // decided under. Both must say the key is restricted, and restricted the same way.
             var logical = Find<org.apache.calcite.rel.core.Join>(PlanLogical(sql))!;
             var probe = ((java.lang.Integer)logical.analyzeCondition().rightKeys.get(0)).intValue();
-            Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(logical.getRight(), probe, container => CosmosRowFacts.Of(logical.getRight(), container, Apache.Calcite.Cosmos.Facts.OracleLicence.Key), out var ruleKey).Should().BeTrue("the rule restricts the logical subtree");
+            Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(logical.getRight(), probe, Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(logical)!, container => CosmosRowFacts.Of(logical.getRight(), container, Apache.Calcite.Cosmos.Facts.OracleLicence.Key), out var ruleKey).Should().BeTrue("the rule restricts the logical subtree");
 
             var lookup = Find<CosmosLookupJoin>(plan)!;
             lookup.Facts.Should().NotBeNull("the rule hands the join the facts it decided under");
-            Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(lookup.getRight(), lookup.ProbeKey, _ => lookup.Facts!, out var nodeKey).Should().BeTrue("the node restricts the converted one: " + RelOptUtil.toString(lookup.getRight()));
+            Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(lookup.getRight(), lookup.ProbeKey, Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(lookup)!, _ => lookup.Facts!, out var nodeKey).Should().BeTrue("the node restricts the converted one: " + RelOptUtil.toString(lookup.getRight()));
             nodeKey.Should().Be(ruleKey);
 
             var rows = await Execute(plan);
@@ -1060,7 +1126,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             var logical = Find<org.apache.calcite.rel.core.Join>(PlanLogical(sql))!;
             var probe = ((java.lang.Integer)logical.analyzeCondition().rightKeys.get(0)).intValue();
 
-            Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(logical.getRight(), probe, container => CosmosRowFacts.Of(logical.getRight(), container, Apache.Calcite.Cosmos.Facts.OracleLicence.Key), out _).Should().Be(restricted);
+            Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.TryProbeKey(logical.getRight(), probe, Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosLookupJoinRule.ComparisonType(logical)!, container => CosmosRowFacts.Of(logical.getRight(), container, Apache.Calcite.Cosmos.Facts.OracleLicence.Key), out _).Should().Be(restricted);
         }
 
         /// <summary>

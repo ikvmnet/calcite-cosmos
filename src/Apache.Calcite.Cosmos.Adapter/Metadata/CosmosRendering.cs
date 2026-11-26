@@ -169,15 +169,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// Asks S one question through an oracle, the statement's schema's or a test's (<see cref="RenderingOracle.Ask"/>):
         /// the one bundle code path every site takes, and where the flow is measured (<see cref="CosmosRenderingCost"/>), what
         /// it cost: the oracle's count and time, the candidates proposed, counted without reading a row, the bytes the thread
-        /// allocated, and the graph's use.
+        /// allocated, and the graph's use. A form claimed of a root is asked in check mode (3B, a lookup's restriction).
         /// </summary>
         internal static RenderingOracle.RenderingBundleAnswer Ask(RenderingOracle oracle, RenderingSet set, IReadOnlyList<SqlPredicate> roots,
             IReadOnlyDictionary<long, SqlValue>? opaques, ImportSource source, Eggnog.Scope? root, PredicateRules? rules,
             IReadOnlyList<(SqlPredicate Atom, ImportSource Source, Eggnog.Scope? Node, PredicateRules? Rules)> beneath,
-            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened)
+            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened, (SqlPredicate Root, ServiceForm Form)? claim = null)
         {
             if (CosmosRenderingCost.Measuring == false)
-                return oracle.Ask(set, roots, opaques, source, root, rules, beneath, opened);
+                return oracle.Ask(set, roots, opaques, source, root, rules, beneath, opened, claim);
 
             var (bytes, before, candidates, clock) = (System.GC.GetAllocatedBytesForCurrentThread(), oracle.Usage, 0L, CosmosRenderingCost.ThreadClock);
             var started = clock?.Invoke();
@@ -185,7 +185,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             {
                 candidates = bundle.Failure is null ? bundle.Scope.CountRows(bundle.Theory.Candidate) : 0;
                 opened?.Invoke(bundle, terms, import, run, elapsed);
-            });
+            }, claim);
             CosmosRenderingCost.Add(new(roots, answer.Cost, candidates, System.GC.GetAllocatedBytesForCurrentThread() - bytes, before, oracle.Usage, clock?.Invoke() - started));
             return answer;
         }

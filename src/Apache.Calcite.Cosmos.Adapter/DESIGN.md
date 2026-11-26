@@ -6691,32 +6691,29 @@ one a confined form's sign class excludes — names no document, and is answered
 request. Both sides compare as a `Guid` once fetched, whichever of `UuidValue`, `java.util.UUID` or
 `Guid` carried them.
 
-**A key read as text is restricted only where what is known of the probe's rows says the path holds a
-string** — the declaration, or the probe's filter keeping a kind that declares it (L1). The
-restriction names the stored value, `path IN (@k0, …)`, and the join then matches the fetched rows to
-the build side's keys in process, by the key *as the column reads it*. So the fetch may return more
-than matches and never less, and whether it can return less is a question about the column's reading,
-which `TryBindOutput` derives beside its path. A column read as declared is the stored value, except where
-its type reads a stored number as another value, which `TODO.md` records. A
-`JSON_VALUE` read as text is its rendering, and the filter translator refuses `JSON_VALUE(…) = ?` over
-an undeclared path for exactly that reason: a stored `30` renders as `'30'` and Calcite matches it,
-while the service compares a number to a string and does not. The rule used to check the key's SQL
-type and discard its reading, and wrote the comparison the translator refuses. Measured on the
-emulator (soundness probes P23b and P24b), a view's text column joined to `VALUES ('30'), ('31')` lost
-the document storing `30`, and to `VALUES ('true'), ('huge')` the one storing `true`. The probes'
-first spelling agreed, and only because `VALUES` types its literals `CHAR` of the longest, so `'30'`
-beside `'bikes'` was the padded `'30   '`, which matched nothing on either side.
-
-`CosmosLookupJoinRule.IsRestrictedAsStored` asks the translator's own question, `IsDeclaredString`, of
-what the probe's filters establish (L1, `OracleLicence.Key`): the restriction is written beside the probe's
-`WHERE` and has to be exact only on the rows that keeps. It takes the one exception: what is known of
-those rows says the path holds a string — the declaration, or a filter keeping a kind that declares it
-one — where the rendering is the value. The translator's other exception,
-text no number or boolean renders as, is a fact about a literal, and a batch's keys are parameters.
-The document column and a `JSON_QUERY` column are declined outright. A guarded restriction —
+**A key column bound to a path is restricted where the rendering graph proves the restriction.** The
+restriction names the stored value, `path IN (@k0, …)`, each key sent as a value of the join's comparison
+type, and the join then matches the fetched rows to the build side's keys in process, by the key *as the
+column reads it* after Calcite's cast. So the fetch may return more than matches and never less, and
+whether it can return less is a question about the column's reading against the service's equality of what
+it holds with a value of that type: the question S answers of a comparison with a parameter (*Parameters in
+the rendering graph*, *The lookup's restriction*). A `JSON_VALUE` read as text is its rendering: a stored
+`30` renders as `'30'` and Calcite matches it, while the service compares a number to a string and does
+not, so S proves no restriction of a text key over a path the declaration lets hold a number. The rule once
+checked the key's SQL type and discarded its reading, and wrote that comparison. Measured on the emulator
+(soundness probes P23b and P24b), a view's text column joined to `VALUES ('30'), ('31')` lost the document
+storing `30`, and to `VALUES ('true'), ('huge')` the one storing `true`. The probes' first spelling agreed,
+and only because `VALUES` types its literals `CHAR` of the longest, so `'30'` beside `'bikes'` was the
+padded `'30   '`, which matched nothing on either side. A typed column reads some stored numbers as
+another value (`Calcite.ColumnReadsWholeNumbersAsItsType`): a `REAL` column a stored `0.1` as the float
+nearest it, and a `DOUBLE` or `FLOAT` column an integer past 2^53 as its double. A key equal to what the
+column reads was sent as a number the document does not hold, so the document Calcite's own join matches
+was never fetched, through an `IN` list of twenty or more numbers too, which Calcite turns into a join with
+its values. S places no `REAL` comparison and none of a `DOUBLE` past 2^53, so it declines each. The
+document column and a `JSON_QUERY` column pair with nothing, and are declined. A guarded restriction —
 `path IN (@k…) OR IS_NUMBER(path) OR IS_BOOL(path)`, rechecked by the join's own comparison — would be
-sound, and would fetch every non-string document on every batch at a price the cost model cannot see,
-so it waits on a measurement.
+sound, and would fetch every non-string document on every batch at a price the cost model cannot see, so
+it waits on a measurement.
 
 **A number or a boolean is a key only once it is out of Java's box.** `CosmosLookup.Normalize` is what
 a key is compared as, on both sides, and what a batch binds — and it reduced the CLR's numbers to a
@@ -6729,8 +6726,8 @@ on a boolean and on a `_ts` through a traversal each returned no rows where the 
 them (review probes I4, I12, I13 and K9). In process the box equalled only a key of its own width, so
 even rows fetched would not have paired across an `INTEGER` and a `BIGINT`. Every `java.lang.Number` is
 now a number of the join's comparison type and a `java.lang.Boolean` a `bool`, the forms `CosmosQueries`
-binds a statement's own parameters as. The rule always admitted these keys; it was the batch that could not
-carry them.
+binds a statement's own parameters as. The rule admitted these keys; it was the batch that could not carry
+them.
 
 **A key is compared as Calcite's `=` compares it, after Calcite's cast to the join's comparison type.**
 Unboxing every number to a `double` let two `BIGINT` keys past 2^53 that one double holds join each other's
@@ -6765,12 +6762,11 @@ process, a hash join for the lookup's own shape and a merge join between in-proc
 `REAL`, `FLOAT` or `DOUBLE` `-0.0` with `0.0`, where `=`, measured on every pair of a cross join, and the
 comparison join `ON a.v <= b.v AND a.v >= b.v` match them. The lookup answers what the condition says rather
 than what one of Calcite's physical joins happens to, and `TODO.md` records it. The service reads a stored
-`-0.0` back as `0`, but a `REAL` column reads a negative number too small for a float, such as `-1e-50`, as
-`-0.0`: Calcite's own join matches a small side's `-0.0` with that document, and the restriction, sending
-`0`, never fetches it (`TODO.md`); were it fetched, a small side's `0.0` would be joined to it too. What
-departs today is a small side's `-0.0` joined to a stored `0`. That `-0.0` is held and sent as `0.0`, which
-`=` cannot tell from it, because no row says how the service compares a minus zero it is sent with a
-stored `0`.
+`-0.0` back as `0`. A `REAL` column reads a negative number too small for a float, such as `-1e-50`, as `-0.0`,
+which a restriction sending `0` never fetched; S restricts no `REAL` key over a path that may hold a number, so
+such a join is Calcite's own. What departs is a small side's `FLOAT` or `DOUBLE` `-0.0` joined to a stored `0`,
+where the restriction is taken. That `-0.0` is held and sent as `0.0`, which `=` cannot tell from it, because no
+row says how the service compares a minus zero it is sent with a stored `0`.
 
 **A traversal on the probe side is restricted per document, and the binding walk has to know both of
 its forms to say so.** The restriction is a `WHERE` the service evaluates after the `JOIN … IN`, and it
@@ -8345,7 +8341,9 @@ literal, against a typed reading and boxed for a `VARIANT`, to Calcite's value o
 
 **What it is.** `RenderingOracle` asks S as production's sites do from g15: one generate bundle a question, of one statement
 round's roots, imported from the node the round renders from with each later round's atoms stated beneath its stratum,
-run, and each root's `ReadBest` read, its weakening beside. Each schema object has one, `CosmosReasoning.Rendering`,
+run, and each root's `ReadBest` read, its weakening beside; or, for a form claimed of a root, the lookup's restriction,
+one check bundle, the form a candidate of its root, the check run, and the form read at both verdicts (*The lookup's
+restriction*). Each schema object has one, `CosmosReasoning.Rendering`,
 beside its `JsonFactGenerations`, over the registry's rows and `CosmosStrictness`'s lists. Those are read once a process
 (`CosmosRendering.Definition`): fixed facts, not something a schema learns. Until the switch planning asked it only
 where a test armed the shadow; since, every filter a plan pushes asks it (*The switch*).
@@ -8370,7 +8368,8 @@ warmed or asked; since the switch a table's first `toRel` warms it, so a schema 
 the value it was read as (its number names it only within one loading, so two conjuncts the loader read apart may share
 a digest), the import spelled whole with every stratum stated beneath it, the set, and the frozen theory's rows hashed
 (`RenderingAnswerMemo.DigestOf`, moved from the check run's memo). No form and no question: in generate mode the form
-is the answer, and one bundle answers admission and the weakening. A parameter is spelled by its ordinal and type,
+is the answer, and one bundle answers admission and the weakening; a form claimed in check mode is in it, beside the
+roots. A parameter is spelled by its ordinal and type,
 never its value; a literal is spelled, so each new literal is a new first plan, as in F's memo; and the run's limit is
 the roots'. The importer's count of open and constrained defaults scans the declaration's mentions and is no part of
 the digest, so the oracle hands it no declaration and a key never scans them.
@@ -11393,9 +11392,10 @@ it is. So the question is given the element, as a path of its own.
 ## Parameters in the rendering graph
 
 S reads a comparison with a parameter as it reads one with a literal, and the translator writes none but in a conjunct
-it keeps. Each step below says what it moved; until the switch (*The switch*, the last) `RenderingFamily.Owns` refused
-every conjunct holding a parameter, so the translator wrote each and S was asked of one only for a residual's weakening,
-and each step's *What it decides now* says what S answered when asked directly.
+it keeps. Each step below says what it moved; until the switch (*The switch*) `RenderingFamily.Owns` refused every
+conjunct holding a parameter, so the translator wrote each and S was asked of one only for a residual's weakening, and
+each step's *What it decides now* says what S answered when asked directly. After it, the lookup join's restriction is
+asked of S (*The lookup's restriction*).
 
 ### The per-path atom is the facts graph's alone
 
@@ -11549,22 +11549,21 @@ level; and two booleans by their order under every comparison, false below true 
 
 **Two `TINYINT` values compare as unsigned bytes.** The census's triage found every comparison of a `TINYINT` reading
 with a parameter unproven, its reading claiming no order. The measurement holds what Calcite does: a `TINYINT` column
-compares two of its values, and one with a `TINYINT` parameter, as unsigned bytes, -1 and -1.0 above 0, while
-`RETURNING TINYINT` raises over every number, a box Calcite cannot take as a byte, so the reading compares as its column
-does, decision 2 setting the raise aside. The row claims `unsigned` of the reading and of the parameter's. Under it
-`OnPair` places a cell by value where both sides lie below 0 or neither does, and the side below 0 above where one does,
-each side's sign read by the ways its reading reads its numbers, by value or by whole double, -0.0 as 0. A `TINYINT`
+compares two of its values, and one with a `TINYINT` parameter, as unsigned bytes, -1 and -1.0 above 0, while `RETURNING
+TINYINT` raises over every number, a box Calcite cannot take as a byte, so the reading compares as its column does,
+decision 2 setting the raise aside. The row claims `unsigned` of the reading and of the parameter's. Under it `OnPair`
+places a cell by value where both sides lie below 0 or neither does, and the side below 0 above where one does, each
+side's sign read by the ways its reading reads its numbers, by value or by whole double, -0.0 as 0. A `TINYINT`
 reading's places are cut at 0 (`ReaderEdgesTable`), where the order turns, so a cell lies on one side of it. The service
 compares by value, the bind sending the signed value (`ParameterValueKinds`, the Java byte read signed), and equality,
 one-to-one either way, is exact: `=` and `<>` of a `TINYINT` with a parameter or another `TINYINT` are proved over
-integers, and with a parameter over a number from 0 or no number too, but not over an undeclared path, a number that
-may be below 0 or an integer beside a string. An
-ordering is exact only where no cell holds a value below 0 against one that is not: two `TINYINT` paths each from 0 are
-proved ordered, but a parameter's place holds values below 0 whatever the path holds, so an ordering against a `TINYINT`
-parameter is never proved. Until the switch the translator sent it as written, answering where Calcite fails,
-`RETURNING TINYINT` boxing no number; from the switch it is computed in process and fails as Calcite does, a correctness
-fix, no order proving the push, but in a conjunct the translator keeps (*The switch*)
-(`RenderingNumberTests.TwoTinyintsCompareAsUnsignedBytes`,
+integers, and with a parameter over a number whose `minimum` is 0 or more or no number too, but not over an undeclared
+path, a number that may be below 0 or an integer beside a string. An ordering is exact only where no cell holds a value
+below 0 against one that is not: two `TINYINT` paths each from 0 are proved ordered, but a parameter's place holds
+values below 0 whatever the path holds, so an ordering against a `TINYINT` parameter is never proved. Until the switch
+the translator sent it as written, answering where Calcite fails, `RETURNING TINYINT` boxing no number; from the switch
+it is computed in process and fails as Calcite does, a correctness fix, no order proving the push, but in a conjunct the
+translator keeps (*The switch*) (`RenderingNumberTests.TwoTinyintsCompareAsUnsignedBytes`,
 `RenderingParameterTests.ATinyintComparedWithAParameterIsExactUnderEqualityAlone`).
 
 **A `BIGINT` against a parameter, over numbers within 2^53 of zero.** The triage found a `BIGINT` reading of a number
@@ -12143,6 +12142,63 @@ fallback entry written beside a text comparison. The 42 date casts a set are dec
 classed two ways, joined to the census's class for its push and evaluated with each slot bound to every witness of its
 type over documents the container's declaration admits, and the two agree on every line. The differential's statements
 with parameters agree with the oracle on both emulators. S still has 216 rules: the switch adds none.
+
+### The lookup's restriction
+
+**What moved.** `CosmosLookupJoinRule.TryProbeKey` asks S whether a key column bound to a path may be restricted: a
+statement of one conjunct over the probe's binding, the key column equal to a parameter of the join's comparison type,
+`=($key, ?0)`, and the form C# would write for one key, `path = @k`, claimed of it at `Pos` in check mode
+(`CosmosFilterStatement.Claims`, `RenderingBundle.Claim`). The parameter's type is the comparison type Calcite's
+`leastRestrictive` gives (*What the lookup join reaches*), the type itself and not its name, so a `CHAR` keeps its
+length; both callers read it before the call, the rule's `IsTranslatable` and `CosmosLookupJoin.Prepare`. The
+restriction is taken where S finds the form `Equal` or `Implies`, and `GenerateLookupQuery` writes the left side the
+printer writes of the form into the restricted statement alone. `IsRestrictedAsStored`, which asked the translator's
+question of what the probe's filters establish, is gone. A `UUID` key, whose column binds no path, keeps its own
+restriction, its form spelling each value once, until S reads a `UUID` (h26), as `Owns`' arm keeps a `UUID` cast
+compared with a parameter on the translator.
+
+**Why `Implies` suffices.** The join compares every key it fetches as Calcite's `=` compares it after Calcite's cast, so
+the restriction has to keep every document a key could match, and a document more costs request units alone. The
+restriction `path IN (@k0, …)` is a disjunction of the form, a key a member. A batch key is never null, so what the form
+keeps for a null parameter, a path holding a JSON null, costs nothing: over a path that may hold one S finds the bare
+form `Implies`, and over one declared a number or a string, `Equal`
+(`CosmosLookupJoinRuleTests.TheRestrictionIsTakenWhereTheRenderingGraphProvesIt`).
+
+**The keys the proof covers are the keys the restriction names.** S's parameter place holds every value of the type
+the set can send, the value the lookup sends (`CosmosLookup.Sent`), and no lone surrogate and no number that is not
+finite; a batch holding such a key is fetched by the probe's own statement without the restriction, which keeps every
+document the probe keeps. So nothing lies between what S proved and what is sent.
+
+**Check mode, asked as admission is.** The question is the schema's oracle's (`RenderingOracle.Ask` with a claim): the
+conjunct imported from the statement's root, the declaration, as round 1 imports it, the claimed form judged by the gate
+in place of generate mode's proposals, and read at both verdicts, a proof holding of nothing, Calcite raising on every
+cell, read as none, as the lift reads one. The question's key holds the claimed form beside the roots, so a claim and
+generate mode's question of the same root are two bundles, and the same claim again is the remembered answer
+(`RenderingOracleTests.AFormClaimedOfARootIsAskedInCheckModeAndKeyedApart`).
+
+**What S declines that the rule took.** As correctness fixes, each a document Calcite's own join matches that the
+restriction left out: a `REAL` key over a path that may hold a number, of which S places no comparison, a `REAL` column
+reading a stored `0.1` as the float nearest it and `-1e-50` as `-0.0`; and a `DOUBLE` or `FLOAT` key over a path that
+may hold an integer past 2^53, which its column reads as its double; each through an `IN` list of twenty or more numbers
+too, which Calcite turns into a join with its values (`CosmosLookupJoinTests.ARealKeyIsJoinedAsCalcitesOwnJoinJoinsIt`,
+`ADoubleKeyOverAPathThatMayHoldAnIntegerPastTwoTo53IsJoinedAsCalcitesOwnJoinJoinsIt`). At a cost in request units alone:
+a `BIGINT` key over a path that may hold a number past 2^53, where S keeps no spelling of a whole number; a `TINYINT`
+key over a path not declared an integer, a number whose `minimum` is 0 or more or something other than a number; and a
+text key over a path only a kind the probe's filter keeps declares a string, S reading the container's declaration where
+the rule read the probe's filters (L1, `TODO.md`). A key S takes over a path its column may fail on, a `BIGINT` key over
+a path declared a number within 2^53 of zero that may hold `1.5`, or a typed key over a path declared another kind, a
+string or a boolean for a number key and a number for a `BOOLEAN` one, on every value of which its column fails, is
+taken as S takes a filter whose reading may raise, so the join still answers there where Calcite's own fails on a
+document no key fetches (`TODO.md`).
+
+**What it decides now.** No plan digest moves, at either size or on either framework: each of their thirteen lookups is
+restricted as before, and the printer writes the left side as the rule wrote the path. The plans that move are lookups
+no digest statement holds, from the lookup tests: the `REAL` keys and the `DOUBLE` and `FLOAT` keys over the undeclared
+`$.n`, declined as correctness fixes; and, at a cost in request units, a `BIGINT` and a `TINYINT` key over the
+undeclared `$.n` and a text key over a path only the probe's kind declares a string. Each test of #266's that S declines
+is restated by S's verdict, the join then Calcite's own, and the unrestricted fetch, the key match and the `-0.0`
+departure stay under test over a path declared a number within 2^53 of zero, where S takes a `DOUBLE` or `FLOAT` key. S
+still has 216 rules: check mode adds none.
 
 ## Differential testing
 

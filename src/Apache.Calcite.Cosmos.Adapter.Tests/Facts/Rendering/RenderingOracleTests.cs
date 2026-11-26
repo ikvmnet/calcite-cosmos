@@ -110,6 +110,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A form claimed of a root (3B, a lookup's restriction) is check mode's question: keyed apart from generate mode's
+        /// of the same root and from another form's claim, answered with the strongest verdict the form holds at and no best,
+        /// and the same claim again the remembered answer. Over a present string, <c>a = ?</c> written bare keeps exactly the
+        /// comparison's documents, and its negation, claimed for it, none of them.
+        /// </summary>
+        [Fact]
+        public void AFormClaimedOfARootIsAskedInCheckModeAndKeyedApart()
+        {
+            var generations = new JsonFactGenerations(CosmosReasoning.Rows, long.MaxValue);
+            var theory = Theory(Outright(P("a"), Present), Outright(P("a"), Type(JsonType.String))).In(generations);
+            var equal = new SqlPredicate.Compare(SqlPredicate.Compare.Equal, Text(P("a")), new SqlValue.Parameter(0, "VARCHAR"));
+            var scope = new CosmosOracle(theory, generations).Admit(new PredicateStatement(new[] { equal }), (_, _) => false);
+            var (root, rules) = scope.ContextFor(OracleLicence.Declaration);
+            var source = new ImportSource(scope.Statement.Digest, "declaration", 1);
+            var bare = ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, SqlValue.Spell(P("a")), PlaceSpellings.Parameter(0));
+            var unequal = ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, SqlValue.Spell(P("a")), PlaceSpellings.Parameter(0));
+
+            var oracle = Oracle();
+            RenderingOracle.RenderingBundleAnswer Asked((SqlPredicate, ServiceForm)? claim) => oracle.Ask(RenderingCheckRun.AssertedSet, [equal], null, source, root, rules, claim: claim);
+
+            var claimed = Asked((equal, bare));
+            (claimed.Declined, claimed.Claimed, claimed.Of(equal).Best).Should().Be(((string?)null, Verdict.Equal, (ServiceForm?)null));
+            var other = Asked((equal, unequal));
+            (other.Declined, other.Claimed).Should().Be(((string?)null, (Verdict?)null));
+            var generated = Asked(null);
+            (generated.Claimed, generated.Of(equal).Kind).Should().Be(((Verdict?)null, RenderingVerdictKind.Proven));
+
+            new[] { claimed.Key, other.Key, generated.Key }.Should().OnlyHaveUniqueItems();
+            Asked((equal, bare)).Should().Match<RenderingOracle.RenderingBundleAnswer>(a => a.Cost.Hits == 1 && a.Claimed == Verdict.Equal, "the same claim again is the remembered answer");
+            FluentActions.Invoking(() => Asked((Eq(Text(P("a")), "x"), bare))).Should().Throw<ArgumentException>("a form is claimed of a root the question asks");
+            GC.KeepAlive(scope);
+        }
+
+        /// <summary>
         /// An opaque term is numbered within its loading, so two conjuncts the loader reads apart may share a digest: one
         /// read as <c>UPPER(name) = 'X'</c>, built here since the loader reads that comparison (h10), and
         /// <c>CONCAT_WS('-', name, sku) &lt;&gt; 'x'</c>, each alone. The value each was read as is in the key, so the

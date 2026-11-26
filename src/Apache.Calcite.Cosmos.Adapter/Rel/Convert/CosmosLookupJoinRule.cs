@@ -2,6 +2,7 @@
 using Apache.Calcite.Cosmos.Adapter.Sql;
 
 using Apache.Calcite.Cosmos.Facts;
+using Apache.Calcite.Cosmos.Facts.Rendering;
 using Apache.Calcite.Extensions.Adapter.Cursor;
 
 using java.util.function;
@@ -12,6 +13,7 @@ using org.apache.calcite.rel.convert;
 using org.apache.calcite.rel.core;
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
 using org.apache.calcite.sql.type;
 
 namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
@@ -58,10 +60,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
     /// whose cast equals the key. See <see cref="TryProbeKey"/>.
     /// </description></item>
     /// <item><description>
-    /// <b>A key whose column holds the stored value.</b> The restriction compares the raw value, and a
-    /// column reading a <c>JSON_VALUE</c> as text carries its rendering: a stored number matches the
-    /// key <c>'30'</c> in process and not at the service. Such a key is restricted only where what is
-    /// known of the probe's rows says the path holds a string. See <see cref="IsRestrictedAsStored"/>.
+    /// <b>A restriction the rendering graph proves.</b> The restriction compares the stored value with a key bound as the
+    /// join's comparison type, and the column reads it as its reading reads it: a column reading a <c>JSON_VALUE</c> as
+    /// text matches a stored number to the key <c>'30'</c> in process and not at the service, and a <c>REAL</c> column a
+    /// stored <c>0.1</c> to the float nearest it. So the key is restricted only where the graph proves that the equality
+    /// with a parameter of that type, written as the service is sent it, keeps every document the equality keeps. See
+    /// <see cref="Restricted"/>.
     /// </description></item>
     /// </list>
     /// </remarks>
@@ -96,12 +100,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         }
 
         /// <summary>
-        /// How the probe side's key is restricted: the path a <c>WHERE</c> names, and where the key is a
+        /// How the probe side's key is restricted: the text a <c>WHERE</c> names it by, and where the key is a
         /// <c>UUID</c>, the form the container stores it in.
         /// </summary>
-        /// <param name="Path">The path the restriction names, or <c>null</c> where the key is a column the subtree already binds to one.</param>
+        /// <param name="Restricted">
+        /// What the restriction names the key by: the left side of the equality the rendering graph proved, as the printer
+        /// writes it, or a <c>UUID</c> key's path.
+        /// </param>
         /// <param name="Uuid">The stored form of a <c>UUID</c> key, or <c>null</c> where the key is bound as it is.</param>
-        internal readonly record struct ProbeKey(CosmosPath? Path, CosmosRepresentation? Uuid);
+        internal readonly record struct ProbeKey(string Restricted, CosmosRepresentation? Uuid);
 
         /// <summary>
         /// Resolves how a probe subtree's key column can be restricted, or answers <c>false</c> where it
@@ -110,7 +117,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// <remarks>
         /// <para>
         /// <b>A column bound to a path, of a type Cosmos has,</b> is restricted on that path with the key
-        /// bound as it is — what this join always did.
+        /// bound as a value of the join's comparison type, where the rendering graph proves the restriction
+        /// (<see cref="Restricted"/>).
         /// </para>
         /// <para>
         /// <b>A <c>UUID</c> cast of a text accessor</b> binds to no path: the column carries a
@@ -126,7 +134,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// the restriction is written beside the probe's <c>WHERE</c>, so it has to be exact only on the rows that
         /// keeps, and a form the declaration states of one kind is the key's beneath a filter keeping that kind.
         /// The rule decides it and the join carries it (<see cref="CosmosLookupJoin.Facts"/>), as a sort carries
-        /// its own: which filters a walk finds depends on the member of a set it reads.
+        /// its own: which filters a walk finds depends on the member of a set it reads. A <c>UUID</c> key reads them;
+        /// the rendering graph, asked of a column bound to a path, reads the container's declaration.
         /// </para>
         /// <para>
         /// <b>Asked of the logical subtree by the rule and of the converted one by the join, and the two
@@ -141,10 +150,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </remarks>
         /// <param name="probe">The probe subtree.</param>
         /// <param name="ordinal">The key's ordinal in the subtree's row.</param>
+        /// <param name="comparison">The type the join compares its keys in (<see cref="ComparisonType"/>), which each key is bound as.</param>
         /// <param name="facts">What every row of the probe is known to satisfy, given the container its walk found.</param>
         /// <param name="key">On success, how the key is restricted.</param>
         /// <returns><c>true</c> where the key can be restricted.</returns>
-        internal static bool TryProbeKey(RelNode probe, int ordinal, System.Func<CosmosContainerMetadata, JsonFactSet> facts, out ProbeKey key)
+        internal static bool TryProbeKey(RelNode probe, int ordinal, org.apache.calcite.rel.type.RelDataType comparison, System.Func<CosmosContainerMetadata, JsonFactSet> facts,
+            out ProbeKey key)
         {
             key = default;
 
@@ -165,95 +176,82 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
             if (fields[ordinal] is not null)
             {
-                if (IsBindableKey(type) == false)
+                if (IsBindableKey(type) == false || Restricted(probe, ordinal, comparison, fields, readings, container) is not string restricted)
                     return false;
 
-                if (IsRestrictedAsStored(probe, ordinal, fields, readings, container, known) == false)
-                    return false;
-
-                key = new ProbeKey(null, null);
+                key = new ProbeKey(restricted, null);
                 return true;
             }
 
+            // A UUID key keeps its own restriction, its form spelling each value once, until the rendering graph reads a UUID
+            // cast compared with a parameter, which its Owns leaves to the translator.
             if (IsUuid(type) == false)
                 return false;
 
             if (TryUuidPath(probe, ordinal, CosmosRendering.StoresSpelled(container.ServiceTarget), known, CosmosPlanMembers.NewSeen()) is not (CosmosPath path, CosmosRepresentation representation))
                 return false;
 
-            key = new ProbeKey(path, representation);
+            key = new ProbeKey(path.ToString(), representation);
             return true;
         }
 
         /// <summary>
-        /// Determines whether the rule restricts the stored value at a key column's path.
+        /// What a key column bound to a path is restricted by, where the rendering graph proves the restriction: the text the
+        /// restriction names the key by, or <c>null</c>.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>The restriction is on the raw value and the join compares the column.</b>
-        /// <c>GenerateLookupQuery</c> writes <c>path IN (@k…)</c>, and the fetched rows are matched to
-        /// the build side's keys in process, by the key as the column reads it. So the fetch may bring
-        /// back more than matches: a document the restriction leaves out is a row the
-        /// join loses. Whether that can happen is decided by the column's reading, which the binding
-        /// derives beside the path for exactly this kind of question (#83), and the question is
-        /// <see cref="CosmosRexTranslator.IsReadAsStored"/> — the one a grouping key and a sort key ask.
+        /// <b>The restriction is on the stored value and the join compares the column.</b> <c>GenerateLookupQuery</c> writes
+        /// <c>path IN (@k…)</c>, each key bound as a value of the join's comparison type (<c>CosmosLookup.Sent</c>), and the
+        /// fetched rows are matched to the build side's keys in process, by the key as the column reads it after Calcite's
+        /// cast to that type (<c>CosmosLookup.Normalize</c>). So the fetch may bring back more than matches, and a document
+        /// the restriction leaves out is a row the join loses.
         /// </para>
         /// <para>
-        /// <b>A column read as declared</b> is taken before asking, because the restriction needs less
-        /// than the method answers. The column is the stored value, or, for an accessor whose
-        /// <c>RETURNING</c> asserts a type, null wherever the path holds another — which the method
-        /// counts against it, and rightly for a sort, the service ordering the object the column reads
-        /// null for. A restriction only has to keep every document whose column a key could equal, and
-        /// a key is bound as a parameter of the column's type — see <c>CosmosLookup.Bind</c>.
-        /// <c>TODO.md</c> records the documents it leaves out that change the answer: one whose column
-        /// reads its number as another value, which Calcite's own join matches, and one whose column
-        /// fails, on which Calcite's own join fails.
+        /// <b>So the rendering graph is asked of the equality itself</b> (spec §3.8): a statement of one conjunct over the
+        /// probe's binding, the key column equal to a parameter of the comparison type, <c>=($key, ?0)</c>, and the form C#
+        /// would write for one key, <c>path = @k</c>, claimed of it in check mode (<see cref="CosmosFilterStatement.Claims"/>).
+        /// The restriction is a disjunction of that form, a key a member; it is taken where the graph finds the form keeps
+        /// exactly the rows the equality keeps, or every one of them and more, which the join's own comparison drops. A batch
+        /// key is never null, so a form that keeps a null parameter's documents too costs nothing. The graph reads the
+        /// container's declaration, not the filters beneath the probe; and a batch holding a key its parameter's place does
+        /// not hold (a lone surrogate, a NaN, an infinity) is fetched by the statement without the restriction
+        /// (<c>CosmosLookup.Sent</c>), so what it proved covers every key the restriction names.
         /// </para>
         /// <para>
-        /// <b>A column read as text is a rendering</b>, and the filter translator already refuses this
-        /// comparison over one: a stored <c>30</c> renders as <c>'30'</c> and a stored <c>true</c> as
-        /// <c>'true'</c>, so Calcite matches them to those keys and the service, comparing a number to a
-        /// string, does not. Soundness probes P23b and P24b, measured on the emulator: a view's text
-        /// column joined to <c>VALUES ('30'), ('31')</c> lost the document storing 30, and to
-        /// <c>VALUES ('true'), ('huge')</c> lost the document storing <c>true</c>. The translator's
-        /// exception is the exception here, asked of the same method: what is known of the probe's rows
-        /// says the path holds a string and nothing else, where the rendering <em>is</em> the stored
-        /// value — the declaration, or a filter keeping a kind that declares it one.
-        /// A key is a parameter, so the translator's other exception — text no other scalar renders
-        /// as — has no value to inspect and is not open to it.
+        /// <b>What it declines</b> it declines for the reason it declines a filter: a column read as text compared with a text
+        /// key over a path that may hold a number, which Calcite renders and the service compares with no string; a
+        /// <c>REAL</c> column, which reads a stored number as its float; a <c>DOUBLE</c> or <c>FLOAT</c> column over a path
+        /// that may hold an integer past 2^53, which it reads as its double; a <c>VARIANT</c> or <c>ANY</c> column, which pairs
+        /// with nothing. Declining costs the lookup and nothing else: the join runs in process over the container read whole,
+        /// as Calcite's own join does.
         /// </para>
         /// <para>
-        /// <b>Anything else is declined</b>: the document column, whose text no stored value equals,
-        /// and a <c>JSON_QUERY</c> column, whose fragment no string parameter equals. Both are rows
-        /// the restriction would lose, and both are joins nobody writes.
-        /// </para>
-        /// <para>
-        /// Declining costs the lookup and nothing else: the join runs in process over the container
-        /// read whole, as every join did before the lookup existed. Guarding the restriction instead —
-        /// <c>path IN (@k…) OR IS_NUMBER(path) OR IS_BOOL(path)</c>, rechecked by the join's own key
-        /// comparison — would be sound too, and would fetch every non-string document on every batch,
-        /// which the cost model has no way to know; so it is left until a measurement says it pays.
+        /// The left side is printed from the form the graph proved, the path the restriction names, as the printer writes it.
         /// </para>
         /// </remarks>
         /// <param name="probe">The probe subtree.</param>
         /// <param name="ordinal">The key's ordinal in the subtree's row.</param>
+        /// <param name="comparison">The type the join compares its keys in.</param>
         /// <param name="fields">The subtree's binding.</param>
         /// <param name="readings">How each of the subtree's columns is read.</param>
         /// <param name="container">The container the subtree reads, found by the walk that bound it.</param>
-        /// <param name="facts">What every row of the subtree is known to satisfy.</param>
-        /// <returns>
-        /// <c>true</c> where the rule takes the restriction: a column read as declared outright, any other where
-        /// <see cref="CosmosRexTranslator.IsReadAsStored"/> answers so. <c>TODO.md</c> records what a typed column's
-        /// restriction still leaves out.
-        /// </returns>
-        static bool IsRestrictedAsStored(RelNode probe, int ordinal, System.Collections.Generic.IReadOnlyList<CosmosPath?> fields, System.Collections.Generic.IReadOnlyList<CosmosReading> readings, CosmosContainerMetadata container, JsonFactSet facts)
+        /// <returns>The text the restriction names the key by, or <c>null</c> where the graph proves no restriction.</returns>
+        static string? Restricted(RelNode probe, int ordinal, org.apache.calcite.rel.type.RelDataType comparison, System.Collections.Generic.IReadOnlyList<CosmosPath?> fields,
+            System.Collections.Generic.IReadOnlyList<CosmosReading> readings, CosmosContainerMetadata container)
         {
-            if ((ordinal < readings.Count ? readings[ordinal] : CosmosReading.Typed) == CosmosReading.Typed)
-                return true;
+            var rexBuilder = probe.getCluster().getRexBuilder();
+            var condition = rexBuilder.makeCall(SqlStdOperatorTable.EQUALS, RexInputRef.of(ordinal, probe.getRowType()), rexBuilder.makeDynamicParam(comparison, 0));
+            var statement = CosmosFilterStatement.Of(condition, fields, readings, container, rexBuilder);
 
-            var translator = new CosmosRexTranslator(probe.getCluster().getRexBuilder(), fields, new CosmosParameterList(), facts, null, container, readings);
+            // The form C# would write: the path the key column reads, equal to the key's parameter.
+            if (statement.Statement.Conjuncts is not [SqlPredicate.Compare { Op: SqlPredicate.Compare.Equal, Left.PathRead: { } path, Right: SqlValue.Parameter parameter }])
+                return null;
 
-            return translator.IsReadAsStored(RexInputRef.of(ordinal, probe.getRowType()));
+            var left = SqlValue.Spell(path);
+            return statement.Claims(0, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, left, PlaceSpellings.Parameter(parameter.Ordinal))) is null
+                ? null
+                : statement.Print(0, ServiceForm.BareOf(left), new CosmosParameterList());
         }
 
         /// <summary>
@@ -455,7 +453,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </remarks>
         /// <param name="join">The join, logical or the lookup it became.</param>
         /// <returns>The comparison type, or <c>null</c> where the keys have none.</returns>
-        internal static SqlTypeName? ComparisonType(Join join)
+        internal static org.apache.calcite.rel.type.RelDataType? ComparisonType(Join join)
         {
             if (GetKeys(join) is not (int build, int probe))
                 return null;
@@ -464,7 +462,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             operands.add(((org.apache.calcite.rel.type.RelDataTypeField)join.getLeft().getRowType().getFieldList().get(build)).getType());
             operands.add(((org.apache.calcite.rel.type.RelDataTypeField)join.getRight().getRowType().getFieldList().get(probe)).getType());
 
-            return join.getCluster().getTypeFactory().leastRestrictive(operands)?.getSqlTypeName();
+            return join.getCluster().getTypeFactory().leastRestrictive(operands);
         }
 
         /// <summary>
@@ -506,7 +504,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
                 // The keys are compared, on both sides, in the type Calcite casts them to; two keys with none have no
                 // type to be compared in, and no equality Calcite validates holds them.
-                if (ComparisonType(join) is null)
+                if (ComparisonType(join) is not { } comparison)
                     return false;
 
                 var right = join.getRight();
@@ -520,7 +518,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 if (IsRestrictable(right) == false)
                     return false;
 
-                if (TryProbeKey(right, probe, container => Facts(join, container), out var key) == false)
+                if (TryProbeKey(right, probe, comparison, container => Facts(join, container), out var key) == false)
                     return false;
 
                 // The build side's key is compared with the container's once fetched, and bound as a

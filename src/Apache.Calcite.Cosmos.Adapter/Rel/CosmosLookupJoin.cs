@@ -326,8 +326,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
             var probePhysType = ClrPhysTypeImpl.Of(implementor.TypeFactory, probe.getRowType(), pref.PreferArray());
             var physType = ClrPhysTypeImpl.Of(implementor.TypeFactory, getRowType(), pref.PreferArray());
 
+            // The type the keys are compared in, which the restriction is asked of and each key bound as.
+            var comparison = CosmosLookupJoinRule.ComparisonType(this)
+                ?? throw new Sql.CosmosTranslationException("The lookup keys no longer have a type they are compared in.");
+
             var spelled = false;
-            if (CosmosLookupJoinRule.TryProbeKey(probe, _probeKey, container => { spelled = Metadata.CosmosRendering.StoresSpelled(container.ServiceTarget); return Facts ?? CosmosOracle.For(container.Facts).Declared; }, out var key) == false)
+            if (CosmosLookupJoinRule.TryProbeKey(probe, _probeKey, comparison, container => { spelled = Metadata.CosmosRendering.StoresSpelled(container.ServiceTarget); return Facts ?? CosmosOracle.For(container.Facts).Declared; }, out var key) == false)
                 throw new Sql.CosmosTranslationException("The lookup key can no longer be restricted.");
 
             // A key the service compares with the path, sent in the stored spelling of the container's target where it has
@@ -336,10 +340,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
             if (spelled)
                 spell = CosmosLookup.SpellStored(spell);
 
-            var comparison = CosmosLookupJoinRule.ComparisonType(this)
-                ?? throw new Sql.CosmosTranslationException("The lookup keys no longer have a type they are compared in.");
-
-            var (query, unrestricted, paths, readings) = CosmosConverters.GenerateLookupQuery(probe, implementor.RexBuilder, _probeKey, KeyPrefix, _batchSize, key.Path);
+            var (query, unrestricted, paths, readings) = CosmosConverters.GenerateLookupQuery(probe, implementor.RexBuilder, _probeKey, KeyPrefix, _batchSize, key.Restricted);
 
             Convert.CosmosConverters.AnnounceQueryPlan(implementor, this, query.Sql);
 
@@ -357,7 +358,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                 CosmosConverters.RowBuilder(probePhysType, probe.getRowType(), readings, paths),
                 KeySelector(probePhysType, probeType, _probeKey),
                 ResultSelector(physType, buildPhysType, buildType, probePhysType, probeType),
-                Expression.Constant(comparison, typeof(org.apache.calcite.sql.type.SqlTypeName)),
+                Expression.Constant(comparison.getSqlTypeName(), typeof(org.apache.calcite.sql.type.SqlTypeName)),
                 Expression.Constant(DefaultCacheSize),
                 CosmosConverters.LookupCacheExpression(probe, implementor.Root),
                 getJoinType() == JoinRelType.LEFT

@@ -27,8 +27,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     internal sealed class CosmosFilterRendering
     {
 
-        /// <summary>The sites that ask: admission's rounds (A), and a weakening's closing bundle the split rule opens (W).</summary>
-        public const string Admission = "A", Weakening = "W";
+        /// <summary>
+        /// The sites that ask: admission's rounds (A), a weakening's closing bundle the split rule opens (W), and a form claimed
+        /// of a conjunct in check mode (C), a lookup's restriction (3B).
+        /// </summary>
+        public const string Admission = "A", Weakening = "W", Claim = "C";
 
         readonly CosmosFilterStatement _statement;
         readonly ICosmosRenderingProbe? _probe;
@@ -150,6 +153,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 anchors.TryAdd(ordinal, held);
 
             return _resolved = new(voided || _again, forms, residual, question, answer, weakenings, spellings, anchors);
+        }
+
+        /// <summary>
+        /// S's verdict on a form C# would write for a conjunct, claimed at <c>Pos</c> in check mode (3B, spec §3.8, a lookup's
+        /// restriction): the conjunct asked from the root alone, as round 1 asks it, beside no other, and the strongest verdict
+        /// the form holds at; none where S proves it at neither or declines. Asked, remembered and counted as every question
+        /// is, the form named in the question's signature.
+        /// </summary>
+        public Verdict? Claims(CosmosStatementScope scope, int conjunct, ServiceForm form)
+        {
+            _terms ??= scope.Terms;
+            var question = QuestionOf(Claim, scope, new Dictionary<int, Stratum?> { [conjunct] = null }, []);
+            return Ask(question with { Signature = question.Signature + "\nclaims " + form.Text, Claim = (Conjuncts[conjunct], form) }).Claimed;
         }
 
         /// <summary>
@@ -370,7 +386,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// Asks S a question through the statement's schema's oracle, or hands it the answer a statement of the same terms was
         /// given there under the theory now current (<see cref="RenderingOracle.Answered"/>); a test's plant, which reads a
-        /// node no key names, is asked afresh, and a decline is never kept.
+        /// node no key names, is asked afresh, and a decline is never kept. A question claiming a form is asked in check mode.
         /// </summary>
         RenderingOracle.RenderingBundleAnswer Ask(Question q)
         {
@@ -381,7 +397,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
             var answer = CosmosRendering.Ask(oracle, Set, q.Roots, _statement.Statement.Opaques, q.Source, q.Root, q.Rules,
                 [.. q.Beneath.Select(b => (b.Atom, b.Source, b.Stratum.Node, q.Rules))],
-                _probe is { } probe ? (bundle, terms, import, run, elapsed) => probe.Opened(_statement, q, bundle, terms, import, run, elapsed) : null);
+                _probe is { } probe ? (bundle, terms, import, run, elapsed) => probe.Opened(_statement, q, bundle, terms, import, run, elapsed) : null, q.Claim);
 
             // Filed under the theory the answer was computed under, which a generation swapped in meanwhile does not change.
             if (answered is not null && answer.Declined is null && answer.Key is { } key)
@@ -430,10 +446,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
         /// <summary>
         /// One question to S: the site, the set, the conjuncts (by index) and roots, each conjunct's stratum, the atoms
-        /// stated beneath, and the root it is imported from; and what names it within its statement's terms.
+        /// stated beneath, and the root it is imported from; what names it within its statement's terms; and the form it
+        /// claims of a root in check mode, a lookup's restriction (3B), none for generate mode.
         /// </summary>
         internal sealed record Question(string Site, RenderingSet Set, IReadOnlyList<int> Conjuncts, IReadOnlyList<SqlPredicate> Roots, IReadOnlyDictionary<int, Stratum?> Strata,
-            IReadOnlyList<Stated> Beneath, ImportSource Source, Scope? Root, PredicateRules? Rules, string Signature);
+            IReadOnlyList<Stated> Beneath, ImportSource Source, Scope? Root, PredicateRules? Rules, string Signature, (SqlPredicate Root, ServiceForm Form)? Claim = null);
 
         /// <summary>A round asked: its number, its pending conjuncts and those S was asked, the question and what S answered.</summary>
         internal sealed record Round(int Number, IReadOnlyList<int> Pending, IReadOnlyList<int> Asked, Question Question, RenderingOracle.RenderingBundleAnswer Answer);
