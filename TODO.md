@@ -99,6 +99,22 @@ three with the reasoning — chapters 2, 9 and 21.
    currently scores *cheaper* than the statement it replaces and would be chosen for the wrong
    reason.
 
+### A suite run on a long-lived emulator meets what the emulator kept — *small*
+
+Each emulator-backed class deletes its database or container before seeding and catches the failure,
+and the newer emulator image answers those deletes with a 500 and keeps what it was asked to delete
+(Appendix E.2). A class that then creates a document of a fixed id answers 409 and fails, or skips its
+tests, on any emulator a previous run seeded. Deleting each document by hand clears most of it, but a
+document whose id holds an escape (the differential's planted containers and the read-many escape
+test's) cannot be deleted either, its delete failing in the emulator's own store, so on 8089 in
+November 2026 these failed alike before and after a lookup join change, at seeding:
+`CosmosDifferentialTests.EveryPlantedStatementAnswersAsCalcite`, `EveryPlantedPredicatePartitionsTheRows`,
+`APlantedWriteStopsAtAnIdItCannotAddress`, `EveryOrderIsOneCalciteAllows`,
+`ASeekPastTwoKeysIsOneCalciteAllows` and `APlantedWindowBaseIsCaught`, and
+`CosmosReadManyMeasurementTests.AnIdHoldingAnEscapeIsNotReadByItsId`. Upserting the seed where a
+test does not rest on a create's 409, or seeding under names fresh to each run, would make a run
+independent of the ones before it; until then, a fresh emulator is the clean run.
+
 ---
 
 ## 1. Statistics and the cost model
@@ -2443,10 +2459,10 @@ checked: population D*, is the record; `Facts/Saturation/README.md` is the catal
   process on `main`; with the grouping reading the rows the filter kept, the `DISTINCT` pushes, and Volcano prefers
   one routed query with it to the batch. The rows are the same. Pricing `ReadMany` below a query where it reads a few
   ids would bring the batch back; nothing measured says which is cheaper for two documents.
-- **The atom's readers are strings** — *small, no behaviour.* `typed:T` and `cast:T:inner` are parsed back by
-  `Reading.Parse`, restating the IR's `SqlValue`, because the rules carry a reader as a string value. A reader
-  registered as a record value would state it once. (What a conversion does is read off its target once, in
-  `NumberCast`'s constructor: saturation, rounding, a parse that raises, a decimal's exact parse.)
+- **The atom's readers are strings** — *small, no behaviour.* `typed:T` and `cast:T:inner` are strings the rules carry,
+  and a column, a typed reading's type and a cast's target are parsed back out of them (`PredicateAtom.ColumnOf`,
+  `Columnless`, `Outermost`; `CosmosRendering.ReadReaderKinds`), restating the IR's `SqlValue`; a reader registered as a
+  record value would state them once. No evaluator is chosen by the spelling: a row names it and its type.
 - **A `DISTINCT`'s key binding reads the declaration** — *small, and it waits on the statement node.* The binding is
   asked by the sort's rule on its own walk and again at implementation, so only what holds of every document answers
   alike on both; a key only the filter proves present binds nothing, and a sort over the `DISTINCT` stays in process
@@ -3041,6 +3057,19 @@ across documents* and *A join of a container to itself* is the record.
   grouping keys it so. Both are on main, and each is left for a change of its own after "fail like Calcite": the fix
   goes with F's reading of the cells, which reads the union where the rendering is read, and the column's writer with
   S's column (h37).
+- **`SAFE_CAST` of a raw value to text loads as the plain cast's reading** — *small, latent; older, main the same.* The
+  loader reads `SAFE_CAST(c."$.category" AS VARCHAR)` as it reads the `CAST` (`CosmosPredicateLoader.Cast`'s branch for
+  a text cast, which `CosmosRexShapes.TryTextCastValue` opens to both), so the null test of either loads to
+  `(cast(VARCHAR, raw($["category"] VARIANT)) is null)`. That reading's `VARIANT` column raises over an object or an
+  array (`Calcite.CastOfARawValueToText`), so its cell there reads a raise alone, in both graphs, where Calcite in
+  process answers `SAFE_CAST`'s null test TRUE over either and raises on nothing. `Cast`'s own remarks say `SAFE_CAST`
+  converts as no row measured, which its last branch keeps (`kind == CAST`) and its branch for a text cast does not. No
+  wrong form came of it: the statements over it judged against Calcite in process on both targets found none, S keeping
+  its null tests in process and its exact forms agreeing over the structures. The fix is the loader reading a
+  `SAFE_CAST` of a raw value as no reading, as its last branch does, or a row measuring `SAFE_CAST`'s null where the
+  cast raises and a reading named for it. `DESIGN.md`'s *Casts over document values* says the two differ only where a
+  conversion fails, "which rendering a value as text never does", which the row contradicts for a `VARIANT`; it is
+  corrected with the fix.
 - **A projected or grouped type test over `JSON_VALUE` is written over the rendering** — *medium, a wrong answer; the
   column's, h37.* The translator writes a column's `IS_STRING(JSON_VALUE(DOC, '$.v'))`, and every type test and
   `IS_DEFINED` beside it, as the function over the value's rendering, `IS_STRING((IS_PRIMITIVE(c.v) ? c.v : null))`
@@ -3611,7 +3640,8 @@ across documents* and *A join of a container to itself* is the record.
   not sent and the answer is no rows with no request. The declaration does not decide it: the cost of the shared build
   side cancels between the two plans
   (`CosmosConnectionEmptySideTests.ASemiJoinOverAnEmptiedSubqueryAnswersAsOneWithNothingReduced`); main answers the
-  same, an empty `Values` and no request. The fix wants the lookup join offered only where nothing above it that reads
+  same, an empty `Values` and no request. Over a container the service counts at 3 to 11 documents the undeclared
+  twin is planned so too, and answers no rows. The fix wants the lookup join offered only where nothing above it that reads
   the probe side may raise, asked of the facts graph, or such a filter kept beneath the probe side, which reads every
   document and fails as Calcite does.
 - **Calcite's own join never matches a `FLOAT` or `DOUBLE` `-0.0` key with `0.0`, and the lookup join matches it as
@@ -4389,10 +4419,10 @@ across documents* and *A join of a container to itself* is the record.
   S's rules read (G8)*); `structureonly` is the `query` reading's `calcitereads` since h15,
   and `measuredcast` on the cast targets' (below),
   and G6 the D class's `Defined`, which no row states yet. Rows still owed: the emulator's stored escapes (U+0000 stored as U+FDD0 followed by `0`, U+FDD0 escaped) as `storedas` rows of its own, where
-  `Service.NulEndsWhatReplaceAndContainsRead` and #246 say them in prose; and
-  `itself` of a cast of the text to `VARCHAR` or `CHAR`, or of the raw value to `CHAR`, which `Reading.Parse` reads as
-  the text and the loader never writes. A cast to `CHAR` may cut a string to its length, so its row is a measurement
-  first; until the loader writes one, nothing reads it (DESIGN.md, *Answer roles, pairs and failure, S's (G2, G3, G4)*).
+  `Service.NulEndsWhatReplaceAndContainsRead` and #246 say them in prose. A cast of the text to `VARCHAR` or `CHAR`,
+  or of the raw value to `CHAR`, owes none while the loader writes none: no row names an evaluator for one, so it reads
+  nothing (DESIGN.md, *Which evaluator reads a reading is its rows'*); a cast of the text to an unbounded `VARCHAR` is
+  the text itself to the loader, and one to `CHAR` pads or cuts, so its row is a measurement first.
 - **A box's miss is a cell no rule reads** — *small, G8's remainder.* `Calcite.VariantEqualsOnlyItsOwnBox` says a value
   equals no literal in another box (`CAST(42 AS VARIANT)` no stored 42, which is boxed `BIGINT`), but S's box rules read
   only a match, so a comparison with a literal in another box is no atom, where it is `FALSE` under `=`, `TRUE` under
@@ -4454,14 +4484,16 @@ across documents* and *A join of a container to itself* is the record.
   `LIKE` moves for it: the corpus's patterns beyond one affix, `_ike_`, `_prin_` and `A__B`, run over strings that may
   hold U+0000 or a line terminator and stay in process as at h15, and the two emulator statements in the census that
   hold an affix call and move do so for another conjunct, the call byte-equal.
-- **`Reading.Parse` still picks the evaluator by the reader's spelling** — *medium, after h15.* Both graphs read every
-  reading's rows from one table now (DESIGN.md, *Calcite's readings as rows (G7)*), but which evaluator reads them, the
-  text's, a raw value's, a typed one's or a cast's, is the spelling's, and `EvaluatorOf` and `Kept` fall back to the
-  reading's own evaluator where no alias row names one, a lookup with a default; and `RawText.EqualOn` and `OrderOn`
-  beside a literal that is no string take the coarse answer beside G5's rows. An
-  evaluator that is a function of the rows alone, with the casts owed above as rows, finishes G7. It waits past the
-  switch because the audit's plan puts the rest of G7 there, before 3B closes (§3): which evaluator reads a row is
-  provenance, never an answer, and the switch read the rows as they stand.
+- **The typed and parse evaluators read their type as C#** — *medium, G7's last sites, a bridge until its own pull
+  request, before 3B closes as the audit's plan puts the rest of G7 (§3).* A row names the evaluator that reads a
+  reading's rows, the type it evaluates a value of and the kinds that type holds (DESIGN.md, *Which evaluator reads a
+  reading is its rows'*), but what `Typed` and `NumberCast` do with that type is theirs: which compare doubles, floats
+  or booleans, which `RETURNING` reads an int's box or a long's, which raise over digits, which parse saturates, rounds
+  from a double's whole unit or parses a decimal, and that `BIGINT` reads a timestamp's text; `Rendered` cuts at 2^53,
+  `Window` at 2^52, and `Text.FirstUnit` places every number's rendering by a first unit no row states. Each is the
+  audit's number placement (re-audit 2, P4 and P5): modes as rows the evaluator reads as parameters (`NumberReads`,
+  `FirstUnits`, `Saturates`, `RoundsFrom`), each re-pinned by its measurement, finish G7. Byte-equal where the rows say
+  what the branches do. Until then a row naming `NumberCast` of another target needs its mode first.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name
@@ -4815,27 +4847,30 @@ across documents* and *A join of a container to itself* is the record.
 - **The in-process judge of an opaque weakening fills typed fields alone** — *done at h15.* `CalciteInProcess` fills a
   field read as text or JSON, a view's column among them, as the reader renders it, so line 1c judges those conjuncts
   too: none is left out at the pull request's size.
-- **Line 13 judges four of the gate's weakenings on nothing** — *small, the round trip's.* At `COSMOS_PARTITION_GATE=1`
-  the round trip read 3,109 weakenings at h15, and of the 343 sent as S's form of what Calcite reads of them it judged
-  all but seventeen, from partitions 1909 (six statements), 2395, 2396, 2688 and 2689 under both sets and 2411, 2419 and
-  2420 under `Production`. Three gaps, each the judge's: the conjunct of 1909 holds `tags[0]`, opaque, and Calcite in
-  process returns no compiled conjunct for it (line 1c leaves 30 of its 407 opaque weakenings out at the gate's size so,
-  none at the pull request's); the conjuncts of 2395, 2396, 2688 and 2689 hold a numeric cast of a `JSON_VALUE` or
-  arithmetic over one, and no document source A draws is one IrEval answers in every mode; and over 2411, 2419 and 2420,
-  a concatenation over `id`, S proves under the weakening's own bundle no exact form of what the built Rex reads, though
-  the plan sends one. Each was read by hand: what is sent keeps every row its conjunct keeps
-  (`reports/stage3-3A/h15/line13-gate.txt`), and the partition gate runs every one of those statements on both
-  emulators. Since h15b it reads 3,691 and of its 343 judges all but four, under `Production`: 2411, 2419 and 2420, and
-  2410, whose weakening sends the category's test since h15b beside the same concatenation
-  (`reports/stage3-3A/h15b/line13-gate.txt`). 1909's six were read there as tests over an element's raw value, which the
-  filter beneath declined; since that raw value is measured as a path's it reads 3,561, none over the element reading,
-  and fails on the same four. It reads 130 fewer, 198 weakenings gone and 68 new, each in a statement that reads an
-  element: S now sends whole a conjunct that tests an element beside other tests, which it had weakened by dropping the
-  element's tests, and under `Emulator` weakens one that orders an element against a string, which it had kept in
-  process (DESIGN.md, *An element's raw value is a path's*). 2395, 2396, 2688 and 2689 are judged, each holding a type
-  test the builder now writes over the accessor re-typed `ANY`. Line 13's leg is the pull request's size, where it
-  passes. The fix is to judge in process any conjunct IrEval measures on no document, and to claim as the filter beneath
-  does.
+- **Past source A's cap no judge draws two places set together beside the others absent but by chance, and lines 1, 2
+  and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
+  places where there are no more than its cap, and otherwise the *i*-th value of each place beside the *i*-th of every
+  other, then draws at random. Line 13 adds each value set alone beside the others at their first
+  (`RenderingDocumentSampler.Apart`); lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart. So a
+  weakening can pass that drops a row Calcite keeps: at the gate's size, weakenings planted with `G13`'s dropped
+  disjunct pass line 13 though a wider draw (512 of source A's documents, each value apart and each pair of places)
+  finds such a row, partition 147's `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}` and 267's
+  `{"metadata":true,"price":"30"}`. Nor does line 13's in-process claim set a binding field a conjunct reads only
+  through an opaque term (`c.id` in partition 416), so such a conjunct is judged in process on no document, and one
+  reaching line 13's witness fails. Drawing pairs, or apart in lines 1, 2 and 1c, multiplies their documents by the
+  places a bundle reads, which wants measuring.
+- **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
+  `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
+  first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,
+  so a row Calcite keeps that the probe account drops is no witness wherever the emulator leaves the document
+  unanswered: a string ordered against a literal holding U+0000, which the probe account answers on `{"category":"b"}`
+  and the emulator does not. Every judge that calls it over `Portable` shares this, lines 1 and 2
+  (`NoGeneratedFormHasAWitness`), the reported proofs (`NoReportedProofHasAWitness`), source C, population D and the
+  gate faults among them. Line 13 calls it only over sets serving one target, and its in-process judge and line 1c judge
+  each document through `RenderingRexBuilderTests.JudgedInProcess`, where a row one target drops is a witness whatever
+  another answers. With every target read before a document is counted unmeasured, lines 1 and 2 and the reported proofs
+  print the same tallies at the pull request's size, so the order hides no witness there today; the others were not
+  measured.
 - **The rewrite test judges a lowering, never a deletion** — *small.* Line 33 holds S's best for each lowered conjunct to
   Calcite's own evaluation of the original, opaque or not; a conjunct the rewrite deleted as implied by the declaration
   is unpaired and counted, and that deletion is held by nothing in S until Stage 3 makes the lowering templates.
@@ -4999,6 +5034,14 @@ across documents* and *A join of a container to itself* is the record.
   the evaluator tosses a coin on — a cast of a raw value or of text to a number, a typed `DECIMAL` — and none is beneath a
   stratum. The pull request's 30 trials meet none (line 2). Modelling those readings in `IrEval`, beside the raw orderings above, would
   measure them.
+- **Source A's evaluator throws on some bundles the loader builds** — *small.* `IrEval` compares no cast of a raw value
+  to `BOOLEAN` with a boolean over a stored number, though `CAST(c."$.category" AS BOOLEAN) = TRUE` loads to that
+  comparison; no raw value, nor its cast, on the left of another reading or a function's value, since it takes the
+  right side as a literal; and no type or presence test over a function's value. Each throws an exception other than
+  `NotSupportedException`, so source A (`RenderingSoundnessTests.Generated`) would fail on such a bundle rather than
+  count it unmeasured. The pull request's run meets none, and judging those statements' forms in process found nothing.
+  Modelling the three in `IrEval`, or raising `NotSupportedException` where it models none, would let the soundness line
+  read them or say that it did not.
 - **The service-backed fixtures name their service** — *small.* A fixture that plans against the account the tests run on
   (the differential, the connection, lookup and self-join tests) names the emulator (`serviceTarget`) wherever the
   endpoint is this machine's, so the emulator legs plan under the emulator's set and the probe account's run under
