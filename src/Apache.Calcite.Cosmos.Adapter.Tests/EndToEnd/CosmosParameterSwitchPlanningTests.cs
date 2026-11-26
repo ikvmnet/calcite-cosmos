@@ -301,6 +301,54 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A lone surrogate bound to a text comparison that <c>AND</c> and <c>OR</c> alone lead to is left for the statement's
+        /// issue to send <c>true</c> in its conjunct's place, which the reader rechecks whole, where the conjunct also holds a
+        /// text comparison with a parameter beneath a <c>NOT</c>, beneath a truth test but <c>IS TRUE</c> or in a <c>CASE</c>,
+        /// under both targets: its entry names the slots of the comparisons that stand alone, the other answered whole in the
+        /// recheck as the service answers it, so a lone surrogate bound there fails the statement by name (Chapter 8.7), as
+        /// beside a <c>NOT</c> over a literal nothing fails. Under Production an ordering beside them is sent its bound; under
+        /// the emulator's set, which writes no anchor place, that conjunct is computed in process.
+        /// </summary>
+        [Fact]
+        public void ALoneSurrogateIsAnsweredWhereItsComparisonStandsBesideOneBeneathANotOrInACase()
+        {
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')", A = "JSON_VALUE(c.\"DOC\", '$.a')", W = "JSON_VALUE(c.\"DOC\", '$.w')";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var containers = RenderingInputs.Containers.Select(c => c.WithServiceTarget(target)).ToArray();
+                foreach (var (predicate, standing, beneath) in new (string, int[], int?)[]
+                {
+                    ($"{A} = ? OR NOT ({W} = ?)", [0], 1),
+                    ($"{A} = ? OR ({W} = ?) IS NOT TRUE", [0], 1),
+                    ($"{A} = ? OR CASE WHEN {W} = ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END", [0], 1),
+                    ($"{A} = ? OR NOT ({W} = 'x')", [0], null),
+                    ($"{S} > ? OR {A} = ? OR NOT ({W} = ?)", [0, 1], 2),
+                })
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM strings AS c WHERE {predicate}", containers);
+                    if (target == CosmosServiceTarget.Emulator && predicate.StartsWith(S, System.StringComparison.Ordinal))
+                    {
+                        ReadsInProcess(plan).Should().BeTrue($"{target}: {predicate}: no anchor under the emulator: {plan}");
+                        continue;
+                    }
+
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {predicate} is the service's: {plan}");
+                    var query = queries.Single();
+                    query.Fallbacks.Should().ContainSingle($"{target}: {predicate}").Which.Recheck.Should().NotBeNull($"{target}: {predicate}: the reader rechecks the conjunct");
+                    var count = predicate.Count(ch => ch == '?');
+                    Dictionary<string, object?> With(int lone) => Enumerable.Range(0, count).ToDictionary(i => "?" + i, i => (object?)(i == lone ? "a\uD83D" : "m"));
+                    foreach (var ordinal in standing)
+                        CosmosQueries.Bind(query, new Values(With(ordinal))).Deferred!.Values.Should().Contain("?" + ordinal, $"{target}: {predicate}: ?{ordinal} stands, and the statement can do without it");
+                    if (beneath is int other)
+                    {
+                        var bind = () => CosmosQueries.Bind(query, new Values(With(other)));
+                        bind.Should().Throw<CosmosExecutionException>($"{target}: {predicate}").WithMessage($"Parameter ?{other} holds a lone surrogate*");
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// A clause above a filter is decided by the statement the filter sends: where the conjunct holding an anchored
         /// ordering is one its siblings imply, the text sent leaves it out, records no recheck, and a count above it is
         /// the service's under Production; where the ordering is sent, the reader rechecks it, and the count is made in

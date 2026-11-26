@@ -464,10 +464,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// never among them, with <c>true</c> to send in its place: one S admitted, whose comparisons with a character parameter
         /// <c>AND</c> and <c>OR</c> alone lead to, with the tree the reader rechecks it by, its comparisons its own, so a text
         /// equality sends nothing but itself and carries no program; a weakening with none, Calcite's filter above rechecking
-        /// it. One holding such a comparison beneath a <c>NOT</c> or in a <c>CASE</c> gets no entry, its value failing by name
-        /// (spec §3.5), the <c>CASE</c> answered whole where the conjunct is rechecked for an anchored leaf beside it; one whose
-        /// every such comparison is anchored needs none, the anchored leaf sending its bound; and a number's slot none. Under
-        /// the emulator's set every compared slot is spelled stored, a guard's presence never.
+        /// it. A comparison beneath a <c>NOT</c> or in a <c>CASE</c> is answered whole in the tree, its slot named by no
+        /// entry, so its value fails by name (spec §8.3 item 11), and a conjunct holding no other gets none; one whose every
+        /// such comparison is anchored needs none, the anchored leaf sending its bound; and a number's slot none. Under the
+        /// emulator's set every compared slot is spelled stored, a guard's presence never.
         /// </summary>
         [Fact]
         public void AConjunctAValueCannotBeSentInIsRecordedApartFromTheComparisons()
@@ -488,6 +488,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             (weakened.Comparisons.Count, weakened.Rechecks.Count).Should().Be((0, 0));
 
             PrintParameters(ServiceForm.NotOf(Against(CosmosServiceTest.Equal, T, 0))).Parameters.Fallbacks.Should().BeEmpty("beneath a NOT no recheck reaches it");
+            var beside = PrintParameters(ServiceForm.JunctionOf(CosmosServiceTest.Or, [Against(CosmosServiceTest.Equal, T, 0), ServiceForm.NotOf(Against(CosmosServiceTest.Equal, T, 1))]));
+            beside.Text.Should().Be("((c.t = @p0) OR (NOT (c.t = @p1)))");
+            var besideEntry = beside.Parameters.Fallbacks.Should().ContainSingle("the equality that stands can be sent as true").Which;
+            besideEntry.Slots.Should().Equal(["@p0"], "the slot beneath the NOT is named by no entry");
+            besideEntry.Recheck.Should().BeEquivalentTo(CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Answered("(NOT (c.t = @p1))")]),
+                o => o.WithStrictOrdering(), "the NOT is answered whole, neither compared nor dropped");
             PrintParameters(Against(CosmosServiceTest.Less, T, 0, anchor: true)).Parameters.Fallbacks.Should().BeEmpty("an anchored leaf is sent its bound");
             PrintParameters(Against(CosmosServiceTest.Equal, K, 3)).Parameters.Fallbacks.Should().BeEmpty("a number's slot holds no string");
 

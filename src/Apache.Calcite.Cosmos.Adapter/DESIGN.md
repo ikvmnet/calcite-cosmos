@@ -11857,14 +11857,18 @@ it goes; the printer records the legacy anchor as none, its bands being S's.
 **What a value no target can be sent sends instead.** A conjunct naming a character parameter's value slot outside an
 anchored leaf is recorded beside the comparisons, and never among them, as a `CosmosSlotFallback`: its text, those value
 slots, and `true` to send in its place where one of them holds a value the SDK's encoder refuses, a lone surrogate. One
-S admitted whose comparisons with a character parameter `AND` and `OR` alone lead to carries its tree and the
-comparisons it names, its own, for the reader to recheck it whole; a pushed weakening carries none, Calcite's filter
-above holding the conjunct it weakens; and one holding such a comparison beneath a `NOT` or in a `CASE` gets no entry,
-where a recheck does not reach. An anchored leaf's value slot is none of the slots: a value the encoder refuses holds a
-band the anchor leaves out, and the leaf is sent its bound alone. `true` rather than S's slot-free weakening: S proved
-the weakening over the parameter's place, which leaves out the very value being sent, and `true` keeps every document
-with no proof, at a cost in request units only when it is sent. A text equality's statement carries nothing new for it,
-no program and no member (`RenderingPrinterTests.AConjunctAValueCannotBeSentInIsRecordedApartFromTheComparisons`,
+S admitted names the slots of such comparisons `AND` and `OR` alone lead to, and carries its tree and the comparisons it
+names, its own, for the reader to recheck it whole, a comparison beneath a `NOT`, in a `CASE` or beneath a truth test
+but `IS TRUE` answered there with what it stands in, its slot named by no entry, so a value bound there fails by name; a
+pushed weakening names every such slot and carries no tree, Calcite's filter above holding the conjunct it weakens. An
+answered member reads no slot the entry drops, and S proved the conjunct for every value such a slot can be sent, one
+each dropped comparison answers as it answers the value it cannot send among them, so the member answers as Calcite does
+wherever the conjunct turns on it, as the anchored reissue's answered members do. An anchored leaf's value slot is none
+of the slots: a value the encoder refuses holds a band the anchor leaves out, and the leaf is sent its bound alone.
+`true` rather than S's slot-free weakening: S proved the weakening over the parameter's place, which leaves out the very
+value being sent, and `true` keeps every document with no proof, at a cost in request units only when it is sent. A text
+equality's statement carries nothing new for it, no program and no member
+(`RenderingPrinterTests.AConjunctAValueCannotBeSentInIsRecordedApartFromTheComparisons`,
 `TheSeeksEqualityIsComparedAndNotAnswered`).
 
 **What `Prints` declines.** A parameter read anywhere but on a comparison's right side or in a null test; an anchored

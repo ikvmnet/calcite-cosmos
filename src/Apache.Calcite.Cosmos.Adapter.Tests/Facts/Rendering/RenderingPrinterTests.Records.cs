@@ -97,10 +97,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// stored and no presence; where an anchored ordering stands, each comparison with a character parameter that
         /// <c>AND</c> and <c>OR</c> alone lead to recorded by its operator, its anchored leaf's left-out bands and weakened
         /// text, and the conjunct's recheck, each such comparison compared and everything else answered; and where a
-        /// character parameter's value is compared outside an anchored ordering, the conjunct recorded with <c>true</c> to send
-        /// in its place, naming the value slot of each such comparison once and no other, and that recheck, or none for a
-        /// weakening, or no entry where a <c>NOT</c> or a <c>CASE</c> stands over one. Written from the form alone, sharing
-        /// nothing with the printer but its texts, which name what it bound.
+        /// character parameter's value is compared outside an anchored ordering where <c>AND</c> and <c>OR</c> alone lead to
+        /// it, or anywhere in a weakening, the conjunct recorded with <c>true</c> to send in its place, naming the value slot
+        /// of each such comparison once and no other, and that recheck, one beneath a <c>NOT</c> or in a <c>CASE</c> answered
+        /// in it, or none for a weakening. Written from the form alone, sharing nothing with the printer but its texts, which
+        /// name what it bound.
         /// </summary>
         internal static string? Recorded(ParameterForm printed)
         {
@@ -218,17 +219,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 problems.Add($"{parameters.Comparisons.Count} comparisons and {parameters.Rechecks.Count} rechecks where no anchored ordering stands");
 
             // The conjunct sent as true in place of a value no target can be sent: where a character value is compared outside
-            // an anchored ordering, naming each such comparison's value slot once and no other, with the recheck where it was
-            // admitted and every such comparison stands, none for a weakening, and no entry where one stands beneath a NOT or
-            // in a CASE. Each leaf's value slot is the one its text names: the value slots the text names, in written order,
-            // are the leaves'.
-            var unsendable = leaves.Where(l => l.Anchor == false && Strings(l.Ordinal)).ToList();
+            // an anchored ordering where AND and OR alone lead to it, or anywhere in a weakening, naming each such comparison's
+            // value slot once and no other, one beneath a NOT or in a CASE answered in the recheck where it was admitted, none
+            // for a weakening. Each leaf's value slot is the one its text names: the value slots the text names, in written
+            // order, are the leaves'.
+            bool Drops((ServiceForm Form, long Ordinal, bool Anchor, bool Standing) l) => l.Anchor == false && Strings(l.Ordinal) && (l.Standing || printed.Weakening);
+            var unsendable = leaves.Where(Drops).ToList();
             var written = Regex.Matches(text, @"@p\d+").Select(m => m.Value).Where(n => At(n) is { Presence: false, Bound: CosmosAnchorBound.None }).ToList();
             var dropped = written.Count == leaves.Count
-                ? leaves.Zip(written, (l, name) => (Drops: l.Anchor == false && Strings(l.Ordinal), Name: name)).Where(p => p.Drops).Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()
+                ? leaves.Zip(written, (l, name) => (Drops: Drops(l), Name: name)).Where(p => p.Drops).Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToList()
                 : null;
             var entries = parameters.Fallbacks;
-            if (unsendable.Count == 0 || printed.Weakening == false && unsendable.Any(l => l.Standing == false))
+            if (unsendable.Count == 0)
             {
                 if (entries.Count > 0)
                     problems.Add($"{entries.Count} fallbacks where the form implies none");

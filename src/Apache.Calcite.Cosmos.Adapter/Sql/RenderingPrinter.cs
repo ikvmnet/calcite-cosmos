@@ -139,14 +139,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 builder.Append(parenthesised ? ")" : "");
             }
 
-            // The comparisons of the form the reader makes in process, in the order written; the value slots a value no target
-            // is sent fails the conjunct by, but an anchored leaf's; the first value slot written, which M38b names in their
-            // place; whether an anchored leaf was written; and whether a comparison with a character parameter stands where no
-            // recheck reaches.
+            // The comparisons of the form the reader makes in process, in the order written; the value slots the conjunct can
+            // be sent without, each a comparison with a character parameter but an anchored leaf, that AND and OR alone lead
+            // to where S admitted the form, and every one in a weakening; the first value slot written, which M38b names in
+            // their place; and whether an anchored leaf was written.
             var compared = new List<CosmosOrderComparison>();
             var unsendable = new List<string>();
             string? firstValue = null;
-            var (anchored, unreached) = (false, false);
+            var anchored = false;
 
             Slot SlotFor(long ordinal, string spelled) => slots is not null && slots.TryGetValue(ordinal, out var slot) ? slot
                 : throw new ArgumentException($"The form reads {spelled}, a parameter the conjunct holds none of.", nameof(slots));
@@ -190,13 +190,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 if (slot.Strings == false)
                     return null;
 
-                if (anchor == false)
+                if (anchor == false && (standing || weakening))
                     unsendable.Add(value);
                 if (standing == false)
-                {
-                    unreached = true;
                     return null;
-                }
 
                 var exact = builder.ToString(start, builder.Length - start);
                 compared.Add(anchor
@@ -319,8 +316,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             // A conjunct holding an anchored leaf is rechecked whole by the reader where a value is no anchor, its comparisons
             // among the statement's (CosmosOrderComparison); one naming a character parameter's value slot otherwise is sent
-            // as true where that value cannot be, rechecked by the reader where S admitted it and AND and OR alone lead to
-            // each such comparison, and by Calcite's filter above where it is a weakening (CosmosSlotFallback).
+            // as true where that value cannot be, rechecked by the reader where S admitted it, each such comparison AND and OR
+            // alone lead to compared and the rest answered, its slot named by no entry, and by Calcite's filter above where it
+            // is a weakening (CosmosSlotFallback).
             if (anchored)
             {
                 var first = parameters.Comparisons.Count;
@@ -330,7 +328,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 parameters.Recheck(Shifted(tree, first));
             }
 
-            if (unsendable.Count > 0 && (weakening || unreached == false))
+            if (unsendable.Count > 0)
             {
                 var dropped = RenderingPrinterFaults.Has(RenderingPrinterFault.M38b) ? [.. unsendable.Select(_ => firstValue!)] : unsendable;
                 parameters.Fallback(weakening || RenderingPrinterFaults.Has(RenderingPrinterFault.M38) ? new(text, dropped, Replacement, null, []) : new(text, dropped, Replacement, tree, compared));

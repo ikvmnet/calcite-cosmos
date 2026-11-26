@@ -204,11 +204,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         ];
 
         /// <summary>
-        /// Line 35's population: the differential's statements with parameters, held permanently, the generated ones, and the
-        /// orderings anchored beside one that is not.
+        /// Text comparisons with a parameter that <c>AND</c> and <c>OR</c> alone lead to, beside one beneath a <c>NOT</c>,
+        /// beneath a truth test but <c>IS TRUE</c> or in a <c>CASE</c>, and beside a <c>NOT</c> over a literal: a lone
+        /// surrogate bound to one that stands is sent through the fallback, the other answered in its recheck.
+        /// </summary>
+        static readonly string[] AnsweredBesideStatements =
+        [
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.a') = ? OR NOT (JSON_VALUE(c.\"DOC\", '$.w') = ?)",
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') > ? OR JSON_VALUE(c.\"DOC\", '$.a') = ? OR NOT (JSON_VALUE(c.\"DOC\", '$.w') = ?)",
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.a') = ? OR (JSON_VALUE(c.\"DOC\", '$.w') = ?) IS NOT TRUE",
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.a') = ? OR CASE WHEN JSON_VALUE(c.\"DOC\", '$.w') = ? THEN c.\"id\" = 'b' ELSE c.\"id\" = 'a' END",
+            "SELECT c.\"id\" FROM strings AS c WHERE JSON_VALUE(c.\"DOC\", '$.a') = ? OR NOT (JSON_VALUE(c.\"DOC\", '$.w') = 'x')",
+        ];
+
+        /// <summary>
+        /// Line 35's population: the differential's statements with parameters, held permanently, the generated ones, the
+        /// orderings anchored beside one that is not, and the comparisons answered beside one that is not.
         /// </summary>
         internal static IReadOnlyList<string> ParameterPopulation =>
-            [.. CosmosDifferentialTests.ParameterisedStatements.Concat(GeneratedParameterStatements).Concat(AnchoredBesideStatements).Distinct()];
+            [.. CosmosDifferentialTests.ParameterisedStatements.Concat(GeneratedParameterStatements).Concat(AnchoredBesideStatements).Concat(AnsweredBesideStatements).Distinct()];
 
         /// <summary>The witnesses of a character parameter (spec §10.2): a lone high and a lone low surrogate among them, and <c>a</c> with one, against a stored <c>a</c> U+FFFD.</summary>
         internal static readonly string?[] TextWitnesses = [null, "", "x", "\0", "﷐", "�", "", "\U0001F600", "30", "\uD83D", "\uDE00", "a\uD83D", "a"];

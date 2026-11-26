@@ -26,10 +26,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// </remarks>
     /// <param name="Text">The conjunct as the <c>WHERE</c> carries it.</param>
     /// <param name="Slots">The value slots, by name, whose value no target can be sent sends <paramref name="Replacement"/> in
-    /// the conjunct's place.</param>
+    /// the conjunct's place: each comparison's that <c>AND</c> and <c>OR</c> alone lead to, and in a pushed weakening every
+    /// one's.</param>
     /// <param name="Replacement">What is sent in its place: <c>true</c>.</param>
-    /// <param name="Recheck">The conjunct as the reader rechecks it, for one the rendering graph admitted whose comparisons
-    /// with a character parameter <c>AND</c> and <c>OR</c> alone lead to; <c>null</c> for a pushed weakening.</param>
+    /// <param name="Recheck">The conjunct as the reader rechecks it, for one the rendering graph admitted: each of those
+    /// comparisons compared, and a comparison beneath a <c>NOT</c> or in a <c>CASE</c> answered with what it stands in;
+    /// <c>null</c> for a pushed weakening.</param>
     /// <param name="Comparisons">The comparisons <paramref name="Recheck"/> names by their index here, each the reader's to
     /// make in process; none where it is <c>null</c>.</param>
     public sealed record CosmosSlotFallback(string Text, IReadOnlyList<string> Slots, string Replacement, CosmosRecheck? Recheck, IReadOnlyList<CosmosOrderComparison> Comparisons);
