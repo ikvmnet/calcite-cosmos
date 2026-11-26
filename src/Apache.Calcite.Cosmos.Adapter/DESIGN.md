@@ -12075,10 +12075,12 @@ sent bound to the Java collection Calcite holds; a `DOUBLE` or `FLOAT` compariso
 past 2^53, which Calcite reads as its double; a `REAL` comparison, which Calcite compares as floats; a `TINYINT`
 comparison, which Calcite compares as an unsigned byte and fails over every number `RETURNING TINYINT` reads, but an
 equality S proves (*Two scalars are parted by the value both readings compare them by*); and a date cast compared with
-one under `=`, `<>`, `<=`, `>` and `IN`, which the cast reads at day `00` where the stored text does not. At a cost in
-request units alone, the proof waiting on a reading S has not yet: the date casts under `<` and `>=`, where the text
-agrees; a `BIGINT` comparison over a path that may hold a number past 2^53, where a cell keeps no spelling; an `ANY`
-equality; and a type test of a parameter, a schema's own `IS_DEFINED(?)`, which was sent on Azure as `IS_DEFINED(@p0)`.
+one under `=`, `<>`, `<=`, `>` and `IN`, which the cast reads at day `00` where the stored text does not; and a type
+test of a parameter, a schema's own `IS_DEFINED(?)`, which has no in-process body, so Calcite's plan fails over every
+row, where Azure was sent `IS_DEFINED(@p0)` and answered
+(`CosmosConnectionPlanningTests.ATypeTestOfAParameterFailsAsCalcitesPlanUnderBothTargets`). At a cost in request units
+alone, the proof waiting on a reading S has not yet: the date casts under `<` and `>=`, where the text agrees; a
+`BIGINT` comparison over a path that may hold a number past 2^53, where a cell keeps no spelling; and an `ANY` equality.
 Arithmetic over a number, and a numeric function of one, compared with a parameter are declined as against a literal
 since the switch (h15), no arithmetic place having an image: a correctness fix where an integer may wrap past its type
 or an operand leave a function's domain, which the service answers otherwise, and request units elsewhere, a sum over an
