@@ -847,11 +847,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         const string Seek = "SELECT VALUE { \"id\": c.id } FROM c WHERE ((c.s > @p0) OR (c.s = @p2))";
 
         /// <summary>The anchored comparison the seek's statement records: its value slot <c>@p0</c>, its bound <c>@p1</c>.</summary>
-        static readonly CosmosOrderComparison Anchored = new("@p0", "@p1", ">", CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(Apache.Calcite.Cosmos.Facts.JsonCharacterBand.FromD800),
+        static readonly CosmosOrderComparison Anchored = new("@p0", "@p1", ">", Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(Apache.Calcite.Cosmos.Facts.JsonCharacterBand.FromD800),
             "c.s", "(c.s > @p0)", "(c.s >= @p1)", "IS_STRING(c.s)");
 
         /// <summary>The plain comparison beside it, exact for every value, which leaves no band out.</summary>
-        static readonly CosmosOrderComparison Plain = new("@p2", "@p2", "=", CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None,
+        static readonly CosmosOrderComparison Plain = new("@p2", "@p2", "=", Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None,
             "c.s", "(c.s = @p2)", "(c.s = @p2)", "(c.s = @p2)");
 
         /// <summary>

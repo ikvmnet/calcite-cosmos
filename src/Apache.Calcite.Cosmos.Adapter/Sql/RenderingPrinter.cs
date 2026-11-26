@@ -197,9 +197,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
                 var exact = builder.ToString(start, builder.Length - start);
                 compared.Add(anchor
-                    ? new(value, bound, op, Metadata.CosmosOrderAnchor.None, slot.Outside!.Value, expression, exact,
+                    ? new(value, bound, op, slot.Outside!.Value, expression, exact,
                         lower ? $"({expression} >= {bound})" : $"({expression} < {bound})", $"IS_STRING({expression})")
-                    : new(value, value, op, Metadata.CosmosOrderAnchor.None, JsonCharacterBand.None, expression, exact, exact, exact));
+                    : new(value, value, op, JsonCharacterBand.None, expression, exact, exact, exact));
                 anchored |= anchor;
                 return anchor && RenderingPrinterFaults.Has(RenderingPrinterFault.M36) ? null : CosmosRecheck.Compared(compared.Count - 1);
             }

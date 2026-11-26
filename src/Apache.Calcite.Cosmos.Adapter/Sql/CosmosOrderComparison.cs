@@ -36,20 +36,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// comparison exact for every value, the value's own name.</param>
     /// <param name="Operator">The comparison, with the path on its left: <c>&gt;</c>, <c>&gt;=</c>, <c>&lt;</c> or <c>&lt;=</c>,
     /// and for one exact for every value <c>=</c> or <c>!=</c> too.</param>
-    /// <param name="Anchor">The anchor <see cref="Metadata.CosmosServiceOrder.Compare"/> named for the translator's comparison,
-    /// <see cref="Metadata.CosmosOrderAnchor.None"/> for one the printer writes; read by nothing, the reader testing
-    /// <paramref name="Outside"/> for every comparison, and kept until the translator's anchored writer goes.</param>
     /// <param name="Outside">The bands a value has to hold none of for <paramref name="Exact"/> to keep exactly Calcite's rows,
-    /// which the reader tests on the string bound (<see cref="Facts.Saturation.JsonValues.MaskOf(string)"/>): for a
-    /// comparison the printer writes, those the rendering graph's anchor place for the parameter left out, read from its
-    /// answer, and none for one exact for every value; for the translator's, U+D800's line, the anchor it named.</param>
+    /// which the reader tests on the string bound (<see cref="Facts.Saturation.JsonValues.MaskOf(string)"/>): those the
+    /// rendering graph's anchor place for the parameter left out, read from its answer, and none for a comparison exact for
+    /// every value.</param>
     /// <param name="Expression">What the service compares: the path, as the statement names it.</param>
     /// <param name="Exact">The comparison as the statement carries it.</param>
     /// <param name="Weakened">The comparison against the bound, which keeps a superset of Calcite's rows.</param>
     /// <param name="Guarded">The type test alone, sent where the value has no bound.</param>
     /// <param name="Member">The member of a returned row holding <paramref name="Expression"/>'s value, which the reader
     /// rechecks; assigned when the statement is built, and <c>null</c> until then.</param>
-    public sealed record CosmosOrderComparison(string Parameter, string Bound, string Operator, Metadata.CosmosOrderAnchor Anchor, Facts.JsonCharacterBand Outside,
+    public sealed record CosmosOrderComparison(string Parameter, string Bound, string Operator, Facts.JsonCharacterBand Outside,
         string Expression, string Exact, string Weakened, string Guarded, string? Member = null);
 
 }

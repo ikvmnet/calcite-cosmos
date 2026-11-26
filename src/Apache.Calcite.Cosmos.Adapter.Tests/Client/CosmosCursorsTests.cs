@@ -258,7 +258,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             var query = new CosmosQuery($"SELECT VALUE c.n FROM c WHERE {Text}",
                 [new("@p0", new CosmosDynamicValue(0) { TypeName = org.apache.calcite.sql.type.SqlTypeName.VARCHAR }), new("@p1", new CosmosDynamicValue(0) { Presence = true })],
                 Fallbacks: [new CosmosSlotFallback(Text, ["@p0"], "true", CosmosRecheck.Of(true, [CosmosRecheck.Answered("NOT IS_NULL(@p1)") with { Member = "$b0" }, CosmosRecheck.Compared(0)]),
-                    [new CosmosOrderComparison("@p0", "@p0", "=", Adapter.Metadata.CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None, "c.t", "(c.t = @p0)", "(c.t = @p0)", "(c.t = @p0)", "$c0")])],
+                    [new CosmosOrderComparison("@p0", "@p0", "=", Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None, "c.t", "(c.t = @p0)", "(c.t = @p0)", "(c.t = @p0)", "$c0")])],
                 Fallback: new CosmosOrderProgram([], false, null, null, $"SELECT VALUE {{ \"n\": c.n, \"$c0\": c.t, \"$b0\": NOT IS_NULL(@p1) }} FROM c WHERE {Text}", [], [], []));
 
             var executor = new StubExecutor("7");

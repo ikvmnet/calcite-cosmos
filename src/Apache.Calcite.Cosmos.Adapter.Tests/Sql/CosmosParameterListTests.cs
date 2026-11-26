@@ -96,7 +96,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             var p = new CosmosParameterList();
             var value = p.Add(new CosmosDynamicValue(0));
             var entry = new CosmosSlotFallback($"(c.s = {value})", [value], "true", CosmosRecheck.Compared(0),
-                [new CosmosOrderComparison(value, value, "=", Apache.Calcite.Cosmos.Adapter.Metadata.CosmosOrderAnchor.None, Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None, "c.s", $"(c.s = {value})", $"(c.s = {value})", $"(c.s = {value})")]);
+                [new CosmosOrderComparison(value, value, "=", Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None, "c.s", $"(c.s = {value})", $"(c.s = {value})", $"(c.s = {value})")]);
 
             p.Fallback(entry);
 

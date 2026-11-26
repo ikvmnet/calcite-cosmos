@@ -14,7 +14,7 @@ namespace Apache.Calcite.Cosmos.Adapter
     /// <para>
     /// <b>One program, carried by the statement it completes.</b> Where <see cref="Metadata.CosmosServiceOrder"/> answers
     /// <see cref="Metadata.CosmosOrderVerdictKind.Anchored"/>, the node that asked records what the reader needs —
-    /// a sort its keys, an aggregate its extremes, a translator its comparisons — and
+    /// a sort its keys, an aggregate its extremes, the printer its comparisons — and
     /// <see cref="CosmosImplementor.Build"/> assembles them here beside the statement, selecting each value the reader
     /// checks under a member no column has. <see cref="Client.CosmosCursors"/> hands a statement carrying one to
     /// <c>Client.CosmosOrderedCursor</c> instead of reading it as it comes. A statement whose every order is proved when

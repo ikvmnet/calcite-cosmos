@@ -11395,8 +11395,9 @@ S reads a comparison with a parameter as it reads one with a literal, and the tr
 it keeps. Each step below says what it moved; until the switch (*The switch*) `RenderingFamily.Owns` refused every
 conjunct holding a parameter, so the translator wrote each and S was asked of one only for a residual's weakening, and
 each step's *What it decides now* says what S answered when asked directly. After it, the lookup join's restriction is
-asked of S (*The lookup's restriction*), and a text comparison with a parameter may weaken to its string branch (*The
-string branch against a parameter*).
+asked of S (*The lookup's restriction*), a text comparison with a parameter may weaken to its string branch (*The
+string branch against a parameter*), and what wrote and rechecked the translator's anchored comparisons went (*The
+deletions*).
 
 ### The per-path atom is the facts graph's alone
 
@@ -11849,11 +11850,9 @@ reader's to make (`CosmosRecheck.Compared`); and every other member is the servi
 guard, a number's comparison and a `CASE` among them, neither compared nor dropped. A comparison's record carries its
 operator, its path and, for an anchored one, the bound's text and the bands left out (`CosmosOrderComparison.Outside`);
 one exact for every value leaves no band out and is its own weaker form, so it is never sent otherwise. So the keyset
-seek's equality, which the translator answers through a projected `(c.s = @p1)` naming its value's slot, is compared
+seek's equality, which the translator answered through a projected `(c.s = @p1)` naming its value's slot, is compared
 from the path's own member, and no member a recheck reads names a value slot a fallback may have to drop. A conjunct
-holding an anchored leaf records its comparisons among the statement's, and its tree, for the reissue. The translator's
-anchored writer records U+D800's line as its bands, the line S's anchor place leaves out under every bounded set, until
-it goes; the printer records the legacy anchor as none, its bands being S's.
+holding an anchored leaf records its comparisons among the statement's, and its tree, for the reissue.
 
 **What a value no target can be sent sends instead.** A conjunct naming a character parameter's value slot outside an
 anchored leaf is recorded beside the comparisons, and never among them, as a `CosmosSlotFallback`: its text, those value
@@ -11896,9 +11895,9 @@ every comparison on that string, never on a serialisation of it: System.Text.Jso
 `a` and a lone U+D83D held as its element compared as `a` and U+FFFD, and under `>` the reader kept only `b` of `a`, `a`
 U+E000, `a` U+1F600, `a` U+FFFD and `b`, where Calcite, comparing by unit, keeps the last four. The anchor test asks of
 every comparison whether the string holds none of the bands it leaves out (`CosmosOrderComparison.Outside`, read by
-`JsonValues.MaskOf`, the one reading of a unit's classes): U+D800's line for the translator's records, which is the
-decision `CosmosServiceOrder.IsAnchor` made for them, and S's anchor place's left-out bands for the printer's, none for
-one exact for every value; `IsAnchor` stays for the order family's keys and extremes. A recheck compares the row's
+`JsonValues.MaskOf`, the one reading of a unit's classes): S's anchor place's left-out bands, U+D800's line under every
+bounded set, which is the decision `CosmosServiceOrder.IsAnchor` made for the translator's records, and none for one
+exact for every value; `IsAnchor` stays for the order family's keys and extremes. A recheck compares the row's
 string with the value by `string.CompareOrdinal` under the operator the writer recorded, `=` and `!=` beside the
 orderings, and refuses one no writer records rather than read it as another. Under a stored spelling a compared value is
 sent spelled, and the reader compares the value as written, the one Calcite compares, the emulator returning what it
@@ -12096,9 +12095,9 @@ a parameter, each answering where Calcite fails. That is pre-existing, and the p
 translator: the arm at h26, a stored date's `SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at
 h42 (`TODO.md`). A term the translator refuses, a parse compared with a parameter among them (*A fact says which
 relations it preserves*), takes its conjunct into process whole, and the translator refuses an anchored verdict there
-(`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the writer that did is
-unreached (`TryWriteAnchoredComparison`, gone with the translator's recheck), and a conjunct it would have anchored is
-computed in process. No input of the census holds one; it costs request units alone, but for a `VARIANT` ordering and a
+(`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the writer that did was
+unreached, and went with the translator's recheck (*The deletions*), and a conjunct it would have anchored is computed
+in process. No input of the census holds one; it costs request units alone, but for a `VARIANT` ordering and a
 collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter, which the anchored
 writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well, is declined where
 the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does, only the message
@@ -12254,6 +12253,43 @@ ordering over strings whose orders may part still weaken to presence: no templat
 the third's branch is not implied where the service orders a string otherwise than Calcite, on Azure over a string that
 may hold a unit at or above U+D800, and under the emulator's set, where the value bound may hold U+0000, whatever the
 path holds. S still has 216 rules: a template and a grammar row add none.
+
+### The deletions
+
+**What went.** From the switch the translator writes no comparison whose exactness a parameter's value decides: S writes
+every ordering an anchor makes exact, over its anchor place, and the translator refuses an anchored verdict in a
+conjunct it keeps as it refuses any unproved ordering. What served its anchored comparisons was unreached since, and
+went: the anchored writer (`TryWriteAnchoredComparison`); its recheck, the walk of a conjunct's `AND` and `OR` spine,
+what each operand there was written as, and the tree read off them (`Positive`, `Recheck` and their state, and
+`WriteChain`'s recording); and `CosmosRexTranslator.MayRecheck`, the binding walk's question of the declaration alone,
+which `CosmosFilterStatement.Rechecks` answers from the admissions (*The switch*). `CosmosOrderComparison` lost the
+anchor the translator's verdict named, which nothing read, the reader testing each comparison's left-out bands, and
+`CosmosClauses.Recheck`'s remark now names the admissions. `TranslateConjunct` writes a predicate as `Translate` does,
+and stays the name a kept conjunct is written through. The census of the translator's parameter pushes and its triage,
+which the steps above cite, were the build's alone, with the hooks they read the plans through, and the tree keeps none
+of them.
+
+**What stays, because a conjunct the translator keeps reaches it.** `CompareOrder`, `EquateOrder` and the operands they
+read, until h42: an opaque term's literal orderings and two-path equalities, geography's distance against a parameter,
+and the verdict on an ordering against a parameter in a conjunct the translator keeps; and `CosmosServiceOrder.Compare`
+and `Equate` with them, until h42 rather than 3C (`TODO.md`). The guard beside a comparison with a parameter
+(`WriteComparison`'s, `Guard`, `CollectGuardParameters`), until h27 and h42: the stored `UUID` and the conjuncts holding
+an opaque term and a parameter. `WriteDynamicParam` and `MayHoldText`, beside `CosmosParameterSlots`, which both writers
+build their slots with, until h40 or h42. The stored writers of an instant and a `UUID` compared with a parameter, until
+h27: a stored date's `SAFE_CAST` or `TRY_CAST`, a date cast beside the arm's comparison or an opaque term, projected
+conditions and the arm itself. `TranslateConjunct`, `TryTranslateConjunct`, `CosmosFilterStatement.Translator` and
+`TranslatorFor`, until h42. And for good, since the printer writes them and the reader reads them: the bound
+(`CosmosServiceOrder.LowerBound`, `UpperBound`, `CosmosAnchorBound`), `IsAnchor` for the order family's keys and
+extremes, the parameter list's comparisons, rechecks and stored names, `CosmosRecheck`, `OrderProgram` and the reader's
+recheck, and `CosmosQueries.Bounded` and `Present`.
+
+**The refusal it held.** The translator refused a comparison whose parameter decided its exactness where the reader
+could not recheck its conjunct, and that refusal went with the recheck. S holds it: no anchored copy is written beneath
+a `NOT` or in a `CASE`, so an ordering against a text parameter there is sent where S proves it exact for every value
+and weakened elsewhere, never sent exact for an anchor alone (`RenderingRefusalTests`).
+
+**What it decides now.** Nothing: the plan digests are byte-equal to the step before, at both sizes, on both
+frameworks and under both sets. S still has 216 rules.
 
 ## Differential testing
 

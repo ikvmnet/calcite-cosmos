@@ -13,16 +13,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 {
 
     /// <summary>
-    /// The translator's refusals a <c>WHERE</c> without parameters reaches, each held by S or the loader since the switch
-    /// (h15): one statement a refusal (spec Appendix E, by the refusal's line there), planned for each target, every
+    /// The translator's refusals a <c>WHERE</c> reaches, each held by S or the loader since the switch (h15, and 3B's for a
+    /// parameter): one statement a refusal (spec Appendix E, by the refusal's line there), planned for each target, every
     /// conjunct of every statement its filter reads declined or S's proven form, never one the translator pushed. A
-    /// deletion commit runs it against the refusals its members held (h16, h22, h27, h37, h42); h16's held none. Not
-    /// here: a parameter's (h19), a column's (h31), a rank's, a geography's and a vector's (h40), a literal's
-    /// representation and a field with no path, which no <c>WHERE</c> over these containers spells; an operand count
-    /// Calcite's validator fixes before a filter holds the call (<c>:3542</c>, <c>:5187</c>, <c>:5886</c>, <c>:6305</c>),
-    /// a <c>TRIM</c> specification SQL spells only as a constant of three (<c>:6270</c>, <c>:6282</c>), a cast of a
-    /// literal, which Calcite folds as it builds it (<c>:3957</c>); and <c>:5492</c>, which G6 deleted for the function
-    /// rows <c>:931</c>'s statement reaches.
+    /// deletion commit runs it against the refusals its members held (h16, 3B's, h22, h27, h37, h42); h16's held none, and
+    /// 3B's the parameter's whose exactness rests on a recheck the reader cannot make (<c>:779</c>), an ordering against a
+    /// text parameter beneath a <c>NOT</c>, where no anchored copy is written. Not here: a column's (h31), a rank's, a
+    /// geography's and a vector's (h40), a literal's representation and a field with no path, which no <c>WHERE</c> over
+    /// these containers spells; an operand count Calcite's validator fixes before a filter holds the call (<c>:3542</c>,
+    /// <c>:5187</c>, <c>:5886</c>, <c>:6305</c>), a <c>TRIM</c> specification SQL spells only as a constant of three
+    /// (<c>:6270</c>, <c>:6282</c>), a cast of a literal, which Calcite folds as it builds it (<c>:3957</c>); and
+    /// <c>:5492</c>, which G6 deleted for the function rows <c>:931</c>'s statement reaches.
     /// </summary>
     public sealed class RenderingRefusalTests
     {
@@ -32,6 +33,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>The refusal, as Appendix E lines it, and a statement that reaches it over the differential's containers.</summary>
         static readonly (string Refusal, string Sql)[] Refusals =
         [
+            (":779 a parameter's recheck the reader cannot make", W("ordering", "NOT (JSON_VALUE(c.\"DOC\", '$.s') > ?)")),
             (":883 text rendering, equality", W("typed", "JSON_VALUE(c.\"DOC\", '$.price') = '30'")),
             (":4026 text rendering, ordering", W("typed", "JSON_VALUE(c.\"DOC\", '$.label') < 'c'")),
             (":4046 text rendering, inequality", W("typed", "JSON_VALUE(c.\"DOC\", '$.label') <> 'c'")),

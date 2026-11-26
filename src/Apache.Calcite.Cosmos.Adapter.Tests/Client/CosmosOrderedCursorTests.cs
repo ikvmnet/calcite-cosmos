@@ -342,14 +342,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         // ── A comparison with a parameter ─────────────────────────────────────────────────────
 
-        /// <summary>The bands a value holding none of is an anchor of a comparison the translator writes: U+D800's line.</summary>
+        /// <summary>The bands a value holding none of is an anchor of an ordering the printer writes under Production: U+D800's line.</summary>
         static readonly JsonCharacterBand Line = Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(JsonCharacterBand.FromD800);
 
         static CosmosOrderComparison Comparison(string op, string bound) => new(
             "@p0",
             "@p1",
             op,
-            CosmosOrderAnchor.Text,
             Line,
             "c.id",
             $"(c.id {op} @p0)",
@@ -437,7 +436,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             const string Seek = "SELECT VALUE { \"id\": c.id, \"$c0\": c.s, \"$c1\": c.id, \"$b0\": (c.s = @p1) } FROM c WHERE ((c.s > @p0) OR ((c.s = @p1) AND (c.id > @p2)))";
 
             CosmosOrderComparison Past(string parameter, string bound, string path, string member) =>
-                new(parameter, bound, ">", CosmosOrderAnchor.Text, Line, path, $"({path} > {parameter})", $"({path} >= {bound})", $"IS_STRING({path})", member);
+                new(parameter, bound, ">", Line, path, $"({path} > {parameter})", $"({path} >= {bound})", $"IS_STRING({path})", member);
 
             var program = new CosmosOrderProgram([], false, null, null, Seek,
                 [Past("@p0", "@p3", "c.s", "$c0"), Past("@p2", "@p4", "c.id", "$c1")],
@@ -526,7 +525,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 foreach (var op in new[] { "<", "<=", ">", ">=" })
                 {
                     var where = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE (c.s {op} @p0)";
-                    var comparison = new CosmosOrderComparison("@p0", "@p1", op, CosmosOrderAnchor.None, Line, "c.s", $"(c.s {op} @p0)",
+                    var comparison = new CosmosOrderComparison("@p0", "@p1", op, Line, "c.s", $"(c.s {op} @p0)",
                         op is ">" or ">=" ? "(c.s >= @p1)" : "(c.s < @p1)", "IS_STRING(c.s)", "$c0");
                     var executor = new StubExecutor(Service);
 
@@ -540,7 +539,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                     var text = $"(c.s {op} @p0)";
                     var issued = $"SELECT VALUE {{ \"id\": c.id }} FROM c WHERE {text}";
                     var fallback = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE {text}";
-                    var plain = new CosmosOrderComparison("@p0", "@p0", op, CosmosOrderAnchor.None, JsonCharacterBand.None, "c.s", text, text, text, "$c0");
+                    var plain = new CosmosOrderComparison("@p0", "@p0", op, JsonCharacterBand.None, "c.s", text, text, text, "$c0");
                     var executor = new StubExecutor(Service);
                     using var recording = new Recording();
 
@@ -585,7 +584,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             {
                 var where = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE (c.s {op} @p0)";
                 var cut = new CosmosDynamicValue(0) { TypeName = org.apache.calcite.sql.type.SqlTypeName.VARCHAR, Length = 1 };
-                var comparison = new CosmosOrderComparison("@p0", "@p1", op, CosmosOrderAnchor.None, Line, "c.s", $"(c.s {op} @p0)", op == ">=" ? "(c.s >= @p1)" : "(c.s < @p1)", "IS_STRING(c.s)", "$c0");
+                var comparison = new CosmosOrderComparison("@p0", "@p1", op, Line, "c.s", $"(c.s {op} @p0)", op == ">=" ? "(c.s >= @p1)" : "(c.s < @p1)", "IS_STRING(c.s)", "$c0");
                 var executor = new StubExecutor(_ => Enumerable.Range(0, strings.Length).Select(Row));
 
                 var rows = await Read(executor, new CosmosQuery(where, [new("@p0", cut), new("@p1", cut with { Bound = op == ">=" ? CosmosAnchorBound.Lower : CosmosAnchorBound.Upper })],
@@ -764,7 +763,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             const string Issued = $"SELECT VALUE {{ \"id\": c.id }} FROM c WHERE {Text}";
             const string Fallback = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE {Text}";
             var executor = new StubExecutor(_ => Enumerable.Range(0, strings.Length).Select(at => $"{{\"id\":\"{at}\",\"$c0\":{JsonSerializer.Serialize(strings[at])}}}"));
-            var plain = new CosmosOrderComparison("@p0", "@p0", ">", CosmosOrderAnchor.None, JsonCharacterBand.None, "c.s", Text, Text, Text, "$c0");
+            var plain = new CosmosOrderComparison("@p0", "@p0", ">", JsonCharacterBand.None, "c.s", Text, Text, Text, "$c0");
 
             var rows = await Read(executor, new CosmosQuery(Issued, [new("@p0", new CosmosDynamicValue(0))], Stored: ["@p0"],
                 Fallbacks: [new CosmosSlotFallback(Text, ["@p0"], "true", CosmosRecheck.Compared(0), [plain])],

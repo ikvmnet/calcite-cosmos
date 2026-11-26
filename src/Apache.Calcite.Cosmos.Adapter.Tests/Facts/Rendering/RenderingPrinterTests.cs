@@ -312,9 +312,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// differential's statements planned with every conjunct S's, under Production and the
         /// emulator's set: the guard, bound after the comparison it guards as the translator binds it; the held length and a
         /// <c>CHAR</c>'s padding; an anchored ordering's bound; and under the emulator's set the stored spelling of each
-        /// compared slot. The slots, the spelled names and the comparisons the reader makes are the translator's, but for the
-        /// anchor's test, which a comparison the printer records reads off S's left-out bands, U+D800's line under Production
-        /// as the translator's is; and so is the recheck, but for a guard beside an anchored leaf, which the printer's answers
+        /// compared slot. The slots, the spelled names and the comparisons the reader makes are the translator's; and so is
+        /// the recheck, but for a guard beside an anchored leaf, which the printer's answers
         /// from the service as every member but a comparison with a character parameter, where the translator's reads a null
         /// value in the comparison, comparing as nothing: the same rows. Where the two write other forms, a guard S drops over a path never null or the path's tests
         /// grouped otherwise, each value slot the printer binds is still the translator's for its ordinal, and each is reported.
@@ -371,7 +370,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                         same.Add($"d{n:00}/{i} under {set}");
                         ours.Parameters.Should().Equal(theirs.Parameters, shown);
                         ours.Stored.Should().Equal(theirs.Stored, shown);
-                        ours.Comparisons.Select(c => c with { Anchor = CosmosOrderAnchor.Text }).Should().Equal(theirs.Comparisons, shown);
+                        ours.Comparisons.Should().Equal(theirs.Comparisons, shown);
                         ours.Rechecks.Count.Should().Be(theirs.Rechecks.Count, shown);
                         var guards = ours.Parameters.Where(p => p.Value is CosmosDynamicValue { Presence: true }).Select(p => $"NOT IS_NULL({p.Name})").ToHashSet();
                         ours.Rechecks.SelectMany(Members).Except(theirs.Rechecks.SelectMany(Members)).Should().OnlyContain(m => guards.Contains(m),
@@ -409,9 +408,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 (0, CosmosAnchorBound.None, false), (0, CosmosAnchorBound.Lower, false), (1, CosmosAnchorBound.None, false), (2, CosmosAnchorBound.None, false),
                 (2, CosmosAnchorBound.Lower, false), (1, CosmosAnchorBound.None, true));
             parameters.Comparisons.Should().Equal(
-                new CosmosOrderComparison("@p0", "@p1", ">", CosmosOrderAnchor.None, Line, "c.t", "(c.t > @p0)", "(c.t >= @p1)", "IS_STRING(c.t)"),
-                new CosmosOrderComparison("@p2", "@p2", "=", CosmosOrderAnchor.None, JsonCharacterBand.None, "c.t", "(c.t = @p2)", "(c.t = @p2)", "(c.t = @p2)"),
-                new CosmosOrderComparison("@p3", "@p4", ">", CosmosOrderAnchor.None, Line, "c.k", "(c.k > @p3)", "(c.k >= @p4)", "IS_STRING(c.k)"));
+                new CosmosOrderComparison("@p0", "@p1", ">", Line, "c.t", "(c.t > @p0)", "(c.t >= @p1)", "IS_STRING(c.t)"),
+                new CosmosOrderComparison("@p2", "@p2", "=", JsonCharacterBand.None, "c.t", "(c.t = @p2)", "(c.t = @p2)", "(c.t = @p2)"),
+                new CosmosOrderComparison("@p3", "@p4", ">", Line, "c.k", "(c.k > @p3)", "(c.k >= @p4)", "IS_STRING(c.k)"));
             var tree = CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Of(true, [CosmosRecheck.Answered("NOT IS_NULL(@p5)"), CosmosRecheck.Compared(1), CosmosRecheck.Compared(2)])]);
             parameters.Rechecks.Should().ContainSingle().Which.Should().BeEquivalentTo(tree, o => o.WithStrictOrdering());
             Members(parameters.Rechecks[0]).Should().NotContain(m => m.Contains("@p2", StringComparison.Ordinal), "the equality's value slot is compared, never answered");
@@ -492,7 +491,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             (entry.Text, entry.Replacement).Should().Be((text, Print(ServiceForm.ConstantOf(true)).Text), "true, as the printer writes the constant");
             entry.Slots.Should().Equal(["@p0"]);
             entry.Recheck.Should().BeEquivalentTo(CosmosRecheck.Of(true, [CosmosRecheck.Answered("NOT IS_NULL(@p1)"), CosmosRecheck.Compared(0)]), o => o.WithStrictOrdering());
-            entry.Comparisons.Should().Equal(new CosmosOrderComparison("@p0", "@p0", "=", CosmosOrderAnchor.None, JsonCharacterBand.None, "c.t", "(c.t = @p0)", "(c.t = @p0)", "(c.t = @p0)"));
+            entry.Comparisons.Should().Equal(new CosmosOrderComparison("@p0", "@p0", "=", JsonCharacterBand.None, "c.t", "(c.t = @p0)", "(c.t = @p0)", "(c.t = @p0)"));
 
             var weakened = PrintParameters(ServiceForm.JunctionOf(CosmosServiceTest.Or, [ServiceForm.JunctionOf(CosmosServiceTest.And,
                 [ServiceForm.TestOf(CosmosServiceTest.IsString, T), Against(CosmosServiceTest.NotEqual, T, 0)]), ServiceForm.TestOf(CosmosServiceTest.IsNumber, T)]), weakening: true).Parameters;

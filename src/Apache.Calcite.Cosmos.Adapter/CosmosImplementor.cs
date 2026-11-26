@@ -985,18 +985,8 @@ namespace Apache.Calcite.Cosmos.Adapter
             // The subtree's root, the first node visited, whose parameters the statement answers for (Unsent).
             _root ??= input;
 
-            // Branch-only, 3B's census of row C2 (deleted at b16): the subtree's root, the first node this implementor visits.
-            if (_planned == false)
-            {
-                _planned = true;
-                if (CosmosRenderingCapture.Armed)
-                    CosmosRenderingCapture.Observer?.Planned(input, _container);
-            }
-
             rel.Implement(this);
         }
-
-        bool _planned;
 
         RelNode? _root;
 
