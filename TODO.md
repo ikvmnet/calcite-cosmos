@@ -3397,11 +3397,13 @@ across documents* and *A join of a container to itself* is the record.
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last answering
   where Calcite fails, `RETURNING TINYINT` boxing no number, and on Azure so is a type test of a parameter through a
-  schema's own functions, `IS_STRING(@p0)`, which has no in-process body, so Calcite's plan fails. The translator
-  refuses an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a
-  unit from U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one.
-  Beside the arm until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with
-  3C, geography and full text with 3E, and h42 at the latest.
+  schema's own functions, `IS_STRING(@p0)`, and under both sets one of a promoted column, `IS_STRING(c.id)`, neither
+  having an in-process body, so Calcite's plan fails
+  (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`). The translator refuses
+  an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from
+  U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one. Beside the arm
+  until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with 3C, geography
+  and full text with 3E, and h42 at the latest.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
   every conjunct a deletion drops, removes the conjunct's evaluation with it; population D's redundancy check lets a
   raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it, which reads

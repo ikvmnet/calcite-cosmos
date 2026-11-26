@@ -810,6 +810,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// In a condition the adapter's older writer keeps whole, beside <c>MOD</c>, a term the plan does not read (Chapter
+        /// 23), a type test with no in-process body is written as before and answered where Calcite's plan fails (Appendix
+        /// B.5): of a parameter on Azure, sent as the test of <c>@p0</c>, the emulator computing the condition in process and
+        /// failing as Calcite's plan does; and of a promoted column under both targets. Alone, each fails as Calcite's plan
+        /// does, nothing sent. Wrong answers left, until such a term leaves the older writer (<c>TODO.md</c>).
+        /// </summary>
+        [Fact]
+        public void ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore()
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var (test, spelled) in new[]
+                {
+                    ("IS_STRING(?)", target == CosmosServiceTarget.Azure ? "IS_STRING(@p0)" : null),
+                    ("IS_DEFINED(?)", target == CosmosServiceTarget.Azure ? "IS_DEFINED(@p0)" : null),
+                    ("IS_STRING(c.\"id\")", "IS_STRING(c.id)"),
+                    ("IS_STRING(c.\"$.category\")", "IS_STRING(c.category)"),
+                })
+                {
+                    object?[] values = test.Contains('?', StringComparison.Ordinal) ? ["bound"] : [];
+                    foreach (var (predicate, kept) in new[] { ($"{test} OR MOD({N}, 2) = 0", true), (test, false) })
+                    {
+                        var sql = $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}";
+                        var sent = new System.Collections.Generic.List<string>();
+                        using var source = Open(null, new RecordingExecutor(sent), target, functions: true);
+                        using var connection = source.OpenConnection();
+                        var run = () => Rows(connection, sql, values);
+                        if (kept && spelled is not null)
+                        {
+                            run.Should().NotThrow($"{target}: {predicate} is written whole");
+                            sent.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({spelled} OR ((c.n % @p", $"{target}: {predicate}");
+                        }
+                        else
+                        {
+                            run.Should().Throw<Exception>($"{target}: {predicate}").Which.ToString().Should().Contain("Unable to implement", $"{target}: {predicate}");
+                            sent.Should().BeEmpty($"{target}: {predicate}: nothing is sent");
+                        }
+                    }
+                }
+        }
+
+        /// <summary>
         /// <see cref="CosmosDeclaredFactPlanningTests.APartLeftAboveACorrelateIsReadBesideWhatItMoves"/> through this
         /// connection: u18a, u18d, u18f, l18a and their <c>COUNT</c>s plan with no cast, declared and not.
         /// </summary>

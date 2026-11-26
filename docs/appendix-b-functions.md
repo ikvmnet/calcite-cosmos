@@ -135,7 +135,8 @@ service and has no in-process body*: a promoted column such as `c."$.category"` 
 taken with `[…]`, a cast, a parameter, or a function's result such as
 `UPPER(JSON_VALUE(c."DOC", '$.name'))`. A filter holding one fails as it fails in Calcite, even where
 the schema says no document satisfies it: the adapter does not send it for the service to answer in
-Calcite's place, nor answer it with no rows (Chapter 14.2). Test the path instead —
+Calcite's place, nor answer it with no rows (Chapter 14.2), but in a condition Chapter 23 names, which
+is written whole as before and may send it. Test the path instead —
 `IS_DEFINED(JSON_VALUE(c."DOC", '$.category'))`, or `'$.tags[0]'` for an element.
 
 ## B.6 Full text and vector (Cosmos functions)
