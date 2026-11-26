@@ -11200,8 +11200,8 @@ reads a reading as another over each class both read alike only where a row name
 read no lattice value and settle in the stage that defines them (`reads` in S, `readings` at the facts graph's root),
 with no precedence among them: the readings a row names an evaluator for and those a row reads as another are apart in
 the rows, and were two readings to meet over a class, or two evaluators to be named for one reading, the run fails
-(`ReadingRows.Join`) rather than choose one, as two aliases did. S holds 209 rules, three more, and the facts graph's
-`readings` ruleset 26.
+(`ReadingRows.Join`) rather than choose one, as two aliases did. They add three rules to S, and the facts graph's
+`readings` ruleset holds 26.
 
 **What a cell reads.** `EvaluatorOf` reads the table once: the reading the rules derive for the cell's class, built as
 the evaluator its row names (`Reading.Named`, which binds each member of the closed set to the code that evaluates it
@@ -11510,7 +11510,8 @@ conjunct holding a parameter, so the translator wrote each and S was asked of on
 each step's *What it decides now* says what S answered when asked directly. After it, the lookup join's restriction is
 asked of S (*The lookup's restriction*), a text comparison with a parameter may weaken to its string branch (*The
 string branch against a parameter*), and what wrote and rechecked the translator's anchored comparisons went (*The
-deletions*).
+deletions*). The steps take one rule from S and give it eleven, each held by name
+(`RenderingTheoryTests.TheTheorysRulesAreHeldByFamily`).
 
 ### The per-path atom is the facts graph's alone
 
@@ -11535,7 +11536,7 @@ parameter*).
 **What the facts graph keeps.** Its rules and truths are unchanged, 88 in `Analyse`, `Establish` and `Decide` beside nine
 in `Exactness`: its raise question reads the atom on a cell through `PredicateAtom.ParameterOn`, a raw reading's column
 key among it, and its verdicts through `On`. `OnCell` is never asked of one, so the precondition that its arm read the
-column's key as `ParameterOn` does went with the arm. S has 205 rules (`RenderingTheoryTests`,
+column's key as `ParameterOn` does went with the arm. S has one rule fewer (`RenderingTheoryTests`,
 `PredicateVocabularyTests.AComparisonWithAParameterIsAnAtomOfTheFactsGraphsVocabularyAlone`,
 `RenderingTemplatesTests.SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone`). S reads the comparison as an atom of
 its pair instead from the step below that reads a parameter as a place of its own.
@@ -11591,7 +11592,7 @@ whose patterns keep every string below U+D800, sends `id` against `s` and `e` un
 under every ordering, `=`, `NOT (id <> t)` and `NOT (id < t)`, its `<>` and `NOT =` sending `t`'s presence as before.
 Under `Emulator`, `orders_ascii` sends `id` against `e` under every operator, `e` being the one text there that holds no
 U+0000 (`CosmosDeclaredFactPlanningTests.ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt`). Each was
-computed in process, its presence or nothing sent. S still has 205 rules.
+computed in process, its presence or nothing sent. The step adds no rule to S.
 
 ### The emulator's stored spelling keeps an equality past the band its order moves
 
@@ -11629,8 +11630,8 @@ side's presence. Every comparison of two paths by `=` and `<>` among them is now
 still differs is the orderings over `orders_ascii`, whose patterns admit U+0000. One pin moves with them: two declared
 strings compared beside a `status` the declaration contradicts were split on the emulator, nothing sent and the
 comparison left to Calcite over no rows, and are now sent whole as on Azure, one request that finds nothing, the rows
-kept the same (`CosmosDeclaredFactPlanningTests.TwoDeclaredStringsComparedBesideAContradictionAreSent`). S still has
-205 rules: the rule gained a premise and was renamed for it.
+kept the same (`CosmosDeclaredFactPlanningTests.TwoDeclaredStringsComparedBesideAContradictionAreSent`). The step adds
+no rule to S: the rule gained a premise and was renamed for it.
 
 ### Two scalars are parted by the value both readings compare them by
 
@@ -11785,7 +11786,7 @@ and two `BOOLEAN` readings are proved too, under every comparison since their or
 compared where one of the two properties holds, in every document, a number its reading does not read are made in
 process (`CosmosDeclaredFactPlanningTests.TwoReadingsOfAnIntegerTypeAreMadeInProcessWhereNeitherReadsANumber`,
 `TwoReadingsOfAnIntegerTypeAreSentWhereTheSideReadingNoNumberMayBeNullOrAbsent`), and sent where that property may be
-null or absent. S still has 205 rules: the parting, the placements and the table add none.
+null or absent. The parting, the placements and the table add no rule to S.
 
 ### S reads a parameter as a place of its own
 
@@ -11855,7 +11856,7 @@ stayed strictness's. Asked directly, S proves a text equality with a parameter o
 ordering over strings below U+D800 under `Production`, `id = ?` bare, and a number compared with a parameter of its type
 over integers within 2^53 of zero under every operator (`RenderingParameterTests`); every text ordering under `Emulator`
 is unproven, the parameter's place holding U+0000, which the emulator's order moves; and a `DOUBLE` equality over
-integers past 2^53 is not proven. Its five rules brought S to 210.
+integers past 2^53 is not proven. The step adds five rules to S.
 
 **What plans moved.** The plan digests' 28 lines a target that compare a calendar date read through a cast with a
 `CAST` or `SAFE_CAST` of a parameter: each conjunct is now the cast comparison with the parameter,
@@ -11923,9 +11924,9 @@ bests, where the junction of their own roots would be unproven and void both adm
 conjunct holding a parameter, so no conjunct with an anchored root was asked (*The printer writes a parameter* says what
 one admits once both are asked). Asked directly, S proves an ordering against a parameter over strings in every band
 exact for every anchor value under `Production` and nothing of it under `Emulator`, and the keyset seek with its
-equality plain (`RenderingParameterTests`). S has 216 rules: one reads an anchored parameter, two hold what its place
-holds, two give each set its moved bands and whether it is bounded, and one gives an anchored leaf its twin's
-agreements.
+equality plain (`RenderingParameterTests`). The step adds six rules to S: one reads an anchored parameter, two hold
+what its place holds, two give each set its moved bands and whether it is bounded, and one gives an anchored leaf its
+twin's agreements.
 
 ### The printer writes a parameter
 
@@ -12065,8 +12066,8 @@ S's records: an anchored ordering's lone surrogate is sent the bound alone; a co
 seek's equality among them, is sent as `true` through the fallback statement and rechecked whole; and the partition
 key's `VARIANT` ordered against a parameter, which until the switch the translator sent and the reader answered, is kept
 in Calcite, which fails to compile it whatever is bound (`TheKeyOrderedAgainstAParameterStaysInCalcite`). The emulator
-writes no anchor (`CosmosOrderedCursorTests`, `CosmosCursorsTests`, `CosmosQueriesTests`, `CosmosImplementorTests`). S
-still has 216 rules: the reader and the bind add none.
+writes no anchor (`CosmosOrderedCursorTests`, `CosmosCursorsTests`, `CosmosQueriesTests`, `CosmosImplementorTests`).
+The reader and the bind add no rule to S.
 
 ### What holds a parameter's forms to Calcite
 
@@ -12166,7 +12167,7 @@ parameter and each of those at a node comparing one, keep alike over 68,310 docu
 pairs over no parameter as before.
 
 **What it decides now.** Nothing sent changes, and the plan digests are byte-equal: the faults are switches no plan
-reads unplanted, and the rest is the tests'. S still has 216 rules.
+reads unplanted, and the rest is the tests'. No rule is added to S.
 
 ### The switch
 
@@ -12254,7 +12255,7 @@ fallback entry written beside a text comparison. The 42 date casts a set are dec
 `>` and `IN` as correctness fixes, the twelve under `<` and `>=` at a cost in request units. Each line holding a slot is
 classed two ways, joined to the census's class for its push and evaluated with each slot bound to every witness of its
 type over documents the container's declaration admits, and the two agree on every line. The differential's statements
-with parameters agree with the oracle on both emulators. S still has 216 rules: the switch adds none.
+with parameters agree with the oracle on both emulators. The switch adds no rule to S.
 
 ### The lookup's restriction
 
@@ -12310,8 +12311,8 @@ no digest statement holds, from the lookup tests: the `REAL` keys and the `DOUBL
 `$.n`, declined as correctness fixes; and, at a cost in request units, a `BIGINT` and a `TINYINT` key over the
 undeclared `$.n` and a text key over a path only the probe's kind declares a string. Each test of #266's that S declines
 is restated by S's verdict, the join then Calcite's own, and the unrestricted fetch, the key match and the `-0.0`
-departure stay under test over a path declared a number within 2^53 of zero, where S takes a `DOUBLE` or `FLOAT` key. S
-still has 216 rules: check mode adds none.
+departure stay under test over a path declared a number within 2^53 of zero, where S takes a `DOUBLE` or `FLOAT` key.
+Check mode adds no rule to S.
 
 ### The string branch against a parameter
 
@@ -12365,7 +12366,7 @@ Calcite's UTF-16 order against every value, sent its branch with the ordering re
 ordering over strings whose orders may part still weaken to presence: no template proposes a form of the first two, and
 the third's branch is not implied where the service orders a string otherwise than Calcite, on Azure over a string that
 may hold a unit at or above U+D800, and under the emulator's set, where the value bound may hold U+0000, whatever the
-path holds. S still has 216 rules: a template and a grammar row add none.
+path holds. A template and a grammar row add no rule to S.
 
 ### The deletions
 
@@ -12402,7 +12403,7 @@ a `NOT` or in a `CASE`, so an ordering against a text parameter there is sent wh
 and weakened elsewhere, never sent exact for an anchor alone (`RenderingRefusalTests`).
 
 **What it decides now.** Nothing: the plan digests are byte-equal to the step before, at both sizes, on both
-frameworks and under both sets. S still has 216 rules.
+frameworks and under both sets. No rule is added to S.
 
 ## Differential testing
 

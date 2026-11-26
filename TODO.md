@@ -2459,10 +2459,11 @@ checked: population D*, is the record; `Facts/Saturation/README.md` is the catal
   process on `main`; with the grouping reading the rows the filter kept, the `DISTINCT` pushes, and Volcano prefers
   one routed query with it to the batch. The rows are the same. Pricing `ReadMany` below a query where it reads a few
   ids would bring the batch back; nothing measured says which is cheaper for two documents.
-- **The atom's readers are strings** — *small, no behaviour.* `typed:T` and `cast:T:inner` are strings the rules carry,
-  and a column, a typed reading's type and a cast's target are parsed back out of them (`PredicateAtom.ColumnOf`,
-  `Columnless`, `Outermost`; `CosmosRendering.ReadReaderKinds`), restating the IR's `SqlValue`; a reader registered as a
-  record value would state them once. No evaluator is chosen by the spelling: a row names it and its type.
+- **The atom's readers are strings** — *small, no behaviour.* `typed:T`, `cast:T:inner` and `param:T` are strings the
+  rules carry, and a column, a typed reading's type, a cast's target and a parameter's type are parsed back out of them
+  (`PredicateAtom.ColumnOf`, `Columnless`, `Outermost`, `ParameterTypeOf`; `CosmosRendering.ReadReaderKinds`), restating
+  the IR's `SqlValue`; a reader registered as a record value would state them once. No evaluator is chosen by the
+  spelling: a row names it and its type.
 - **A `DISTINCT`'s key binding reads the declaration** — *small, and it waits on the statement node.* The binding is
   asked by the sort's rule on its own walk and again at implementation, so only what holds of every document answers
   alike on both; a key only the filter proves present binds nothing, and a sort over the `DISTINCT` stays in process
