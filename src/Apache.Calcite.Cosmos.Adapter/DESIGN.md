@@ -9670,8 +9670,9 @@ the plans stay as they were:
 - **A schema's own `IS_DEFINED`.** A call through a connection carries Calcite's `SqlUserDefinedFunction` around the
   declaration `CosmosSchemaFunctions` holds, another operator instance with the one in-process body
   (`CosmosTypeTestImplementor`). The loader reads it as the operator's test where the call's function is, by reference,
-  that table's own declaration of `CosmosOperators.IsDefined` (`CosmosSchemaFunctions.Presents`). A function merely named
-  `IS_DEFINED`, which a schema may define to mean anything, and a declaration the table does not hold stay opaque.
+  that table's own declaration of `CosmosOperators.IsDefined` (`CosmosSchemaFunctions.Presented`), and since 3B each
+  other type test's alike. A function merely named `IS_DEFINED`, which a schema may define to mean anything, and a
+  declaration the table does not hold stay opaque.
 
 What they moved, by the triage over a fresh whole-suite capture (Unproven to Proven, `Production` / `Emulator`): type
 tests 1 / 2, every schema `IS_DEFINED`, so line 6 passes for type tests under both sets; H 3 / 3 and F, G 4 / 2, the
@@ -11720,8 +11721,8 @@ a path never null it is bare but under `<>` at Pos and `=` beneath a `NOT`, wher
 parameter's null (`Service.InequalityOverNullIsTrue`) and Calcite's comparison is UNKNOWN, so only the parameter's null
 test writes it. No template's left reader is a parameter's reading: no comparison the loader builds has a parameter for
 its subject, since it reads one with its place on the left and a parameter's null test, equality with a literal or
-membership as opaque. A type test of a parameter, a schema's own `IS_DEFINED(?)` among them, is read with the parameter
-for its subject, of which S makes no atom, so its conjunct is declined
+membership as opaque. A type test of a parameter, a schema's own among them, is read with the parameter for its subject,
+of which S makes no atom, so its conjunct is declined
 (`RenderingParameterTests.OnlyATypeTestTheLoaderBuildsHasAParameterForItsSubject`).
 
 **A temporal cast of a parameter is the parameter.** The loader reads a `CAST`, `SAFE_CAST` or `TRY_CAST` between two
@@ -12076,8 +12077,8 @@ past 2^53, which Calcite reads as its double; a `REAL` comparison, which Calcite
 comparison, which Calcite compares as an unsigned byte and fails over every number `RETURNING TINYINT` reads, but an
 equality S proves (*Two scalars are parted by the value both readings compare them by*); and a date cast compared with
 one under `=`, `<>`, `<=`, `>` and `IN`, which the cast reads at day `00` where the stored text does not; and a type
-test of a parameter, a schema's own `IS_DEFINED(?)`, which has no in-process body, so Calcite's plan fails over every
-row, where Azure was sent `IS_DEFINED(@p0)` and answered
+test of a parameter through a schema's own functions, which has no in-process body, so Calcite's plan fails over every
+row, where Azure was sent `IS_DEFINED(@p0)` or `IS_STRING(@p0)` and answered
 (`CosmosConnectionPlanningTests.ATypeTestOfAParameterFailsAsCalcitesPlanUnderBothTargets`). At a cost in request units
 alone, the proof waiting on a reading S has not yet: the date casts under `<` and `>=`, where the text agrees; a
 `BIGINT` comparison over a path that may hold a number past 2^53, where a cell keeps no spelling; and an `ANY` equality.
@@ -12090,17 +12091,18 @@ integer the declaration bounds among them, the proof waiting on a magnitude clas
 **What a conjunct the translator keeps still writes.** A conjunct holding an opaque term or the arm's comparison is the
 translator's whole, so a comparison S declines elsewhere is written in it as before: a plain date cast in the stored
 spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, arithmetic or a
-numeric function of a number, a `DOUBLE` or `REAL` comparison and a `TINYINT` comparison, which answers where Calcite
-fails. That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
-`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
-refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
-into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
-anchor makes exact, over its anchor place, so the writer that did is unreached (`TryWriteAnchoredComparison`, gone with
-the translator's recheck), and a conjunct it would have anchored is computed in process. No input of the census holds
-one; it costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are
-correctness fixes. A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose
-bind failed by name where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the
-translator keeps it, so it fails as Calcite's plan does, only the message changing.
+numeric function of a number, a `DOUBLE` or `REAL` comparison, and a `TINYINT` comparison and, on Azure, a type test of
+a parameter, each answering where Calcite fails. That is pre-existing, and the proper fix is each term leaving the
+translator: the arm at h26, a stored date's `SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at
+h42 (`TODO.md`). A term the translator refuses, a parse compared with a parameter among them (*A fact says which
+relations it preserves*), takes its conjunct into process whole, and the translator refuses an anchored verdict there
+(`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the writer that did is
+unreached (`TryWriteAnchoredComparison`, gone with the translator's recheck), and a conjunct it would have anchored is
+computed in process. No input of the census holds one; it costs request units alone, but for a `VARIANT` ordering and a
+collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter, which the anchored
+writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well, is declined where
+the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does, only the message
+changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's

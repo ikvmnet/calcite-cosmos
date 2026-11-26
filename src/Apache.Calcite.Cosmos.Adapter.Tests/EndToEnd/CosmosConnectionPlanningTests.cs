@@ -765,11 +765,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// With the functions a Cosmos schema names, a type test of a parameter, alone or beside a comparison the service
         /// takes, is computed in process under both targets, nothing sent holding the parameter, and the statement fails as
         /// Calcite's plan fails, the test having no in-process body over anything but a path's <c>JSON_VALUE</c> or
-        /// <c>JSON_QUERY</c> (Appendix B.5): <c>IS_DEFINED</c>, which on Azure was sent as the test of <c>@p0</c>, which
-        /// answered.
+        /// <c>JSON_QUERY</c> (Appendix B.5). On Azure each was sent as the test of <c>@p0</c>, which answered. A type test of
+        /// a path through them is read as the adapter's operator's is, and sent.
         /// </summary>
         [Theory]
         [InlineData("IS_DEFINED")]
+        [InlineData("IS_STRING")]
+        [InlineData("IS_NUMBER")]
+        [InlineData("IS_BOOL")]
+        [InlineData("IS_NULL")]
+        [InlineData("IS_PRIMITIVE")]
+        [InlineData("IS_ARRAY")]
+        [InlineData("IS_OBJECT")]
         public void ATypeTestOfAParameterFailsAsCalcitesPlanUnderBothTargets(string test)
         {
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
@@ -790,6 +797,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     run.Should().Throw<Exception>($"{target}: {predicate}").Which.ToString().Should().Contain("Unable to implement", $"{target}: {predicate}").And.Contain(test + "(", $"{target}: {predicate}");
                     sent.Should().NotContain(s => s.Contains("bound", StringComparison.Ordinal), $"{target}: {predicate}: nothing sent holds the parameter");
                 }
+
+            const string Declared = """{ "type": "object", "properties": { "t": { "type": ["string", "null"] } } }""";
+            using (var declared = Open(Declared, new NoExecutor(), CosmosServiceTarget.Azure, functions: true))
+            using (var connection = declared.OpenConnection())
+            using (var explain = connection.CreateCommand())
+            {
+                explain.CommandText = $"EXPLAIN PLAN FOR SELECT c.\"id\" FROM \"items\" AS c WHERE {test}(JSON_VALUE(c.\"DOC\", '$.t'))";
+                var plan = ((string?)explain.ExecuteScalar() ?? "").Replace("\r\n", "\n");
+                plan[..plan.IndexOf("CosmosToClrCursorConverter", StringComparison.Ordinal)].Should().NotContain(test, "the test of a path is the service's: " + plan);
+            }
         }
 
         /// <summary>

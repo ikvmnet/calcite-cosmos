@@ -3396,11 +3396,12 @@ across documents* and *A join of a container to itself* is the record.
   which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none.
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last answering
-  where Calcite fails, `RETURNING TINYINT` boxing no number. The translator refuses an anchored verdict there, so a
-  `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from U+E000, takes its conjunct into
-  process, which fails as Calcite does. No input of the
-  census holds one. Beside the arm until h26; beside an opaque term until the term leaves the translator, a stored
-  date's `SAFE_CAST` with 3C, geography and full text with 3E, and h42 at the latest.
+  where Calcite fails, `RETURNING TINYINT` boxing no number, and on Azure so is a type test of a parameter through a
+  schema's own functions, `IS_STRING(@p0)`, which has no in-process body, so Calcite's plan fails. The translator
+  refuses an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a
+  unit from U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one.
+  Beside the arm until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with
+  3C, geography and full text with 3E, and h42 at the latest.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
   every conjunct a deletion drops, removes the conjunct's evaluation with it; population D's redundancy check lets a
   raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it, which reads
@@ -4109,12 +4110,6 @@ across documents* and *A join of a container to itself* is the record.
 - **No function row names `MOD`, `ABS`, `CEIL`, `FLOOR` or `SIGN`** — *small, a measurement; run 1 measured the rows as they stood.* Each is opaque to S, so
   their 10 generated pushes are Unproven under both sets, and one real push of the suite's under `Emulator`. Each is a function row,
   Calcite's measured here and the service's on each target.
-- **A schema's own type tests but `IS_DEFINED` are opaque to S** — *small.* The loader reads a schema's own `IS_DEFINED`
-  by reference since 2026-11-03 (`CosmosSchemaFunctions.Presents`, DESIGN.md *Two readers the owner ordered built*); the
-  seven other type tests a connection resolves through `CosmosSchemaFunctions` are Calcite's wrappings too, and nothing
-  reads them. No push of the census held one, and the census and the triage that would have found one went at h16; it
-  closes with the loader reading each wrapping as its operator, as it reads `IS_DEFINED`'s, and a planner test planning
-  one through a schema's function and finding it read.
 - **`MOD` compared is overridden by name under the emulator rule** — *small.* The owner overrode `MOD`'s one push
   (`c.k % 3`), and 3 real pushes under `Emulator` of a raw column against a text, by name under the emulator rule
   (2026-11-03): a *stopgap*. The second shape is a pair since 3B, a raw value read through a column being of the

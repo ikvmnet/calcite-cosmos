@@ -239,14 +239,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                     // The test of the value as it stands, whatever it reads: what the in-process body takes it apart into, and
                     // whether it raises, is the vocabulary's test rules' over Calcite.TypeTestsAreTheirBodies' rows (testreads,
-                    // G8), a reading no row names, a cast or a computed value's, leaving the atom unread.
-                    case var _ when TypeTests.TryGetValue(call.getOperator(), out var test) && operands.size() == 1:
+                    // G8), a reading no row names, a cast or a computed value's, leaving the atom unread. A schema's own
+                    // declaration of one is Calcite's wrapping, with the one body, read by reference too.
+                    case var _ when CosmosSchemaFunctions.Presented(call.getOperator()) is { } presented && TypeTests.TryGetValue(presented, out var test) && operands.size() == 1:
                         return Tested((RexNode)operands.get(0)) is { } typedValue ? new SqlPredicate.TypeTest(test, typedValue) : Opaque(node);
 
                     // The service's test of the document, which a weakening writes and a caller may, read as the type tests
-                    // are. A schema's own declaration of it is Calcite's wrapping, with the one body, read by reference too.
-                    case var _ when (ReferenceEquals(call.getOperator(), CosmosOperators.IsDefined) || CosmosSchemaFunctions.Presents(call.getOperator(), CosmosOperators.IsDefined))
-                        && operands.size() == 1:
+                    // are, a schema's own declaration of it among them.
+                    case var _ when ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), CosmosOperators.IsDefined) && operands.size() == 1:
                         return Tested((RexNode)operands.get(0)) is { } defined ? new SqlPredicate.IsDefined(defined) : Opaque(node);
 
                     default:
