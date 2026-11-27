@@ -8777,7 +8777,11 @@ stopped short and a contradicted bundle admitting and weakening nothing, and a g
 implementation changing nothing implementation prints. `RenderingConformanceTests` (C6, line 4) runs every form S chose
 under the set its endpoint plans under, printed, over one document per cell its bundle cut — `Emulator` on the emulator,
 `Production` on an account, which the probe account ran once (O6, 2026-10-28) — and lists the forms over a path the service
-sets and those the SDK would not write, each of which must hold a lone surrogate.
+sets and those the SDK would not write, each of which must hold a lone surrogate. A form reading a parameter, which S
+chooses since 3B's switch, is printed with the slots the statement that asked its bundle binds, as production prints it,
+and run under each binding of its parameters to the values its bundle's cells set the parameter's place to, line 35's
+witnesses of its type and null, but a value no target can be sent, which the reader answers and line 35 judges: each bound
+as the bind sends it and judged by `CosmosEval` over the text read back with those values.
 `PlanDigestTests.RepeatsOpenNoBundle` rides the determinism test's two passes, so that every bundle a plan opens, the
 weakening's closing bundle among them, is asked again; `WriteDigests` fails on any decline. `RenderingPerQueryCostTests`
 holds lines 23–30, explicit, every reading printed before any is judged.
