@@ -11787,7 +11787,8 @@ number `d` does, and `RETURNING INTEGER` on a number past its range or a fractio
 two paths' comparison (`CosmosDeclaredFactPlanningTests.TwoTypedAccessorsAreSentWhereEveryNumberTheyMayHoldCompares`),
 and two `BOOLEAN` readings are proved too, under every comparison since their ordering was measured on the probe account
 (`RenderingNumberTests`). Two readings of an integer type
-compared where one of the two properties holds, in every document, a number its reading does not read are made in
+compared where the schema declares one of the two properties to hold, in every document, a number its reading does not
+read are made in
 process (`CosmosDeclaredFactPlanningTests.TwoReadingsOfAnIntegerTypeAreMadeInProcessWhereNeitherReadsANumber`,
 `TwoReadingsOfAnIntegerTypeAreSentWhereTheSideReadingNoNumberMayBeNullOrAbsent`), and sent where that property may be
 null or absent. The parting, the placements and the table add no rule to S.
