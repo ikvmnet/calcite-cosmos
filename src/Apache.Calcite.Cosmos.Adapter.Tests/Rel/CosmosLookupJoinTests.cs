@@ -634,6 +634,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
+        /// The declarations Chapter 12 names a <c>TINYINT</c> key restricted over: an integer, an <c>enum</c> or
+        /// <c>const</c>, or a number bounded below so that none is read as a whole number under 0, Calcite comparing two
+        /// <c>TINYINT</c> values as unsigned bytes; elsewhere the join is the ordinary one.
+        /// </remarks>
+        [Theory]
+        [InlineData("""{ "type": "integer", "minimum": -5 }""", true)]
+        [InlineData("""{ "enum": [-1, 2] }""", true)]
+        [InlineData("""{ "const": -7 }""", true)]
+        [InlineData("""{ "type": "number", "minimum": 0 }""", true)]
+        [InlineData("""{ "type": "number", "exclusiveMinimum": -0.5 }""", true)]
+        [InlineData("""{ "type": "number", "exclusiveMinimum": -1 }""", false)]
+        [InlineData("""{ "type": "number", "minimum": -1 }""", false)]
+        [InlineData("""{ "type": "number" }""", false)]
+        public void ATinyintKeyIsRestrictedOverTheDeclarationsTheManualNames(string declaration, bool restricted)
+        {
+            var container = Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                "{ \"type\": \"object\", \"properties\": { \"n\": " + declaration + " } }")!));
+            Given(orders: System.Array.Empty<string>(), products: System.Array.Empty<string>(), declared: container);
+
+            var plan = Plan("SELECT t.\"id\" FROM (VALUES (1, CAST(1 AS TINYINT)), (2, CAST(2 AS TINYINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING TINYINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"");
+            (FindLookup(plan) is not null).Should().Be(restricted, RelOptUtil.toString(plan));
+        }
+
+        /// <remarks>
         /// <c>IS NOT DISTINCT FROM</c> matches a null key with a null one, which no fetch by key finds: taken as an equality,
         /// the lookup answered the 7 alone and lost the two documents Calcite's own join pairs with the null key, one holding
         /// null and one holding nothing. It is joined in process, over the container read whole.

@@ -68,8 +68,9 @@ The lookup join is chosen by the planner where it is cheaper and **only** where:
   the document holding `0.1`; a `DOUBLE`, `FLOAT` or `BIGINT` key only where the schema keeps the path's
   numbers within 2^53 of zero (`minimum` and `maximum`, exclusive bounds, or an `enum` or `const` of such
   numbers), a `DOUBLE` or `FLOAT` column reading a larger integer as its double; and a `TINYINT` key only
-  where the schema declares the path an integer, a number whose `minimum` is 0 or more, or an `enum` or
-  `const` of such numbers. Where a key does not qualify, the join is the ordinary one, which
+  where the schema declares the path an integer, lists its numbers in an `enum` or `const`, or bounds them
+  below so that none is read as a whole number under 0 (a `minimum` of 0 or more, or an `exclusiveMinimum`
+  above -1). Where a key does not qualify, the join is the ordinary one, which
   answers as Calcite's own join does. On the emulator, which stores U+0000 and U+FDD0 in another
   spelling (Appendix E), a text key is sent in the stored one, so it finds what it names; Azure is
   sent each key as written.

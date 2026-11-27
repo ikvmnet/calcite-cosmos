@@ -117,8 +117,9 @@ The lookup join did not apply: check it is an inner or left join on one equality
 the right, the keys are of a bindable type (not the `VARIANT` partition key column; a `UUID` only where
 the container's schema gives the path a UUID format), the schema declares what the fetch needs (a text
 key's path a string; for a key over a number, a `DOUBLE`, `FLOAT` or `BIGINT` key's path kept within
-2^53 of zero, by bounds or an `enum` or `const`, a `TINYINT` key's an integer, a number whose `minimum` is
-0 or more or an `enum` or `const` of such numbers, and never a `REAL` key), and there is no limit or
+2^53 of zero, by bounds or an `enum` or `const`, a `TINYINT` key's an integer, an `enum` or `const`, or a
+number bounded below so that none is read as a whole number under 0, by a `minimum` of 0 or more or an
+`exclusiveMinimum` above -1, and never a `REAL` key), and there is no limit or
 grouping on the container side.
 Chapter 12.
 
