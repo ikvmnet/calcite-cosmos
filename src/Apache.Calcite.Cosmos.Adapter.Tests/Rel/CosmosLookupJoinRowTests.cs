@@ -65,6 +65,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
     {
 
         static readonly CosmosContainerMetadata Products = TestReasoning.Bind(new CosmosContainerMetadata("products", new[] { "/category" }));
+
+        /// <summary>
+        /// The products, declaring <c>n</c> a number within 2^53 of zero, which a <c>BIGINT</c> or <c>DOUBLE</c> key's
+        /// restriction needs to be sent: over a number that may lie past 2^53 the plan proves no restriction by such a key,
+        /// and the join is Calcite's own (Chapter 12).
+        /// </summary>
+        static readonly CosmosContainerMetadata Bounded = Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""
+            { "type": "object", "properties": { "n": { "type": "number", "minimum": -9007199254740992, "maximum": 9007199254740992 } } }
+            """)!));
         static readonly CosmosContainerMetadata Orders = TestReasoning.Bind(new CosmosContainerMetadata("orders", new[] { "/customer" }));
 
         /// <summary>
@@ -239,13 +248,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <summary>
         /// A small side of numbers joined to a container's number, read above the join: its other number projected,
-        /// the rows sorted by the key, and the key plus one.
+        /// the rows sorted by the key, and the key plus one. The container declares the number within 2^53 of zero, so that
+        /// each key is fetched by key (<see cref="Bounded"/>).
         /// </summary>
         [Theory]
         [MemberData(nameof(NumericKeyStatements))]
         public async Task ANumericKeyIsReadAboveTheJoinAsCalcitesJoinWritesIt(string statement)
         {
-            await ShouldAnswerAsCalciteDoes(NumericKeys.Single(k => k.Name == statement).Sql, 1);
+            await ShouldAnswerAsCalciteDoes(NumericKeys.Single(k => k.Name == statement).Sql, 1, Bounded);
         }
 
         /// <summary>
@@ -285,15 +295,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <summary>
         /// Plans and runs a statement with the lookup and without it, and holds the lookup's rows, read by both of its
-        /// bodies, to Calcite's.
+        /// bodies, to Calcite's: over the products as <see cref="Products"/> declares them, or as another declares them.
         /// </summary>
-        async Task ShouldAnswerAsCalciteDoes(string sql, int lookups)
+        async Task ShouldAnswerAsCalciteDoes(string sql, int lookups, CosmosContainerMetadata? declared = null)
         {
-            var (lookupPlan, lookupContext) = Plan(sql, lookup: true);
+            var (lookupPlan, lookupContext) = Plan(sql, lookup: true, declared);
             var lookupText = RelOptUtil.toString(lookupPlan);
             Count<CosmosLookupJoin>(lookupPlan).Should().Be(lookups, "the statement is planned with {0} lookup join(s): {1}", lookups, lookupText);
 
-            var (calcitePlan, calciteContext) = Plan(sql, lookup: false);
+            var (calcitePlan, calciteContext) = Plan(sql, lookup: false, declared);
             var calciteText = RelOptUtil.toString(calcitePlan);
             Count<CosmosLookupJoin>(calcitePlan).Should().Be(0, "Calcite joins the sides itself once the rule is excluded: " + calciteText);
 
@@ -307,10 +317,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         /// <summary>
         /// Plans a statement over fresh stub containers, with the lookup rule or without it.
         /// </summary>
-        static (RelNode Plan, DataContext Context) Plan(string sql, bool lookup)
+        static (RelNode Plan, DataContext Context) Plan(string sql, bool lookup, CosmosContainerMetadata? declared = null)
         {
             var typeFactory = new JavaTypeFactoryImpl();
-            var products = new CosmosTable(Products, new StubExecutor(ProductDocuments));
+            var products = new CosmosTable(declared ?? Products, new StubExecutor(ProductDocuments));
             var orders = new CosmosTable(Orders, new StubExecutor(OrderDocuments));
 
             var rootSchema = CalciteSchema.createRootSchema(false);
