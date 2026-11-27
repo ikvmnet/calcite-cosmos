@@ -4495,7 +4495,10 @@ across documents* and *A join of a container to itself* is the record.
   reading's rows, the type it evaluates a value of and the kinds that type holds (DESIGN.md, *Which evaluator reads a
   reading is its rows'*), but what `Typed` and `NumberCast` do with that type is theirs: which compare doubles, floats
   or booleans, which `RETURNING` reads an int's box or a long's, which raise over digits, which parse saturates, rounds
-  from a double's whole unit or parses a decimal, and that `BIGINT` reads a timestamp's text; `Rendered` cuts at 2^53,
+  from a double's whole unit or parses a decimal, and that `BIGINT` reads a timestamp's text; which ways an integer
+  type's reading reads a number, by its value within the type's range, by its whole double or neither, the pair cell
+  then raising alone (`Reading.NumbersOn` and `ReadsNoNumberOf`, with `WithinLimits` and `NoneWithinLimits`, overridden
+  by `Typed` and `NumberCast` since 3B), which the same mode rows give; `Rendered` cuts at 2^53,
   `Window` at 2^52, and `Text.FirstUnit` places every number's rendering by a first unit no row states. Each is the
   audit's number placement (re-audit 2, P4 and P5): modes as rows the evaluator reads as parameters (`NumberReads`,
   `FirstUnits`, `Saturates`, `RoundsFrom`), each re-pinned by its measurement, finish G7. Byte-equal where the rows say
