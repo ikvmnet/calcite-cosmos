@@ -1106,6 +1106,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <summary>
+        /// A text key is sent in the stored spelling of the container's target where it has one, read off the container the
+        /// probe reads: under the emulator, which stores U+0000 and U+FDD0 escaped, a key holding either is bound as it is
+        /// stored, so the restriction finds the document it names; on Azure as written.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        [InlineData(CosmosServiceTarget.Azure)]
+        public async Task ATextKeyIsBoundInTheStoredSpellingOfTheContainersTarget(CosmosServiceTarget target)
+        {
+            Given(
+                orders: new[]
+                {
+                    """{"DOC":{"id":"a\u0000b"},"id":"a\u0000b","_ts":1,"_etag":"e","customer":"c1"}""",
+                    """{"DOC":{"id":"\uFDD0"},"id":"\uFDD0","_ts":1,"_etag":"e","customer":"c2"}""",
+                },
+                products: new[] { """{"id":"1","Label":"a"}""" },
+                declared: Labelled.WithServiceTarget(target));
+
+            var plan = Plan("SELECT o.id, p.\"$.category\" FROM orders o JOIN products p ON o.id = p.id");
+            RelOptUtil.toString(plan).Should().Contain("CosmosLookupJoin", "the container side is fetched by key");
+
+            await Execute(plan);
+            var keys = Keys(_productsExecutor.Executed.Should().ContainSingle().Which).Where(k => k is not null).Distinct().ToList();
+            var expected = new[] { "a\u0000b", "\uFDD0" }.Select(k => target == CosmosServiceTarget.Emulator ? Apache.Calcite.Cosmos.Facts.EmulatorStoredText.Of(k) : k);
+            keys.Should().BeEquivalentTo(expected, $"the keys are bound as {target} stores them");
+        }
+
+        /// <summary>
         /// A <c>UUID</c> key on a member whose name holds U+0000 is restricted only where the name is stored as it is
         /// spelled: under the emulator, which stores it escaped, <c>c["k\u0000"] IN (…)</c> would read nothing and the
         /// join would lose every row, so the key is no key there.

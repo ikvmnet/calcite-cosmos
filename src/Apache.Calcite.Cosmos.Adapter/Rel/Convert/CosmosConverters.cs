@@ -169,14 +169,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// <param name="restricted">
         /// What the restriction names the key by: the left side of the equality the rendering graph proved of the key
         /// column, as the printer writes it, or a <c>UUID</c> cast's path, holding one spelling per value, whose keys are
-        /// bound in that spelling. See <c>CosmosLookupJoinRule.TryProbeKey</c>.
+        /// bound in that spelling; or <c>null</c> where the restriction was declined, the statement then naming no key.
+        /// See <c>CosmosLookupJoinRule.TryProbeKey</c>.
         /// </param>
         /// <returns>
         /// The statement, the same statement without the restriction, the bindings of its output fields, and how each is
         /// to be read back.
         /// </returns>
         /// <exception cref="CosmosTranslationException">The subtree or its key has no Cosmos equivalent.</exception>
-        public static (CosmosQuery Query, CosmosQuery Unrestricted, IReadOnlyList<CosmosPath?> Fields, IReadOnlyList<CosmosReading> Readings) GenerateLookupQuery(RelNode input, RexBuilder rexBuilder, int keyOrdinal, string prefix, int batchSize, string restricted)
+        public static (CosmosQuery Query, CosmosQuery Unrestricted, IReadOnlyList<CosmosPath?> Fields, IReadOnlyList<CosmosReading> Readings) GenerateLookupQuery(RelNode input, RexBuilder rexBuilder, int keyOrdinal, string prefix, int batchSize, string? restricted)
         {
             if (input.getConvention() is not CosmosConvention convention)
                 throw new CosmosTranslationException($"Node '{input.getRelTypeName()}' is not in the Cosmos convention.");
@@ -194,12 +195,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             for (var i = 0; i < batchSize; i++)
                 names[i] = prefix + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-            var restriction = $"{restricted} IN ({string.Join(", ", names)})";
             var where = implementor.Query.Where;
-
-            implementor.Query.Where = string.IsNullOrEmpty(where)
-                ? restriction
-                : $"({where} AND {restriction})";
+            if (restricted is not null)
+            {
+                var restriction = $"{restricted} IN ({string.Join(", ", names)})";
+                implementor.Query.Where = string.IsNullOrEmpty(where)
+                    ? restriction
+                    : $"({where} AND {restriction})";
+            }
 
             EnsureProjection(implementor, input.getRowType());
 

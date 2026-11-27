@@ -685,6 +685,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
+        /// A lookup handed no key prefix, its restriction declined when the plan was implemented, fetches every batch by the
+        /// statement without the restriction, each batch's keys paired with what it fetched as Calcite's own join pairs
+        /// them, and binds no key: what keeps the plan the rule chose answering where the rendering graph, asked again,
+        /// declines.
+        /// </summary>
+        [Fact]
+        public async Task ALookupNamingNoKeyFetchesEveryBatchWithoutTheRestriction()
+        {
+            var unrestricted = new CosmosQuery("SELECT VALUE c FROM products c", Array.Empty<CosmosParameter>());
+            var executor = new RecordingExecutor("""{"n":1}""", """{"n":2}""", """{"n":5}""");
+            var joined = CosmosLookup.Join<object, object, string>(
+                new ListCursor<object>([1L, 2L, 3L, 4L]),
+                executor,
+                null!,
+                unrestricted,
+                null,
+                3,
+                b => b,
+                element => element.GetProperty("n").GetInt64(),
+                p => p,
+                (b, p) => $"{b}/{p}",
+                SqlTypeName.BIGINT,
+                unrestricted: unrestricted);
+
+            (await Collect(joined)).Should().Equal("1/1", "2/2");
+            executor.Executed.Should().HaveCount(2, "each batch of three build rows is fetched");
+            executor.Executed.Should().OnlyContain(q => q.Sql == unrestricted.Sql && Keys(q).Length == 0, "without the restriction, binding no key");
+        }
+
+        /// <summary>
         /// A <c>DECIMAL</c> key beyond a double's range has no number to be sent as, so the batch holding it is fetched by
         /// the statement without the key restriction: a document whose number reads as the key is matched, as Calcite's
         /// own join matches it, and a left join keeps a row nothing matched. It used to be answered as matching nothing,

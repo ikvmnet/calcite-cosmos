@@ -12302,7 +12302,12 @@ restriction is taken where S finds the form `Equal` or `Implies`, and `GenerateL
 printer writes of the form into the restricted statement alone. `IsRestrictedAsStored`, which asked the translator's
 question of what the probe's filters establish, is gone. A `UUID` key, whose column binds no path, keeps its own
 restriction, its form spelling each value once, until S reads a `UUID` (h26), as `Owns`' arm keeps a `UUID` cast
-compared with a parameter on the translator.
+compared with a parameter on the translator. `Prepare` asks again of the probe it implements, and where S declines
+there, as an answer its memo no longer holds may be, every batch is fetched by the probe's own statement without the
+restriction, naming no key, which keeps every document a key could match at a cost in request units alone
+(`CosmosLookupTests.ALookupNamingNoKeyFetchesEveryBatchWithoutTheRestriction`); and it reads the stored spelling a key
+is bound in off the container the probe reads, not off the facts it hands the rule's question
+(`CosmosLookupJoinTests.ATextKeyIsBoundInTheStoredSpellingOfTheContainersTarget`).
 
 **Why `Implies` suffices.** The join compares every key it fetches as Calcite's `=` compares it after Calcite's cast, so
 the restriction has to keep every document a key could match, and a document more costs request units alone. The
