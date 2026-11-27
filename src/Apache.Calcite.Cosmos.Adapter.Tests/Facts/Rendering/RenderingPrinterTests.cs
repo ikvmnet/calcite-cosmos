@@ -349,6 +349,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                         {
                             form.Subforms.Should().Contain(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right),
                                 $"d{n:00}/{i} under {set}: the translator refuses an anchored verdict alone, {form} printed {text}");
+                            var anchored = form.Subforms.First(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right));
+                            statement.Prints(i, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, anchored.Path!, anchored.Right!), resolution.Spellings, resolution.Anchors)
+                                .Should().BeFalse($"d{n:00}/{i} under {set}: an anchored = has no bound the lemma defines, so Prints declines it");
                             refused.Add($"d{n:00}/{i} under {set}");
                             continue;
                         }
@@ -382,8 +385,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             TestContext.Current.TestOutputHelper?.WriteLine($"{same.Count} printed as the translator writes them: {string.Join(", ", same)}");
             TestContext.Current.TestOutputHelper?.WriteLine($"{parted.Count} written as another form: {string.Join("; ", parted)}");
             TestContext.Current.TestOutputHelper?.WriteLine($"{refused.Count} anchored, which the translator refuses: {string.Join(", ", refused)}");
-            same.Should().Contain([.. new[] { "d11/0", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Production"),
-                .. new[] { "d11/0", "d21/0", "d25/0", "d26/0" }.Select(d => d + " under Emulator")]);
+            same.Should().Contain([.. new[] { "d11/0", "d21/0", "d22/1", "d25/0", "d26/0" }.Select(d => d + " under Production"),
+                .. new[] { "d11/0", "d21/0", "d22/1", "d25/0", "d26/0" }.Select(d => d + " under Emulator")]);
             refused.Should().Contain(new[] { "d00/0", "d04/0", "d13/0", "d14/0", "d15/0", "d16/0", "d16/1" }.Select(d => d + " under Production"))
                 .And.NotContain(r => r.EndsWith(" under Emulator", StringComparison.Ordinal), "the emulator's set writes no anchor place");
             slotted.Should().Contain(["d03/0 under Production", "d03/0 under Emulator"], "a CHAR(3)'s held length and padding are the translator's where S drops the guard");
