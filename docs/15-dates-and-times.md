@@ -157,8 +157,9 @@ month's last day a stored `2024-03-00` is missed by `=` and `<=` and kept by `<>
 reads it as that day; `<` and `>=` agree. And a sort on the cast before another key orders `2024-02-29`
 and `2024-03-00` apart, where Calcite ties them for the next key (Chapter 23).
 
-**Compared with a parameter in a filter, it is computed in process**, whatever the value and the operator,
-for day `00`'s sake: the stored strings compared would lose or keep that document at a month's end. In a
+**Compared with a parameter in a filter, it is computed in process**, whatever the value and the operator:
+under `=`, `<>`, `<=`, `>` and `IN` for day `00`'s sake, the stored strings compared would lose or keep that
+document at a month's end, and under `<` and `>=` until the plan reads the cast. In a
 condition Chapter 23 names, a filter on a `CASE`'s value among them, and in a condition of a `CASE` in a
 select list, a grouping key or a sort key, it is still sent on the stored strings, as is a date read through
 `SAFE_CAST` or `TRY_CAST` and compared with a parameter.
