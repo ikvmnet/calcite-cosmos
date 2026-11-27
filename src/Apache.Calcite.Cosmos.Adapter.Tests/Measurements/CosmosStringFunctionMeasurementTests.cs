@@ -657,7 +657,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// </summary>
         static readonly string[] PairSpellings =
         [
-            "", "a", "0", "1", "\0", "﷐", "﷐0", "﷐1", "\0\0", "\0﷐", "﷐\0", "a\0b", "a﷐b", "\0b",
+            "", "a", "0", "1", "\0", "\uFDD0", "\uFDD00", "\uFDD01", "\0\0", "\0\uFDD0", "\uFDD0\0", "a\0b", "a\uFDD0b", "\0b",
         ];
 
         static Task<Container>? _pairs;

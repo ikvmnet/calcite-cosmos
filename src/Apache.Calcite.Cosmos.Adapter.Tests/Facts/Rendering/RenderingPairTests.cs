@@ -182,7 +182,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         {
             var stored = ClassSet(JsonCharacterBand.Nul | JsonCharacterBand.HighBmp | JsonCharacterBand.Escape);
             var unkept = RenderingTheory.Define(Measured with { Keeps = [] });
-            string[] values = ["", "a", "0", "1", "\0", "a\0", "\0a", "\0\0", "﷐", "﷐0", "﷐1", "\0﷐", "﷐\0", "a﷐b", "", "￿"];
+            string[] values = ["", "a", "0", "1", "\0", "a\0", "\0a", "\0\0", "\uFDD0", "\uFDD00", "\uFDD01", "\0\uFDD0", "\uFDD0\0", "a\uFDD0b", "\uE000", "\uFFFF"];
             foreach (var op in Comparisons)
             {
                 var keeps = op is PredicateAtom.Equal or PredicateAtom.NotEqual;
