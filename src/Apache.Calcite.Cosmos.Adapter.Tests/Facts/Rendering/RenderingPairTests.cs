@@ -411,6 +411,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A <c>VARIANT</c> column ordered against itself is simplified by Calcite before it compiles, and answers
+        /// (<c>CalciteVariantMeasurementTests.ARawNullIsSqlNullAndAnotherTypeIsUnequal</c>), where the rendering graph
+        /// reads each cell of its pair as a raise alone. That is harmless: no agreement over a raise alone is lifted, so it
+        /// is never proven, and it weakens to the path's presence, Calcite's filter above answering it.
+        /// </summary>
+        [Fact]
+        public void AVariantColumnOrderedAgainstItselfIsNeverProvenAndWeakensToPresence()
+        {
+            foreach (var op in new[] { PredicateAtom.Less, PredicateAtom.LessOrEqual, PredicateAtom.Greater, PredicateAtom.GreaterOrEqual })
+            {
+                var ir = new SqlPredicate.Compare(op, Through(NamePath, "VARIANT"), Through(NamePath, "VARIANT"));
+                foreach (var set in new[] { RenderingSet.Emulator, RenderingSet.Production })
+                    foreach (var values in new[] { PathValues.Anything, Strings })
+                    {
+                        var answer = Generate(ir, set, values, Ascii).Answer;
+                        answer.Kind.Should().NotBe(RenderingVerdictKind.Proven, $"{op} under {set} over {values}");
+                        answer.Weakening?.Text.Should().Be("IS_DEFINED($[\"name\"])", $"{op} under {set} over {values} sends the path's presence");
+                    }
+            }
+        }
+
+        /// <summary>
         /// A side whose column fails every comparison over the class it holds raises alone on each cell of it, whatever the
         /// other side holds, a null or an absent one among them, as Calcite raises there (<c>CalciteVariantMeasurementTests</c>):
         /// a <c>VARIANT</c>'s cast to text over a structure (<c>Calcite.CastOfARawValueToText</c>), and a <c>VARCHAR</c> or a

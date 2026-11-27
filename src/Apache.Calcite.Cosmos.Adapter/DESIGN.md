@@ -11585,7 +11585,10 @@ ordering and its `NOT` failing to compile over rows holding a string beside a nu
 no row (`ARawNullIsSqlNullAndAnotherTypeIsUnequal`); a `VARCHAR` or a `CHAR` column over a number, a boolean or a
 structure, which the reader reads as no string, and the cast of either column to text; and a `VARIANT`'s cast to text
 over a structure. An `ANY` ordering, which raises only across types, is no such answer, and its cells are left as they
-were.
+were. A `VARIANT` column ordered against itself is the exception to "whatever either side holds": Calcite simplifies it
+before it compiles, and it answers, false or unknown under `<` and true or unknown under `<=`. Reading its cells as a raise
+alone is harmless there, since no agreement over one is lifted: it is never proven, and weakens to the path's presence
+with Calcite's filter above (`RenderingPairTests.AVariantColumnOrderedAgainstItselfIsNeverProvenAndWeakensToPresence`).
 
 The casts of a raw value to text paired with a text before 3B, so their verdicts move where a side holds a structure
 and the other null or nothing, a cell that read UNKNOWN beside the raise before. A `<>` or a `NOT =` of a `VARIANT`'s

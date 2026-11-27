@@ -606,7 +606,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 return Truths.Any;
 
             // A test a column does not compile fails the statement whatever either side holds, as against a literal, so the
-            // pair answers nothing on any cell but the failure, a null's among them.
+            // pair answers nothing on any cell but the failure, a null's among them. A column ordered against itself Calcite
+            // simplifies before it compiles, and it answers; read so it is harmless, no agreement over a raise alone lifted.
             if (FailsBesideAny(Reader, Test, pair.Left, columns) || FailsBesideAny(Against!, Mirror(Test), pair.Right, columns))
                 return Truths.Raises;
 

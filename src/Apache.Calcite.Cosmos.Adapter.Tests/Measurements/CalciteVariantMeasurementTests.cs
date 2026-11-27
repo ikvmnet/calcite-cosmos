@@ -145,7 +145,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 FluentActions.Invoking(() => MaterialisedTable.Read(value, SqlTypeName.VARCHAR)).Should().Throw<CosmosMaterializationException>($"a VARCHAR column reads {value} as no string");
 
             // Two VARIANT columns ordered fail to compile whatever the rows hold, a side null or absent among them and no row
-            // at all, as one against a literal does: SqlFunctions has no ordering of two Objects to call.
+            // at all, as one against a literal does: SqlFunctions has no ordering of two Objects to call. A column ordered
+            // against itself is simplified before it compiles, and answers: false or unknown under <, true or unknown under
+            // <= and under NOT <.
             foreach (var op in new[] { "<", "<=", ">", ">=" })
                 foreach (var predicate in new[] { $"\"v\" {op} \"w\"", $"NOT (\"v\" {op} \"w\")" })
                 {
@@ -153,8 +155,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                         (new MaterialisedTable([("v", SqlTypeName.VARIANT), ("w", SqlTypeName.VARIANT)], rows).Failure(connection, predicate)?.ToString())
                             .Should().Contain("NoSuchMethodException", $"{predicate} over two VARIANT columns is not compiled, over {rows.Length} rows");
                 }
->>>
 
+            var itself = new MaterialisedTable([("v", SqlTypeName.VARIANT)], [("{}", ["\"bikes\""]), ("{}", ["42"]), ("{}", ["null"]), ("{}", [null])]);
+            itself.Ask(connection, "\"v\" < \"v\"", "\"v\" <= \"v\"", "NOT (\"v\" < \"v\")").Should().Equal("FFUU", "TTUU", "TTUU");
+            new MaterialisedTable([("v", SqlTypeName.VARIANT)], []).Ask(connection, "\"v\" < \"v\"").Should().Equal(new[] { "" }, "a column against itself answers over no row");
 
             // A VARCHAR or a CHAR column fails the statement over anything but a string whatever it is compared with, another
             // column holding null or nothing among them: the reader fails on the row before anything is compared.
