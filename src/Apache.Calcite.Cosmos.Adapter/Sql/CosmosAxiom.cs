@@ -30,6 +30,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// (<see cref="CosmosAxiomRows.ReadParts"/>, F3).</param>
     /// <param name="Moves">Which band a comparator moves in order, a <c>Service</c> order row's (<see cref="CosmosAxiomRows.ReadMoves"/>).</param>
     /// <param name="Truncations">Which tests read a string only up to a band's first character (<see cref="CosmosAxiomRows.ReadTruncations"/>).</param>
+    /// <param name="FilterParts">Which calls, compared in a <c>WHERE</c> by a test with a value sent holding a band, are answered
+    /// otherwise than their value compared, a <c>Service</c> row's (<see cref="CosmosAxiomRows.ReadFilterParts"/>).</param>
     /// <param name="PairReadings">How a comparison of two paths reads against a literal, the mirror law (<see cref="CosmosAxiomRows.ReadPairReadings"/>).</param>
     /// <param name="Boxes">The box each reading or kind of value is held in, cast to <c>VARIANT</c> (<see cref="CosmosAxiomRows.ReadBoxes"/>).</param>
     /// <param name="SeesThrough">The comparisons that read the values inside one box, by the names <c>PredicateAtom</c> spells
@@ -87,6 +89,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         IReadOnlyList<CosmosCalciteEvaluator>? Evaluators = null,
         IReadOnlyList<CosmosLikeUnit>? LikeUnits = null, IReadOnlyList<CosmosTestRead>? TestReads = null, IReadOnlyList<CosmosExactReading>? ExactReadings = null,
         IReadOnlyList<string>? AsOfAPath = null, IReadOnlyList<(string Column, string As)>? ParametersAs = null, IReadOnlyList<CosmosTraversalYield>? Yields = null,
-        IReadOnlyList<CosmosKeep>? Keeps = null, IReadOnlyList<CosmosKeptCast>? KeptCasts = null, IReadOnlyList<CosmosAnswer>? Bounds = null);
+        IReadOnlyList<CosmosKeep>? Keeps = null, IReadOnlyList<CosmosKeptCast>? KeptCasts = null, IReadOnlyList<CosmosAnswer>? Bounds = null,
+        IReadOnlyList<CosmosFilterPart>? FilterParts = null);
 
 }

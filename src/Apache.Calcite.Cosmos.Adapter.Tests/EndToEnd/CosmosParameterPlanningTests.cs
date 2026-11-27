@@ -45,7 +45,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static RelNode PlanToCosmos(string sql) => PlanToCosmos(sql, null);
 
-        static RelNode PlanToCosmos(string sql, org.apache.calcite.plan.Context? context, CosmosContainerMetadata? container = null)
+        static RelNode PlanToCosmos(string sql, org.apache.calcite.plan.Context? context, CosmosContainerMetadata? container = null, bool library = false)
         {
             var typeFactory = new JavaTypeFactoryImpl();
             var table = new CosmosTable(container ?? Items);
@@ -61,6 +61,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             var operators = org.apache.calcite.sql.util.SqlOperatorTables.chain(
                 SqlStdOperatorTable.instance(), Adapter.Sql.CosmosOperators.Instance);
+            if (library)
+                operators = org.apache.calcite.sql.util.SqlOperatorTables.chain(operators,
+                    SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(java.util.EnumSet.of(SqlLibrary.MYSQL, SqlLibrary.BIG_QUERY)));
 
             var validator = SqlValidatorUtil.newValidator(operators, catalogReader, typeFactory, SqlValidator.Config.DEFAULT);
 
@@ -294,6 +297,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 else
                     query.Fallbacks.Should().BeNullOrEmpty($"presence names no slot under {target}");
             }
+        }
+
+        /// <summary>
+        /// <c>REVERSE</c> of a property the schema declares a string, compared with a parameter by <c>=</c>, through an
+        /// <c>IN</c> or beneath a <c>NOT</c>, is computed in process on Azure, where its <c>WHERE</c> keeps nothing of a value
+        /// holding a supplementary character though Calcite keeps the document reversed to it
+        /// (<c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>); <c>&lt;&gt;</c>, which Azure answers as
+        /// Calcite does, is sent.
+        /// </summary>
+        [Theory]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?""")]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) IN (?, 'zz')""")]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ? OR JSON_VALUE(c."DOC", '$.k') = ?""")]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?)""")]
+        public void AReverseEqualToAParameterIsComputedInProcessOnAzure(string predicate)
+        {
+            var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "s": { "type": "string" }, "k": { "type": "string" } }, "required": ["s"] }""")))
+                .WithServiceTarget(CosmosServiceTarget.Azure);
+            var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {predicate}""", null, declared, library: true);
+            var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+            query.Sql.Should().NotContain("REVERSE(c.s) = @p", "Azure's WHERE keeps nothing of a value holding a supplementary character");
+            RelOptUtil.toString(best).Should().Contain("ClrCursorFilter", "the comparison is Calcite's");
+
+            var unequal = PlanToCosmos("""SELECT c."id" FROM items AS c WHERE REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?""", null, declared, library: true);
+            CosmosConverters.GenerateQuery(FindCosmos(unequal), unequal.getCluster().getRexBuilder()).Query.Sql
+                .Should().EndWith("WHERE (NOT IS_NULL(@p1) AND (REVERSE(c.s) != @p0))", "Azure answers <> as Calcite does");
         }
 
         /// <summary>

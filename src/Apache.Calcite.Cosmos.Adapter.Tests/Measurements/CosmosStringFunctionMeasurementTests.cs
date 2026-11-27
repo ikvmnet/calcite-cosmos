@@ -1082,6 +1082,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         }
 
         /// <summary>
+        /// On Azure, <c>REVERSE</c> of a path compared in a <c>WHERE</c> by <c>=</c> with a parameter holding a supplementary
+        /// character keeps nothing, beside its projection, which compares true, and its <c>!=</c>, which drops the document as
+        /// Calcite does: the strings verification's follow-up of 2026-10-19, asked again here of the document holding
+        /// <c>a</c>, U+1F600, <c>b</c>. Azure's row alone: the emulator answers each as Calcite does, so it is not asked there.
+        /// </summary>
+        [Fact, Apache.Calcite.Cosmos.Adapter.Tests.Sql.CosmosPins("Service.ReverseComparedWithASupplementaryValueKeepsNothing")]
+        public async Task AReverseComparedWithASupplementaryValueKeepsNothing()
+        {
+            var strings = Strings_();
+            if (CosmosEmulator.ServiceTarget == Apache.Calcite.Cosmos.Adapter.Metadata.CosmosServiceTarget.Emulator)
+                Assert.Skip("Azure's row: the emulator keeps the document under = as Calcite does (Service.ReverseComparedWithASupplementaryValueKeepsNothing).");
+
+            var sought = ("@p", (object)("b" + Emoji + "a"));
+            var projected = await Values(strings, "SELECT VALUE [c.id, REVERSE(c.s) = @p] FROM c WHERE c.id = \"sup\"", sought);
+            projected["sup"].GetBoolean().Should().BeTrue("REVERSE keeps the pair, so projected the comparison is true");
+
+            (await Values(strings, "SELECT VALUE [c.id, c.id] FROM c WHERE REVERSE(c.s) = @p", sought)).Should().BeEmpty("in a WHERE the comparison keeps nothing");
+            (await Values(strings, "SELECT VALUE [c.id, c.id] FROM c WHERE (IS_PRIMITIVE(c.s) ? REVERSE(c.s) : null) = @p", sought)).Should().BeEmpty("nor does the ternary around it");
+            (await Values(strings, "SELECT VALUE [c.id, c.id] FROM c WHERE REVERSE(c.s) != @p AND c.id IN (\"sup\", \"ascii\")", sought)).Keys
+                .Should().BeEquivalentTo(["ascii"], "!= drops the document, as Calcite does");
+            (await Values(strings, "SELECT VALUE [c.id, c.id] FROM c WHERE CONCAT(REVERSE(c.s), \"!\") = @b", ("@b", "b" + Emoji + "a!"))).Keys
+                .Should().BeEquivalentTo(["sup"], "a comparison over REVERSE's value keeps it");
+            (await Values(strings, "SELECT VALUE [c.id, c.id] FROM c WHERE REVERSE(c.s) = @p", ("@p", "cBa"))).Keys
+                .Should().BeEquivalentTo(["ascii"], "against a value of ASCII alone the comparison keeps what it compares equal");
+        }
+
+        /// <summary>
         /// What <c>_</c> is asked of, each between <c>a</c> and <c>b</c>: every Java line terminator and the pair U+000D
         /// U+000A, a tab, U+000B, U+00A0 and U+3000, which the trim removes, U+FFFD, U+FDD0 and U+0000, a surrogate pair,
         /// U+00E9 and U+E000, ASCII, and none.

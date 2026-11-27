@@ -60,6 +60,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             Moves = Graph.DefineRelation<CosmosAnswer, string>("moves");
             StoredAs = Graph.DefineRelation<RenderingTarget, string, string>("storedas");
             Truncates = Graph.DefineRelation<RenderingTarget, CosmosServiceTest, string, string>("truncates");
+            FilterParts = Graph.DefineRelation<RenderingTarget, string, CosmosServiceTest, string>("filterparts");
             Rewrites = Graph.DefineRelation<CosmosAnswer, string>("rewrites");
             Unsent = Graph.DefineRelation<RenderingTarget, string>("unsent");
             Rewriting = Graph.DefineFunction<ValueSet<CosmosAnswer>>("rewriting", ValueLattice.Union<CosmosAnswer>());
@@ -652,6 +653,12 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>Which tests read a string only to a band's first character, for an argument of a shape, by target, G1's.</summary>
         public Relation<RenderingTarget, CosmosServiceTest, string, string> Truncates { get; }
+
+        /// <summary>
+        /// Which calls of a function, compared in a <c>WHERE</c> by a test with a value sent holding a band, a target answers
+        /// otherwise than the call's value compared, by target (3B, <c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>'s).
+        /// </summary>
+        public Relation<RenderingTarget, string, CosmosServiceTest, string> FilterParts { get; }
 
         /// <summary>
         /// Which tests' case-insensitive forms match as the test over Calcite's fold by a function, by target, with each band
@@ -1753,6 +1760,25 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Where(Primitives.Contains<CosmosAnswer>().Of(o, c));
                 r.Where(Primitives.Contains<string>().Of(k, u));
                 r.Where(Primitives.IsEmpty<CosmosServiceTest>().Of(Primitives.Intersect<CosmosServiceTest>().Of(kp, Primitives.Singleton<CosmosServiceTest>().Of(Compute.Of(g, form => form.Test)))));
+                r.Then(Moved.Of(g).Is(Primitives.Singleton<string>().Of(u)));
+            });
+
+            // Azure's REVERSE compared in a WHERE by = with a parameter holding a supplementary character keeps nothing, where its
+            // projection compares true (Service.ReverseComparedWithASupplementaryValueKeepsNothing's filterparts): so a pair of a
+            // call's place and a parameter's lies anywhere under the row's test where a side may hold the band, as it does where
+            // the set's order moves one, on a target the set serves.
+            parted.DefineRule("a pair of a call's place and a parameter's lies anywhere where a side may hold a band its function's comparison in a WHERE parts over on a target the set serves, under the row's test", r =>
+            {
+                var (z, e, p, a) = r.Vars<CellPartition, Pred, JPath, PredicateAtom>("z", "e", "p", "a");
+                var (f, g, x, y) = r.Vars<ServiceForm, ServiceForm, JPath, JPath>("f", "g", "x", "y");
+                var (v, w) = r.Vars<Val, Val>("v", "w");
+                var (kn, u, k) = r.Vars<string, string, ValueSet<string>>("kn", "u", "k");
+                var (s, d, t) = r.Vars<RenderingSet, ValueSet<RenderingTarget>, RenderingTarget>("s", "d", "t");
+                var xt = r.Var<CosmosServiceTest>("xt");
+                r.When(Need.Of(z, g), z.Is(Partition.Of(e, f)), Ir.Atom.Of(e, p, a), p.Is(Paired.Of(x, y)), x.Is(Valued.Of(v)), y.Is(ParamPlace.Of(w)),
+                    kn.Is(CallKey.Of(v)), k.Is(ImportedChars.Of(p)), Under.Of(s), d.Is(Serves.Of(s)), FilterParts.Of(t, kn, xt, u), xt.Is(Compute.Of(g, form => form.Test)));
+                r.Where(Primitives.Contains<RenderingTarget>().Of(d, t));
+                r.Where(Primitives.Contains<string>().Of(k, u));
                 r.Then(Moved.Of(g).Is(Primitives.Singleton<string>().Of(u)));
             });
 
@@ -3202,6 +3228,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
                 foreach (var (target, test, shape, band) in definition.Truncations)
                     w.Assume(Truncates.Of(target, test, shape, band));
+
+                foreach (var (target, function, test, band) in definition.FilterParts)
+                    w.Assume(FilterParts.Of(target, function, test, band));
 
                 foreach (var (target, test, function, band) in definition.Folds)
                     w.Assume(FoldsAs.Of(target, test, function, band));

@@ -43,6 +43,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             Moves = CosmosAxiomRows.ReadMoves(CosmosAxioms.All),
             StoredAs = CosmosAxiomRows.ReadStoredOn(CosmosAxioms.All),
             Truncations = CosmosAxiomRows.ReadTruncations(CosmosAxioms.All),
+            FilterParts = CosmosAxiomRows.ReadFilterParts(CosmosAxioms.All),
             Folds = CosmosAxiomRows.ReadFolds(CosmosAxioms.All),
             Rewrites = CosmosAxiomRows.ReadRewrites(CosmosAxioms.All),
             Keeps = CosmosAxiomRows.ReadKeeps(CosmosAxioms.All),

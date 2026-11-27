@@ -187,6 +187,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         ];
 
         /// <summary>
+        /// One row per target a call of a function, compared in a <c>WHERE</c> by a test with a value sent holding a band, is
+        /// answered otherwise than its value compared on, S's <c>filterparts</c>. It merges nothing.
+        /// </summary>
+        public static IReadOnlyList<(RenderingTarget Target, string Function, CosmosServiceTest Test, string Band)> ReadFilterParts(IEnumerable<CosmosAxiom> axioms) =>
+        [
+            .. axioms.SelectMany(axiom => axiom.FilterParts ?? [])
+                .SelectMany(part => Targets
+                    .Where(target => part.On.HasFlag(target.Flag))
+                    .Select(target => (target.Target, part.Function, part.Test, part.Band)))
+                .Distinct(),
+        ];
+
+        /// <summary>
         /// One row per target a test's case-insensitive form matches as the test over a fold on, and each band it says nothing
         /// of, by member (G6), S's <c>foldsas</c>. It merges nothing.
         /// </summary>

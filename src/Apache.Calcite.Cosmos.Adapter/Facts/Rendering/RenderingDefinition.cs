@@ -128,6 +128,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public IReadOnlyList<(RenderingTarget Target, CosmosServiceTest Test, string Shape, string Band)> Truncations { get; init; } = [];
 
         /// <summary>
+        /// Which calls, compared in a <c>WHERE</c> by a test with a value sent holding a band, each target answers otherwise
+        /// than the call's value compared (<c>CosmosAxiomRows.ReadFilterParts</c>), which S reads of a pair of a call's place
+        /// and a parameter's on a target a set serves (3B).
+        /// </summary>
+        public IReadOnlyList<(RenderingTarget Target, string Function, CosmosServiceTest Test, string Band)> FilterParts { get; init; } = [];
+
+        /// <summary>
         /// Which tests' case-insensitive forms match as the test over a fold, on each target, and the bands each row says
         /// nothing of (<c>CosmosAxiomRows.ReadFolds</c>, G6), which S reads of a <c>LIKE</c> over a fold (<c>foldedas</c>).
         /// None in a definition that names none, where no such <c>LIKE</c> is written case-insensitive.

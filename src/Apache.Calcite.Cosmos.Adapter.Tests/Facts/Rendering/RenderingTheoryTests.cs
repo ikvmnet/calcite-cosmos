@@ -270,6 +270,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a string comparison's points are unkept over a class a target the set serves stores as another, where its path's strings may hold it",
                     "a pair departs where its places may hold two bands the set's string comparator ranks apart",
                     "a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it, under a test the comparator's spelling does not keep",
+                    "a pair of a call's place and a parameter's lies anywhere where a side may hold a band its function's comparison in a WHERE parts over on a target the set serves, under the row's test",
                     "a pair's points are unkept over a class a target the set serves stores as another, where its places may hold it",
                     "an affix is unread over a band its test reads a string only up to on a target the set serves, its pattern of the row's shape",
                     "an affix whose pattern holds a band its test reads a string only up to reads no string",
@@ -404,7 +405,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a LIKE over a fold S images proposes each case-insensitive affix its set's rows match alike that says its pattern, over the fold's subject",
                 ],
             });
-            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(219, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, the vocabulary's two that read the element a traversal yields and its three that derive which reading reads each class from the rows naming each reading's evaluator, but for its comparison with a parameter, an atom of the facts graph's alone; the five that read a parameter as a place of its own, and the six of the anchored copy (3B)");
+            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(220, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, the vocabulary's two that read the element a traversal yields and its three that derive which reading reads each class from the rows naming each reading's evaluator, but for its comparison with a parameter, an atom of the facts graph's alone; the five that read a parameter as a place of its own, the six of the anchored copy and the one that reads REVERSE's comparison in a WHERE with a parameter as Azure answers it (3B)");
         }
 
         /// <summary>
