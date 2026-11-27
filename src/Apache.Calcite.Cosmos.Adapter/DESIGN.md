@@ -12133,13 +12133,13 @@ the grown round trip (below), so the records the failure branch reads a promise 
 IrEval, the model the soundness lines judge by, is held to Calcite on every document it measures, its world binding each
 parameter to the value converted.
 
-**What it found.** Over its 428 statements under both sets, 856, S's forms are sent for every one, the 48 over a
-`DECIMAL` or a `REAL` among them, which bind no value slot of their type, and the 16 orderings of the boolean cast since
-the service's ordering of two booleans was measured (*Two booleans ordered, measured on the probe account*); each of the
-860 forms printed is recorded as it implies; 13,792 bindings and 228,628 documents judged, every one
-kept or dropped as Calcite keeps or drops it, 122,616 more set aside where Calcite raises, none unmeasured; 602 bindings
-read again and 183 through a fallback; 156 failing by name on a lone surrogate, each beneath a `NOT`; no witness, and
-IrEval nowhere apart from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
+**What it found.** S's forms are sent for every statement under both sets, those over a `DECIMAL` or a `REAL` among
+them, which bind no value slot of their type, and the orderings of the boolean cast since the service's ordering of two
+booleans was measured (*Two booleans ordered, measured on the probe account*); each form printed is recorded as it
+implies; every document judged, under every binding, a binding read again or sent through a fallback among them, is kept
+or dropped as Calcite keeps or drops it, those where Calcite raises set aside and none unmeasured; a binding fails by name
+only on a value no target can be sent in a slot the plan cannot do without; no witness, and IrEval nowhere apart from
+Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
 number and integer, the `BIGINT` ones over both, the `SMALLINT` ones, those of the casts to `INTEGER` and
 `BIGINT` and of `_ts`, every comparison of the boolean readings, and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
 1.5 and 2^53 and the integer limits meet exact forms, but on a `TINYINT` or a `BIGINT` reading: line 35 sets aside the
@@ -12184,9 +12184,9 @@ is compared with, which line 35 finds (`RenderingGenerateMutationTests`).
 **The pairwise check** compares two exact candidates of a node comparing a parameter with each parameter bound to each
 of line 35's witnesses its place holds, every one but a lone surrogate and an integer outside its type, the others to
 null, and every parameter of one type bound to each witness together, as line 35 binds them past its limit
-(`RenderingPairwiseTests.EveryTwoExactCandidatesOverAParameterAgree`): 918 pairs of the population's bundles, 912 over a
-parameter and each of those at a node comparing one, keep alike over 68,310 documents, bindings and targets, and the
-pairs over no parameter as before.
+(`RenderingPairwiseTests.EveryTwoExactCandidatesOverAParameterAgree`): every pair of the population's bundles, those over
+a parameter each at a node comparing one, keeps alike over every document, binding and target, and the pairs over no
+parameter as before.
 
 **What it decides now.** Nothing sent changes, and the plan digests are byte-equal: the faults are switches no plan
 reads unplanted, and the rest is the tests'. No rule is added to S.
