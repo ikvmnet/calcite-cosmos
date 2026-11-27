@@ -4241,9 +4241,9 @@ emulator's difference recorded (`Service.IndexOfCountsUnits`). `REVERSE` and `CO
 everywhere. Azure's `REVERSE` compared in a `WHERE` by `=` with a parameter holding a supplementary character keeps
 nothing, where projected the comparison is true (`reports/verify-strings.md` §4.4,
 `Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so every comparison of `REVERSE` with such
-a parameter is computed in process on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a path declared
-a string, every function was pushed exactly with nothing rechecked, and every family above was a wrong answer a user
-could reach in a projection and in a filter.
+a parameter is computed in process on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a
+path declared a string, every function was pushed exactly with nothing rechecked, and every family above was a wrong
+answer a user could reach in a projection and in a filter.
 
 **So the characters fact gains three classes, and each part is a class.** Beside the surrogates S and the high band H,
 which an order reads (*Characters, a fact of the theory*), the theory's `chars` holds N, a unit from U+0080 to U+D7FF,

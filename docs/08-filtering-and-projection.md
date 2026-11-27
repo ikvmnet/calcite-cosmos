@@ -227,14 +227,14 @@ WHERE JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > 1000
 ```
 
 Two typed accessors of one type compared with each other — `INTEGER` or `BIGINT`, `DOUBLE` or `FLOAT`, or
-`BOOLEAN` — are sent as the comparison of the two properties where the schema declares
-both of that kind, numbers or booleans (Chapter 14), and every number the two readings read, they and the
-service read alike: an integer within 2^53 of zero, and a fraction by its double; so is the text's cast to
-`INTEGER`, `BIGINT` or `BOOLEAN` against such an accessor of its type or another such cast. `INTEGER` reads
-no number past its range, so it is sent over any numbers; `BIGINT`, `DOUBLE` and `FLOAT` over numbers the
-schema bounds within 2^53 of zero. Two `TINYINT` accessors are read as unsigned bytes, -1 above 0, where
-the service compares them by value, so they are sent under `=` and `<>` where the schema declares both integers,
-and under every comparison where it declares both from 0. Over integers it declares within an `INTEGER`'s range, two
+`BOOLEAN` — are sent as the comparison of the two properties where the schema declares both of that kind,
+numbers or booleans (Chapter 14), and every number the two readings read, they and the service read alike:
+an integer within 2^53 of zero, and a fraction by its double; so is the text's cast to `INTEGER`, `BIGINT`
+or `BOOLEAN` against such an accessor of its type or another such cast. `INTEGER` reads no number past its
+range, so it is sent over any numbers; `BIGINT`, `DOUBLE` and `FLOAT` over numbers the schema bounds within
+2^53 of zero. Two `TINYINT` accessors are read as unsigned bytes, -1 above 0, where the service compares
+them by value, so they are sent under `=` and `<>` where the schema declares both integers, and under every
+comparison where it declares both from 0. Over integers it declares within an `INTEGER`'s range, two
 `RETURNING INTEGER` read every document as the service does:
 
 ```sql
