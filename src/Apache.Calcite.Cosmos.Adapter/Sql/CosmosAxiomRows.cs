@@ -188,7 +188,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
         /// <summary>
         /// One row per target a call of a function, compared in a <c>WHERE</c> by a test with a value sent holding a band, is
-        /// answered otherwise than its value compared on, S's <c>filterparts</c>. It merges nothing.
+        /// answered otherwise than its value compared on, or is not vouched to be answered as it on, S's <c>filterparts</c>.
+        /// It merges nothing.
         /// </summary>
         public static IReadOnlyList<(RenderingTarget Target, string Function, CosmosServiceTest Test, string Band)> ReadFilterParts(IEnumerable<CosmosAxiom> axioms) =>
         [

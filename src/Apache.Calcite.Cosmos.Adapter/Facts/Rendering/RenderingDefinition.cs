@@ -129,8 +129,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// Which calls, compared in a <c>WHERE</c> by a test with a value sent holding a band, each target answers otherwise
-        /// than the call's value compared (<c>CosmosAxiomRows.ReadFilterParts</c>), which S reads of a pair of a call's place
-        /// and a parameter's on a target a set serves (3B).
+        /// than the call's value compared, or is not vouched to answer as it (<c>CosmosAxiomRows.ReadFilterParts</c>), which S
+        /// reads of a pair of a call's place and a parameter's on a target a set serves (3B).
         /// </summary>
         public IReadOnlyList<(RenderingTarget Target, string Function, CosmosServiceTest Test, string Band)> FilterParts { get; init; } = [];
 

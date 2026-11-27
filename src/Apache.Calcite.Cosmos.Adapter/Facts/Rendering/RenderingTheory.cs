@@ -656,7 +656,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// Which calls of a function, compared in a <c>WHERE</c> by a test with a value sent holding a band, a target answers
-        /// otherwise than the call's value compared, by target (3B, <c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>'s).
+        /// otherwise than the call's value compared, or is not vouched to answer as it, by target (3B,
+        /// <c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>'s).
         /// </summary>
         public Relation<RenderingTarget, string, CosmosServiceTest, string> FilterParts { get; }
 
@@ -1763,10 +1764,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Then(Moved.Of(g).Is(Primitives.Singleton<string>().Of(u)));
             });
 
-            // Azure's REVERSE compared in a WHERE by = with a parameter holding a supplementary character keeps nothing, where its
-            // projection compares true (Service.ReverseComparedWithASupplementaryValueKeepsNothing's filterparts): so a pair of a
-            // call's place and a parameter's lies anywhere under the row's test where a side may hold the band, as it does where
-            // the set's order moves one, on a target the set serves.
+            // Azure's REVERSE compared in a WHERE by = with a parameter holding a supplementary character keeps nothing, where
+            // its projection compares true, and the row names that = beside every comparison of it with such a value it does
+            // not vouch for (Service.ReverseComparedWithASupplementaryValueKeepsNothing's filterparts): so a pair of a call's
+            // place and a parameter's lies anywhere under each test the row names where a side may hold the band, as it does
+            // where the set's order moves one, on a target the set serves.
             parted.DefineRule("a pair of a call's place and a parameter's lies anywhere where a side may hold a band its function's comparison in a WHERE parts over on a target the set serves, under the row's test", r =>
             {
                 var (z, e, p, a) = r.Vars<CellPartition, Pred, JPath, PredicateAtom>("z", "e", "p", "a");

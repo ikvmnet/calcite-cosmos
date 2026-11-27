@@ -31,7 +31,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// <param name="Moves">Which band a comparator moves in order, a <c>Service</c> order row's (<see cref="CosmosAxiomRows.ReadMoves"/>).</param>
     /// <param name="Truncations">Which tests read a string only up to a band's first character (<see cref="CosmosAxiomRows.ReadTruncations"/>).</param>
     /// <param name="FilterParts">Which calls, compared in a <c>WHERE</c> by a test with a value sent holding a band, are answered
-    /// otherwise than their value compared, a <c>Service</c> row's (<see cref="CosmosAxiomRows.ReadFilterParts"/>).</param>
+    /// otherwise than their value compared, or are not vouched to be answered as it, a <c>Service</c> row's
+    /// (<see cref="CosmosAxiomRows.ReadFilterParts"/>).</param>
     /// <param name="PairReadings">How a comparison of two paths reads against a literal, the mirror law (<see cref="CosmosAxiomRows.ReadPairReadings"/>).</param>
     /// <param name="Boxes">The box each reading or kind of value is held in, cast to <c>VARIANT</c> (<see cref="CosmosAxiomRows.ReadBoxes"/>).</param>
     /// <param name="SeesThrough">The comparisons that read the values inside one box, by the names <c>PredicateAtom</c> spells
