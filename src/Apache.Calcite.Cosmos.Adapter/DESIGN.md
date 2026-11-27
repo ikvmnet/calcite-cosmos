@@ -10012,7 +10012,8 @@ Run 5 asked the probe account how it orders two booleans (2026-11-24, 3B, the ow
 boolean alone, from a detached build of the commit that wrote them, `COSMOS_RU_CAP` 900; one database, its container
 at 400 RU/s, made and deleted by the class; 17:28:36Z to 17:28:43Z, 442.76 RU by the client, 60.92 of them setup and
 cleanup; the account empty before and after). Each comparator against true and against false, bound as a parameter,
-over a value of each kind: Azure answers every cell as both emulators did, false below true, false against false and
+over a value of each kind: Azure answers every cell as the emulator's EN20260907 and EN20261019 did, false below true,
+false against false and
 true against true level, and an ordering against a boolean undefined over every other value; the equalities as
 2026-10-21's record holds them. The record is `Runs/2026-11-24-probe-account.tsv`; the emulators' answers are in its
 header alone, since a committed emulator record is the witness probe's, whose five columns an outcome key's lines do not
@@ -11615,8 +11616,8 @@ spelling that is one to one, and compares what it stores. Its order moves U+0000
 so an ordering of two strings that may hold one is not Calcite's; but two strings it stores are equal exactly where
 the strings are, so `=`, `!=` and `IN` of two paths are. The row's text said so of a value sent in the stored spelling;
 its measurement now holds two paths too: every pair of fourteen strings, each escape alone, doubled, beside the other
-and before the digit the other's escape ends in, compared by `c.s = c.t`, `c.s IN (c.t)` and `c.s != c.t` on both
-emulator images, keeps exactly what Calcite keeps. With the move gone for those tests, `ServiceLeaf.Sides` places the
+and before the digit the other's escape ends in, compared by `c.s = c.t`, `c.s IN (c.t)` and `c.s != c.t` on the
+emulator's EN20260907 and EN20261019, keeps exactly what Calcite keeps. With the move gone for those tests, `ServiceLeaf.Sides` places the
 pair's cell by its own order, unchanged: an equality reads only whether the order is zero, which the one-to-one spelling
 keeps, and the departure an order's parts make still parts a cell below or above, never equal. An ordering keeps the
 move, so a text ordering of two paths that may hold U+0000 stays unproved under the emulator, as one against a literal
@@ -11717,7 +11718,8 @@ proved. Calcite's side was measured, a boolean as itself and false below true un
 `Service.ComparisonWithinAType` held a boolean under `=` and `!=` alone, and the probe account's run of 2026-11-04
 answered `Service.TwoPathsCompareAsAPathAndALiteral` over true on the right but never over false, so never false against
 false. The row now holds `<`, `<=`, `>` and `>=` against true and against false, each bound as a parameter, over a value
-of each kind, measured on both emulators and, by `CosmosJsonTypeMeasurementTests.TwoBooleansCompareAsFalseBelowTrue`,
+of each kind, measured on the emulator's EN20260907 and EN20261019 and, by
+`CosmosJsonTypeMeasurementTests.TwoBooleansCompareAsFalseBelowTrue`,
 the row's keys over a boolean alone, on the probe account on 2026-11-24 (probe run 5: one database, its container at 400
 RU/s, 442.76 RU by the client; `Measurements/Runs/2026-11-24-probe-account.tsv`). Every target answers as Calcite: false
 below true, false against false and true against true level, and an ordering against a boolean undefined over every
@@ -12272,7 +12274,7 @@ fallback entry written beside a text comparison. The 42 date casts a set are dec
 `>` and `IN` as correctness fixes, the twelve under `<` and `>=` at a cost in request units. Each line holding a slot is
 classed two ways, joined to the census's class for its push and evaluated with each slot bound to every witness of its
 type over documents the container's declaration admits, and the two agree on every line. The differential's statements
-with parameters agree with the oracle on both emulators. The switch adds no rule to S.
+with parameters agree with the oracle on the emulator's EN20260907 and EN20261019. The switch adds no rule to S.
 
 ### The lookup's restriction
 
