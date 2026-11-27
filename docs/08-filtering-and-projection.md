@@ -570,9 +570,9 @@ value, and the rows are rechecked against the value as it was bound, unit by uni
 Where the conjunct holds the value elsewhere too, as the keyset seek's equality does, the conjunct is sent
 as `true` in a statement read for it alone, and rechecked whole; and a weaker form sent for a comparison
 kept in process that names such a value is sent as `true`, Calcite's filter above checking the rows.
-Beneath a `NOT`, in a `CASE` or beneath a truth test but `IS TRUE`, beneath a grouping, a `DISTINCT`, a
-flattened projection or a ranking, in a join's looked-up side, or in a condition Chapter 23 names, which is
-written whole as before, such a value may still fail the statement by name (Chapter 22). A `pattern`
+Beneath a `NOT`, in a `CASE` or beneath a truth test but `IS TRUE`, beneath an aggregate such as
+`COUNT(*)`, a grouping, a `DISTINCT` or a ranking, in a join's looked-up side, or in a condition Chapter 23
+names, which is written whole as before, such a value may still fail the statement by name (Chapter 22). A `pattern`
 declaring the path's characters (Chapter 14.4) makes it exact when the plan is made. A comparison is sent
 this way wherever `AND` and `OR` alone lead to it from a conjunct of the `WHERE` — the keyset seek past two
 keys of Chapter 9.5 among them — and the reader rechecks that conjunct whole, comparing each comparison
