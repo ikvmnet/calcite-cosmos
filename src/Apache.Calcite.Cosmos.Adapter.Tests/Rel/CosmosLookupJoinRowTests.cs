@@ -68,8 +68,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <summary>
         /// The products, declaring <c>n</c> a number within 2^53 of zero, which a <c>BIGINT</c> or <c>DOUBLE</c> key's
-        /// restriction needs to be sent: over a number that may lie past 2^53 the plan proves no restriction by such a key,
-        /// and the join is Calcite's own (Chapter 12).
+        /// restriction needs to be sent: over a number that may lie past 2^53 the plan proves no restriction by such a
+        /// key, and the join is Calcite's own (Chapter 12).
         /// </summary>
         static readonly CosmosContainerMetadata Bounded = Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""
             { "type": "object", "properties": { "n": { "type": "number", "minimum": -9007199254740992, "maximum": 9007199254740992 } } }
@@ -298,7 +298,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <summary>
         /// Plans and runs a statement with the lookup and without it, and holds the lookup's rows, read by both of its
-        /// bodies, to Calcite's: over the products as <see cref="Products"/> declares them, or as another declares them.
+        /// bodies, to Calcite's: over the products as <see cref="Products"/> declares them, or as another declares
+        /// them.
         /// </summary>
         async Task ShouldAnswerAsCalciteDoes(string sql, int lookups, CosmosContainerMetadata? declared = null)
         {
