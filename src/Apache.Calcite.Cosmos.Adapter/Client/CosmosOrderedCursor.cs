@@ -62,9 +62,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
     /// </para>
     /// <para>
     /// <b>What it reports.</b> An activity, <c>cosmos.order</c>, around the statements it sends, tagged with the program
-    /// (<c>cosmos.order.program</c>: <c>sort</c>, <c>page</c>, <c>extreme</c> or <c>comparison</c>), whether the fallback
-    /// was read (<c>cosmos.order.reissued</c>), and how many rows were held back because they were no anchors and
-    /// re-sorted (<c>cosmos.order.buffered</c>).
+    /// (<c>cosmos.order.program</c>: <c>sort</c>, <c>page</c>, <c>extreme</c>, <c>comparison</c> or <c>fallback</c>),
+    /// whether the fallback was read (<c>cosmos.order.reissued</c>), and how many rows were held back because they were
+    /// no anchors and re-sorted (<c>cosmos.order.buffered</c>).
     /// </para>
     /// </remarks>
     /// <typeparam name="TRow">The plan's row type.</typeparam>
