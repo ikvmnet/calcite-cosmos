@@ -134,13 +134,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
             bool Writes(ServiceForm form, string reader, IReadOnlySet<string> guarded, IReadOnlySet<string> strings) => form.Kind switch
             {
+                ServiceFormKind.And or ServiceFormKind.Or => GuardsOf(form) is var paths && StringGuardsOf(form) is var texts && form.Members.All(m => Writes(m, reader, paths, texts)),
                 ServiceFormKind.Test => Tests.Contains(form.Test) && PlaceSpellings.ParameterOf(form.Path) is null,
                 ServiceFormKind.Compare or ServiceFormKind.In => form.Literals.All(l => Holds(AnyReader, l) || Holds(ClassOf(form.Reader ?? reader), l)
                     || form.Kind == ServiceFormKind.Compare && guarded.Contains(form.Path!) && IsGuarded(form.Reader ?? reader, l)),
                 ServiceFormKind.ComparePaths => PlaceSpellings.ParameterOf(form.Right) is (_, false) && strings.Contains(form.Path!) && ParameterComparisons.Contains(reader),
                 ServiceFormKind.Constant => true,
                 ServiceFormKind.Not or ServiceFormKind.Choose => form.Members.All(m => Writes(m, reader, Unguarded, Unguarded)),
-                ServiceFormKind.And or ServiceFormKind.Or => form.Members.All(m => Writes(m, reader, GuardsOf(form), StringGuardsOf(form))),
                 _ => false,
             };
 
