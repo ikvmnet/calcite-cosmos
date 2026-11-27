@@ -445,10 +445,12 @@ The service orders strings by code point and Calcite by UTF-16 code unit. The tw
 except where a character above U+FFFF — an emoji, say, which UTF-16 writes as two surrogates — meets
 one between U+E000 and U+FFFF: private use, the CJK compatibility block, the fullwidth forms, U+FFFD.
 The service puts the second first and Calcite the first. So where nothing says what characters a
-string holds, a sort over it, its `MIN` and `MAX`, and a comparison of it with a parameter or another
-path run in process — `id` included, since Azure allows every character in an `id` but `/` and `\`
-(Chapter 9.3) — but for an equality with another path declared a string, or a string or null, and an
-inequality with one declared a string, each exact on Azure and on the emulator.
+string holds, a sort over it, its `MIN` and `MAX`, and an ordering of it against another path run in
+process — `id` included, since Azure allows every character in an `id` but `/` and `\` (Chapter 9.3).
+An equality with another path declared a string, or a string or null, and an inequality with one
+declared a string, are exact on Azure and on the emulator, and so are an equality and `<>` with a
+parameter; an ordering against a parameter is sent and checked as the rows arrive on Azure, and runs in
+process on the emulator (Chapter 8.7).
 
 **A `pattern` that rules those characters out is the proof.** Any pattern the adapter can read
 counts, not only the stored forms of 14.3, and the proof is made when the plan is: nothing is
@@ -487,6 +489,9 @@ What each says:
 | nothing at or above U+D800 | ✔ | ✔ | ✔ | ✔ | ✔ |
 | U+E000–U+FFFF but no surrogate: `^[\u0000-\uD7FF\uE000-\uFFFF]*$` | ✔ | ✔ | checked | ✘ | where the other holds no surrogate either |
 | anything: no pattern, or one not read | checked | ✔ | checked | ✘ | where the other holds nothing at or above U+D800 |
+
+The last three columns are an ordering's: an equality with a parameter is exact whatever the strings hold,
+and so is one of two paths declared strings, or one of the two a string or null.
 
 **✔** is proved when the plan is made, and the statement is read as it comes. **Checked** is sent too, and
 completed as the rows arrive: the reader checks each key, a page's edges, an extreme or a parameter for a
