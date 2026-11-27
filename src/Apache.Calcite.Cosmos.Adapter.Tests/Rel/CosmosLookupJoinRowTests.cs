@@ -225,22 +225,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <summary>
-        /// The statements of the numeric keys, each named for what reads the numbers above the join.
+        /// The statements of the numeric keys, each named for what reads the numbers above the join, and whether it is
+        /// planned over the products declaring the number within 2^53 of zero (<see cref="Bounded"/>), which a
+        /// <c>BIGINT</c> or <c>DOUBLE</c> key's restriction needs and an <c>INTEGER</c> key's does not.
         /// </summary>
-        static readonly (string Name, string Sql)[] NumericKeys =
+        static readonly (string Name, string Sql, bool Bounded)[] NumericKeys =
         [
-            ("its other number projected", "SELECT v.i, t.\"id\" FROM (VALUES (1, CAST(7 AS BIGINT)), (2, CAST(8 AS BIGINT)), (3, CAST(9 AS BIGINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\""),
-            ("its other number, sorted by the key", "SELECT v.i, t.\"id\" FROM (VALUES (1, CAST(7 AS BIGINT)), (2, CAST(8 AS BIGINT)), (3, CAST(9 AS BIGINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\" ORDER BY v.k"),
-            ("the key plus one", "SELECT v.k + 1 AS b, t.\"id\" FROM (VALUES (1, CAST(7 AS BIGINT)), (2, CAST(8 AS BIGINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\""),
-            ("an INTEGER key plus one, sorted by the key", "SELECT v.k + 1 AS b, t.\"id\" FROM (VALUES (1, 7), (2, 8)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\" ORDER BY v.k"),
-            ("a DOUBLE key plus one, sorted by the key", "SELECT v.k + 1 AS b, t.\"id\" FROM (VALUES (1, 7e0), (2, 8e0)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\" ORDER BY v.k"),
+            ("its other number projected", "SELECT v.i, t.\"id\" FROM (VALUES (1, CAST(7 AS BIGINT)), (2, CAST(8 AS BIGINT)), (3, CAST(9 AS BIGINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"", true),
+            ("its other number, sorted by the key", "SELECT v.i, t.\"id\" FROM (VALUES (1, CAST(7 AS BIGINT)), (2, CAST(8 AS BIGINT)), (3, CAST(9 AS BIGINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\" ORDER BY v.k", true),
+            ("the key plus one", "SELECT v.k + 1 AS b, t.\"id\" FROM (VALUES (1, CAST(7 AS BIGINT)), (2, CAST(8 AS BIGINT))) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\"", true),
+            ("an INTEGER key plus one, sorted by the key", "SELECT v.k + 1 AS b, t.\"id\" FROM (VALUES (1, 7), (2, 8)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\" ORDER BY v.k", false),
+            ("a DOUBLE key plus one, sorted by the key", "SELECT v.k + 1 AS b, t.\"id\" FROM (VALUES (1, 7e0), (2, 8e0)) AS v(i, k) JOIN (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE) AS \"n\" FROM products AS c) AS t ON v.k = t.\"n\" ORDER BY v.k", true),
         ];
 
         public static TheoryData<string> NumericKeyStatements()
         {
             var data = new TheoryData<string>();
 
-            foreach (var (name, _) in NumericKeys)
+            foreach (var (name, _, _) in NumericKeys)
                 data.Add(name);
 
             return data;
@@ -248,14 +250,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         /// <summary>
         /// A small side of numbers joined to a container's number, read above the join: its other number projected,
-        /// the rows sorted by the key, and the key plus one. The container declares the number within 2^53 of zero, so that
-        /// each key is fetched by key (<see cref="Bounded"/>).
+        /// the rows sorted by the key, and the key plus one. Under a <c>BIGINT</c> or <c>DOUBLE</c> key the container
+        /// declares the number within 2^53 of zero, so that each key is fetched by key (<see cref="Bounded"/>).
         /// </summary>
         [Theory]
         [MemberData(nameof(NumericKeyStatements))]
         public async Task ANumericKeyIsReadAboveTheJoinAsCalcitesJoinWritesIt(string statement)
         {
-            await ShouldAnswerAsCalciteDoes(NumericKeys.Single(k => k.Name == statement).Sql, 1, Bounded);
+            var (_, sql, bounded) = NumericKeys.Single(k => k.Name == statement);
+            await ShouldAnswerAsCalciteDoes(sql, 1, bounded ? Bounded : null);
         }
 
         /// <summary>
