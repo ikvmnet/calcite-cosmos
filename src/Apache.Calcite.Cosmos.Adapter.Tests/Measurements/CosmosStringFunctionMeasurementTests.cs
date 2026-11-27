@@ -1086,6 +1086,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// character keeps nothing, beside its projection, which compares true, and its <c>!=</c>, which drops the document as
         /// Calcite does: the strings verification's follow-up of 2026-10-19, asked again here of the document holding
         /// <c>a</c>, U+1F600, <c>b</c>. Azure's row alone: the emulator answers each as Calcite does, so it is not asked there.
+        /// The comparisons the row reads as answered anywhere, a <c>NOT</c> of <c>!=</c>, the ternary the plan writes of a
+        /// truth test over it and the four orderings, are asked beside them and their answers written to the test's output,
+        /// for the row to narrow on.
         /// </summary>
         [Fact, Apache.Calcite.Cosmos.Adapter.Tests.Sql.CosmosPins("Service.ReverseComparedWithASupplementaryValueKeepsNothing")]
         public async Task AReverseComparedWithASupplementaryValueKeepsNothing()
@@ -1106,6 +1109,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 .Should().BeEquivalentTo(["sup"], "a comparison over REVERSE's value keeps it");
             (await Values(strings, "SELECT VALUE [c.id, c.id] FROM c WHERE REVERSE(c.s) = @p", ("@p", "cBa"))).Keys
                 .Should().BeEquivalentTo(["ascii"], "against a value of ASCII alone the comparison keeps what it compares equal");
+
+            foreach (var condition in new[]
+            {
+                "NOT (REVERSE(c.s) != @p)", "(REVERSE(c.s) != @p) ? false : true",
+                "REVERSE(c.s) < @p", "REVERSE(c.s) <= @p", "REVERSE(c.s) > @p", "REVERSE(c.s) >= @p",
+            })
+            {
+                var kept = await Values(strings, $"SELECT VALUE [c.id, c.id] FROM c WHERE ({condition}) AND c.id IN (\"sup\", \"ascii\")", sought);
+                TestContext.Current.TestOutputHelper?.WriteLine($"{condition}: [{string.Join(", ", kept.Keys.Order(StringComparer.Ordinal))}]");
+            }
         }
 
         /// <summary>

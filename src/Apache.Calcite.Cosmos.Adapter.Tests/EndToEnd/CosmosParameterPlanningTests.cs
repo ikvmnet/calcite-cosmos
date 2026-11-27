@@ -300,30 +300,66 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// <c>REVERSE</c> of a property the schema declares a string, compared with a parameter by <c>=</c>, through an
-        /// <c>IN</c> or beneath a <c>NOT</c>, is computed in process on Azure, where its <c>WHERE</c> keeps nothing of a value
-        /// holding a supplementary character though Calcite keeps the document reversed to it
-        /// (<c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>); <c>&lt;&gt;</c>, which Azure answers as
-        /// Calcite does, is sent.
+        /// <c>REVERSE</c> of a property the schema declares a string, compared with a parameter, is computed in process on
+        /// Azure wherever the value sent may hold a supplementary character, in every position
+        /// (<c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>): its <c>WHERE</c> keeps nothing under
+        /// <c>=</c> though Calcite keeps the document reversed to the value; its <c>!=</c> drops that document as Calcite's
+        /// <c>&lt;&gt;</c> does, which cannot tell false from undefined, so a <c>NOT</c> of it is not vouched for; and no
+        /// ordering was asked there. An ordering beneath a <c>NOT</c> is never anchored, so it stays in process whatever
+        /// characters the schema keeps the property to.
         /// </summary>
         [Theory]
-        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?""")]
-        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) IN (?, 'zz')""")]
-        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ? OR JSON_VALUE(c."DOC", '$.k') = ?""")]
-        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?)""")]
-        public void AReverseEqualToAParameterIsComputedInProcessOnAzure(string predicate)
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) IN (?, 'zz')""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ? OR JSON_VALUE(c."DOC", '$.k') = ?""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?)""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?)""", false)]
+        [InlineData("""(REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?) IS FALSE""", false)]
+        [InlineData("""(REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?) IS NOT TRUE""", false)]
+        [InlineData("""CASE WHEN REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ? THEN FALSE ELSE TRUE END""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ? AND JSON_VALUE(c."DOC", '$.k') = ?)""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?)""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?)""", true)]
+        public void AReverseComparedWithAParameterIsComputedInProcessOnAzure(string predicate, bool lowered)
         {
+            var schema = lowered
+                ? """{ "type": "object", "properties": { "s": { "type": "string", "pattern": "^[a-z]*$" }, "k": { "type": "string" } }, "required": ["s"] }"""
+                : """{ "type": "object", "properties": { "s": { "type": "string" }, "k": { "type": "string" } }, "required": ["s"] }""";
             var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
-                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "s": { "type": "string" }, "k": { "type": "string" } }, "required": ["s"] }""")))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(schema)))
                 .WithServiceTarget(CosmosServiceTarget.Azure);
             var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {predicate}""", null, declared, library: true);
             var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
-            query.Sql.Should().NotContain("REVERSE(c.s) = @p", "Azure's WHERE keeps nothing of a value holding a supplementary character");
+            query.Sql.Should().NotContain("REVERSE(c.s)", "Azure's WHERE answers REVERSE compared with a value holding a supplementary character as nothing vouches for: " + query.Sql);
             RelOptUtil.toString(best).Should().Contain("ClrCursorFilter", "the comparison is Calcite's");
+        }
 
-            var unequal = PlanToCosmos("""SELECT c."id" FROM items AS c WHERE REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?""", null, declared, library: true);
-            CosmosConverters.GenerateQuery(FindCosmos(unequal), unequal.getCluster().getRexBuilder()).Query.Sql
-                .Should().EndWith("WHERE (NOT IS_NULL(@p1) AND (REVERSE(c.s) != @p0))", "Azure answers <> as Calcite does");
+        /// <summary>
+        /// An ordering of <c>REVERSE</c> against a parameter, standing beneath <c>AND</c> and <c>OR</c> alone, is sent on
+        /// Azure anchored, whatever characters the schema keeps the property to: a value holding a supplementary character is
+        /// never sent, its bound standing in its place and the rows checked in process, so Azure is sent only values below
+        /// U+D800, which it answers as their projection.
+        /// </summary>
+        [Theory]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?""", true)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) >= ?""", true)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) BETWEEN ? AND ?""", true)]
+        public void AReverseOrderedAgainstAParameterIsSentAnchoredOnAzure(string predicate, bool lowered)
+        {
+            var schema = lowered
+                ? """{ "type": "object", "properties": { "s": { "type": "string", "pattern": "^[a-z]*$" } }, "required": ["s"] }"""
+                : """{ "type": "object", "properties": { "s": { "type": "string" } }, "required": ["s"] }""";
+            var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(schema)))
+                .WithServiceTarget(CosmosServiceTarget.Azure);
+            var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {predicate}""", null, declared, library: true);
+            var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+            query.Sql.Should().Contain("(REVERSE(c.s) ", "the ordering is sent");
+            query.Order.Should().NotBeNull("the ordering is anchored");
+            query.Order!.Comparisons.Should().NotBeEmpty().And.OnlyContain(c => c.Outside.HasFlag(Apache.Calcite.Cosmos.Facts.JsonCharacterBand.Surrogates),
+                "a value holding a supplementary character is replaced by its bound");
         }
 
         /// <summary>

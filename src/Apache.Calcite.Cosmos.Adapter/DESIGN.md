@@ -4240,8 +4240,8 @@ emulator's difference recorded (`Service.IndexOfCountsUnits`). `REVERSE` and `CO
 `LIKE` — `_` is one code point everywhere — in every shape but the containment over U+0000, and `STARTSWITH`
 everywhere. Azure's `REVERSE` compared in a `WHERE` by `=` with a parameter holding a supplementary character keeps
 nothing, where projected the comparison is true (`reports/verify-strings.md` §4.4,
-`Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so such a comparison is computed in
-process on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a path declared
+`Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so every comparison of `REVERSE` with such
+a parameter is computed in process on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a path declared
 a string, every function was pushed exactly with nothing rechecked, and every family above was a wrong answer a user
 could reach in a projection and in a filter.
 
@@ -12254,12 +12254,15 @@ convert, one above a filter whose ordering a sibling implies among them
 parameter as it proves one compared with a literal, on its function rows, which measure its value projected; no literal
 holds a character past U+FFFF. On Azure `REVERSE` compared in a `WHERE` by `=` with a parameter holding a supplementary
 character keeps nothing, where its projection is true (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`, the
-strings verification of 2026-10-19). The row's `filterparts` gives S that answer: a pair of the call's place and a
-parameter's lies anywhere under the row's test where a side may hold a surrogate pair, on a target the set serves. So
-that equality, an `IN` of it and its `NOT` are computed in process on Azure, and `<>`, which Azure answers as Calcite
-does, is sent (`CosmosParameterPlanningTests.AReverseEqualToAParameterIsComputedInProcessOnAzure`). The other
-functions' comparisons with such a parameter stand on their projection's measurement, which the next probe-account run
-asks of a `WHERE` (`TODO.md`). That is S's one rule more.
+strings verification of 2026-10-19). Its `!=` drops the document reversed to the value as Calcite's `<>` does, which
+cannot tell false from undefined, so a `NOT` of it rests on nothing, and no ordering was asked. The row's `filterparts`
+gives S that answer under every comparison: a pair of the call's place and a parameter's lies anywhere under it where a
+side may hold a surrogate pair, on a target the set serves. So each comparison of `REVERSE` with a parameter is
+computed in process on Azure in every position, but an ordering beneath `AND` and `OR` alone, sent anchored, whose
+anchor place holds no surrogate (`CosmosParameterPlanningTests.AReverseComparedWithAParameterIsComputedInProcessOnAzure`
+and `AReverseOrderedAgainstAParameterIsSentAnchoredOnAzure`). `SUBSTRING` and `LEFT` compared by `=` with such a value
+answer in a `WHERE` as their projection; every other comparison stands on its projection's measurement, which the next
+probe-account run asks of a `WHERE` (`TODO.md`). Its rule is the one S gains here.
 
 **The dead arm goes.** `CosmosImplementor.TranslateCondition` translated a condition with no container through the
 translator, and `FactsOf` read no facts for one; both constructors throw on a null container, so neither was reached.
