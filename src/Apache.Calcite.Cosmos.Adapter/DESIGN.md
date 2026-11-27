@@ -12374,8 +12374,9 @@ is answered (`RenderingSoundnessTests.AnInequalitysStringBranchAgainstAParameter
 emulator legs the differential sends the branch of `products`' `$.tags[0] <> ?`, bound to a string and to `'5'`, and
 holds it to Calcite (`CosmosDifferentialTests.EveryParameterisedStatementAgreesWithTheOracle`).
 
-**What it decides now.** No plan digest moves, at either size or on either framework: no digest statement compares a
-property that may hold a number or a boolean with a text parameter. The plans that move are the parameter planning
+**What it decides now.** No plan digest moves, at either size or on either framework: the digests compare such a
+property with a text parameter by `<` and `>` alone, `products`' `$.tags[0]`, an element no declaration keeps below
+U+D800, so both keep its presence under both sets. The plans that move are the parameter planning
 test's inequality and the check run's parameterised residual, each sent the branch where it was sent presence, a tighter
 weakening with the inequality rechecked above; and on Azure an ordering over a property that may hold a number or a
 boolean whose declared strings stay below U+D800, an `enum` or a `pattern`, where the service's code point order is
