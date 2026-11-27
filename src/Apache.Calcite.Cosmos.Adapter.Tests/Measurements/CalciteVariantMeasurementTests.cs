@@ -144,6 +144,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             foreach (var value in Values.Skip(7).Take(6))
                 FluentActions.Invoking(() => MaterialisedTable.Read(value, SqlTypeName.VARCHAR)).Should().Throw<CosmosMaterializationException>($"a VARCHAR column reads {value} as no string");
 
+            // Two VARIANT columns ordered fail to compile whatever the rows hold, a side null or absent among them and no row
+            // at all, as one against a literal does: SqlFunctions has no ordering of two Objects to call.
+            foreach (var op in new[] { "<", "<=", ">", ">=" })
+                foreach (var predicate in new[] { $"\"v\" {op} \"w\"", $"NOT (\"v\" {op} \"w\")" })
+                {
+                    foreach (var rows in new (string, string?[])[][] { [("{}", ["\"bikes\"", "null"])], [("{}", ["\"bikes\"", null])], [("{}", ["42", "\"bikes\""])], [] })
+                        (new MaterialisedTable([("v", SqlTypeName.VARIANT), ("w", SqlTypeName.VARIANT)], rows).Failure(connection, predicate)?.ToString())
+                            .Should().Contain("NoSuchMethodException", $"{predicate} over two VARIANT columns is not compiled, over {rows.Length} rows");
+                }
+>>>
+
+
             // A VARCHAR or a CHAR column fails the statement over anything but a string whatever it is compared with, another
             // column holding null or nothing among them: the reader fails on the row before anything is compared.
             foreach (var type in new[] { SqlTypeName.VARCHAR, SqlTypeName.CHAR })

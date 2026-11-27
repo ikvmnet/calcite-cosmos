@@ -11580,7 +11580,9 @@ left and its mirror on the right, where `l < r` is `r > l`: the key a comparison
 test over the side's class whatever it is compared with, the cell raises alone, as the column's comparison with a
 literal does: every cell of a two-path `VARIANT` ordering is one Calcite raises on alone, so no form is lifted. The rows
 answer so in four places, each measured raising beside a null or an absent other side
-(`CalciteVariantMeasurementTests`): a `VARIANT` ordering; a `VARCHAR` or a `CHAR` column over a number, a boolean or a
+(`CalciteVariantMeasurementTests`): a `VARIANT` ordering, against a literal and against another `VARIANT` column, every
+ordering and its `NOT` failing to compile over rows holding a string beside a null, an absent side or a number and over
+no row (`ARawNullIsSqlNullAndAnotherTypeIsUnequal`); a `VARCHAR` or a `CHAR` column over a number, a boolean or a
 structure, which the reader reads as no string, and the cast of either column to text; and a `VARIANT`'s cast to text
 over a structure. An `ANY` ordering, which raises only across types, is no such answer, and its cells are left as they
 were.
