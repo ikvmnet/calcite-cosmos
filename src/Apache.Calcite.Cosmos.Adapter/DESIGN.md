@@ -10424,8 +10424,11 @@ Calcite keeps in process that one target drops is a witness whatever another ans
 the weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no
 other; for a conjunct holding an opaque term that row must be Calcite's in process, since IrEval answers one only where
 the opaque term does not decide. Line 1c reads computed places and counts answered documents the same way. At the pull
-request's size the round trip reads 996 weakenings: 887 back as themselves, 78 sent as S's form, 20 declined beneath and
-11 testing a path over a field or a call, not pushed. At the gate's size it reads 3,275: 2,911, 333, the same 20 and 11.
+request's size the round trip reads 996 weakenings: 883 back as themselves, 82 sent as S's form, 20 declined beneath and
+11 testing a path over a field or a call, not pushed. At the gate's size it reads 3,275: 2,907, 337, the same 20 and 11.
+The four sent as S's form at either size that read back as themselves before S read a parameter are the check run's
+parameterised residual under each set, weakened to its string branch where it was weakened to presence (*The string
+branch against a parameter*).
 At either size the witness is reached by two, partitions 328 under each set, which both evaluators judge without a
 witness; every other is decided before any document is drawn.
 
