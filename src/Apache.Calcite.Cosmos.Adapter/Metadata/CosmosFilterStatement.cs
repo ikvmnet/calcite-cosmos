@@ -453,12 +453,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         public bool Rechecks => Enumerable.Range(0, Conjuncts.Count).Any(i => Form(i) is { } form && form.Subforms.Any(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right)));
 
         /// <summary>
-        /// Determines whether the reader may recheck a row a filter's condition keeps: <see cref="Rechecks"/> of the statement
-        /// the filter sends, as <see cref="Rel.CosmosFilter.Sent"/> chooses it, so that a clause above the filter is decided
-        /// by what is written; and <c>false</c>, building no statement, for a condition holding no parameter. The rendering
-        /// form (<see cref="CosmosFactRewriter.Rewrite(RexNode?, IReadOnlyList{CosmosPath?}?, CosmosContainerMetadata?, string, RexBuilder, IReadOnlyList{CosmosReading}?)"/>)
-        /// is sent where it renders and fails on nothing, whatever stands beneath, a conjunct it deletes left out; otherwise
-        /// the condition as it is may be, where a <c>WHERE</c> stands beneath, and both are read.
+        /// What a filter may send of its condition, the one choice <see cref="Rel.CosmosFilter.Sent"/> and
+        /// <see cref="MayRecheck"/> both read: the rendering form
+        /// (<see cref="CosmosFactRewriter.Rewrite(RexNode?, IReadOnlyList{CosmosPath?}?, CosmosContainerMetadata?, string, RexBuilder, IReadOnlyList{CosmosReading}?)"/>),
+        /// a conjunct it deletes left out, with its statement where the rewrite changed the condition into something but
+        /// <c>TRUE</c>; and whether the condition as it is is sent in its place. It is not where the rewrite left it as it is
+        /// or kept every row, nor where the form renders and fails on nothing, whatever stands beneath; it is where the form
+        /// does not render; and where the form fails on something, it is only where a <c>WHERE</c> stands beneath, which the
+        /// filter's own text then joins (<c>null</c>). Legality: which of two texts may be written.
+        /// </summary>
+        /// <param name="condition">The filter's condition.</param>
+        /// <param name="fields">The binding of the filtered input.</param>
+        /// <param name="readings">How each field is read back.</param>
+        /// <param name="container">The container it reads.</param>
+        /// <param name="rexBuilder">A builder over the condition's types.</param>
+        /// <param name="rootAlias">The alias the statement reads the document under.</param>
+        internal static (RexNode Form, CosmosFilterStatement? Statement, bool? Condition) Sending(RexNode condition, IReadOnlyList<CosmosPath?> fields,
+            IReadOnlyList<CosmosReading>? readings, CosmosContainerMetadata container, RexBuilder rexBuilder, string rootAlias = CosmosImplementor.DefaultRootAlias)
+        {
+            var rendered = CosmosFactRewriter.Rewrite(condition, fields, container, rootAlias, rexBuilder, readings);
+            if (ReferenceEquals(rendered, condition) || rendered is RexLiteral literal && literal.isAlwaysTrue())
+                return (rendered, null, false);
+
+            var statement = Of(rendered, fields, readings, container, rexBuilder, rootAlias);
+            return (rendered, statement, statement.Renders == false ? true : statement.FailureFree ? false : null);
+        }
+
+        /// <summary>
+        /// Determines whether the reader may recheck a row a filter's condition keeps: <see cref="Rechecks"/> of each
+        /// statement the filter may send (<see cref="Sending"/>), so that a clause above the filter is decided by what is
+        /// written; and <c>false</c>, building no statement, for a condition holding no parameter.
         /// </summary>
         /// <param name="condition">The filter's condition.</param>
         /// <param name="fields">The binding of the filtered input.</param>
@@ -470,15 +494,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             if (container is null || CosmosParameterSlots.In(condition).Count == 0)
                 return false;
 
-            var sent = CosmosFactRewriter.Rewrite(condition, fields, container, CosmosImplementor.DefaultRootAlias, rexBuilder, readings);
-            if (ReferenceEquals(sent, condition))
+            var (form, statement, instead) = Sending(condition, fields, readings, container, rexBuilder);
+            if (ReferenceEquals(form, condition))
                 return Of(condition, fields, readings, container, rexBuilder).Rechecks;
 
-            if (sent is RexLiteral literal && literal.isAlwaysTrue())
-                return false;
-
-            var rendered = Of(sent, fields, readings, container, rexBuilder);
-            return rendered.Rechecks || (rendered.Renders && rendered.FailureFree) == false && Of(condition, fields, readings, container, rexBuilder).Rechecks;
+            return instead != true && statement is { Rechecks: true }
+                || instead != false && Of(condition, fields, readings, container, rexBuilder).Rechecks;
         }
 
         /// <summary>

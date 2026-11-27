@@ -12238,10 +12238,10 @@ changing.
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's
 comparisons. The binding walk and the filter rule's `DISTINCT` question read it, through
-`CosmosFilterStatement.MayRecheck`, of the statement the filter sends as `CosmosFilter.Sent` chooses it: the rendering
-form where it renders and fails on nothing, a conjunct its siblings imply left out of it, and the condition as it is
-beside it only where that form may not be sent; and answer a condition holding no parameter false building no
-statement. It is exact where the translator's walk answered yes for every ordering against a parameter the declaration
+`CosmosFilterStatement.MayRecheck`, of each statement the filter may send, the one choice `CosmosFilter.Sent` makes too
+(`CosmosFilterStatement.Sending`): the rendering form where it renders and fails on nothing, a conjunct its siblings
+imply left out of it, and the condition as it is beside it only where that form may not be sent; and answer a condition
+holding no parameter false building no statement. It is exact where the translator's walk answered yes for every ordering against a parameter the declaration
 did not prove, refused ones among them, so a grouping, a `DISTINCT`, a rank or a lookup above such a filter may now
 convert, one above a filter whose ordering a sibling implies among them
 (`CosmosParameterSwitchPlanningTests.AClauseAboveAFilterIsDecidedByTheStatementItSends`).

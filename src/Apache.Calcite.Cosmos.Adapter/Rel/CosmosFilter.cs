@@ -404,12 +404,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         {
             var whole = string.IsNullOrEmpty(implementor.Query.Where);
             var condition = getCondition();
-            var rendered = CosmosFactRewriter.Rewrite(condition, implementor.Fields, implementor.Container, implementor.RootAlias, implementor.RexBuilder, implementor.Readings);
-            if (ReferenceEquals(rendered, condition) || rendered is RexLiteral literal && literal.isAlwaysTrue())
-                return rendered;
-
-            var statement = CosmosFilterStatement.Of(rendered, implementor.Fields, implementor.Readings, implementor.Container, implementor.RexBuilder, implementor.RootAlias);
-            return statement.Renders && (whole || statement.FailureFree) ? rendered : condition;
+            var (form, _, instead) = CosmosFilterStatement.Sending(condition, implementor.Fields, implementor.Readings, implementor.Container, implementor.RexBuilder, implementor.RootAlias);
+            return instead == true || instead is null && whole == false ? condition : form;
         }
 
     }
