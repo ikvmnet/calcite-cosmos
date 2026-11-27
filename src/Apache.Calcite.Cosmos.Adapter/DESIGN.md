@@ -11607,7 +11607,10 @@ whose patterns keep every string below U+D800, sends `id` against `s` and `e` un
 under every ordering, `=`, `NOT (id <> t)` and `NOT (id < t)`, its `<>` and `NOT =` sending `t`'s presence as before.
 Under `Emulator`, `orders_ascii` sends `id` against `e` under every operator, `e` being the one text there that holds no
 U+0000 (`CosmosDeclaredFactPlanningTests.ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt`). Each was
-computed in process, its presence or nothing sent. The step adds no rule to S.
+computed in process, its presence or nothing sent. Those are a sample: `id`, and any raw `VARCHAR` field, compared with
+`_etag`, whose stated characters lie below U+D800, or with a computed text of a declared string, moves too, `id` against
+`_etag` sent exact on Azure under every operator, sound since one side holds nothing at or above U+D800, and `id < id`
+sent exact, its two sides one value. The step adds no rule to S.
 
 ### The emulator's stored spelling keeps an equality past the band its order moves
 
