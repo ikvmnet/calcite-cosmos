@@ -607,7 +607,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
             // A test a column does not compile fails the statement whatever either side holds, as against a literal, so the
             // pair answers nothing on any cell but the failure, a null's among them.
-            if (FailsBesideAny(Reader, pair.Left, columns) || FailsBesideAny(Against!, pair.Right, columns))
+            if (FailsBesideAny(Reader, Test, pair.Left, columns) || FailsBesideAny(Against!, Mirror(Test), pair.Right, columns))
                 return Truths.Raises;
 
             // A side its reading reads no number of raises on every inhabitant, as against a literal, and Calcite reads both
@@ -700,14 +700,15 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
         /// <summary>
         /// Whether a side read through a raw column fails the comparison over the class its cell holds whatever it is compared
-        /// with: its column's answer to the test beside any class, the key <see cref="ParameterOn"/> reads
+        /// with: its column's answer to the test as that side meets it, the comparison's own on the left and its mirror on the
+        /// right, where <c>l &lt; r</c> is <c>r &gt; l</c>, beside any class, the key <see cref="ParameterOn"/> reads
         /// (<see cref="RawKey.Parameter"/>), is a raise and nothing else, as where the column does not compile the test
         /// (<c>Calcite.RawNullIsSqlNull</c>'s <c>VARIANT</c> ordering), reads the class as no value of it (a <c>VARCHAR</c>
         /// or a <c>CHAR</c> column over a number, and its cast to text) or casts it to none (a <c>VARIANT</c> over a structure,
         /// <c>Calcite.CastOfARawValueToText</c>). A side through no column, or a cell of no one class, reads no such key.
         /// </summary>
-        bool FailsBesideAny(string reader, PathCell cell, RawTruths columns) =>
-            ColumnOf(reader) is not null && RawKey.On(reader, cell, KeyedBy(Test), null) is { } key && columns[key] is { Whole: Truths.Raises, Compared: Truths.None };
+        static bool FailsBesideAny(string reader, string test, PathCell cell, RawTruths columns) =>
+            ColumnOf(reader) is not null && RawKey.On(reader, cell, KeyedBy(test), null) is { } key && columns[key] is { Whole: Truths.Raises, Compared: Truths.None };
 
         /// <summary>
         /// The test a comparison reads a raw column's key by beside no literal, a parameter's or another reading's: an

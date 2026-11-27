@@ -11574,8 +11574,9 @@ no order, so TRUE or FALSE where both sides hold a value the column compares, an
 two `VARIANT` columns pair, their ordering, which Calcite does not compile whatever the rows hold, read UNKNOWN with no
 raise on a cell where a side is null or absent: over two paths that hold nothing else, `name < other` was proved as the
 two paths' comparison, and the statement would have answered where Calcite fails. It now reads, for each side read
-through a column, the column's answer to the test beside any class, the key a comparison with a parameter reads
-(`PredicateAtom.ParameterOn`, `RawKey.Parameter`). Where that answer is a raise and nothing else, the column failing the
+through a column, the column's answer to the test as that side meets it beside any class, the comparison's own on the
+left and its mirror on the right, where `l < r` is `r > l`: the key a comparison with a parameter reads
+(`PredicateAtom.ParameterOn`, `RawKey.Parameter`; `RenderingPairTests.AColumnOnAPairsRightIsReadByTheMirroredTest`). Where that answer is a raise and nothing else, the column failing the
 test over the side's class whatever it is compared with, the cell raises alone, as the column's comparison with a
 literal does: every cell of a two-path `VARIANT` ordering is one Calcite raises on alone, so no form is lifted. The rows
 answer so in four places, each measured raising beside a null or an absent other side

@@ -169,6 +169,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A side read through a raw column is read by the test as that side meets it: a column on the right of
+        /// <c>l &lt; r</c> meets <c>r &gt; l</c>, so its key under <c>&gt;</c> beside any class decides whether the pair
+        /// fails whatever either side holds, as it does on the left of the mirrored comparison. Under a column whose
+        /// <c>&gt;</c> alone fails, the comparison and its mirror answer alike on every cell, a raise alone.
+        /// </summary>
+        [Fact]
+        public void AColumnOnAPairsRightIsReadByTheMirroredTest()
+        {
+            var column = PredicateAtom.RawIn("VARCHAR");
+            var text = PredicateAtom.TextReader;
+            foreach (var (left, right) in new[] { (Of("a"), Of("b")), (Of("b"), Of("a")), (Of("a"), Of("a")) })
+            {
+                var cell = new PathCell.Point(right);
+                var failing = RawTruths.Of(RawKey.On(column, cell, PredicateAtom.Greater, null)!.Value, RawAnswer.Fails);
+                foreach (var (op, mirror) in new[] { (PredicateAtom.Less, PredicateAtom.Greater), (PredicateAtom.LessOrEqual, PredicateAtom.GreaterOrEqual) })
+                {
+                    var compared = PredicateAtom.CompareReadings(text, op, column).OnCell(new PathCell.Pair(new PathCell.Point(left), cell), failing, ReaderRows);
+                    var mirrored = PredicateAtom.CompareReadings(column, mirror, text).OnCell(new PathCell.Pair(cell, new PathCell.Point(left)), failing, ReaderRows);
+                    mirrored.Should().Be(op == PredicateAtom.Less ? Truths.Raises : mirrored, $"{column} {mirror} {text}, its own test failing");
+                    compared.Should().Be(mirrored, $"{text} {op} {column} meets the column as {column} {mirror} {text} does, over {left} and {right}");
+                }
+            }
+        }
+
+        /// <summary>
         /// The emulator's stored spelling is one to one, so two strings it stores are equal exactly where Calcite's are
         /// (<c>Service.EmulatorComparesTheSpellingItIsSent</c>'s keeps), though its order moves U+0000
         /// (<c>Service.StringOrderIsCodePoint</c>'s moves): over strings that may hold U+0000 and U+FDD0, an equality and an
