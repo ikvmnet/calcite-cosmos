@@ -65,10 +65,11 @@ The lookup join is chosen by the planner where it is cheaper and **only** where:
   `JSON_VALUE(p."DOC", '$.price' RETURNING INTEGER)` — qualifies, but not where its column reads a
   stored number as another value than the service holds: over a path that may hold a number, a `REAL`
   key never, its column reading a number as the float nearest it, so that a key `0.1` would not find
-  the document holding `0.1`; a `DOUBLE`, `FLOAT` or `BIGINT` key only where the schema bounds the path
-  within 2^53 of zero (`minimum` and `maximum`), a `DOUBLE` or `FLOAT` column reading a larger integer
-  as its double; and a `TINYINT` key only where the schema declares the path an integer or a number
-  whose `minimum` is 0 or more. Where a key does not qualify, the join is the ordinary one, which
+  the document holding `0.1`; a `DOUBLE`, `FLOAT` or `BIGINT` key only where the schema keeps the path's
+  numbers within 2^53 of zero (`minimum` and `maximum`, exclusive bounds, or an `enum` or `const` of such
+  numbers), a `DOUBLE` or `FLOAT` column reading a larger integer as its double; and a `TINYINT` key only
+  where the schema declares the path an integer, a number whose `minimum` is 0 or more, or an `enum` or
+  `const` of such numbers. Where a key does not qualify, the join is the ordinary one, which
   answers as Calcite's own join does. On the emulator, which stores U+0000 and U+FDD0 in another
   spelling (Appendix E), a text key is sent in the stored one, so it finds what it names; Azure is
   sent each key as written.

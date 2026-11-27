@@ -116,9 +116,10 @@ Value aggregates push only over non-nullable inputs, and a document property is 
 The lookup join did not apply: check it is an inner or left join on one equality with the container on
 the right, the keys are of a bindable type (not the `VARIANT` partition key column; a `UUID` only where
 the container's schema gives the path a UUID format), the schema declares what the fetch needs (a text
-key's path a string; for a key over a number, a `DOUBLE`, `FLOAT` or `BIGINT` key's path bounded within
-2^53 of zero, a `TINYINT` key's an integer or a number whose `minimum` is 0 or more, and never a `REAL`
-key), and there is no limit or grouping on the container side.
+key's path a string; for a key over a number, a `DOUBLE`, `FLOAT` or `BIGINT` key's path kept within
+2^53 of zero, by bounds or an `enum` or `const`, a `TINYINT` key's an integer, a number whose `minimum` is
+0 or more or an `enum` or `const` of such numbers, and never a `REAL` key), and there is no limit or
+grouping on the container side.
 Chapter 12.
 
 **Plans on the emulator are worse than on Azure.**
