@@ -11624,8 +11624,9 @@ is (*The emulator's U+0000, refused*); Azure's order moves nothing, so nothing u
 new premise (`RenderingPairTests.TheEmulatorsSpellingKeepsTwoPathsEqualityPastTheBandItsOrderMoves`,
 `RenderingLeafReadsTests.APairReadsTheBandItsSetsOrderMovesUnderATestItsSpellingDoesNotKeep`).
 
-**What plans moved.** None the plan digests hold: no statement they plan compares two string paths, and all eight are
-byte-equal. Of the order differential's comparisons of two of its string paths, `id`, `s`, `t`, `e` and `g`, under
+**What plans moved.** None the plan digests hold: their two string paths compared are an ordering, `s < u`, which keeps
+the move, and `t = t` over a path that may be null, which no form proves on either target, so all eight are byte-equal.
+Of the order differential's comparisons of two of its string paths, `id`, `s`, `t`, `e` and `g`, under
 `=`, `<>`, `<` and `>=` and beneath a `NOT` of `=`, `<>` and `<`, over its three containers and both targets, 52 of
 420 lines move, every one under `Emulator`, each a gain (20) or a tighter `WHERE` (32), none looser: an equality or an
 inequality between paths the schema declares strings, or strings or null, over `orders_declared` and `orders_ascii`,
