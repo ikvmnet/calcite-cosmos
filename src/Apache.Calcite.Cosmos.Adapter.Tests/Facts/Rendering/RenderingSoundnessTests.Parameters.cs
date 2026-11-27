@@ -80,6 +80,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A reading of a number or a boolean cast to unsized text, which the loader reads as the reading itself, the cast
+        /// dropped over an accessor (<c>CosmosRexShapes.StripRedundantTextCast</c>): compared with a parameter, beneath a
+        /// function and matched by <c>LIKE</c>, line 35's judge judges each statement, <see cref="IrEval"/> reading the
+        /// reading as the text Calcite's cast writes, and finds no witness, the model agreeing with Calcite on every document.
+        /// </summary>
+        [Fact]
+        public void AReadingCastToTextIsJudgedAsCalciteCastsIt()
+        {
+            static string Cast(string path, string type) => $"CAST(JSON_VALUE(c.\"DOC\", '$.{path}' RETURNING {type}) AS VARCHAR)";
+            var (j, b) = (Cast("j", "INTEGER"), Cast("b", "BOOLEAN"));
+            string[] sql =
+            [
+                .. new (string Container, string Reading)[] { ("bounded", j), ("bounded", Cast("i", "BIGINT")), ("bounded", Cast("x", "DOUBLE")), ("bounded", Cast("x", "FLOAT")), ("ordering", b) }
+                    .SelectMany(r => new[] { $"{r.Reading} = ?", $"{r.Reading} < ?", $"NOT ({r.Reading} >= ?)" }.Select(p => $"SELECT c.\"id\" FROM {r.Container} AS c WHERE {p}")),
+                .. new[] { $"UPPER({j}) = ?", $"{j} || 'x' = ?", $"CHAR_LENGTH({j}) = ?", $"{j} LIKE '5%'" }.Select(p => $"SELECT c.\"id\" FROM bounded AS c WHERE {p}"),
+                $"SELECT c.\"id\" FROM ordering AS c WHERE UPPER({b}) = 'TRUE'",
+            ];
+            var tally = Parameterised(sql);
+            TestContext.Current.TestOutputHelper?.WriteLine(tally.ToString());
+
+            tally.Judged.Should().BeGreaterThan(0, "each statement is judged over documents");
+            tally.Unplanned.Concat(tally.Unasked).Concat(tally.Uncompiled).Should().BeEmpty("every statement is planned, asked of S and compiled by Calcite alone");
+            tally.Witnesses.Should().BeEmpty();
+            tally.Parted.Should().BeEmpty("the model reads the reading as Calcite's cast writes it");
+        }
+
+        /// <summary>
         /// Line 35 holds the bind to what the plan promised: a value no target can be sent is a failure counted apart only in
         /// a slot no fallback entry and no anchored comparison of the plan names. Planted, the reader is handed each statement
         /// with the entries whose conjunct is a disjunction taken out, so the bind refuses those slots by name where the plan
