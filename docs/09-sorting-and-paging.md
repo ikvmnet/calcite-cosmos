@@ -310,7 +310,8 @@ FETCH NEXT 50 ROWS ONLY
 ```
 
 A keyset over a UUID read through its cast works the same way once the stored form is declared (Chapter
-14). Over a calendar date read through its cast, one against a literal does too, and one against a
+14) over a path the schema requires; over one that may be absent the filter is sent and the sort and the
+page are taken in process. Over a calendar date read through its cast, one against a literal does too, and one against a
 parameter runs in process (Chapter 15.3), as does any over an instant read through a parse (Chapter 15.2).
 **A keyset over `id` pushes too**:
 
