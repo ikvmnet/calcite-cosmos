@@ -11519,7 +11519,7 @@ conjunct holding a parameter, so the translator wrote each and S was asked of on
 each step's *What it decides now* says what S answered when asked directly. After it, the lookup join's restriction is
 asked of S (*The lookup's restriction*), a text comparison with a parameter may weaken to its string branch (*The
 string branch against a parameter*), and what wrote and rechecked the translator's anchored comparisons went (*The
-deletions*). The steps take one rule from S and give it eleven, each held by name
+deletions*). The steps take one rule from S and give it twelve, each held by name
 (`RenderingTheoryTests.TheTheorysRulesAreHeldByFamily`).
 
 ### The per-path atom is the facts graph's alone
@@ -12291,7 +12291,8 @@ fallback entry written beside a text comparison. The 42 date casts a set are dec
 `>` and `IN` as correctness fixes, the twelve under `<` and `>=` at a cost in request units. Each line holding a slot is
 classed two ways, joined to the census's class for its push and evaluated with each slot bound to every witness of its
 type over documents the container's declaration admits, and the two agree on every line. The differential's statements
-with parameters agree with the oracle on the emulator's EN20260907 and EN20261019. The switch adds no rule to S.
+with parameters agree with the oracle on the emulator's EN20260907 and EN20261019. Beside the `REVERSE` rule above, the
+switch adds no rule to S.
 
 ### The lookup's restriction
 
