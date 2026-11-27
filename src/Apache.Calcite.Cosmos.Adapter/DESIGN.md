@@ -12370,7 +12370,9 @@ is the one S's weakening carries where it is printed in the statement it weakens
 filter the weakening is pushed in cannot tell its conjunct is one, so the rows are rechecked twice where once would do,
 at a cost only when such a value is bound. Planned as a plan plans it and run through the real reader under both sets,
 bound to every witness of a character parameter, the statement keeps every document Calcite keeps, and a lone surrogate
-is answered (`RenderingSoundnessTests.AnInequalitysStringBranchAgainstAParameterAnswersAsCalciteDoes`).
+is answered (`RenderingSoundnessTests.AnInequalitysStringBranchAgainstAParameterAnswersAsCalciteDoes`). On the
+emulator legs the differential sends the branch of `products`' `$.tags[0] <> ?`, bound to a string and to `'5'`, and
+holds it to Calcite (`CosmosDifferentialTests.EveryParameterisedStatementAgreesWithTheOracle`).
 
 **What it decides now.** No plan digest moves, at either size or on either framework: no digest statement compares a
 property that may hold a number or a boolean with a text parameter. The plans that move are the parameter planning
