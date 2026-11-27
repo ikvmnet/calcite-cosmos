@@ -135,7 +135,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 || a.NullThrough is not null || a.CalciteReadings is not null || a.Casts is not null || a.ReaderOrders is not null || a.Comparands is not null
                 || a.Rewrites is not null || a.Unsent is not null || a.WholeReadings is not null || a.Folds is not null || a.AsOfAPath is not null
                 || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null || a.FilterParts is not null || a.Keeps is not null
-                || a.KeptCasts is not null || a.Bounds is not null))
+                || a.KeptCasts is not null || a.Bounds is not null || a.ReadAs is not null || a.Through is not null || a.LikeUnits is not null
+                || a.TestReads is not null || a.ExactReadings is not null))
                 (PinningTest(axiom)?.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id) ?? []).Should().Contain(axiom.Id, axiom.PinnedBy);
         }
 
