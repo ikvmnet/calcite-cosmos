@@ -243,14 +243,15 @@ WHERE JSON_VALUE(c."DOC", '$.stock' RETURNING INTEGER) < JSON_VALUE(c."DOC", '$.
 ```
 
 Past 2^53 a `DOUBLE` or `FLOAT` reading reads every integer as its double, where the service compares the
-integer it holds, and the plan does not yet prove a `BIGINT` comparison there, so over integers nothing bounds a
-`BIGINT`, `DOUBLE` or `FLOAT` comparison is made in process (Chapter 23). So is one where the schema declares one of the two
-properties to hold, in every document, a number its reading's type does not read, past its range or a fraction whose double is not
-whole within it, which fails as Calcite does. Elsewhere the service's answer stands on a document Calcite
-fails on, and that can be every document: a `RETURNING` is read as a column of its type, which reads what
-the `RETURNING` does not box (Chapter 7.4), so two `RETURNING SMALLINT` or `TINYINT` compared are sent, and so are two
-`RETURNING BIGINT` over integers within an `INTEGER`'s range and two `RETURNING DOUBLE` or `FLOAT` over
-integers bounded as above, though Calcite fails on every document (Chapter 23).
+integer it holds, and the plan does not yet prove a `BIGINT` comparison there, so over integers nothing
+bounds a `BIGINT`, `DOUBLE` or `FLOAT` comparison is made in process (Chapter 23). So is one where the
+schema declares one of the two properties to hold, in every document, a number its reading's type does not
+read, past its range or a fraction whose double is not whole within it, which fails as Calcite does.
+Elsewhere the service's answer stands on a document Calcite fails on, and that can be every document: a
+`RETURNING` is read as a column of its type, which reads what the `RETURNING` does not box (Chapter 7.4),
+so two `RETURNING SMALLINT` or `TINYINT` compared are sent, and so are two `RETURNING BIGINT` over integers
+within an `INTEGER`'s range and two `RETURNING DOUBLE` or `FLOAT` over integers bounded as above, though
+Calcite fails on every document (Chapter 23).
 
 This is the spelling to use for numbers that are stored as numbers. **Except `RETURNING DECIMAL`**,
 which parses a stored string — `"2"` is 2 to it (Chapter 7) — as the cast to a number below does: only
