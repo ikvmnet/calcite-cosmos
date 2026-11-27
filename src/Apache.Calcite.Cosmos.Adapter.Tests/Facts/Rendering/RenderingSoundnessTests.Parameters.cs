@@ -103,6 +103,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// Line 35 reads what the reader returns as a document each time it is returned, Calcite's rows being a set of
+        /// documents: as built no document is returned twice, and with each row the reader returns returned again, every
+        /// document kept is a witness.
+        /// </summary>
+        [Fact]
+        public void ADocumentTheReaderReturnsTwiceIsAWitness()
+        {
+            string[] sql = ["SELECT c.\"id\" FROM ordering AS c WHERE JSON_VALUE(c.\"DOC\", '$.s') > ? OR (JSON_VALUE(c.\"DOC\", '$.s') = ? AND c.\"id\" > ?)"];
+            Parameterised(sql).Witnesses.Should().BeEmpty("as built no document is returned twice");
+            Parameterised(sql, returned: rows => rows.Concat(rows)).Witnesses.Should().Contain(w => w.Contains(" 2 times", StringComparison.Ordinal),
+                "a document returned twice is not Calcite's row");
+        }
+
+        /// <summary>
         /// Line 35 judges a statement holding a parameter of a type S places no comparison of beside one it places: the
         /// <c>DECIMAL</c> or <c>REAL</c> parameter, bound in no value slot, is bound to null and to numbers, which Calcite's
         /// filter above alone reads, and the other conjunct's forms are judged through the reader. As built nothing is found;
@@ -383,12 +397,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Line 35 over statements: each planned in a schema of its own asking a graph, the registry's unless a plant gives
         /// one, under each target's set, over <see cref="ParameterContainers"/> unless others are given, its admission taken
         /// with every conjunct S's, and judged as <see cref="NoParameterFormHasAWitness"/> judges it; a plant may change what
-        /// the printer is told each anchor place holds (G21), or the statement the reader is handed in place of the one the
-        /// plan built, which line 35 still judges by the plan's own.
+        /// the printer is told each anchor place holds (G21), the statement the reader is handed in place of the one the plan
+        /// built, which line 35 still judges by the plan's own, or the rows the reader returns.
         /// </summary>
         internal static ParameterTally Parameterised(IReadOnlyList<string> sql, RenderingGraph? graph = null,
             Func<IReadOnlyDictionary<long, ValueSet<string>>?, IReadOnlyDictionary<long, ValueSet<string>>?>? anchors = null, IReadOnlyList<CosmosServiceTarget>? targets = null,
-            IReadOnlyList<CosmosContainerMetadata>? containers = null, Func<CosmosQuery, CosmosQuery>? issued = null)
+            IReadOnlyList<CosmosContainerMetadata>? containers = null, Func<CosmosQuery, CosmosQuery>? issued = null, Func<IReadOnlyList<int>, IEnumerable<int>>? returned = null)
         {
             var tally = new ParameterTally();
             foreach (var target in targets ?? [CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator])
@@ -419,7 +433,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                         continue;
                     }
 
-                    Judge(tally, text, statement, set, probe, anchors, issued);
+                    Judge(tally, text, statement, set, probe, anchors, issued, returned);
                     GC.KeepAlive(bound);
                 }
             }
@@ -433,7 +447,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// the documents, beside Calcite in process and <see cref="IrEval"/>.
         /// </summary>
         static void Judge(ParameterTally tally, string text, CosmosFilterStatement statement, RenderingSet set, Opened probe,
-            Func<IReadOnlyDictionary<long, ValueSet<string>>?, IReadOnlyDictionary<long, ValueSet<string>>?>? anchors, Func<CosmosQuery, CosmosQuery>? issued)
+            Func<IReadOnlyDictionary<long, ValueSet<string>>?, IReadOnlyDictionary<long, ValueSet<string>>?>? anchors, Func<CosmosQuery, CosmosQuery>? issued,
+            Func<IReadOnlyList<int>, IEnumerable<int>>? returned)
         {
             var conjuncts = statement.Statement.Conjuncts;
             var rendering = new CosmosFilterRendering(statement, set, probe, [.. conjuncts.Select(_ => true)], null);
@@ -532,15 +547,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 var truths = documents.Select(d => calcite.Select(c => c!(d, named)).ToList()).ToList();
                 var raises = truths.Any(t => t.Contains(Truths.Raises));
 
-                HashSet<int>? kept = null;
+                // What the reader returns, a document counted each time it is returned: Calcite's rows are a set of documents,
+                // so a document returned twice is a witness.
+                Dictionary<int, int>? kept = null;
                 string? failure = null;
                 model.Reset();
                 try
                 {
                     using var cursor = CosmosCursors.Open(model, new Bound(named), issued?.Invoke(query) ?? query, row => row.GetProperty(Row).GetInt32());
-                    kept = [];
+                    var rows = new List<int>();
                     while (cursor.Read())
-                        kept.Add(cursor.Current);
+                        rows.Add(cursor.Current);
+
+                    kept = [];
+                    foreach (var k in returned?.Invoke(rows) ?? rows)
+                        kept[k] = kept.GetValueOrDefault(k) + 1;
                 }
                 catch (Exception e) when (e is CosmosExecutionException or CosmosTranslationException)
                 {
@@ -565,6 +586,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                             + (unsendable.Count > 0 ? "the plan can do without every slot holding a value no target can be sent" : "Calcite answers every document"));
                     continue;
                 }
+
+                foreach (var (k, times) in kept!.Where(k => k.Value > 1))
+                    tally.Witnesses.Add($"{where}, bound {shown}: sent {sent} ({string.Join(" | ", model.Statements.Distinct())}), returned {Documents.Json(documents[k])} {times} times");
 
                 if (model.Statements.Any(s => s != query.Sql))
                     tally.Reissued++;
@@ -596,7 +620,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                             tally.Parted.Add($"{where}, bound {shown}, on {Documents.Json(documents[k])}: Calcite {t[i]} where IrEval says {string.Join("|", modelled)} of {conjuncts[i]}");
 
                     var calciteKeeps = t.All(x => x == Truths.True);
-                    var serviceKeeps = kept!.Contains(k) && residual.All(i => t[i] == Truths.True);
+                    var serviceKeeps = kept.ContainsKey(k) && residual.All(i => t[i] == Truths.True);
                     if (calciteKeeps == serviceKeeps)
                     {
                         tally.Agreed++;

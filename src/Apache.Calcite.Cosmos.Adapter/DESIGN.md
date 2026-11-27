@@ -12113,8 +12113,9 @@ documents are drawn from the bundle's cells and from values at the same boundari
 line's model of the service: the text read back as a form by the check reader, a presence slot's null test as the
 constant it is and a value sent in the stored spelling as written, evaluated by `CosmosEval` on the set's target, and
 each kept document returned with the members the recheck reads, a computed place's projected by the function rows
-(`CosmosEval.Place`). What the reader keeps, beside each residual conjunct Calcite's own filter above holds, is held to
-Calcite itself in process, each conjunct compiled by Calcite's executor and its parameters handed over as Calcite's own
+(`CosmosEval.Place`). What the reader keeps, each document counted as often as it is returned so that one returned twice
+is a witness (`ADocumentTheReaderReturnsTwiceIsAWitness`), beside each residual conjunct Calcite's own filter above holds,
+is held to Calcite itself in process, each conjunct compiled by Calcite's executor and its parameters handed over as Calcite's own
 driver hands them, so the value compared is the one Calcite's generated code converts, cut to a `VARCHAR(1)` or padded
 to a `CHAR(3)` (`CalciteInProcess.Bound`). So an anchored form is judged as sent for an anchor value, its bound and the
 reader's recheck for one that is no anchor, and the fallback and its recheck for a value no target can be sent; the
