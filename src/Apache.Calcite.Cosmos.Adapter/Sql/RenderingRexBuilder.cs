@@ -157,7 +157,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     || Of(member.Path!) is not { Tested: { } raw } accessor || (ReferenceEquals(raw, accessor.Raw) || ReferenceEquals(raw, accessor.Retyped)) == false)
                     return null;
 
-                var node = RenderingRexGrammar.ParameterReaders.Select(r => accessor.Readers.GetValueOrDefault(r)).FirstOrDefault(n => n is not null);
+                // Through the one reader the string branch is fitted over and the grammar writes a parameter's comparison
+                // through, the text, which the member was judged over.
+                var node = RenderingRexGrammar.ParameterReaders.Select(r => accessor.Readers.GetValueOrDefault(r)).SingleOrDefault(n => n is not null);
                 return node is null ? null : rexBuilder.makeCall(SqlStdOperatorTable.CASE, rexBuilder.makeCall(CosmosOperators.IsString, raw),
                     rexBuilder.makeCall(comparison, node, parameter), rexBuilder.makeLiteral(otherwise));
             }

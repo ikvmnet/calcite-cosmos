@@ -395,7 +395,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 (ServiceForm.CompareOf(CosmosServiceTest.Equal, Path, s), PredicateAtom.RawIn("VARIANT"), true), (ServiceForm.CompareOf(CosmosServiceTest.NotEqual, Path, s), PredicateAtom.RawIn("VARIANT"), true),
                 (Compare(s), PredicateAtom.RawIn("ANY"), true),
                 (ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path), PredicateAtom.CallReaders, true),
-                (parameter, text, false), (Any(notString, parameter), text, true), (Any(notString, parameter), PredicateAtom.CastReader("VARCHAR", raw), true),
+                (parameter, text, false), (Any(notString, parameter), text, true), (Any(notString, parameter), PredicateAtom.CastReader("VARCHAR", raw), false),
                 (All(defined, Any(notString, parameter)), text, true), (Any(notString, parameter), raw, false), (Any(notString, parameter), integer, false),
                 (All(ServiceForm.TestOf(CosmosServiceTest.IsString, Path), parameter), text, false), (Any(notString, anchored), text, false),
                 (Any(ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, Other)), parameter), text, false),

@@ -68,12 +68,12 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 .Append(PredicateAtom.TypedReader("DECIMAL") + "/" + JsonValues.IntegerType));
 
         /// <summary>
-        /// The readers a comparison with a parameter is written through (3B), each reading a string as itself, and only as a
-        /// guarded pair beside <c>NOT IS_STRING(p)</c> (<see cref="StringGuardsOf"/>): the text and the raw value cast to
-        /// <c>VARCHAR</c>, which the string branch is asked of (<c>TemplateId.ParameterStringBranch</c>). Bare, the comparison
-        /// is the conjunct it weakens, or over the raw value one of no kind, which pairs with nothing beneath.
+        /// The readers a comparison with a parameter is written through (3B), reading a string as itself, and only as a
+        /// guarded pair beside <c>NOT IS_STRING(p)</c> (<see cref="StringGuardsOf"/>): the text, which the string branch is
+        /// asked of (<c>TemplateId.ParameterStringBranch</c>). Bare, the comparison is the conjunct it weakens. The raw value
+        /// cast to <c>VARCHAR</c>, which no plan compares with a parameter, is none until one does.
         /// </summary>
-        public static ValueSet<string> ParameterReaders { get; } = ValueSet.Of(PredicateAtom.TextReader, PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader));
+        public static ValueSet<string> ParameterReaders { get; } = ValueSet.Of(PredicateAtom.TextReader);
 
         /// <summary>The rows as one value, which <c>rex-writable</c> reads as <c>sendable</c> reads the parting bands.</summary>
         public static Value Written { get; } = new(

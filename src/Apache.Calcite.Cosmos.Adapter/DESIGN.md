@@ -12356,8 +12356,9 @@ Check mode adds no rule to S.
 
 **What moved.** A text inequality or ordering with a parameter at `Pos` is asked a template of its own,
 `ParameterStringBranch`: the literal's string branch C1 with the parameter for its literal, `IS_DEFINED(l) AND (NOT
-IS_STRING(l) OR (l op ?n))`, fitted over the text and the raw value cast to `VARCHAR` against each parameter's reading.
-The Rex grammar writes a comparison with a parameter through those two readers alone, and only beside `NOT IS_STRING` of
+IS_STRING(l) OR (l op ?n))`, fitted over the text against each parameter's reading; the raw value cast to `VARCHAR`, which
+no plan compares with a parameter, is fitted none until one does. The Rex grammar writes a comparison with a parameter
+through the text alone, and only beside `NOT IS_STRING` of
 its path in an `OR` (`RenderingRexGrammar.ParameterReaders`, `StringGuardsOf`): never bare, beside `IS_STRING` in an
 `AND`, against an anchor, nor a test of a parameter, none of which the builder writes. The builder writes it as the
 number's guarded pair is written, `CASE WHEN IS_STRING(raw) THEN acc op ? ELSE TRUE END` with the guard left to the
