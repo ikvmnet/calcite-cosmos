@@ -139,8 +139,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </para>
         /// <para>
         /// <b>Asked of the logical subtree by the rule and of the converted one by the join, and the two
-        /// must answer alike</b>, or a rule that fired is a plan <c>Prepare</c> refuses after the planner
-        /// chose it. They are the same shape — a projection over filters, perhaps over a traversal, over
+        /// should answer alike</b>, or a restriction the rule took is one <c>Prepare</c> declines after the
+        /// planner chose it, which then fetches every batch by the probe's own statement, at a cost in
+        /// request units alone. They are the same shape — a projection over filters, perhaps over a traversal, over
         /// the scan — in different node types, and a traversal is where they differed: the converted one
         /// is a <see cref="CosmosUnnest"/> rather than a <c>Correlate</c>. So every walk here sees through
         /// both forms by <see cref="CosmosImplementor.TraversedInput"/>, and the container whose facts

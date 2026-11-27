@@ -431,6 +431,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         }
 
         /// <remarks>
+        /// A probe whose restriction the rendering graph declines when the plan is implemented is handed no restriction
+        /// (<c>CosmosLookupJoin.Prepare</c>), and its statement is then the probe's own, naming no key, which the lookup
+        /// fetches every batch by (<c>CosmosLookupTests.ALookupNamingNoKeyFetchesEveryBatchWithoutTheRestriction</c>).
+        /// </remarks>
+        [Fact]
+        public void AProbeHandedNoRestrictionSendsItsOwnStatement()
+        {
+            Given(orders: System.Array.Empty<string>(), products: System.Array.Empty<string>());
+
+            var plan = Plan("SELECT o.id, p.\"$.category\" FROM orders o JOIN (SELECT * FROM products WHERE \"_ts\" > ?) p ON o.id = p.id");
+            var join = FindLookup(plan);
+            join.Should().NotBeNull(RelOptUtil.toString(plan));
+
+            var (query, unrestricted, _, _) = global::Apache.Calcite.Cosmos.Adapter.Rel.Convert.CosmosConverters.GenerateLookupQuery(join!.getRight(), join.getCluster().getRexBuilder(), join.ProbeKey, "@k", 3, null);
+
+            query.Sql.Should().NotContain("@k").And.Contain("c._ts > ");
+            query.Should().Be(unrestricted);
+        }
+
+        /// <remarks>
         /// Two statements, the build side's and the lookup's, and each reaches <c>Hook.QUERY_PLAN</c>
         /// once though the plan is implemented for both ways of opening it (#211).
         /// </remarks>
