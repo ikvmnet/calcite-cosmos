@@ -12004,8 +12004,8 @@ ordering beside an equality of `id` on its copy and the equality on its own root
 bundle; two orderings of one path each on its copy; an ordering beside a `CASE` comparing the parameter on its copy, the
 `CASE` answered whole; an ordering of a property a later round proves a string on its copy in that round; and an earlier
 copy beside a later round's own root in a composite that round's bundle holds. Under `Emulator` none stands on a copy,
-the equality of `id` on its own root (`RenderingParameterTests.TheAdmissionStandsOnTheRootsItAdmitted`). S still has 216
-rules: the printer adds none.
+the equality of `id` on its own root (`RenderingParameterTests.TheAdmissionStandsOnTheRootsItAdmitted`). The printer adds
+no rule to S.
 
 ### The reader and the bind
 
