@@ -1531,9 +1531,12 @@ the distribution the gate is sized for.
     answered anywhere, and computes each in process there but an anchored ordering, whose value holds none. That
     row's pinning test, `CosmosStringFunctionMeasurementTests.AReverseComparedWithASupplementaryValueKeepsNothing`,
     has not run on the probe account in this form; it also asks `NOT (REVERSE(c.s) != @p)`, the ternary over `!=`
-    and the four orderings, writing their answers for the row to narrow on. Not asked: `REVERSE` against a value
-    from U+E000 to U+FFFF, any other function's comparisons but `=` against one past U+FFFF, and `REVERSE` of a
-    path compared with another path that may hold one, which 3A sends. The next probe-account run asks them.
+    and the four orderings, and against ASCII values above and below that document reversed the four orderings and
+    `!=`, writing their answers for the row to narrow on. Until it runs, an ordering of `REVERSE` over a path that may
+    hold such a character, which the anchored form sends on Azure with a value below U+D800, rests on the projection's
+    measurement, as every function's comparison does. Not asked: `REVERSE` against a value from U+E000 to
+    U+FFFF, any other function's comparisons but `=` against one past U+FFFF, and `REVERSE` of a path compared
+    with another path that may hold one, which 3A sends. The next probe-account run asks them.
 - **`LIKE`'s `_` — closed by measurement, not a defect.** It matches one code point at the service,
   and so does Calcite's: `a`, U+1F600, `b` matches `LIKE 'a_b'` in both, on Azure and on the emulator
   alike.

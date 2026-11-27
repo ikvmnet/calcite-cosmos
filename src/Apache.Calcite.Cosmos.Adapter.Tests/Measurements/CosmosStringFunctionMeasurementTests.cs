@@ -1088,7 +1088,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <c>a</c>, U+1F600, <c>b</c>. Azure's row alone: the emulator answers each as Calcite does, so it is not asked there.
         /// The comparisons the row reads as answered anywhere, a <c>NOT</c> of <c>!=</c>, the ternary the plan writes of a
         /// truth test over it and the four orderings, are asked beside them and their answers written to the test's output,
-        /// for the row to narrow on.
+        /// for the row to narrow on; and so are the four orderings, which the plan sends anchored there, and <c>!=</c>, against
+        /// <c>c</c> and <c>a</c>, of ASCII alone, above and below the document reversed, each beside what Calcite keeps.
         /// </summary>
         [Fact, Apache.Calcite.Cosmos.Adapter.Tests.Sql.CosmosPins("Service.ReverseComparedWithASupplementaryValueKeepsNothing")]
         public async Task AReverseComparedWithASupplementaryValueKeepsNothing()
@@ -1119,6 +1120,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 var kept = await Values(strings, $"SELECT VALUE [c.id, c.id] FROM c WHERE ({condition}) AND c.id IN (\"sup\", \"ascii\")", sought);
                 TestContext.Current.TestOutputHelper?.WriteLine($"{condition}: [{string.Join(", ", kept.Keys.Order(StringComparer.Ordinal))}]");
             }
+
+            // What the plan sends anchored on Azure, REVERSE ordered against a value below U+D800 over the document holding the
+            // pair, against a value above it reversed and one below, and != beside them, each beside what Calcite keeps.
+            foreach (var value in new[] { "c", "a" })
+                foreach (var op in new[] { "<", "<=", ">", ">=", "!=" })
+                {
+                    var kept = await Values(strings, $"SELECT VALUE [c.id, c.id] FROM c WHERE (REVERSE(c.s) {op} @a) AND c.id IN (\"sup\", \"ascii\")", ("@a", value));
+                    var calcite = Strings.Where(s => s.Id is "sup" or "ascii").Where(s => Math.Sign(string.CompareOrdinal(org.apache.calcite.runtime.SqlFunctions.reverse(s.Text), value)) switch
+                    {
+                        -1 => op is "<" or "<=" or "!=",
+                        0 => op is "<=" or ">=",
+                        _ => op is ">" or ">=" or "!=",
+                    }).Select(s => s.Id);
+                    TestContext.Current.TestOutputHelper?.WriteLine(
+                        $"REVERSE(c.s) {op} '{value}': [{string.Join(", ", kept.Keys.Order(StringComparer.Ordinal))}], Calcite [{string.Join(", ", calcite.Order(StringComparer.Ordinal))}]");
+                }
         }
 
         /// <summary>
