@@ -126,7 +126,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             claims.Should().OnlyHaveUniqueItems();
         }
 
-        /// <summary>A row read as data, by its outcomes, its subjects, its function outcomes, its columns or its stored classes, names a test that says it pins the row.</summary>
+        /// <summary>A row read as data, by any field a reader reads, names a test that says it pins the row.</summary>
         [Fact]
         public void EveryRowReadAsDataNamesAPinningTestThatCarriesItsId()
         {
@@ -134,7 +134,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 || a.Parts is not null || a.Moves is not null || a.Truncations is not null || a.PairReadings is not null || a.Boxes is not null || a.SeesThrough is not null
                 || a.NullThrough is not null || a.CalciteReadings is not null || a.Casts is not null || a.ReaderOrders is not null || a.Comparands is not null
                 || a.Rewrites is not null || a.Unsent is not null || a.WholeReadings is not null || a.Folds is not null || a.AsOfAPath is not null
-                || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null || a.FilterParts is not null))
+                || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null || a.FilterParts is not null || a.Keeps is not null
+                || a.KeptCasts is not null || a.Bounds is not null))
                 (PinningTest(axiom)?.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id) ?? []).Should().Contain(axiom.Id, axiom.PinnedBy);
         }
 
