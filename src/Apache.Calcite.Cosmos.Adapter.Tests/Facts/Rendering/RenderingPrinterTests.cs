@@ -393,6 +393,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// An anchored ordering over a computed place, which the translator's anchored writer, needing a path, never wrote:
+        /// over the differential's declared string, <c>(s || 'x') &gt; ?</c> under <c>Production</c> is admitted on its anchored
+        /// copy, and its record's expression is the call printed with its literal's slot, the expression its exact, weakened
+        /// and guarded texts all compare, which the recheck compares in process, as Azure's <c>||</c> answers as Calcite's on
+        /// every band (<c>Service.StringFunctionAnswersByBand</c>).
+        /// </summary>
+        [Fact]
+        public void AnAnchoredOrderingOverAComputedPlaceComparesTheCallWithItsLiteralsSlot()
+        {
+            var statement = RenderingParameterTests.Planned(["SELECT c.\"id\" FROM ordering AS c WHERE (JSON_VALUE(c.\"DOC\", '$.s') || 'x') > ?"]).Single()!;
+            var (_, resolution) = RenderingParameterTests.Owned(statement, RenderingSet.Production);
+            var (i, form) = resolution.Forms.Should().ContainSingle().Which;
+            form.Subforms.Should().Contain(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right), "the ordering stands on its anchored copy");
+
+            var parameters = new CosmosParameterList();
+            var text = statement.Print(i, form, parameters, resolution.Spellings, resolution.Anchors);
+            var literal = parameters.Parameters.Single(p => p.Value is "x").Name;
+            var comparison = parameters.Comparisons.Should().ContainSingle().Which;
+            comparison.Expression.Should().Be($"CONCAT(c.s, {literal})", text);
+            new[] { comparison.Exact, comparison.Weakened, comparison.Guarded }.Should().OnlyContain(t => t.Contains(comparison.Expression, StringComparison.Ordinal), text);
+            comparison.Exact.Should().Be($"({comparison.Expression} > {comparison.Parameter})");
+            comparison.Weakened.Should().Be($"({comparison.Expression} >= {comparison.Bound})");
+            parameters.Rechecks.Should().ContainSingle().Which.Should().BeEquivalentTo(CosmosRecheck.Compared(0), "the reader compares the call's value in process");
+        }
+
+        /// <summary>
         /// The keyset seek's anchored form (spec §3.4, G5) binds each ordering's value and its bound, and its equality's value
         /// alone, each a parameter of its own; the reader makes all three comparisons in process, the equality among them, so
         /// no member of the recheck answers it from the service by naming its value's slot (review S5), only the guard's
