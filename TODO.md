@@ -3431,8 +3431,9 @@ across documents* and *A join of a container to itself* is the record.
   with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver,
   which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none.
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
-  2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last answering
-  where Calcite fails, `RETURNING TINYINT` boxing no number, and on Azure so is a type test of a parameter through a
+  2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
+  answering where Calcite fails, `RETURNING REAL` and `RETURNING TINYINT` boxing no number, and on Azure so is a type
+  test of a parameter through a
   schema's own functions, `IS_STRING(@p0)`, and under both sets one of a promoted column, `IS_STRING(c.id)`, neither
   having an in-process body, so Calcite's plan fails
   (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`). The translator refuses
