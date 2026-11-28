@@ -4240,8 +4240,8 @@ emulator's difference recorded (`Service.IndexOfCountsUnits`). `REVERSE` and `CO
 `LIKE` — `_` is one code point everywhere — in every shape but the containment over U+0000, and `STARTSWITH`
 everywhere. Azure's `REVERSE` compared in a `WHERE` by `=` with a parameter holding a supplementary character keeps
 nothing, where projected the comparison is true (`reports/verify-strings.md` §4.4,
-`Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so every comparison of `REVERSE` with such
-a parameter is computed in process on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a
+`Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so S declines every comparison of `REVERSE`
+with such a parameter on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a
 path declared a string, every function was pushed exactly with nothing rechecked, and every family above was a wrong
 answer a user could reach in a projection and in a filter.
 
@@ -12225,7 +12225,8 @@ integer the declaration bounds among them, the proof waiting on a magnitude clas
 
 **What a conjunct the translator keeps still writes.** A conjunct holding an opaque term or the arm's comparison is the
 translator's whole, so a comparison S declines elsewhere is written in it as before: a plain date cast in the stored
-spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, arithmetic or a
+spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, on Azure `REVERSE`
+of a property compared with a parameter (*A function compared with a parameter on Azure*), arithmetic or a
 numeric function of a number, a `DOUBLE` or `REAL` comparison, and a `TINYINT` comparison and, on Azure, a type test of
 a parameter, each answering where Calcite fails. That is pre-existing, and the proper fix is each term leaving the
 translator: the arm at h26, a stored date's `SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at
@@ -12257,8 +12258,8 @@ character keeps nothing, where its projection is true (`Service.ReverseComparedW
 strings verification of 2026-10-19). Its `!=` drops the document reversed to the value as Calcite's `<>` does, which
 cannot tell false from undefined, so a `NOT` of it rests on nothing, and no ordering was asked. The row's `filterparts`
 gives S that answer under every comparison: a pair of the call's place and a parameter's lies anywhere under it where a
-side may hold a surrogate pair, on a target the set serves. So each comparison of `REVERSE` with a parameter is
-computed in process on Azure in every position, but an ordering beneath `AND` and `OR` alone, sent anchored, whose
+side may hold a surrogate pair, on a target the set serves. So S declines each comparison of `REVERSE` with a
+parameter on Azure in every position, but an ordering beneath `AND` and `OR` alone, sent anchored, whose
 anchor place holds no surrogate (`CosmosParameterPlanningTests.AReverseComparedWithAParameterIsComputedInProcessOnAzure`
 and `AReverseOrderedAgainstAParameterIsSentAnchoredOnAzure`). `SUBSTRING` and `LEFT` compared by `=` with such a value
 answer in a `WHERE` as their projection; every other comparison stands on its projection's measurement, which the next

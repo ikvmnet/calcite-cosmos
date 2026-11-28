@@ -210,6 +210,37 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// On Azure <c>REVERSE</c> of a property compared with a parameter, which the plan computes in process where
+        /// the conjunct is its own, is written whole beside a term the plan does not read, as before: Azure's filter
+        /// keeps nothing of <c>REVERSE(c.s) = @p0</c> where the value holds a character beyond U+FFFF, where Calcite
+        /// keeps the document reversed to it (<c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>), over
+        /// a property the schema keeps to printable ASCII too, and nothing vouches for its <c>!=</c> there.
+        /// </summary>
+        [Theory]
+        [InlineData("REVERSE(JSON_VALUE(c.\"DOC\", '$.s')) = ?", "(REVERSE(c.s) = @p0)")]
+        [InlineData("REVERSE(JSON_VALUE(c.\"DOC\", '$.s')) <> ?", "(REVERSE(c.s) != @p0)")]
+        [InlineData("REVERSE(JSON_VALUE(c.\"DOC\", '$.p')) = ?", "(REVERSE(c.p) = @p0)")]
+        public void AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure(string comparison, string written)
+        {
+            var container = TestReasoning.Bind(new CosmosContainerMetadata("reversed", ["/k"]))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                    """
+                    { "type": "object", "properties": {
+                        "s": { "type": "string" },
+                        "p": { "type": "string", "pattern": "^[ -~]*$" },
+                        "i": { "type": "integer", "minimum": -1000, "maximum": 1000 } } }
+                    """)!))
+                .WithServiceTarget(CosmosServiceTarget.Azure);
+            var (alone, _) = Plan($"SELECT c.\"id\" FROM reversed AS c WHERE {comparison}", container);
+            ReadsInProcess(alone).Should().BeTrue($"{comparison} is Calcite's where the conjunct is the plan's: {alone}");
+
+            var predicate = $"{comparison} OR MOD(JSON_VALUE(c.\"DOC\", '$.i' RETURNING INTEGER), 2) = 0";
+            var (plan, queries) = Plan($"SELECT c.\"id\" FROM reversed AS c WHERE {predicate}", container);
+            ReadsInProcess(plan).Should().BeFalse($"{predicate} is the translator's: {plan}");
+            queries.Single().Sql.Should().Contain(written, $"{predicate} is written whole");
+        }
+
+        /// <summary>
         /// The partition key's <c>VARIANT</c> compared with a parameter by <c>=</c> is computed in process under both targets
         /// since the switch, its statement holding no slot: a value bound through Calcite's own driver reaches the slot as it
         /// came, and the service kept the documents holding it, where Calcite keeps no row (a correctness fix).

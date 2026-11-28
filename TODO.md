@@ -1528,7 +1528,9 @@ the distribution the gate is sized for.
     and its `!=` drops that document as Calcite does, which cannot tell false from undefined
     (`reports/verify-strings.md` §4.4 and its appendix). So S reads
     `Service.ReverseComparedWithASupplementaryValueKeepsNothing` as every comparison of `REVERSE` with such a value
-    answered anywhere, and computes each in process there but an anchored ordering, whose value holds none. That
+    answered anywhere, and computes each in process there but an anchored ordering, whose value holds none, and one in a
+    conjunct the translator keeps, which it writes as before (*A conjunct the translator keeps still sends what the
+    rendering graph declines elsewhere*). That
     row's pinning test, `CosmosStringFunctionMeasurementTests.AReverseComparedWithASupplementaryValueKeepsNothing`,
     has not run on the probe account in this form; it also asks `NOT (REVERSE(c.s) != @p)`, the ternary over `!=`
     and the four orderings, and against ASCII values above and below that document reversed the four orderings and
@@ -3436,7 +3438,11 @@ across documents* and *A join of a container to itself* is the record.
   recheck, where the key's declaration proves its order — under `Production` where it holds no string or only characters
   below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared
   with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver,
-  which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none.
+  which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. On
+  Azure `REVERSE` of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter
+  where the value holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other
+  comparison with such a value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
   answering where Calcite fails, `RETURNING REAL` and `RETURNING TINYINT` boxing no number, and on Azure so is a type
