@@ -219,7 +219,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// The values of <c>v</c>, which nothing declares, written as raw JSON: every JSON type, and
         /// the numbers where an int64, a double and the service's printing of one part — 2^53 + 1, 2^63 - 1
-        /// and the double 2^63, which is printed back as another integer.
+        /// and the double 2^63, which the emulator prints projected otherwise than it holds it
+        /// (<see cref="OrderJudge.Printings"/>).
         /// </summary>
         static readonly string[] OrderAnything =
         [
@@ -360,23 +361,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .ToDictionary(d => (d.GetProperty("category").GetString()!, d.GetProperty("id").GetString()!));
 
             /// <summary>
-            /// The integers the documents hold written in [2^63, 2^64), each by its value and by the emulator's printing of
-            /// it projected, to the double both stand for: the one number that reads back two ways, and only on the
-            /// emulator (<c>TODO.md</c>, section 7). The emulator keeps such an integer as written, and returns it so in a
-            /// document read whole, but prints it projected as the double nearest it, to 17 significant digits: 2^63 as
-            /// 9223372036854775800. Azure stores it as that double and prints it one way, and nothing else on either
-            /// target prints a number two ways: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way on both
-            /// (<c>reports/verify-bytes.md</c> 1.1).
+            /// Every integer the container holds written in [2^63, 2^64), by the document and the property holding it,
+            /// with the double it stands for: the one number that reads back two ways, and only on the emulator
+            /// (<c>TODO.md</c>, section 7). The emulator keeps such an integer as written, and returns it so in a
+            /// document read whole, but prints it projected as its double. Azure stores it as that double and prints it
+            /// one way, and nothing else on either target prints a number two ways: 2^53 + 1, 2^63 - 1, -2^63 - 1 and
+            /// 2^64 each read back one way on both (<c>reports/verify-bytes.md</c> 1.1). How the service prints each
+            /// projected is asked of it (<see cref="OrderJudge.Printings"/>).
             /// </summary>
-            public IReadOnlyDictionary<decimal, double> PrintedTwoWays { get; } = Documents
+            public IReadOnlyList<(string Category, string Id, string Property, decimal Value, double Stands)> Wide { get; } = Documents
+                .Concat(Planted)
+                .Select(d => JsonDocument.Parse(d).RootElement)
+                .SelectMany(d => d.EnumerateObject()
+                    .Where(p => p.Value.ValueKind == JsonValueKind.Number)
+                    .Select(p => (Category: d.GetProperty("category").GetString()!, Id: d.GetProperty("id").GetString()!, Property: p.Name,
+                        Value: decimal.TryParse(p.Value.GetRawText(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0m,
+                        Stands: double.Parse(p.Value.GetRawText(), CultureInfo.InvariantCulture))))
+                .Where(h => h.Value >= 9223372036854775808m && h.Value < 18446744073709551616m)
+                .ToList();
+
+            /// <summary>
+            /// Every number the documents hold, as written, which no printing of one in <see cref="Wide"/> may be but
+            /// that integer itself.
+            /// </summary>
+            public IReadOnlySet<decimal> Numbers { get; } = Documents
+                .Concat(Planted)
                 .SelectMany(d => JsonDocument.Parse(d).RootElement.EnumerateObject())
                 .Where(p => p.Value.ValueKind == JsonValueKind.Number)
-                .Select(p => decimal.TryParse(p.Value.GetRawText(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : 0m)
-                .Where(n => n >= 9223372036854775808m && n < 18446744073709551616m)
-                .Distinct()
-                .SelectMany(n => new[] { n, decimal.Parse(((double)n).ToString("G17", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) }.Select(v => (Printed: v, Stands: (double)n)))
-                .DistinctBy(p => p.Printed)
-                .ToDictionary(p => p.Printed, p => p.Stands);
+                .Select(p => decimal.Parse(p.Value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture))
+                .ToHashSet();
         }
 
         static readonly OrderContainer[] OrderContainers =
@@ -942,6 +955,71 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 throw new InvalidOperationException("INDEX_OF answered nothing.");
             });
 
+            /// <summary>
+            /// The integers a container holds written in [2^63, 2^64) (<see cref="OrderContainer.Wide"/>), each by its
+            /// value and by the service's printing of it projected, to the double both stand for. Asked once a
+            /// container, before anything is judged, of every document and property holding one, in the shape the
+            /// adapter projects a path in, since releases print it otherwise: EN20260907 prints 2^63 as another
+            /// integer, 9223372036854775800, and EN20261019 and EN20261123 as Azure prints the double,
+            /// 9.223372036854776E+18. A printing that stands for another double, or that is another number the
+            /// documents hold as written, cannot be read as the integer's, and fails the yardstick; so do two
+            /// integers that stand for one double.
+            /// </summary>
+            public Task<IReadOnlyDictionary<decimal, double>> Printings(OrderContainer container) =>
+                _printings.GetOrAdd(container.Name, _ => new(() => PrintingsOf(container))).Value;
+
+            readonly ConcurrentDictionary<string, Lazy<Task<IReadOnlyDictionary<decimal, double>>>> _printings = new();
+
+            async Task<IReadOnlyDictionary<decimal, double>> PrintingsOf(OrderContainer container)
+            {
+                var printings = container.Wide.DistinctBy(w => w.Value).ToDictionary(w => w.Value, w => w.Stands);
+                if (container.Wide.Count == 0)
+                    return printings;
+
+                // Read as the double it stands for, an integer is told from another only where they stand for two.
+                if (printings.GroupBy(p => p.Value).FirstOrDefault(g => g.Count() > 1) is { } shared)
+                    throw new InvalidOperationException($"{container.Name} holds {string.Join(" and ", shared.Select(p => p.Key))}, which stand for one double and would read as one.");
+
+                // One column a property, projected as the adapter projects a path, and read through the stream so that
+                // each printing is the text the service sent.
+                var properties = container.Wide.Select(w => w.Property).Distinct(StringComparer.Ordinal).ToList();
+                var columns = string.Concat(properties.Select((p, i) => $", \"p{i}\": (IS_PRIMITIVE(c[{JsonSerializer.Serialize(p)}]) ? c[{JsonSerializer.Serialize(p)}] : null)"));
+                var query = new QueryDefinition($"SELECT VALUE {{ \"category\": c.category, \"id\": c.id{columns} }} FROM c");
+
+                var projected = new Dictionary<(string, string), JsonElement>();
+                using (var feed = containers.Single(c => c.Metadata.Name == container.Name).Container.GetItemQueryStreamIterator(query))
+                    while (feed.HasMoreResults)
+                    {
+                        using var response = (await feed.ReadNextAsync()).EnsureSuccessStatusCode();
+                        using var page = await JsonDocument.ParseAsync(response.Content);
+                        foreach (var document in page.RootElement.GetProperty("Documents").EnumerateArray())
+                            projected[(document.GetProperty("category").GetString()!, document.GetProperty("id").GetString()!)] = document.Clone();
+                    }
+
+                var asked = new List<string>();
+                foreach (var wide in container.Wide)
+                {
+                    var printed = projected.TryGetValue((wide.Category, wide.Id), out var held) && held.TryGetProperty("p" + properties.IndexOf(wide.Property), out var value) ? value : default;
+                    var printing = printed.ValueKind == JsonValueKind.Undefined ? "nothing" : printed.GetRawText();
+                    var stands = printed.ValueKind == JsonValueKind.Number ? double.Parse(printing, CultureInfo.InvariantCulture) : double.NaN;
+                    var n = stands == wide.Stands ? decimal.Parse(printing, NumberStyles.Float, CultureInfo.InvariantCulture) : 0m;
+
+                    var why = stands != wide.Stands ? "no printing of the double it stands for, " + wide.Stands.ToString("R", CultureInfo.InvariantCulture)
+                        : n != wide.Value && container.Numbers.Contains(n) ? "another number the documents hold as written, which no reading can tell from it"
+                        : null;
+
+                    if (why is not null)
+                        throw new InvalidOperationException($"{container.Name}'s document {OrderAllowability.Escape(wide.Id)} in {OrderAllowability.Escape(wide.Category)} " +
+                            $"holds {wide.Value} at {wide.Property}, which the service printed projected as {printing}: {why}.");
+
+                    printings[n] = wide.Stands;
+                    asked.Add($"{wide.Value} as {printing}");
+                }
+
+                Log($"orders: {container.Name} prints projected {string.Join(", ", asked.Distinct(StringComparer.Ordinal))}");
+                return printings;
+            }
+
             async Task<OrderJudgement> JudgeCore(OrderDraft draft)
             {
                 var parameters = draft.Parameters;
@@ -953,12 +1031,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     // An answer that shows its keys is held to its own order even so: no input makes
                     // rows allowable whose keys, as the answer itself shows them, run against the ORDER
                     // BY. That is what judges 2^63 stored as a double, which a whole document carries as
-                    // written and Calcite's BIGINT cannot read, while a projection of it is printed to 17
-                    // digits, as another integer, and ordered by the double.
+                    // written and Calcite's BIGINT cannot read, while a projection of it is printed as
+                    // another integer where the service prints it so, and ordered by the double.
                     if (pushed.Rows is { } rows && draft.Shown is { } shown
                         && OrderAllowability.Judge(rows, rows, draft.Width, shown, 0, null, ordered: true) is { Failed: true } own)
                     {
-                        var judged = new OrderJudgement(draft, true, "out of its own order, where Calcite raises over the input: " + own.Failure, OwnFamily(draft.Container, own, shown), false, pushed.Sent, rows);
+                        var judged = new OrderJudgement(draft, true, "out of its own order, where Calcite raises over the input: " + own.Failure, OwnFamily(await Printings(draft.Container), own, shown), false, pushed.Sent, rows);
                         return judged.Pushed ? judged : judged with { Family = Runtime, Runtime = true };
                     }
 
@@ -1014,9 +1092,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// <summary>
             /// The family of an answer out of its own order, by the key values it holds out of order:
             /// text from both sides of U+D800, or an integer the container holds written in [2^63, 2^64), as
-            /// written or as the emulator prints it.
+            /// written or as the service prints it projected (<see cref="Printings"/>).
             /// </summary>
-            static string OwnFamily(OrderContainer container, OrderAllowability.Verdict own, IReadOnlyList<CalciteSortKey> shown)
+            static string OwnFamily(IReadOnlyDictionary<decimal, double> printings, OrderAllowability.Verdict own, IReadOnlyList<CalciteSortKey> shown)
             {
                 if (own.Inversion is not (var before, var after))
                     return "out of its own order";
@@ -1025,16 +1103,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 if (HasBothBands(values))
                     return "text across U+D800";
 
-                return values.Any(v => PrintedTwoWays(container, v) is not null) ? "a double read back as another integer" : "out of its own order";
+                return values.Any(v => PrintedTwoWays(printings, v) is not null) ? "a double read back as another integer" : "out of its own order";
             }
 
             /// <summary>
-            /// The double a value stands for where it is one of the container's integers printed two ways, as written
-            /// or as the emulator prints it projected; <c>null</c> for any other value.
+            /// The double a value stands for where it is one of a container's integers printed two ways, as written
+            /// or as the service prints it projected (<see cref="Printings"/>); <c>null</c> for any other value.
             /// </summary>
-            static double? PrintedTwoWays(OrderContainer container, object? value) => value is not null
+            static double? PrintedTwoWays(IReadOnlyDictionary<decimal, double> printings, object? value) => value is not null
                 && decimal.TryParse(value is string s ? s : CalciteOrder.Canonical(value).Split(':')[^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
-                && container.PrintedTwoWays.TryGetValue(n, out var stands) ? stands : null;
+                && printings.TryGetValue(n, out var stands) ? stands : null;
 
             static OrderAllowability.Verdict Verdict(OrderDraft draft, List<object?[]> input, List<object?[]> answer) => draft.Form switch
             {
@@ -1053,7 +1131,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// rows it does not — are classified by what the rows that differ hold: a pushed string
             /// function, which counts code points where Calcite counts UTF-16 units; text from both
             /// sides of U+D800, in the rows, their documents or a parameter; or an integer written in
-            /// [2^63, 2^64), which the emulator prints to 17 digits in a projection where the document it
+            /// [2^63, 2^64), which the emulator prints as its double in a projection where the document it
             /// returns whole keeps what was written — which is not an order's doing, and is named apart.
             /// That one is named only where it is the whole of the difference: read as the double each
             /// printing stands for, the rows must agree. It used to be named wherever a row that differed held
@@ -1077,11 +1155,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 {
                     var differing = Differing(draft, input, answer, lost: unpaged);
 
-                    // Not an order: an integer written in [2^63, 2^64), which the emulator prints projected as the
-                    // double nearest it, to 17 digits, where a document read whole keeps it as written. Only where
+                    // Not an order: an integer written in [2^63, 2^64), which the emulator prints projected as its
+                    // double, as Printings asked it, where a document read whole keeps it as written. Only where
                     // that parts the rows and nothing else does: read as the double each printing stands for, the
                     // rows agree. A difference anywhere else in them, or over any other number, is not this.
-                    if (differing.Count > 0 && Differing(draft, input, answer, lost: unpaged, draft.Container).Count == 0)
+                    if (differing.Count > 0 && Differing(draft, input, answer, lost: unpaged, await Printings(draft.Container)).Count == 0)
                         return "a double printed two ways";
 
                     // What the filter compared, in the rows that differ, and what a parameter was bound
@@ -1120,7 +1198,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                             && documents.Any(d => KindAt(d, path) == JsonValueKind.Undefined) && documents.Any(d => KindAt(d, path) == JsonValueKind.Null))
                             return "undefined and null on a leading key";
 
-                    if (draft.Terms.Any(t => t.Expression.Path is string path && documents.Any(d => d.TryGetValue(path, out var v) && v.Kind == JsonValueKind.Number && PrintedTwoWays(draft.Container, v.Text) is not null)))
+                    var printings = await Printings(draft.Container);
+                    if (draft.Terms.Any(t => t.Expression.Path is string path && documents.Any(d => d.TryGetValue(path, out var v) && v.Kind == JsonValueKind.Number && PrintedTwoWays(printings, v.Text) is not null)))
                         return "a double read back as another integer";
                 }
 
@@ -1147,10 +1226,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// <param name="answer">Its answer's rows.</param>
             /// <param name="lost">Whether rows the answer lacks count.</param>
             /// <param name="printed">
-            /// A container whose integers printed two ways are read as the double each printing stands for, so that
-            /// only what else parts the rows is left; <c>null</c> to read every value as it is.
+            /// A container's integers printed two ways (<see cref="Printings"/>), read as the double each printing
+            /// stands for, so that only what else parts the rows is left; <c>null</c> to read every value as it is.
             /// </param>
-            static List<object?[]> Differing(OrderDraft draft, List<object?[]> input, List<object?[]> answer, bool lost, OrderContainer? printed = null)
+            static List<object?[]> Differing(OrderDraft draft, List<object?[]> input, List<object?[]> answer, bool lost, IReadOnlyDictionary<decimal, double>? printed = null)
             {
                 string Value(object? value) => printed is not null && PrintedTwoWays(printed, value) is double stands
                     ? "printed two ways:" + stands.ToString("R", CultureInfo.InvariantCulture)
@@ -1369,6 +1448,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var items = Enumerable.Range(0, OrderedItems).Select(i => generator.Next(OrderContainers[i % OrderContainers.Length])).ToList();
 
             var judge = new OrderJudge(containers);
+
+            // How the service prints each integer that reads back two ways, asked before anything is judged, so that a
+            // printing the yardstick cannot read fails it whatever the statements meet.
+            foreach (var container in OrderContainers)
+                await judge.Printings(container);
+
             var judged = new IReadOnlyList<OrderJudgement>[items.Count];
             var clock = Stopwatch.StartNew();
 

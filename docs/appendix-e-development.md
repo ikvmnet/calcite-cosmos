@@ -38,7 +38,7 @@ statements Azure rejects and to reject features Azure implements:
 | `ORDER BY` over a computed property no included path names | computed properties dropped on create | rejected (400) |
 | `ORDER BY RANK … ASC` or `DESC` | rejected | rejected — no direction is taken |
 | two string constants compared, `'\uE000' < '\uD83D\uDE00'` | by code point | by UTF-16 code unit |
-| an integer written in [2^63, 2^64) | kept as written, and printed projected as another integer: 2^63 as `9223372036854775800` | stored as a double, printed one way: `9.223372036854776E+18` |
+| an integer written in [2^63, 2^64) | kept as written, and printed projected as its double: 2^63 as `9223372036854775800` on EN20260907, and on EN20261019 and EN20261123 as Azure prints it | stored as a double, printed one way: `9.223372036854776E+18` |
 | a document holding bytes that are not UTF-8 | rejected (403, or 400) | stored and returned as written |
 | a lone surrogate written as a JSON escape | rejected (403, or 400) | stored as U+FFFD |
 | `SUBSTRING`, `LEFT`, `RIGHT` and `INDEX_OF` over a character beyond U+FFFF | count code points | count UTF-16 units, as Calcite does, and send half of a split pair as U+FFFD |
@@ -167,6 +167,8 @@ document again after the interval the service asks for, and a statement the serv
 It runs with the class, and fails on any answer Calcite does not allow. Two families of wrong answer
 that are no order's, both the emulator's — a projected integer printed two ways, and `INDEX_OF` counting code points — are
 findings of their own, recorded in `TODO.md`, and are reported apart where the statement sent no order.
+How the service prints such an integer projected is asked of it first, and a printing the test cannot read
+as that integer fails it.
 It also holds a floor for how many statements push each kind of order — sorts, extremes, pages and
 comparisons a parameter decides — in every container and in each, so that a change declining more than it
 must fails it too, and a change losing what the reader completes shows in the containers that declare no
@@ -179,9 +181,10 @@ Apache.Calcite.Cosmos.Adapter.Tests.exe \
 
 - **By default it draws 200 items**, about two minutes against the emulator.
 - **With `COSMOS_ORDER_GATE=1`, 1,000**, about six; the default is their prefix, as above.
-- **`COSMOS_MEASUREMENT_LOG`** receives every smallest failing statement with its family and what it
-  sent, and **`COSMOS_ORDER_TRACE`** names a file that receives one line per statement — container,
-  form, what was pushed, the verdict and the family — for comparing two commits.
+- **`COSMOS_MEASUREMENT_LOG`** receives each container's printing of that integer and every smallest
+  failing statement with its family and what it sent, and **`COSMOS_ORDER_TRACE`** names a file that
+  receives one line per statement — container, form, what was pushed, the verdict and the family — for
+  comparing two commits.
 
 Under the emulator, which stores U+0000 and U+FDD0 in another spelling (the table above), the class
 also plants documents holding both, in values, an `id`, a partition key and a member's name:

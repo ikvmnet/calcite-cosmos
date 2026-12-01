@@ -2646,22 +2646,27 @@ across documents* and *A join of a container to itself* is the record.
   outside int64 as a `java.math.BigInteger`, as Jackson does, and keeping `Double` for a fraction or an exponent, then
   holding the `VARIANT` and `ANY` readers and the `ORDER BY` comparison to Calcite over it.
 - **An integer written in [2^63, 2^64) reads back two ways on the emulator** — *the emulator's alone,
-  measured.* The emulator keeps such an integer as written and returns it so in a document read whole,
-  but prints it projected as the double nearest it, to 17 significant digits: 2^63 reads
-  `9223372036854775808` through `SELECT VALUE c` and `9223372036854775800` through `c.v`. So a pushed
-  projection answers another number than the plan that reads the document. Nothing else prints two ways
-  on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure stores every integer
-  written outside int64 as a double and prints it one way, whole or projected
-  (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree (`reports/verify-bytes.md`
-  §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly this now: it is named only
-  where reading each printing as the double it stands for leaves the rows agreeing (`DESIGN.md`,
-  *Differential testing*). It used to be named wherever a differing row held any number past 2^53, which
-  could have hidden a real difference anywhere in [2^53, 2^63).
+  measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
+  prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
+  and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
+  on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
+  the document. Nothing else prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each
+  read back one way. Azure stores every integer written outside int64 as a double and prints it one way,
+  whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree
+  (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly
+  this now: it is named only where reading each printing as the double it stands for leaves the rows
+  agreeing, the projected printing being the one the service answers when the yardstick asks it
+  (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row held any number past
+  2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed: what still gives
+  EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*, the statement of
+  `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and in the tests
+  `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and `CosmosKeyComparerTests`
+  hold to it, and remarks in `CosmosStoredValueMeasurementTests` and `CosmosDeclaredFactPlanningTests`.
 
   The adapter's own wrong value beside it is fixed: `RETURNING BIGINT` over Azure's
   `9.223372036854776E+18` answered `9223372036854775807`, `CosmosJson.GetInteger` letting the double 2^63
-  past a bound that was 2^63 itself and then saturating. It refuses now, as Calcite does in process. The
-  emulator's `9223372036854775800` is valid int64 text, which no reader can tell from a stored integer;
+  past a bound that was 2^63 itself and then saturating. It refuses now, as Calcite does in process.
+  EN20260907's `9223372036854775800` is valid int64 text, which no reader can tell from a stored integer;
   that one stays the emulator's.
 - **Whether a reading can refuse is asked by its type alone** — *small; it decides how often a filter in
   process reads whole documents.* A typed reading that can refuse a value (`CosmosJson.CanRefuse`: an
@@ -4955,12 +4960,6 @@ across documents* and *A join of a container to itself* is the record.
   push the rows free of it in order and the rest apart; a `<` weakened with that test would keep an ordering against a
   parameter pushed. The owner cut both on 2026-11-01 ("Cut it"): the emulator is the adapter's own test target, and
   Azure is unaffected. Not soundness.
-- **The gate fails five statements over `v` on EN20261008 and EN20261019** — *found, not this fix's.* On 8085,
-  `19d0565` and the fix alike, and on 8089 before the switch (post2) and after it (h15) alike, `ORDER BY v` in process,
-  `DISTINCT v` and the like answer `9.223372036854776E18` where Calcite reads `9223372036854775808` (the double 2^63
-  printed two ways, by projections that send no `WHERE`), classified as rows rather than as the finding of its own the
-  yardstick holds apart. The default run passes, and the gate's on EN20260907. Read the image's printing against the
-  `PrintedTwoWays` table.
 - **An in-process sort over text holding U+0000 can raise** — *calcite-dotnet's.* With the emulator's sort over
   `t` refused, the gate's `ORDER BY c."$.category", t NULLS FIRST OFFSET 1` over `orders_ascii` is sorted by the CLR
   runtime, which raises "Failed to compare two elements in the array" over the plant's U+0000 (culture comparison,
