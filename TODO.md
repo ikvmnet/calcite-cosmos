@@ -238,10 +238,14 @@ the 1 RU read its predicate allows. It used to take the read and fail, reading `
 on the emulator, `ReadItem` returns the document in the order it was written, at another indentation
 and with `_self`, where the query reorders it and leaves `_self` out; `ReadMany` differs from the
 query in indentation. `DOC` is the service's bytes by design, so the read would make it a different
-string depending on whether the statement pinned an `id`. Recovering the read means deciding `DOC` is
-a JSON value — re-serialised to one canonical text on every route, with the system properties
-settled — which changes what every `SELECT *` returns. Measure against a real account first: whether
-a query there carries `_self` and the written order is the first question.
+string depending on whether the statement pinned an `id`. A grouping is another route: on the emulator
+release EN20260907 a pushed `GROUP BY c."DOC"` returns each document nested in its group's object at
+another indentation than a query's, so the key, and a `HAVING` comparing it with a document's text as
+a query reads it, differ from Calcite's plan, which keeps 14 of 15 groups where the pushed grouping
+keeps 15; EN20261019 answers compact text on both routes. Recovering the read means deciding `DOC` is
+a JSON value — re-serialised to one canonical text on every route, with the system properties settled
+— which changes what every `SELECT *` returns. Measure against a real account first: whether a query
+there carries `_self` and the written order is the first question.
 
 ### A typed accessor through a point read — *small*
 
