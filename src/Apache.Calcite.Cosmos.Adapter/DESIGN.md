@@ -11723,7 +11723,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   points, and the emulator printing a projected double past 2^53 to 17 digits where a document read
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
-  as the double it stands for leaving the rows agreeing, so it can hide nothing beside it. A third finding
+  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is the
+  family and the page holds rows of that statement's answer, as many as its window. A third finding
   came from an earlier draw of the generator and is in
   `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
   answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.

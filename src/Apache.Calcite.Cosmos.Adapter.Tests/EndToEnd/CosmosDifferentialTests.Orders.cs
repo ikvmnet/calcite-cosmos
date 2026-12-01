@@ -1146,10 +1146,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// it. A window that holds the wrong rows for none of those reasons is classified by the same
             /// statement unpaged, where a filter beneath the page lost them.
             /// </para>
+            /// <para>
+            /// <b>A page is a finding of its own only by its unpaged statement.</b> Where the same statement
+            /// unpaged is one, a page is too if it holds rows of that statement's answer, as many as its window
+            /// holds: which of them, and in what order, is then the runtime's, as for any page in process. A page
+            /// holding another row, or another number of them, is not, whatever the rows that differ hold.
+            /// </para>
             /// </remarks>
             async Task<string> Classify(OrderDraft draft, OrderAllowability.Verdict verdict, List<object?[]> input, List<object?[]> answer, IReadOnlyList<string> sent)
             {
                 var unpaged = draft.Offset == 0 && draft.Fetch is null;
+
+                // The finding of its own the same statement unpaged is, where the page holds rows of its answer, as
+                // many as its window holds; otherwise null.
+                async Task<string?> FindingUnpaged() =>
+                    unpaged == false && draft.Form != OrderForm.Inner
+                    && await Judge(draft with { Offset = 0, Fetch = null }) is { Failed: true, Family: string family, Answer: { } whole } && Findings.Contains(family)
+                    && OrderAllowability.Judge(whole, answer, draft.Width, [], draft.Offset, draft.Fetch, ordered: false) is { Judged: true, Failed: false } ? family : null;
 
                 if (draft.Form == OrderForm.Rows || IsOrderOnly(verdict) == false && (unpaged || verdict.Failure!.StartsWith("(A0)", StringComparison.Ordinal)))
                 {
@@ -1158,8 +1171,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     // Not an order: an integer written in [2^63, 2^64), which the emulator prints projected as its
                     // double, as Printings asked it, where a document read whole keeps it as written. Only where
                     // that parts the rows and nothing else does: read as the double each printing stands for, the
-                    // rows agree. A difference anywhere else in them, or over any other number, is not this.
-                    if (differing.Count > 0 && Differing(draft, input, answer, lost: unpaged, await Printings(draft.Container)).Count == 0)
+                    // rows agree. A difference anywhere else in them, or over any other number, is not this; nor is
+                    // a page, whose missing rows are not counted here, but where its unpaged statement is this.
+                    if (differing.Count > 0 && Differing(draft, input, answer, lost: unpaged, await Printings(draft.Container)).Count == 0
+                        && (unpaged || await FindingUnpaged() == "a double printed two ways"))
                         return "a double printed two ways";
 
                     // What the filter compared, in the rows that differ, and what a parameter was bound
@@ -1206,7 +1221,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 if (verdict.Inversion is (var before, var after) && draft.Collation.Any(k => before[k.Field] is null != after[k.Field] is null))
                     return "null placement";
 
-                if (unpaged == false && draft.Form != OrderForm.Inner && await Judge(draft with { Offset = 0, Fetch = null }) is { Failed: true, Family: string family })
+                if (unpaged == false && draft.Form != OrderForm.Inner && await Judge(draft with { Offset = 0, Fetch = null }) is { Failed: true, Family: string family }
+                    && (Findings.Contains(family) == false || await FindingUnpaged() == family))
                     return family;
 
                 // An order the service computed over text from both sides of the line, which the plan
