@@ -4240,8 +4240,8 @@ emulator's difference recorded (`Service.IndexOfCountsUnits`). `REVERSE` and `CO
 `LIKE` — `_` is one code point everywhere — in every shape but the containment over U+0000, and `STARTSWITH`
 everywhere. Azure's `REVERSE` compared in a `WHERE` by `=` with a parameter holding a supplementary character keeps
 nothing, where projected the comparison is true (`reports/verify-strings.md` §4.4,
-`Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so S declines every comparison of `REVERSE`
-with such a parameter on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a
+`Service.ReverseComparedWithASupplementaryValueKeepsNothing`), which S reads, so S declines every comparison of
+`REVERSE` with such a parameter on Azure (*The switch*, in *Parameters in the rendering graph*). Until this, over a
 path declared a string, every function was pushed exactly with nothing rechecked, and every family above was a wrong
 answer a user could reach in a projection and in a filter.
 
