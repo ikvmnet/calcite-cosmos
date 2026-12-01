@@ -953,7 +953,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A <c>TIMESTAMP</c> parameter against a calendar date read with a plain cast is computed in process where the
         /// conjunct is the rendering graph's, its statement holding no slot, and in a conjunct the translator keeps, here
-        /// beside a test of the whole document, is rounded onto the date in the direction an ordering comparison does not
+        /// beside a function the plan does not read, is rounded onto the date in the direction an ordering comparison does not
         /// see, written unrounded for an equality or an inequality, and written as the stored date when the statement runs.
         /// </summary>
         /// <remarks>
@@ -975,7 +975,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             inProcess.Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + inProcess);
             alone.Parameters.Select(p => p.Value).OfType<Adapter.Sql.CosmosDynamicValue>().Should().BeEmpty("no slot reads the parameter: " + alone.Sql);
 
-            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP) OR c."DOC" IS NULL""", DatePattern);
+            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP) OR MOD(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER), 2) = 0""", DatePattern);
 
             query.Sql.Should().Contain(rendered, query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);
@@ -992,7 +992,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [Fact]
         public void ADateParameterAgainstADateCastIsWrittenAsTheStoredDate()
         {
-            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE) OR c."DOC" IS NULL""", DatePattern);
+            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE) OR MOD(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER), 2) = 0""", DatePattern);
 
             query.Sql.Should().Contain("(c.at < @p0)", query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);

@@ -5846,6 +5846,20 @@ Read, it is the JSON the service sent —
 is stored in key order or number formatting. `CosmosReading.Json` is what says so, distinct from
 `Text`, which renders a value the way a cast over `ANY` would and is the wrong answer for a document.
 
+**A filter reads the text, never the document.** Compared, the column is that text, and the service holds no
+expression of it: the older writer sent `c."DOC" > ?` as `(c > @p0)`, which the service compares as an object
+against a string, nothing under every comparison and `LIKE` and every document under `!=`, where Calcite compares the
+text, so no document was equal to its own text. So the loader reads a field read back as JSON, the document column
+and a GeoJSON projection of a stored geography, as a reading of its own (`SqlValue.Json`), which reads no path: no row
+says what a test of the text answers or how the service compares the value with one, so neither graph has an atom of
+it, the facts graph learns nothing of the stored value from it, and the rendering graph, which owns a conjunct naming
+it as it owns every reading, proves no form of a comparison, an `IN` or a `LIKE` of it, nor of its null test, and each
+is computed in process (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`, the
+differential's `EveryComparisonOfTheDocumentColumnAgreesWithTheOracle`). Before, the column read as nothing, which
+made the comparison opaque and the conjunct the older writer's; beside a term the plan does not read it still is
+(*What a conjunct the translator keeps still writes*). A function of the column is no place, and the older writer
+refuses it, so it was and is computed in process.
+
 What the service sends is not one text, though, and that is measured: on the emulator a point read
 and a query return the same document in different key orders, at different indentation, and the
 read with a `_self` the query leaves out. So `DOC` is the bytes of *a query's* answer, and a point
@@ -12225,20 +12239,20 @@ integer the declaration bounds among them, the proof waiting on a magnitude clas
 
 **What a conjunct the translator keeps still writes.** A conjunct holding an opaque term or the arm's comparison is the
 translator's whole, so a comparison S declines elsewhere is written in it as before: a plain date cast in the stored
-spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, on Azure `REVERSE`
-of a property compared with a parameter (*A function compared with a parameter on Azure*), arithmetic or a
-numeric function of a number, a `DOUBLE` or `REAL` comparison, and a `TINYINT` comparison and, on Azure, a type test of
-a parameter, each answering where Calcite fails. That is pre-existing, and the proper fix is each term leaving the
-translator: the arm at h26, a stored date's `SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at
-h42 (`TODO.md`). A term the translator refuses, a parse compared with a parameter among them (*A fact says which
-relations it preserves*), takes its conjunct into process whole, and the translator refuses an anchored verdict there
-(`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the writer that did was
-unreached, and went with the translator's recheck (*The deletions*), and a conjunct it would have anchored is computed
-in process. No input of the census holds one; it costs request units alone, but for a `VARIANT` ordering and a
-collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter, which the anchored
-writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well, is declined where
-the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does, only the message
-changing.
+spelling, a `VARIANT` ordering where the key's declaration proves its order, a `VARIANT` equality, on Azure `REVERSE` of
+a property compared with a parameter (*A function compared with a parameter on Azure*), the document column compared or
+matched by `LIKE` (*The document column*), arithmetic or a numeric function of a number, a `DOUBLE` or `REAL`
+comparison, and a `TINYINT` comparison and, on Azure, a type test of a parameter, each answering where Calcite fails.
+That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
+`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
+refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
+into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
+anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the translator's recheck
+(*The deletions*), and a conjunct it would have anchored is computed in process. No input of the census holds one; it
+costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are correctness fixes.
+A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose bind failed by name
+where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the translator keeps it, so
+it fails as Calcite's plan does, only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's

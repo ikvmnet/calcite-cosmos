@@ -93,6 +93,17 @@ namespace Apache.Calcite.Cosmos.Facts
         }
 
         /// <summary>
+        /// A field read back as the JSON the service sent (<c>CosmosReading.Json</c>): the document column, and a GeoJSON
+        /// projection of a stored geography. Calcite holds the value's JSON text, never the value the service holds at the
+        /// path, so it reads no path: no row says what a test of the text answers, or how the service compares the value
+        /// with a string, and so neither graph reads an atom of it. Read only where a loading reads places.
+        /// </summary>
+        public sealed record Json(JsonDocumentPath Path) : SqlValue
+        {
+            public override string ToString() => "json(" + Spell(Path) + ")";
+        }
+
+        /// <summary>
         /// SQL's null, as Calcite writes a literal of a type holding none: no JSON value, a JSON null being a literal of its
         /// own. What a comparison with it answers is S's rule over the operator's row (<c>strictop</c>, G8). Read only where a
         /// loading reads places.

@@ -534,19 +534,20 @@ string that compares so with the value, as against text a number renders as (8.3
 `(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
 condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
 through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `MOD`, a `CASE` whose
-value is compared or tested, a test of the whole document — is the exception, written whole as the adapter
-wrote it before (Chapter 23). So a comparison the plan cannot prove is computed in process where it was
-sent: a `REAL` one over a property that may hold a number, which Calcite compares as floats where the
-service compares the double it is sent, and which fails as Calcite does over a stored number, string or
-boolean (Chapter 7); a `DOUBLE` or `FLOAT` one over a property that may hold an integer past 2^53, which
-Calcite reads as its double; a `TINYINT` one, which Calcite compares as an unsigned byte, failing as
-Calcite does since `RETURNING TINYINT` boxes no number, but an equality over a property the schema
-declares an integer, a number whose `minimum` is 0 or more or something other than a number; arithmetic
-over a number, or a numeric function of one, as against a literal (8.8); a `BIGINT` one over a property
-that may hold a number past 2^53, which the plan does not yet prove; a `VARIANT` one, the partition key
-column's, which Calcite fails to compile as an ordering and, as an equality, compares otherwise than the
-service through Calcite's own driver; an array, a multiset or a map ordered against one; and a calendar
-date read through a plain cast (Chapter 15.3).
+value is compared or tested — is the exception, written whole as the adapter wrote it before (Chapter 23).
+So a comparison the plan cannot prove is computed in process where it was sent: a `REAL` one over a
+property that may hold a number, which Calcite compares as floats where the service compares the double it
+is sent, and which fails as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or
+`FLOAT` one over a property that may hold an integer past 2^53, which Calcite reads as its double; a
+`TINYINT` one, which Calcite compares as an unsigned byte, failing as Calcite does since
+`RETURNING TINYINT` boxes no number, but an equality over a property the schema declares an integer, a
+number whose `minimum` is 0 or more or something other than a number; arithmetic over a number, or a
+numeric function of one, as against a literal (8.8); the document column, `DOC`, compared with one, whose
+text the service holds no expression of (Chapter 7.2); a `BIGINT` one over a property that may hold a
+number past 2^53, which the plan does not yet prove; a `VARIANT` one, the partition key column's, which
+Calcite fails to compile as an ordering and, as an equality, compares otherwise than the service through
+Calcite's own driver; an array, a multiset or a map ordered against one; and a calendar date read through a
+plain cast (Chapter 15.3).
 
 **A number is sent as one Cosmos reads as itself.** Cosmos reads a number written with a decimal point
 as a double, and keeps a stored integer exact. So a whole number beyond 2^53

@@ -181,8 +181,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A conjunct holding a term the plan does not read, a function such as <c>MOD</c> or a test of the whole document,
-        /// is the translator's whole under both targets, as one beside a <c>UUID</c> cast compared with a parameter is, so a
+        /// A conjunct holding a term the plan does not read, a function such as <c>MOD</c>, is the translator's whole under
+        /// both targets, as one beside a <c>UUID</c> cast compared with a parameter is, so a
         /// comparison the rendering graph declines where the conjunct is its own is written in it as before: a
         /// <c>TINYINT</c> ordering against a parameter, which answers where Calcite fails, <c>RETURNING TINYINT</c> boxing no
         /// number, and a <c>REAL</c> comparison, which Calcite compares as floats. So is integer arithmetic the plan does not
@@ -197,7 +197,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 foreach (var (predicate, written, type) in new[]
                 {
                     ("MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 2) = 0 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING TINYINT) < ?", "OR (c.k < @p", org.apache.calcite.sql.type.SqlTypeName.TINYINT),
-                    ("c.\"DOC\" IS NOT NULL OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING REAL) > ?", "OR (c.k > @p", org.apache.calcite.sql.type.SqlTypeName.REAL),
+                    ("MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 3) = 1 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING REAL) > ?", "OR (c.k > @p", org.apache.calcite.sql.type.SqlTypeName.REAL),
                     ("-JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER) > ?", "((-c.k) > @p", org.apache.calcite.sql.type.SqlTypeName.INTEGER),
                 })
                 {
@@ -238,6 +238,41 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var (plan, queries) = Plan($"SELECT c.\"id\" FROM reversed AS c WHERE {predicate}", container);
             ReadsInProcess(plan).Should().BeFalse($"{predicate} is the translator's: {plan}");
             queries.Single().Sql.Should().Contain(written, $"{predicate} is written whole");
+        }
+
+        /// <summary>
+        /// The document column compared is computed in process under both targets, with a parameter under each comparison,
+        /// in an <c>IN</c> and a <c>NOT IN</c>, with a literal, with a property read as text and with <c>id</c>, and matched by
+        /// <c>LIKE</c>, its statement naming the document in no <c>WHERE</c> and holding no slot. Calcite compares the
+        /// document's JSON text, which the plan reads as a reading of its own and no row says the service compares, where
+        /// the older writer sent the document object, which the service compares with a string as nothing: no document
+        /// equal to its own text, every one under <c>&lt;&gt;</c> (a correctness fix). Beside a term the plan does not read,
+        /// the condition is the older writer's whole, which writes the comparison as before.
+        /// </summary>
+        [Fact]
+        public void TheDocumentColumnComparedIsComputedInProcess()
+        {
+            const string Doc = "c.\"DOC\"";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var containers = RenderingInputs.Containers.Select(c => c.WithServiceTarget(target)).ToArray();
+                foreach (var predicate in new[] { "=", "<>", "<", "<=", ">", ">=" }.Select(op => $"{Doc} {op} ?").Concat(
+                [
+                    $"{Doc} IN (?, ?)", $"{Doc} NOT IN (?, ?)", $"{Doc} > ''", $"{Doc} > JSON_VALUE(c.\"DOC\", '$.s')", $"{Doc} > c.\"id\"",
+                    $"{Doc} LIKE '{{%'", $"{Doc} LIKE '%}}'",
+                ]))
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM ordering AS c WHERE {predicate}", containers);
+                    plan.Split('\n').Should().Contain(line => line.TrimStart().StartsWith("Cosmos", System.StringComparison.Ordinal) == false,
+                        $"{target}: {predicate} is Calcite's: {plan}");
+                    queries.Single().Sql.Should().NotMatchRegex(@"WHERE .*\bc\b(?!\.)", $"{target}: {predicate} sends no comparison of the document");
+                    Slots(queries).Should().BeEmpty($"{target}: {predicate} sends no slot of its parameter");
+                }
+
+                var (kept, written) = Plan($"SELECT c.\"id\" FROM ordering AS c WHERE {Doc} > ? OR MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 2) = 0", containers);
+                ReadsInProcess(kept).Should().BeFalse($"{target}: the condition is the older writer's: {kept}");
+                written.Single().Sql.Should().Contain("((c > @p0) OR", $"{target}: the condition is written whole");
+            }
         }
 
         /// <summary>

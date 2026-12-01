@@ -3449,7 +3449,10 @@ across documents* and *A join of a container to itself* is the record.
   test of a parameter through a
   schema's own functions, `IS_STRING(@p0)`, and under both sets one of a promoted column, `IS_STRING(c.id)`, neither
   having an in-process body, so Calcite's plan fails
-  (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`). The translator refuses
+  (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`). The document column
+  compared, with a parameter, a literal or another column, or matched by `LIKE`, is sent as the document,
+  `(c > @p0)`, which the service compares with a string as nothing, where Calcite compares the document's JSON text
+  (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`). The translator refuses
   an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from
   U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one. Beside the arm
   until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with 3C, geography

@@ -203,6 +203,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             AtomsIn(beside, parameterAtoms: false).Should().BeEquivalentTo(AtomsIn(beside).Where(a => a.Parameter == false));
         }
 
+        /// <summary>
+        /// A field read back as the JSON the service sent, the document column among them, is an atom of nothing in either
+        /// graph's vocabulary, by every test asked of it: no row says what its text answers, so the facts graph learns
+        /// nothing of the value stored at its path, and the rendering graph proves no form of it. What stands beside it is
+        /// read as it is alone.
+        /// </summary>
+        [Fact]
+        public void AFieldReadBackAsJsonIsAnAtomOfNothing()
+        {
+            foreach (var json in new SqlValue[] { new SqlValue.Json(JsonDocumentPath.Root), new SqlValue.Json(P("loc")) })
+            {
+                var tests = new[] { "=", "<>", "<", "<=", ">", ">=" }.SelectMany(op => new[] { Cmp(json, op, Param(0)), Cmp(json, op, Lit("x")), Cmp(json, op, Text(P("s"))) })
+                    .Concat([In(json, "x", "y"), IsNull(json), new SqlPredicate.Affix(PredicateAtom.LikeTest, json, "{%"), new SqlPredicate.TypeTest("IS_OBJECT", json), new SqlPredicate.IsDefined(json)]);
+                foreach (var test in tests)
+                {
+                    AtomsIn(test).Should().BeEmpty(test.ToString());
+                    AtomsIn(test, parameterAtoms: false).Should().BeEmpty(test.ToString());
+                    JsonRulesTests.NeverRaises(test).Should().BeFalse("no atom reads {0}", test);
+                }
+
+                var beside = And(Cmp(json, ">", Param(0)), Eq(Text(P("s")), "a"));
+                AtomsIn(beside).Should().Equal(AtomsIn(Eq(Text(P("s")), "a")));
+            }
+        }
+
         /// <summary>The atoms the vocabulary reads a conjunct into, beside the registry's rows of readings.</summary>
         static long AtomsOf(SqlPredicate conjunct) => AtomsIn(conjunct).Count;
 

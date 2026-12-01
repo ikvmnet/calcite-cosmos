@@ -51,6 +51,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             DecimalCast = graph.DefineConstructor<long, long, Val, Val>("decimal cast", options: term);
             Box = graph.DefineConstructor<string, Val, Val>("box", options: term);
             Query = graph.DefineConstructor<JPath, Val>("query", options: term);
+            Json = graph.DefineConstructor<string, Val>("json", options: term);
             Apart = graph.DefineConstructor<string, Val, Val>("apart", options: term);
             Null = graph.DefineConstructor<string, Val>("sql null", options: term);
             Literal = graph.DefineConstructor<string, Val>("literal", options: term);
@@ -120,6 +121,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// (<see cref="TestReads"/>).
         /// </summary>
         public Constructor<JPath, Val> Query { get; }
+
+        /// <summary>
+        /// A field read back as the JSON the service sent (<see cref="SqlValue.Json"/>), by its path's spelling: the value's
+        /// JSON text, never the value at the path. No rule reads it, so it reads no path and no atom rests on it.
+        /// </summary>
+        public Constructor<string, Val> Json { get; }
 
         /// <summary>
         /// A reading written as a form apart from its accessor (<see cref="SqlValue.Form"/>, h15b): it reads what its reading

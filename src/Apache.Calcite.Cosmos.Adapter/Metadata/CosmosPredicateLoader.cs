@@ -438,8 +438,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     ? SqlValue.Of(scalar)
                     : null;
 
-            /// <summary>What an atom reads: a reading of a path, or a computed place (h10).</summary>
-            static bool IsPlace(SqlValue value) => value.PathRead is not null || value is SqlValue.Call { Type: not null };
+            /// <summary>
+            /// What an atom reads: a reading of a path, a computed place (h10), or a field read back as the JSON sent, which
+            /// reads none.
+            /// </summary>
+            static bool IsPlace(SqlValue value) => value.PathRead is not null || value is SqlValue.Call { Type: not null } or SqlValue.Json;
 
             /// <summary>
             /// Determines whether a reading is compared with an operand of this kind: a parameter of any, and a literal of
@@ -455,7 +458,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 return reading switch
                 {
-                    SqlValue.Text => literal.Kind == "string",
+                    SqlValue.Text or SqlValue.Json => literal.Kind == "string",
                     // Literal reads no SQL null, and a JSON null is no literal a filter writes: any literal.
                     SqlValue.Raw => true,
                     SqlValue.Typed { Type: "BOOLEAN" } => literal.Kind == "boolean",
@@ -737,15 +740,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// vocabulary reads each as the element reading, which no row measured of a field. A field bound to the element a
             /// traversal yields, which only the correlate rule's question binds, is its text written apart as a field, whatever
             /// its type and its traversal's form, and nothing else: whether that reads is the row's of that type in that form
-            /// (<c>yieldreads</c>), and no row reads its raw value or a <c>RETURNING</c> of it.
+            /// (<c>yieldreads</c>), and no row reads its raw value or a <c>RETURNING</c> of it. A field read back as the JSON the
+            /// service sent, the document column among them, is that text (<see cref="SqlValue.Json"/>), the document itself
+            /// a path of it: never the value the service holds there.
             /// </remarks>
             SqlValue? Field(RexInputRef reference)
             {
-                if (_paths.TryResolvePath(reference, out var bound) == false || Addressed(bound, field: true) is not JsonDocumentPath path)
+                if (_paths.TryResolvePath(reference, out var bound) == false)
                     return null;
 
                 var index = reference.getIndex();
                 var reading = index < _readings.Count ? _readings[index] : CosmosReading.Typed;
+                if (reading == CosmosReading.Json)
+                    return bound is { HasYielded: false } && CosmosDocumentPaths.From(bound, _rootAlias, elements: true) is JsonDocumentPath sent ? new SqlValue.Json(sent) : null;
+
+                if (Addressed(bound, field: true) is not JsonDocumentPath path)
+                    return null;
+
                 var type = reference.getType()?.getSqlTypeName();
 
                 if (bound!.HasYielded)

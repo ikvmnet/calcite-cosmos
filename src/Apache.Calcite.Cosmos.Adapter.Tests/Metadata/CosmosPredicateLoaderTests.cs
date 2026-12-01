@@ -396,6 +396,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
+        /// A field read back as the JSON the service sent is its text, a reading of its own whatever it is compared with:
+        /// the document column, the document itself its path, and a field bound to a property so read. Where it was read as
+        /// nothing, each comparison was opaque, and the older writer sent the document object.
+        /// </summary>
+        [Fact]
+        public void AFieldReadBackAsJsonIsItsText()
+        {
+            var json = new CosmosPredicateLoader.Loading([CosmosPath.Root("c"), CosmosPath.Root("c").Property("loc"), CosmosPath.Root("c").Property("s")],
+                [CosmosReading.Json, CosmosReading.Json, CosmosReading.Typed], "c");
+            var (document, loc, s) = (_rex.makeInputRef(Sql(SqlTypeName.VARCHAR), 0), _rex.makeInputRef(Sql(SqlTypeName.VARCHAR), 1), _rex.makeInputRef(Sql(SqlTypeName.VARCHAR), 2));
+            SqlPredicate Read(RexNode node) => json.Statement(CosmosFilterStatement.ConjunctsOf(node)).Conjuncts.Should().ContainSingle().Subject;
+
+            var text = new SqlValue.Json(JsonDocumentPath.Root);
+            Read(Call(SqlStdOperatorTable.GREATER_THAN, document, _rex.makeDynamicParam(Sql(SqlTypeName.VARCHAR), 0))).Should().Be(Cmp(text, ">", Param(0)));
+            Read(Call(SqlStdOperatorTable.EQUALS, document, Str("x"))).Should().Be(Eq(text, "x"));
+            Read(Call(SqlStdOperatorTable.LESS_THAN, document, s)).Should().Be(Cmp(text, "<", new SqlValue.Raw(P("s")) { Column = "VARCHAR" }));
+            Read(Call(SqlStdOperatorTable.LIKE, document, Str("{%"))).Should().Be(new SqlPredicate.Affix(PredicateAtom.LikeTest, text, "{%"));
+            Read(Call(SqlStdOperatorTable.EQUALS, loc, Str("x"))).Should().Be(Eq(new SqlValue.Json(P("loc")), "x"));
+        }
+
+        /// <summary>
         /// A field read as text or as a scalar type, an item chain and a cast to <c>ANY</c> are each written apart as its
         /// form (h15b), which a test's body cannot take apart; the accessor re-typed <c>ANY</c> is the raw value itself, and a
         /// path holding an element is read as any other, the element reading being the shared vocabulary's.
