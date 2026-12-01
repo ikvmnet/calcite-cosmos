@@ -1521,24 +1521,23 @@ the distribution the gate is sized for.
   - **A function over a parameter, or over an array's element,** is computed in process: a parameter may hold
     anything until it is bound, and an element is no path a fact is about (below). Deciding a parameter's
     characters as its value arrives, as the anchored read does, would push the first.
-  - **A function of a path compared with a parameter in a `WHERE` is measured past U+FFFF under `=` alone**
-    — *small, the next probe-account run's.* Since 3B's switch S proves such a comparison on the function rows,
-    which measure the value projected. In a `WHERE` on Azure `SUBSTRING` and `LEFT` compared by `=` with a value
-    beyond U+FFFF answer as their projection, while `REVERSE(c.s) = @p` keeps nothing though its projection is true,
-    and its `!=` drops that document as Calcite does, which cannot tell false from undefined
-    (`reports/verify-strings.md` §4.4 and its appendix). So S reads
-    `Service.ReverseComparedWithASupplementaryValueKeepsNothing` as every comparison of `REVERSE` with such a value
-    answered anywhere, and computes each in process there but an anchored ordering, whose value holds none, and one in a
-    conjunct the translator keeps, which it writes as before (*A conjunct the translator keeps still sends what the
-    rendering graph declines elsewhere*). That
-    row's pinning test, `CosmosStringFunctionMeasurementTests.AReverseComparedWithASupplementaryValueKeepsNothing`,
-    has not run on the probe account in this form; it also asks `NOT (REVERSE(c.s) != @p)`, the ternary over `!=`
-    and the four orderings, and against ASCII values above and below that document reversed the four orderings and
-    `!=`, writing their answers for the row to narrow on. Until it runs, an ordering of `REVERSE` over a path that may
-    hold such a character, which the anchored form sends on Azure with a value below U+D800, rests on the projection's
-    measurement, as every function's comparison does. Not asked: `REVERSE` against a value from U+E000 to
-    U+FFFF, any other function's comparisons but `=` against one past U+FFFF, and `REVERSE` of a path compared
-    with another path that may hold one, which 3A sends. The next probe-account run asks them.
+  - **A function of a path compared with a parameter in a `WHERE` is measured past U+FFFF under `=` alone** — *small,
+    the next probe-account run's.* Since 3B's switch S proves such a comparison on the function rows, which measure the
+    value projected. In a `WHERE` on Azure `SUBSTRING` and `LEFT` compared by `=` with a value beyond U+FFFF answer as
+    their projection, while `REVERSE(c.s) = @p` keeps nothing though its projection is true, and its `!=` drops that
+    document as Calcite does, which cannot tell false from undefined (`reports/verify-strings.md` §4.4 and its
+    appendix). So S reads `Service.ReverseComparedWithASupplementaryValueKeepsNothing` as every comparison of `REVERSE`
+    with such a value answered anywhere, and computes each in process there but an anchored ordering, whose value holds
+    none, and one in a conjunct the translator keeps, which it writes as before (*A conjunct the translator keeps still
+    sends what the rendering graph declines elsewhere*). That row's pinning test,
+    `CosmosStringFunctionMeasurementTests.AReverseComparedWithASupplementaryValueKeepsNothing`, has not run on the probe
+    account in this form; it also asks `NOT (REVERSE(c.s) != @p)`, the ternary over `!=` and the four orderings, and
+    against ASCII values above and below that document reversed the four orderings and `!=`, writing their answers for
+    the row to narrow on. Until it runs, an ordering of `REVERSE` over a path that may hold such a character, which the
+    anchored form sends on Azure with a value below U+D800, rests on the projection's measurement, as every function's
+    comparison does. Not asked: `REVERSE` against a value from U+E000 to U+FFFF, any other function's comparisons but
+    `=` against one past U+FFFF, and `REVERSE` of a path compared with another path that may hold one, which 3A sends.
+    The next probe-account run asks them.
 - **`LIKE`'s `_` — closed by measurement, not a defect.** It matches one code point at the service,
   and so does Calcite's: `a`, U+1F600, `b` matches `LIKE 'a_b'` in both, on Azure and on the emulator
   alike.
