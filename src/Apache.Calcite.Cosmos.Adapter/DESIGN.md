@@ -10519,9 +10519,9 @@ rose on every input as S came to own every reading the loader makes: at the gate
 exactly, 22 and 23 are declined lines; the rest send a tighter or the same `WHERE`, S's weakening in the round where the
 translator's had been read back and sent. The yardstick's pushes held under `Emulator` (sort 79, extreme 19 and page 3
 at the gate, the floors 77, 18 and 3); at the gate's size it passes on EN20260907 and fails on EN20261019 the five
-statements it failed there before the switch, the image's 2^63 printed two ways by projections that send no `WHERE`
-(`TODO.md`, *The gate fails five statements over `v`*). The planted differential's D11 rows were restated over what S
-sends: a suffix as `ENDSWITH`, and no `_` over a text that may hold a line terminator (run 2's rows).
+statements it failed there before the switch, the image's 2^63 printed two ways by projections that send no `WHERE`.
+The planted differential's D11 rows were restated over what S sends: a suffix as `ENDSWITH`, and no `_` over a text
+that may hold a line terminator (run 2's rows).
 
 ### Elements, forms apart and the emulator's `LIKE` (h15b)
 
@@ -10630,10 +10630,10 @@ request's. Those sent exactly, h15 to h15b, are under `Production` the corpus's 
 13 to 13 (the base's were 74, 388, 238 and 7, and 74, 377, 225 and 7); at the gate's size the partitions' 4,763 to
 5,066 and 3,996 to 4,265, where partitions 1168 and 1630 send fewer conjuncts but not less, each its weakening whole
 with the field's test it needed. TLP passes on both emulators at both sizes, and the yardstick too but at the gate's
-size on EN20261019, which fails the five statements over `v` it failed at h15 (`TODO.md`); the differential class and
-C6 pass. Line 13's leg passes over the pull request's 1,076 weakenings: 918 read back as themselves, 86 sent as S's
-form, 180 with a `CASE` (20 declined beneath), 17 not pushed and 35 over an element's raw value declined beneath, which
-the pull request after 3A gave back (*An element's raw value is a path's*). At the gate's size it reads 3,691.
+size on EN20261019, which fails the five statements over `v` it failed at h15; the differential class and C6 pass.
+Line 13's leg passes over the pull request's 1,076 weakenings: 918 read back as themselves, 86 sent as S's form, 180
+with a `CASE` (20 declined beneath), 17 not pushed and 35 over an element's raw value declined beneath, which the pull
+request after 3A gave back (*An element's raw value is a path's*). At the gate's size it reads 3,691.
 
 ### The deletions (h16)
 
@@ -12760,7 +12760,7 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
     that shows its keys is held to its own order. No input makes rows allowable whose keys, as the
     answer shows them, run against the `ORDER BY`. That is how 2^63 stored as a double is judged at
     all: the emulator returns a document whole as it was written, which Calcite's `BIGINT` cannot read,
-    and prints a projection of it to 17 digits, as another integer, while ordering it by the double.
+    and, on EN20260907, prints a projection of it as another integer while ordering it by the double.
   - **A failure is narrowed and named.** It is narrowed through its page, its keys and its conjuncts, as
     a predicate is, and named by its family. The family is read from what the failure holds. Strings
     from both sides of U+D800, or an answer that would be allowable had Calcite compared text by code
@@ -12792,7 +12792,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   points, and the emulator printing a projected double past 2^53 to 17 digits where a document read
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
-  as the double it stands for leaving the rows agreeing, so it can hide nothing beside it. A third finding
+  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is the
+  family and the page holds rows of that statement's answer, as many as its window. A third finding
   came from an earlier draw of the generator and is in
   `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
   answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.
@@ -12828,8 +12829,13 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   statement sent no order — every one of the 8 does — so the test holds every order it judges and runs with the
   class. Both are the emulator's alone now: the code-point family, three of the 8, was `CHAR_LENGTH` pushed as
   `LENGTH`, which no longer pushes over text of any character, and is narrowed to `INDEX_OF`, which Azure counts as
-  Calcite does; the gate meets none of it, and the five left are the integers printed two ways. The default's 200 items push 31 sorts, 5 extremes and 5 comparisons, and the floors are raised to all of
-  it, per container, the comparisons among them.
+  Calcite does; the gate meets none of it, and the five left are the integers printed two ways. How a service prints
+  such an integer projected is asked of it, of every document and property holding one, since releases differ:
+  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and EN20261019 and EN20261123 as Azure prints the
+  double, `9.223372036854776E+18`. A printing that stands for another double fails the test, and so does one that is
+  another number the documents hold as written, which no reading could tell from that number. The default's 200 items
+  push 31 sorts, 5 extremes and 5 comparisons, and the floors are raised to all of it, per container, the comparisons
+  among them.
 
   **What it costs.** On the emulator, on a workstation running other work, the default's 200 items took
   53 to 76 s and the gate's 1,000 took 157 to 267 s when it was built, the class's setup included: about
