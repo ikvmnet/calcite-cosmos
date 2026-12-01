@@ -3451,12 +3451,12 @@ across documents* and *A join of a container to itself* is the record.
   (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`,
   `CosmosConnectionPlanningTests.ATypeTestOfTheDocumentColumnFailsAsCalcitesPlanUnderBothTargets`). The document column
   compared, with a parameter, a literal or another column, or matched by `LIKE`, is sent as the document, `(c > @p0)`,
-  which the service compares with a string as nothing, where Calcite compares the document's JSON text
-  (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`). The translator refuses an
-  anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from
-  U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one. Beside the arm
-  until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with 3C, geography
-  and full text with 3E, and h42 at the latest.
+  which the service compares with a string as nothing, and under `<>` as unequal, keeping every document, where Calcite
+  compares the document's JSON text (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`).
+  The translator refuses an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings
+  may hold a unit from U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census
+  holds one. Beside the arm until h26; beside an opaque term until the term leaves the translator, a stored date's
+  `SAFE_CAST` with 3C, geography and full text with 3E, and h42 at the latest.
 - **A select list's condition still sends what the rendering graph declines in a filter** — *medium, wrong answers left,
   older than 3B; with 3D.* A condition in a select list, a sort key or a grouping key, a `CASE`'s, a `NULLIF`'s or an
   `IN` projected as a column, is the translator's, written whole as before, the rendering graph reading filters alone

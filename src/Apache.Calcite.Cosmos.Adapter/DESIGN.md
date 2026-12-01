@@ -5848,13 +5848,13 @@ is stored in key order or number formatting. `CosmosReading.Json` is what says s
 
 **A filter reads the text, never the document.** Compared, the column is that text, and the service holds no expression
 of it: the older writer sent `c."DOC" > ?` as `(c > @p0)`, which the service compares as an object against a string,
-nothing under every comparison and `LIKE` and every document under `!=`, where Calcite compares the text, so no document
-was equal to its own text. So the loader reads a field read back as JSON, the document column and a GeoJSON projection
-of a stored geography, as a reading of its own (`SqlValue.Json`), which reads no path: no row says what a test of the
-text answers or how the service compares the value with one, so neither graph has an atom of it, the facts graph learns
-nothing of the stored value from it, and the rendering graph, which owns a conjunct naming it as it owns every reading,
-proves no form of a comparison, an `IN` or a `LIKE` of it, nor of its null test, and each is computed in process
-(`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`, the differential's
+nothing under `=`, the orderings and `LIKE`, and every document under `!=`, where Calcite compares the text, so no
+document was equal to its own text. So the loader reads a field read back as JSON, the document column and a GeoJSON
+projection of a stored geography, as a reading of its own (`SqlValue.Json`), which reads no path: no row says what a
+test of the text answers or how the service compares the value with one, so neither graph has an atom of it, the facts
+graph learns nothing of the stored value from it, and the rendering graph, which owns a conjunct naming it as it owns
+every reading, proves no form of a comparison, an `IN` or a `LIKE` of it, nor of its null test, and each is computed in
+process (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`, the differential's
 `EveryComparisonOfTheDocumentColumnAgreesWithTheOracle`). A type test of it, a schema's own `IS_DEFINED(c."DOC")` among
 them, has no in-process body over the text, so Calcite's plan fails over every row and the statement fails as it does,
 where the older writer sent the test of `c` and the service answered: a correctness fix, as the schema's `IS_DEFINED(?)`
