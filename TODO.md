@@ -2825,7 +2825,7 @@ across documents* and *A join of a container to itself* is the record.
   function as though each were null for a null, and `CONCAT_WS`, `ARRAY[…]` and `ARRAY_CONTAINS`
   over one are not — *fixed* (`DESIGN.md`, *A position belongs to a predicate*), and the four
   statements that lost rows are in the corpus.
-- **The `ORDER BY` yardstick** — *built, and a default run of the class; one thing owed.*
+- **The `ORDER BY` yardstick** — *built, and a default run of the class; two things owed.*
   `EveryOrderIsOneCalciteAllows` and `CosmosServiceOrderModelTests` (`DESIGN.md`, *Differential testing*)
   judge every order the service computes by what Calcite allows. Over main both failed, in the families
   expected: text across U+D800, undefined and null on a leading key, 2^63 read back, and `_etag`, which
@@ -2837,6 +2837,12 @@ across documents* and *A join of a container to itself* is the record.
   - **The merge, on Azure.** `CosmosOrderMergeMeasurementTests` has not run, no container with two
     physical partitions existing now; it runs against one the caller names (appendix E), and runs the
     reader itself over the merge beside measuring it.
+  - **A page sent with no order is judged as one done in process.** `OrderJudgement.Pushed` looks only for
+    an `ORDER BY` or an extreme in what was sent, so a plan sending `OFFSET n LIMIT m` alone, a page, counts
+    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own,
+    or a finding of its own, wherever the same statement unpaged holds the right rows or is that finding.
+    The gate's three pages are windows of tied rows, a `WHERE` pinning the key, so nothing is hidden today;
+    the rule should count a page sent as pushed.
 
   The CLR runtime's own misorders are reported apart and are not the adapter's: about 117 or 118 of the
   gate's statements at the tip (94 on main), every one a sort of two keys or more done in process,
