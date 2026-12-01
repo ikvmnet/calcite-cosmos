@@ -828,6 +828,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             /// <summary>Whether the service was handed an order: a sort or an extreme.</summary>
             public bool Pushed => Sent.Any(s => s.Contains(" ORDER BY ", StringComparison.Ordinal) || ExtremeSent.IsMatch(s));
+
+            /// <summary>
+            /// Whether the failure is a finding of its own, held apart: one of <see cref="Findings"/>, where the
+            /// service was handed no order.
+            /// </summary>
+            public bool Finding => Failed && Pushed == false && Findings.Contains(Family ?? "");
         }
 
         static readonly Regex ExtremeSent = new(@"\b(MIN|MAX)\(", RegexOptions.Compiled);
@@ -1307,12 +1313,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             /// <summary>
             /// The smallest part of a failing statement that fails too, adapter failures only: the first
-            /// smaller statement that does, narrowed in its turn.
+            /// smaller statement that does, and is no finding of its own, narrowed in its turn.
             /// </summary>
             public async Task<OrderJudgement> Narrow(OrderJudgement failing)
             {
                 foreach (var smaller in failing.Draft.Smaller())
-                    if (await Judge(smaller) is { Failed: true } failed)
+                    if (await Judge(smaller) is { Failed: true, Finding: false } failed)
                         return await Narrow(failed);
 
                 return failing;
@@ -1496,7 +1502,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var planted = plantedJudged.SelectMany(j => j).ToList();
             // A wrong answer in a family that is no order's, already a finding of its own: reported, not held against the
             // orders. See Findings.
-            var findings = all.Concat(planted).Where(j => j.Failed && j.Pushed == false && Findings.Contains(j.Family ?? "")).ToList();
+            var findings = all.Concat(planted).Where(j => j.Finding).ToList();
             var failing = all.Concat(planted).Where(j => j.Failed && findings.Contains(j) == false).ToList();
             var narrowed = new OrderJudgement[failing.Count];
 
