@@ -37,7 +37,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             graph.Values.Register<LikeUnit>("like unit");
             var readings = new ReadingVocabulary(graph, graph.DefineFunction<string, ValueSet<string>>("testkinds", ValueLattice.Union<string>(), options: new TableOptions { Role = TableRole.Analysis }),
                 graph.DefineRelation<string, string>("testreads", new TableOptions { Role = TableRole.Analysis }));
-            var ir = new PredicateVocabulary(graph, paths, readings);
+            var ir = new PredicateVocabulary(graph, paths, readings, parameterAtoms: true);
             var junctions = new List<(bool Truth, int Arms)>();
             var writer = new PredicateWriter(ir, path => JsonFactEncoding.Path(path).ToTerm(paths), (_, truth, arms) =>
             {
@@ -183,11 +183,59 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             }
         }
 
+        /// <summary>
+        /// A comparison with a parameter, which the loader writes on the right, is an atom of what it reads in the facts
+        /// graph's vocabulary alone, by every operator: the rendering graph's reads none, and every other atom alike.
+        /// </summary>
+        [Fact]
+        public void AComparisonWithAParameterIsAnAtomOfTheFactsGraphsVocabularyAlone()
+        {
+            foreach (var op in new[] { "=", "<>", "<", "<=", ">", ">=" })
+                foreach (var (value, type) in new[] { (Text(P("label")), "VARCHAR"), (Typed(P("n"), "BIGINT"), "BIGINT"), (Raw(P("a")), "VARCHAR") })
+                {
+                    var compared = Cmp(value, op, Param(0, type));
+                    AtomsIn(compared).Should().ContainSingle(compared.ToString()).Which.Parameter.Should().BeTrue();
+                    AtomsIn(compared, parameterAtoms: false).Should().BeEmpty(compared.ToString());
+                }
+
+            var beside = And(Ne(Text(P("label")), "bikes"), Cmp(Typed(P("n"), "BIGINT"), "<", Param(1, "BIGINT")), IsNull(Raw(P("a"))));
+            AtomsIn(beside).Should().HaveCount(3);
+            AtomsIn(beside, parameterAtoms: false).Should().BeEquivalentTo(AtomsIn(beside).Where(a => a.Parameter == false));
+        }
+
+        /// <summary>
+        /// A field read back as the JSON the service sent, the document column among them, is an atom of nothing in either
+        /// graph's vocabulary, by every test asked of it: no row says what its text answers, so the facts graph learns
+        /// nothing of the value stored at its path, and the rendering graph proves no form of it. What stands beside it is
+        /// read as it is alone.
+        /// </summary>
+        [Fact]
+        public void AFieldReadBackAsJsonIsAnAtomOfNothing()
+        {
+            foreach (var json in new SqlValue[] { new SqlValue.Json(JsonDocumentPath.Root), new SqlValue.Json(P("loc")) })
+            {
+                var tests = new[] { "=", "<>", "<", "<=", ">", ">=" }.SelectMany(op => new[] { Cmp(json, op, Param(0)), Cmp(json, op, Lit("x")), Cmp(json, op, Text(P("s"))) })
+                    .Concat([In(json, "x", "y"), IsNull(json), new SqlPredicate.Affix(PredicateAtom.LikeTest, json, "{%"), new SqlPredicate.TypeTest("IS_OBJECT", json), new SqlPredicate.IsDefined(json)]);
+                foreach (var test in tests)
+                {
+                    AtomsIn(test).Should().BeEmpty(test.ToString());
+                    AtomsIn(test, parameterAtoms: false).Should().BeEmpty(test.ToString());
+                    JsonRulesTests.NeverRaises(test).Should().BeFalse("no atom reads {0}", test);
+                }
+
+                var beside = And(Cmp(json, ">", Param(0)), Eq(Text(P("s")), "a"));
+                AtomsIn(beside).Should().Equal(AtomsIn(Eq(Text(P("s")), "a")));
+            }
+        }
+
         /// <summary>The atoms the vocabulary reads a conjunct into, beside the registry's rows of readings.</summary>
         static long AtomsOf(SqlPredicate conjunct) => AtomsIn(conjunct).Count;
 
-        /// <summary>The atoms themselves, beside the registry's rows of readings or the rows given.</summary>
-        internal static IReadOnlyList<PredicateAtom> AtomsIn(SqlPredicate conjunct, CalciteRows? rows = null)
+        /// <summary>
+        /// The atoms themselves, beside the registry's rows of readings or the rows given, as the facts graph's vocabulary
+        /// reads them, or the rendering graph's, which gives a comparison with a parameter no atom.
+        /// </summary>
+        internal static IReadOnlyList<PredicateAtom> AtomsIn(SqlPredicate conjunct, CalciteRows? rows = null, bool parameterAtoms = true)
         {
             var graph = new EGraph();
             var paths = new PathVocabulary(graph);
@@ -198,7 +246,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             graph.Values.Register<LikeUnit>("like unit");
             var readings = new ReadingVocabulary(graph, graph.DefineFunction<string, ValueSet<string>>("testkinds", ValueLattice.Union<string>(), options: new TableOptions { Role = TableRole.Analysis }),
                 graph.DefineRelation<string, string>("testreads", new TableOptions { Role = TableRole.Analysis }));
-            var ir = new PredicateVocabulary(graph, paths, readings);
+            var ir = new PredicateVocabulary(graph, paths, readings, parameterAtoms);
             var reads = graph.DefineRuleset("reads");
             readings.Define(reads);
             var writer = new PredicateWriter(ir, path => JsonFactEncoding.Path(path).ToTerm(paths), (_, _, _) => Array.Empty<Fact>());

@@ -98,7 +98,7 @@ The container does not declare the stored form, or the query reads it with a spe
 Declare a `pattern` (Chapter 14). A comparison of an instant stored as ISO-8601 text is computed in
 process however it is read, `PARSE_DATETIME` and `CAST … FORMAT` included; compare the text itself
 where the strings are written in one shape, and read a calendar date with a plain `CAST … AS DATE`,
-which pushes (Chapter 15). A pattern that one reading of ECMA-262 rejects is no form:
+which pushes against a literal (Chapter 15). A pattern that one reading of ECMA-262 rejects is no form:
 a UUID pattern with bare braces, `^{…}$`, or with `\-` for a hyphen outside a class, is a literal without
 the `u` flag and an error with it, and earlier versions read both as forms. Write `\{…\}`, and `-` or
 `[\-]` (Chapter 14.3). A pattern with a space in it is no form either, unless the stored strings hold that
@@ -115,8 +115,12 @@ Value aggregates push only over non-nullable inputs, and a document property is 
 **A join reads both containers whole.**
 The lookup join did not apply: check it is an inner or left join on one equality with the container on
 the right, the keys are of a bindable type (not the `VARIANT` partition key column; a `UUID` only where
-the container's schema gives the path a UUID format), and there is no limit or grouping on the container
-side.
+the container's schema gives the path a UUID format), the schema declares what the fetch needs (a text
+key's path a string; for a key over a number, a `DOUBLE`, `FLOAT` or `BIGINT` key's path kept within
+2^53 of zero, by bounds or an `enum` or `const`, a `TINYINT` key's an integer, an `enum` or `const`, or a
+number bounded below so that none is read as a whole number under 0, by a `minimum` of 0 or more or an
+`exclusiveMinimum` above -1, and never a `REAL` key), and there is no limit or
+grouping on the container side.
 Chapter 12.
 
 **Plans on the emulator are worse than on Azure.**
@@ -201,14 +205,22 @@ Should not happen through the adapter — it never sends an expression sort othe
 distance. If you see it, report the query.
 
 **"Parameter ?0 holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement
-cannot be sent" (`CosmosExecutionException`) when a statement runs.**
-A parameter was bound to a string holding a lone surrogate — half of a character beyond U+FFFF, such as one
-cut from an emoji by a substring in the application — and the statement sends it for the service to read: a
-comparison, say. The Cosmos SDK encodes a statement as UTF-8 and cannot encode one, so nothing is sent; the
-adapter refuses the value by name before the SDK's encoder throws `EncoderFallbackException`. A literal holding
-one, `U&'\D83D'`, is computed in process instead, and so is a column computed from parameters alone,
-`UPPER(CAST(? AS VARCHAR))`, which is never sent; a parameter the service reads is not known until it is
-bound. Bind a whole character, or compare in the application. Chapter 8.
+cannot be sent" (`CosmosExecutionException`) when a statement runs.** A parameter was bound to a string
+holding a lone surrogate — half of a character beyond U+FFFF, such as one cut from an emoji by a substring in
+the application — and the statement sends it for the service to read: a comparison, say. The Cosmos SDK
+encodes a statement as UTF-8 and cannot encode one, so nothing is sent; the adapter refuses the value by name
+before the SDK's encoder throws `EncoderFallbackException`. A literal holding one, `U&'\D83D'`, is computed in
+process instead, and so is a column computed from parameters alone, `UPPER(CAST(? AS VARCHAR))`, which is
+never sent; a parameter the service reads is not known until it is bound. A text ordering checked when the
+statement runs (Chapter 8.7) is sent without the value, and answers; so does any other text comparison with it
+that `AND` and `OR` alone lead to from a conjunct of the `WHERE` but one in a condition Chapter 23 names, the
+keyset seek's equality among them, its conjunct sent as `true` and rechecked in process, and a weaker form
+sent for a comparison kept in process, sent as `true` too. Beneath a `NOT`, in a `CASE`, beneath a truth
+test but `IS TRUE` or in `IS DISTINCT FROM`, beneath an aggregate such as `COUNT(*)`, a grouping, a
+`DISTINCT` or a ranking, in a join's looked-up side, or in a condition Chapter 23 names, which is written
+whole as before, the statement may still fail. A parameter of a sized type, `VARCHAR(2)` say, holds the value
+cut to that length, which may leave half of a character beyond U+FFFF where a whole one was bound. Bind a
+value that fits whole, or compare in the application. Chapter 8.
 
 **"Parameter ?0 cannot be converted to its type, BIGINT, as Calcite converts it when a row reads it"
 (`CosmosExecutionException`) when a statement runs.**

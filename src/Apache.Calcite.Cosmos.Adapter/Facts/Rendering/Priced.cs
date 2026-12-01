@@ -9,8 +9,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
     /// <summary>
     /// An exact form's price, the value <c>bestexact</c>'s <c>Min</c> keeps one of: the form's nodes, the shortest SQL a
-    /// static size can honestly claim; then its tests' weights (<see cref="Weights"/>, B1); then its groups, the parentheses its junctions print, so that of two forms of one
-    /// size the flatter is kept, a junction S's regroup rule flattens never kept over what it flattens to (G4); and its
+    /// static size can honestly claim; then its tests' weights (<see cref="Weights"/>, B1); then the anchored spellings it
+    /// reads (<see cref="AnchorsOf"/>, 3B), so that of two forms of one size the one whose bind needs no test of the value
+    /// is kept; then its groups, the parentheses its junctions print, so that of two forms of one size the flatter is kept, a junction S's regroup rule flattens never kept over what it flattens to (G4); and its
     /// text, so the order is total and one value survives whatever order rows arrive in. No registry row ranks a filter
     /// form by what it costs the service, so nothing above the size is held.
     /// </summary>
@@ -40,6 +41,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>A form's tests' weights, each affix's (<see cref="Weights"/>).</summary>
         static int WeightOf(ServiceForm form) => form.Subforms.Where(f => f.Kind == ServiceFormKind.Affix).Sum(f => Weights.GetValueOrDefault(f.Test));
+
+        /// <summary>
+        /// The anchored spellings a form reads (3B, <see cref="PlaceSpellings.Anchor"/>), each leaf's: a value bound to one
+        /// is tested at the bind, and one that is no anchor is sent its bound and rechecked, where a form reading the
+        /// parameter's own spelling holds for every value. No form read one before 3B, so no price it gave moves.
+        /// </summary>
+        static int AnchorsOf(ServiceForm form) => form.Subforms.Where(f => f.Members.Count == 0).Sum(f => f.Paths.Count(PlaceSpellings.IsAnchor));
 
         /// <summary>No exact form: greater than every real price.</summary>
         public static Priced None { get; } = new(int.MaxValue, null);
@@ -72,6 +80,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
             if (WeightOf(Form).CompareTo(WeightOf(other.Form!)) is var weight and not 0)
                 return weight;
+
+            if (AnchorsOf(Form).CompareTo(AnchorsOf(other.Form!)) is var anchors and not 0)
+                return anchors;
 
             return Form.Groups.CompareTo(other.Form!.Groups) is var groups and not 0 ? groups : Form.CompareTo(other.Form);
         }

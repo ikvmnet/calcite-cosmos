@@ -142,6 +142,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// Line 12 over what S writes of a parameter (3B), the differential's statements with parameters: every record a
+        /// statement sends that holds a run-time slot is judged, each slot read as its parameter's place, and proven. One
+        /// holding an anchored comparison is claimed against the copy its admission stands on, that comparison read over the
+        /// anchor place, under the set its statement was planned under, the only one whose admission writes the copy; a
+        /// comparison beside it exact for every value, the keyset seek's equality among them, is read over its parameter's
+        /// own place, as it is sent. Nothing fails to plan, reads back otherwise, is admitted again or is refuted.
+        /// </summary>
+        [Fact]
+        public void LineTwelveJudgesWhatTheRenderingGraphWritesOfAParameter()
+        {
+            var run = RenderingCheckRun.WithParameters.Value;
+            var slots = run.Conjuncts.Where(c => c.Site == 2 && c.Bound is { } bound && bound.Any(p => p.Value is CosmosDynamicValue)).ToList();
+            var anchored = slots.Where(c => c.Entry?.Key.Form.Contains("!)", StringComparison.Ordinal) == true).ToList();
+            TestContext.Current.TestOutputHelper?.WriteLine($"{run.Conjuncts.Count} conjuncts, {slots.Count} sent holding a run-time slot, {anchored.Count} of them anchored");
+
+            run.Failures.Should().BeEmpty();
+            run.Mismatches.Should().BeEmpty();
+            run.Readmitted.Should().BeEmpty();
+            (slots.Count, anchored.Count).Should().Match<(int, int)>(n => n.Item1 > n.Item2 && n.Item2 > 0, "the run holds records of a parameter, an anchored one among them");
+            slots.Where(c => c.Skip is not null || c.Entry!.Asserted.Kind != RenderingVerdictKind.Proven)
+                .Select(c => $"{c.Name}: {c.Text}: {c.Skip ?? $"{c.Entry!.Asserted.Kind} under {c.Entry.Key.Set}: {c.Entry.Asserted.Reason}"}").Should().BeEmpty();
+            anchored.Should().OnlyContain(c => c.Entry!.Key.Set == RenderingSet.Production, "the statements are planned for Azure, whose set alone writes an anchor place");
+            anchored.Should().Contain(c => c.Entry!.Key.Form.Contains("($[\"s\"] = ?1)", StringComparison.Ordinal), "the keyset seek's equality is read over its own place");
+            RenderingReports.Refutations(run).Select(r => $"{r.Check.Name}: {r.Check.Text}").Should().BeEmpty();
+        }
+
+        /// <summary>
         /// Implementation never admits again (spec §5.2): every statement object the run's plans admitted, counted across
         /// planning and implementation, admitted once, and one holding a conjunct S owns in planning, since implementation
         /// finds admission's statement by its condition node and binding. One admitted afresh would ask S again, and a run

@@ -47,8 +47,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// alone defines, the images a call's rows license, and the case-insensitive affix a LIKE over a fold is written as
         /// (G6); and what Calcite makes of each reading, <c>LIKE</c>'s units, what each type test is TRUE of, and what each raw
         /// column answers on a key, beside a parameter too, and their union, the readings vocabulary's, which the facts graph
-        /// runs too (G7); and the element a traversal yields read as its row says. No count bounds them: what the rules cost is
-        /// judged at the end-of-plan evaluation.
+        /// runs too (G7); and the element a traversal yields read as its row says. The shared vocabulary's comparison with a
+        /// parameter is no atom here: that rule is the facts graph's alone, and S reads a parameter as a place of its own, its
+        /// reading, its import and characters, and its pair's product and characters (3B). No count bounds them: what the rules
+        /// cost is judged at the end-of-plan evaluation.
         /// </summary>
         [Fact]
         public void TheTheorysRulesAreHeldByFamily()
@@ -84,7 +86,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a comparison with what a cast denotes is an atom of what it reads where its reading takes it",
                     "a cast a row measured reads what it converts",
                     "a comparison with a literal is an atom of what it reads",
-                    "a comparison with a parameter is an atom of what it reads",
                     "a membership is an atom of what it reads",
                     "a null test is an atom of what it reads",
                     "a test reads the text's path as its row says the body reads it",
@@ -137,6 +138,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a set whose string order compares no spelling that rewrites is sent as written",
                     "two bands a set's string comparator ranks apart are its parting bands",
                     "a class no parameter is sent holding on a target a set serves is unsendable under it",
+                    "a band a set's string comparator moves is one of the set's moved bands",
+                    "a set is bounded where every string comparator it reads has a bound row",
                 ],
                 ["expected"] =
                 [
@@ -266,7 +269,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a string literal holding a band its set respells lies anywhere under a comparator of its string order whose spelling keeps the band",
                     "a string comparison's points are unkept over a class a target the set serves stores as another, where its path's strings may hold it",
                     "a pair departs where its places may hold two bands the set's string comparator ranks apart",
-                    "a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it",
+                    "a pair whose places may hold a band the set's string comparator moves lies anywhere where a side holds it, under a test the comparator's spelling does not keep",
+                    "a pair of a call's place and a parameter's lies anywhere where a side may hold a band its function's comparison in a WHERE parts over on a target the set serves, under the row's test",
                     "a pair's points are unkept over a class a target the set serves stores as another, where its places may hold it",
                     "an affix is unread over a band its test reads a string only up to on a target the set serves, its pattern of the row's shape",
                     "an affix whose pattern holds a band its test reads a string only up to reads no string",
@@ -290,6 +294,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a candidate agrees where every class of its cells is allowed at its position",
                     "a candidate is refuted where a class of its cells is a definite counterexample",
                     "an atom is a connective's identity on some cell",
+                    "a leaf of the anchored copy agrees wherever its plain twin agrees, at the same position, with the twin's form and its vacuity",
                 ],
                 ["compose"] =
                 [
@@ -363,6 +368,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 [
                     "a call's operands' imports are gathered beneath each stratum, one an ordinal",
                     "a pair's import beneath a stratum is the product of its places' imports there",
+                    "a parameter's place holds its type's values and null, within its type's range, beneath every stratum its pair's other place is read beneath",
+                    "a parameter's place holds the bands its type's strings may hold but those no target its set serves is sent",
+                    "a pair of a place and a parameter's place imports the product of theirs beneath a stratum",
+                    "a pair of a place and a parameter's place holds both places' characters",
+                    "an anchor place holds its parameter's type's values and null, within its type's range, beneath every stratum its pair's other place is read beneath",
+                    "an anchor place holds its parameter's characters but each band its set's string order parts or moves, and each class within one, under a bounded set",
                 ],
                 ["image"] =
                 [
@@ -386,13 +397,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "an operand read at an ordinal its function's rows name no key of lets its call be absent",
                     "a literal operand at an ordinal its function's rows name no key of, nor any literal of, lets its call be absent",
                     "a comparison of two readings of one kind is an atom of their pair, with what each reading's order holds",
+                    "a parameter is read by its type's parameter reading over its own place",
+                    "a parameter read as an anchor is read by its parameter reading over its anchor place",
                 ],
                 ["fold"] =
                 [
                     "a LIKE over a fold S images proposes each case-insensitive affix its set's rows match alike that says its pattern, over the fold's subject",
                 ],
             });
-            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(209, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, the vocabulary's two that read the element a traversal yields, and its three that derive which reading reads each class from the rows naming each reading's evaluator");
+            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(220, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, the vocabulary's two that read the element a traversal yields and its three that derive which reading reads each class from the rows naming each reading's evaluator, but for its comparison with a parameter, an atom of the facts graph's alone; the five that read a parameter as a place of its own, the six of the anchored copy and the one that reads REVERSE's comparison in a WHERE with a parameter as Azure answers it (3B)");
         }
 
         /// <summary>
@@ -476,9 +489,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         [Fact]
         public void TheTargetsMergeIntoOneEntryForEachSettledKey()
         {
-            // An ordering against a boolean, which no row measures.
-            var once = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, True, True);
-            var twice = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, True, False);
+            // An ordering against an array, which no row measures.
+            var once = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, CosmosValueClass.Array, CosmosValueClass.Array);
+            var twice = MeasuredKey.Of(CosmosServiceTest.LessOrEqual, CosmosValueClass.Array, CosmosValueClass.Object);
             var theory = RenderingTheory.Define(ProbeRows.Planted([.. ProbeRows.Rows,
                 new("Service.Planted", once, RenderingTarget.Emulator, CosmosAnswer.False),
                 new("Service.Planted", twice, RenderingTarget.Emulator, CosmosAnswer.False),
@@ -649,7 +662,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Every reader the loader builds has the row its cuts read (<c>CosmosPredicateLoader.Value</c> and <c>Cast</c>), and
-        /// every row names one. A numeric cast of the raw value has none: each column casts its own way, which no row
+        /// so does every parameter's reading S's reads rule builds, its typed reading's (3B); and every row names one. A numeric cast of the raw value has none: each column casts its own way, which no row
         /// measures, so an atom read through it is never evaluated.
         /// </summary>
         [Fact]
@@ -667,6 +680,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .Append(PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader))
                 // A JSON_QUERY with no clause, which a loading reading places builds (G8).
                 .Append(PredicateAtom.QueryReader)
+                // A parameter's reading of each type a typed reading is of, which S's reads rule builds (3B).
+                .Concat(scalars.Concat(["VARCHAR", "CHAR"]).Select(PredicateAtom.ParameterReader))
                 .ToList();
 
             // Each raw reading again through each declared column (rawtyped).

@@ -374,7 +374,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// <param name="executor">Executes the statement.</param>
         /// <param name="root">The context the statement is executing against, whose values close the slots a prepared statement left open.</param>
         /// <param name="query">The statement, rendered with <paramref name="batchSize"/> key parameters.</param>
-        /// <param name="prefix">The key parameters' name prefix.</param>
+        /// <param name="prefix">The key parameters' name prefix, or <c>null</c> where the statement names no key.</param>
         /// <param name="batchSize">How many build rows one fetch serves, and how many key parameters the statement carries.</param>
         /// <param name="buildKey">Reads the join key from a build row.</param>
         /// <param name="rowBuilder">Builds a container row from the JSON value it arrived as.</param>
@@ -404,8 +404,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// </param>
         /// <param name="unrestricted">
         /// The statement without the key restriction, which a batch holding a key that cannot be sent
-        /// (<see cref="Sent"/>) is fetched by; the planned join always gives it. A batch holding such a key fails by name
-        /// where none is given.
+        /// (<see cref="Sent"/>) is fetched by, and every batch where <paramref name="prefix"/> is <c>null</c>; the planned
+        /// join always gives it. A batch holding such a key fails by name where none is given.
         /// </param>
         /// <returns>The joined rows.</returns>
         /// <exception cref="ArgumentNullException">Any required argument is <c>null</c>.</exception>
@@ -414,7 +414,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             ICosmosQueryExecutor executor,
             org.apache.calcite.DataContext root,
             CosmosQuery query,
-            string prefix,
+            string? prefix,
             int batchSize,
             Func<TBuild, object?> buildKey,
             Func<JsonElement, TProbe> rowBuilder,
@@ -471,7 +471,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             ICosmosQueryExecutor executor,
             org.apache.calcite.DataContext root,
             CosmosQuery query,
-            string prefix,
+            string? prefix,
             int batchSize,
             Func<TBuild, object?> buildKey,
             Func<JsonElement, TProbe> rowBuilder,
@@ -498,7 +498,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             readonly IClrCursor<TBuild> _build;
             readonly ICosmosQueryExecutor _executor;
             readonly CosmosQuery _query;
-            readonly string _prefix;
+            readonly string? _prefix;
             readonly int _batchSize;
             readonly Func<TBuild, object?> _buildKey;
             readonly Func<JsonElement, TProbe> _rowBuilder;
@@ -542,7 +542,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 IClrCursor<TBuild> build,
                 ICosmosQueryExecutor executor,
                 CosmosQuery query,
-                string prefix,
+                string? prefix,
                 int batchSize,
                 Func<TBuild, object?> buildKey,
                 Func<JsonElement, TProbe> rowBuilder,
@@ -695,7 +695,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 var keys = new List<object?>();
                 var spelled = new List<object?>();
                 var seen = new HashSet<object>();
-                var unnamed = false;
+                // A statement naming no key, its restriction declined when the plan was implemented, fetches every batch
+                // without it.
+                var unnamed = _prefix is null;
 
                 foreach (var row in _batch)
                 {
@@ -767,7 +769,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 // Every document the probe keeps, where the restriction cannot name a key of the batch.
                 var statement = unnamed
                     ? _unrestricted ?? throw new CosmosExecutionException("A lookup key cannot be sent, and the join was given no statement to fetch its batch without the key restriction.")
-                    : Bind(_query, _prefix, _batchSize, spelled);
+                    : Bind(_query, _prefix!, _batchSize, spelled);
 
                 var cursor = await _executor.OpenAsync(statement, cancellationToken: cancellationToken).ConfigureAwait(false);
 

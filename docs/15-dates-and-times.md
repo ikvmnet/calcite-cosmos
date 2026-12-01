@@ -7,10 +7,10 @@ an encoding the service defines.
 
 Filtering and sorting on instants is common, and this chapter says which such queries the service
 answers and which are computed in process. The service answers `_ts` (15.1) and a calendar date read
-with a plain cast where the container declares its shape (15.3). An instant stored as ISO-8601 text
-is read in Calcite with a parse, and a comparison, a sort or a projection through a parse is computed
-in process (15.2): the parse reads strings the declared pattern admits as instants their text does
-not compare as.
+with a plain cast, compared with a literal or sorted on, where the container declares its shape (15.3).
+An instant stored as ISO-8601 text is read in Calcite with a parse, and a comparison, a sort or a
+projection through a parse is computed in process (15.2): the parse reads strings the declared pattern
+admits as instants their text does not compare as.
 
 ## 15.1 `_ts`
 
@@ -65,8 +65,8 @@ format, every stored shape and a parameter in place of the literal, so the compa
 Calcite makes it, over the documents the rest of the query sends.
 
 **The text itself compares at the service.** `JSON_VALUE` with no parse is a string, and a comparison
-of it with a literal in the stored spelling, or with a parameter, is sent as it is where the schema
-declares the path a string — and so is a sort on it (Chapter 9.3):
+of it with a literal in the stored spelling, or with a parameter (Chapter 8.7), is sent as it is where the
+schema declares the path a string — and so is a sort on it (Chapter 9.3):
 
 ```sql
 WHERE JSON_VALUE(c."DOC", '$.at') > '2024-02-01T00:00:00Z'
@@ -95,7 +95,8 @@ or `Z` as `'T'` and `'Z'` (doubled again inside a SQL string, as above):
 | `12:30:00` | a time of day | `%H:%M:%S`, `HH24:MI:SS` |
 
 Use `PARSE_DATETIME` for an instant; `PARSE_DATE` over a full instant throws the clock away. A calendar
-date is better read with a plain cast, which pushes (15.3), than with `PARSE_DATE`, which does not.
+date is better read with a plain cast, which pushes against a literal (15.3), than with `PARSE_DATE`,
+which does not.
 
 ### The format that looks right and is not
 
@@ -142,8 +143,8 @@ string, the adapter does not push them either: pushing would return rows for a q
 anywhere else, raises an error. They stay in process, where they raise as they always would.
 
 **A calendar date read with a cast pushes**, where the container declares `^[0-9]{4}-[0-9]{2}-[0-9]{2}$`:
-a comparison as `DATE` or `TIMESTAMP` with a literal that falls on a day's midnight or with a parameter,
-and a sort and a page on it.
+a comparison as `DATE` or `TIMESTAMP` with a literal that falls on a day's midnight, and a sort and a page
+on it.
 
 ```sql
 WHERE CAST(JSON_VALUE(c."DOC", '$.day') AS DATE) > DATE '2024-01-15'
@@ -155,6 +156,13 @@ the pattern admits it. A comparison sent to the service compares the stored stri
 month's last day a stored `2024-03-00` is missed by `=` and `<=` and kept by `<>` and `>`, where Calcite
 reads it as that day; `<` and `>=` agree. And a sort on the cast before another key orders `2024-02-29`
 and `2024-03-00` apart, where Calcite ties them for the next key (Chapter 23).
+
+**Compared with a parameter in a filter, it is computed in process**, whatever the value and the operator:
+under `=`, `<>`, `<=`, `>` and `IN` for day `00`'s sake, the stored strings compared would lose or keep that
+document at a month's end, and under `<` and `>=` until the plan reads the cast. In a
+condition Chapter 23 names, a filter on a `CASE`'s value among them, and in a condition of a `CASE` in a
+select list, a grouping key or a sort key, it is still sent on the stored strings, as is a date read through
+`SAFE_CAST` or `TRY_CAST` and compared with a parameter.
 
 **A time of day read with a cast to `TIME` is computed in process.** The cast adds a field past its
 range on, so `12:60:00` is 13:00 and `12:30:99` is 12:31:39, though its text sorts before `12:31:00`,
@@ -204,7 +212,7 @@ describes it. Such a container is correctly left alone: its strings do not sort 
 To compare and sort the stored text at the service, write instants in one fixed shape — for example
 with a converter that always writes `yyyy-MM-ddTHH:mm:ssZ` or `yyyy-MM-ddTHH:mm:ss.fffZ` — and declare
 that pattern: such a writer's strings compare as their instants do (15.2). A calendar date written in
-one shape pushes through a plain cast as well (15.3).
+one shape pushes through a plain cast as well, against a literal (15.3).
 
 ## 15.7 Date functions
 

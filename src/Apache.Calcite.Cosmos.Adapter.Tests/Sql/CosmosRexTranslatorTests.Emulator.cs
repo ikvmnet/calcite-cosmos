@@ -176,7 +176,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             /// <summary>
             /// An ordering against a parameter, over a path that may hold U+0000: refused under the emulator whatever the
             /// value, nothing weaker being sent for it (owner, 2026-11-01: "Cut it"), so the filter above stays in process.
-            /// Under Azure it is anchored on the value, as before.
+            /// Under Azure its verdict is anchored on the value, which the translator refuses since 3B's switch: the rendering
+            /// graph writes the anchored form where the conjunct is its own, and the translator writes only a conjunct it keeps
+            /// (one holding an opaque term or a <c>UUID</c> cast compared with a parameter), which is then computed in process.
             /// </summary>
             [Fact]
             public void AnOrderingOverTextThatMayHoldANulIsRefusedAgainstAParameter()
@@ -188,9 +190,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 Translator(CosmosServiceTarget.Emulator, Strings()).TryTranslateConjunct(above, out _).Should().BeFalse();
                 _t._parameters.Comparisons.Should().BeEmpty();
 
-                Translator(CosmosServiceTarget.Azure, Strings()).TranslateConjunct(below).Should().Be("(c.name < @p0)");
-                _t._parameters.Comparisons.Single().Should().Match<CosmosOrderComparison>(c => c.Anchor == CosmosOrderAnchor.Text && c.Weakened == "(c.name < @p1)");
-                _t._parameters.Parameters.Should().HaveCount(2);
+                Translator(CosmosServiceTarget.Azure, Strings()).TryTranslateConjunct(below, out _).Should().BeFalse("an anchored verdict is refused since the switch");
+                _t._parameters.Comparisons.Should().BeEmpty("nothing is recorded for the reader");
             }
 
             /// <summary>

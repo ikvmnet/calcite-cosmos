@@ -192,19 +192,19 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         }
 
         /// <summary>
-        /// Where the left of a pair lies against the right under a comparator: two numbers equal on a place's diagonal, and a
-        /// number against a point by its value as the comparator reads one; two strings as they compare at two points; a cell
-        /// parted by UTF-16 unit as it is parted, but either way where the sides may hold two bands S's rules found the set's
-        /// comparators rank apart from that order (<see cref="LeafReads.Departs"/>), and anywhere where either side may hold a
-        /// band they move (<see cref="LeafReads.Moved"/>), two points too, or is a point holding a class they found unkept
-        /// (<see cref="LeafReads.Unkept"/>); anywhere otherwise.
+        /// Where the left of a pair lies against the right under a comparator: two numbers equal on a place's diagonal, and
+        /// elsewhere where the cell lies one way as the service holds each side (<see cref="Held"/>, 3B); two strings as they
+        /// compare at two points; a cell parted by UTF-16 unit as it is parted, but either way where the sides may hold two
+        /// bands S's rules found the set's comparators rank apart from that order (<see cref="LeafReads.Departs"/>), and
+        /// anywhere where either side may hold a band they move (<see cref="LeafReads.Moved"/>), two points too, or is a point
+        /// holding a class they found unkept (<see cref="LeafReads.Unkept"/>); anywhere otherwise.
         /// </summary>
         static IEnumerable<CosmosValueClass> Sides(PathCell.Pair pair, CosmosAnswer comparator, ValueSet<(CosmosAnswer, string)> readings, LeafReads reads)
         {
             CosmosValueClass[] anywhere = [CosmosValueClass.Below, CosmosValueClass.Equal, CosmosValueClass.Above];
             if (IsNumberCell(pair.Left))
-                return pair.Order == 0 ? [CosmosValueClass.Equal]
-                    : pair.Right is PathCell.Point { Value: var v } && TryNumberOf(v, out var c) ? Numeric(pair.Left, c, comparator, readings) ?? anywhere
+                return pair.OneValue ? [CosmosValueClass.Equal]
+                    : pair.Compared(Held(pair.Left, comparator, readings, reads.Readings.Left), Held(pair.Right, comparator, readings, reads.Readings.Right)) is int sign ? [Side(sign)]
                     : anywhere;
 
             var unsaid = Bands(pair.Left).Overlaps(reads.Moved) || Bands(pair.Right).Overlaps(reads.Moved) || Unkept(pair.Left, reads) || Unkept(pair.Right, reads);
@@ -223,6 +223,35 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>A cell of numbers, or a point holding one.</summary>
         static bool IsNumberCell(PathCell cell) => cell is PathCell.Numbers || cell is PathCell.Point { Value: var v } && IsNumber(v);
+
+        /// <summary>
+        /// How the service holds one side of a pair of numbers under a comparator of numbers, as a side's value is compared:
+        /// by itself, by its double, or either (3B). A value the statement sends, which a parameter's reading reads, as the
+        /// kind the bind sends its type as (<see cref="ParameterValueKinds"/>): a long by itself, a double by its double. A
+        /// stored one as the target holds it: a whole number within int64 as the comparator's readings say S handed its
+        /// order's entry (<c>Service.IntegersOrderExactly</c>, <c>Service.IntegralNumbersReadBackAsHeld</c>), by its value,
+        /// its double, or both where a target holds one written with a point as a double and the cell keeps no spelling; and
+        /// any other number, a fraction or one past int64, by its double (<c>Service.NumbersBeyondLongCompareAsDoubles</c>).
+        /// The service compares two held values by value, an int64 against a double unrounded, which is the comparison
+        /// <see cref="PathCell.Pair.Compared"/> makes of the ways it is handed.
+        /// </summary>
+        static (bool Value, bool Double) Held(PathCell cell, CosmosAnswer comparator, ValueSet<(CosmosAnswer, string)> readings, string? reading)
+        {
+            if (NumberOrders.Contains(comparator) == false)
+                throw new ArgumentOutOfRangeException(nameof(comparator), comparator, "No comparator of numbers the leaf evaluates: S's roles hand none other.");
+
+            if (reading is not null && ParameterValueKinds.SentBy(reading) is { } sent)
+                return (sent == ParameterValueKinds.Long, sent == ParameterValueKinds.Double);
+
+            var whole = (readings.Contains((comparator, "value")), readings.Contains((comparator, "double")));
+            return cell switch
+            {
+                PathCell.Point { Value: var v } when TryNumberOf(v, out var x) && x == decimal.Truncate(x) && x >= long.MinValue && x <= long.MaxValue => whole,
+                PathCell.Numbers { Integral: true } n when n.Side(long.MinValue - 1m) == 1 && n.Side(long.MaxValue + 1m) == -1 => whole,
+                PathCell.Numbers { Integral: true } n when n.Side(long.MaxValue) != 1 && n.Side(long.MinValue) != -1 => (whole.Item1, true),
+                _ => (false, true),
+            };
+        }
 
         /// <summary>The bands a string cell's characters may be in.</summary>
         static ValueSet<string> Bands(PathCell cell) => cell switch

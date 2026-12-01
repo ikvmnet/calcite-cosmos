@@ -209,19 +209,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// <para>
-        /// A predicate, as <see cref="Translate"/> writes one, and one more thing: a comparison of a path with a parameter
-        /// whose exactness the value decides may be written here, and is recorded beside the parameters
-        /// (<see cref="CosmosOrderComparison"/>), with the conjunct it sits in (<see cref="CosmosRecheck"/>). Where the
-        /// value is no anchor the reader sends a weaker comparison in its place and rechecks the conjunct, which keeps
-        /// exactly Calcite's where <c>AND</c> and <c>OR</c> alone lead to the comparison: a weaker leaf there makes a weaker
-        /// conjunct, which beside the others the service applies is a superset of the conjunction. Under a <c>NOT</c> or
-        /// in a value it would not be, and there it is refused as before.
+        /// A predicate, as <see cref="Translate"/> writes one. A comparison of a path with a parameter whose exactness the
+        /// value decides is refused here as anywhere (<see cref="WriteComparand"/>): where the conjunct is the rendering
+        /// graph's, its printer writes such an ordering over the parameter's anchor place and records it for the reader's
+        /// recheck, and a conjunct the translator keeps, one holding an opaque term or a <c>UUID</c> cast compared with a
+        /// parameter, is computed in process.
         /// </para>
         /// </remarks>
         /// <param name="node">The conjunct.</param>
         /// <returns>The Cosmos SQL text.</returns>
         /// <exception cref="CosmosTranslationException">The conjunct has no Cosmos equivalent.</exception>
-        public string TranslateConjunct(RexNode node) => TranslateAs(node, value: false, conjunct: true);
+        public string TranslateConjunct(RexNode node) => TranslateAs(node, value: false);
 
         /// <inheritdoc cref="TranslateConjunct(RexNode)" />
         /// <param name="node">The conjunct.</param>
@@ -238,80 +236,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             {
                 expression = null;
                 return false;
-            }
-        }
-
-        /// <summary>
-        /// The nodes of the top-level conjunct being translated by <see cref="TranslateConjunct"/> that <c>AND</c> and
-        /// <c>OR</c> alone lead to from it, itself among them; or <c>null</c>. Where an anchored comparison may be, a
-        /// weaker one there making the conjunct weaker (<see cref="CosmosRecheck"/>).
-        /// </summary>
-        HashSet<RexNode>? _positive;
-
-        /// <summary>
-        /// What each operand of an <c>AND</c> or an <c>OR</c> in <see cref="_positive"/> was written as, for a conjunct
-        /// the reader rechecks; and which comparison each anchored one is among the parameters'.
-        /// </summary>
-        Dictionary<RexNode, string>? _written;
-
-        /// <inheritdoc cref="_written" />
-        Dictionary<RexNode, int>? _compared;
-
-        /// <summary>
-        /// Determines whether a filter's condition may hold a comparison of a path with a parameter whose exactness at
-        /// the service the value decides — one the reader may recheck row by row.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>Asked by the binding walk</b>, for <see cref="CosmosClauses.Recheck"/>, of the condition and the declaration
-        /// alone: an ordering comparison of something with a bare parameter, which <c>AND</c> and <c>OR</c> alone lead to
-        /// from the condition, that the declaration does not prove exact. A conjunct rendered from its stratum may be
-        /// proved by a sibling the declaration knows nothing of; this answers yes for it all the same, which declines a
-        /// consumer the comparison would not have stopped and never folds one it would. The facts only grow from the
-        /// declaration to a stratum, and a comparison the declaration proves no stratum anchors.
-        /// </para>
-        /// <para>
-        /// Cheap where it is asked most: a condition with no parameter in an ordering comparison is answered from its
-        /// shape, and a translator is built only for one that has.
-        /// </para>
-        /// </remarks>
-        /// <param name="condition">The filter's condition.</param>
-        /// <param name="fields">The binding of the filtered input.</param>
-        /// <param name="readings">How each field is read back.</param>
-        /// <param name="container">The container, whose declaration is asked; <c>null</c> for none.</param>
-        /// <param name="rexBuilder">A builder over the condition's types.</param>
-        /// <returns><c>true</c> where a conjunct may be rechecked.</returns>
-        internal static bool MayRecheck(RexNode condition, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, Metadata.CosmosContainerMetadata? container, RexBuilder rexBuilder)
-        {
-            CosmosRexTranslator? translator = null;
-            return Holds(condition);
-
-            // Every AND taken apart, as the filter statement reads its conjuncts (CosmosFilterStatement.ConjunctsOf), and
-            // every OR beneath them, where a comparison is rechecked as part of its conjunct (CosmosRecheck).
-            bool Holds(RexNode node)
-            {
-                if (node is not RexCall call)
-                    return false;
-
-                if (call.getKind() == SqlKind.AND || call.getKind() == SqlKind.OR)
-                {
-                    for (var i = 0; i < call.getOperands().size(); i++)
-                        if (Holds(Operand(call, i)))
-                            return true;
-
-                    return false;
-                }
-
-                if (call.getOperands().size() != 2 || IsOrderingComparison(KindOf(call)) == false)
-                    return false;
-
-                var left = StripVariantCoercion(Operand(call, 0));
-                var right = StripVariantCoercion(Operand(call, 1));
-                if (left is not org.apache.calcite.rex.RexDynamicParam && right is not org.apache.calcite.rex.RexDynamicParam)
-                    return false;
-
-                translator ??= new CosmosRexTranslator(rexBuilder, fields, new CosmosParameterList(), container is null ? JsonFactSet.Empty : CosmosOracle.For(container.Facts).Declared, null, container, readings);
-                return translator.CompareOrder(left, right, IsInclusive(KindOf(call))).IsProved == false;
             }
         }
 
@@ -348,7 +272,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             }
         }
 
-        string TranslateAs(RexNode node, bool value, bool conjunct = false)
+        string TranslateAs(RexNode node, bool value)
         {
             if (node is null)
                 throw new ArgumentNullException(nameof(node));
@@ -361,75 +285,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             RequireStringFunctionsAgree(expanded);
 
             var saved = _value;
-            var savedPositive = _positive;
-            var savedWritten = _written;
-            var savedCompared = _compared;
             _value = value;
-            _positive = conjunct ? Positive(expanded) : null;
-            _written = conjunct ? new Dictionary<RexNode, string>(ReferenceEqualityComparer.Instance) : null;
-            _compared = conjunct ? new Dictionary<RexNode, int>(ReferenceEqualityComparer.Instance) : null;
 
             try
             {
                 var builder = new StringBuilder();
                 Write(builder, expanded);
-
-                // A conjunct holding a comparison a parameter decides is rechecked whole where one is no anchor.
-                if (_compared?.Count > 0)
-                    _parameters.Recheck(Recheck(expanded) ?? throw new CosmosTranslationException("A comparison whose parameter decides its exactness sits where the reader cannot recheck its conjunct."));
-
                 return builder.ToString();
             }
             finally
             {
                 _value = saved;
-                _positive = savedPositive;
-                _written = savedWritten;
-                _compared = savedCompared;
             }
-        }
-
-        /// <summary>
-        /// Returns the nodes of a conjunct that <c>AND</c> and <c>OR</c> alone lead to, the conjunct among them.
-        /// </summary>
-        static HashSet<RexNode> Positive(RexNode conjunct)
-        {
-            var positive = new HashSet<RexNode>(ReferenceEqualityComparer.Instance);
-            Walk(conjunct);
-            return positive;
-
-            void Walk(RexNode node)
-            {
-                positive.Add(node);
-
-                if (node is RexCall call && (call.getKind() == SqlKind.AND || call.getKind() == SqlKind.OR))
-                    for (var i = 0; i < call.getOperands().size(); i++)
-                        Walk(Operand(call, i));
-            }
-        }
-
-        /// <summary>
-        /// Returns a conjunct as the reader rechecks it, from what its operands were written as; or <c>null</c> where a
-        /// leaf was written some other way than through its connective.
-        /// </summary>
-        CosmosRecheck? Recheck(RexNode node)
-        {
-            if (_compared!.TryGetValue(node, out var comparison))
-                return CosmosRecheck.Compared(comparison);
-
-            if (node is RexCall call && (call.getKind() == SqlKind.AND || call.getKind() == SqlKind.OR))
-            {
-                var operands = new List<CosmosRecheck>(call.getOperands().size());
-                for (var i = 0; i < call.getOperands().size(); i++)
-                    if (Recheck(Operand(call, i)) is CosmosRecheck operand)
-                        operands.Add(operand);
-                    else
-                        return null;
-
-                return CosmosRecheck.Of(call.getKind() == SqlKind.AND, operands);
-            }
-
-            return _written!.TryGetValue(node, out var written) ? CosmosRecheck.Answered(written) : null;
         }
 
         /// <summary>
@@ -818,7 +685,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (_spelled && _comparing == false && MayHoldText(parameter.getType()))
                 throw new CosmosTranslationException("Under the emulator a parameter that may hold text is computed in process where the service does not compare it: it stores U+0000 and U+FDD0 escaped, and what it does with either sent there was not measured.");
 
-            var name = _parameters.Add(SlotOf(parameter));
+            var name = _parameters.Add(CosmosParameterSlots.Of(parameter));
             if (_spelled)
                 _parameters.Spell(name);
 
@@ -868,33 +735,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             type?.getSqlTypeName() is not SqlTypeName name
             || name == SqlTypeName.CHAR || name == SqlTypeName.VARCHAR || name == SqlTypeName.ANY || name == SqlTypeName.VARIANT
             || name == SqlTypeName.OTHER || name == SqlTypeName.NULL || name == SqlTypeName.UNKNOWN;
-
-        /// <summary>
-        /// Returns the slot a parameter's value is bound into: its ordinal, its type, and the length its type holds a
-        /// value to.
-        /// </summary>
-        /// <remarks>
-        /// Calcite reads a parameter as its type (<c>RexToLixTranslator.visitDynamicParam</c>): its generated code
-        /// converts the value the data context holds to the type, and a <c>CHAR(n)</c> or a <c>VARCHAR(n)</c> holds a
-        /// string to <c>n</c> code units and a <c>BINARY(n)</c> or a <c>VARBINARY(n)</c> its bytes to <c>n</c>, truncated
-        /// (<c>checkExpressionPadTruncate</c>). Only a <c>CHAR</c> is padded: that step pads where what it holds
-        /// is text of no length, which a parameter's string is, and a parameter's bytes are not. The validator gives a
-        /// parameter the type of what it is compared with, so <c>JSON_VALUE(… RETURNING VARCHAR(1)) &lt; ?</c> bound to
-        /// <c>'xa'</c> compares with <c>'x'</c> in Calcite; sent as it was, the service compared with <c>'xa'</c> and kept
-        /// the rows holding <c>'x'</c>. And a long bound to a <c>DOUBLE</c> parameter through Calcite's own driver compares
-        /// as its double. So the slot carries the type and the length, and <see cref="Client.CosmosQueries.Bind"/>
-        /// converts the value and holds it to the length.
-        /// </remarks>
-        internal static CosmosDynamicValue SlotOf(org.apache.calcite.rex.RexDynamicParam parameter)
-        {
-            var type = parameter.getType();
-            var name = type?.getSqlTypeName();
-            var slot = new CosmosDynamicValue(parameter.getIndex()) { TypeName = name };
-
-            return (name == SqlTypeName.CHAR || name == SqlTypeName.VARCHAR || name == SqlTypeName.BINARY || name == SqlTypeName.VARBINARY) && type!.getPrecision() >= 0
-                ? slot with { Length = type.getPrecision(), Padded = name == SqlTypeName.CHAR }
-                : slot;
-        }
 
         void WriteInputRef(StringBuilder builder, RexInputRef inputRef)
         {
@@ -1866,20 +1706,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>Three operators act on the stored value in the field's place, and each has to ask.</b> A
+        /// <b>Two operators act on the stored value in the field's place, and each has to ask.</b> A
         /// field bound to a path lets an operator above it address the document — which is what the
         /// binding is for, and which says nothing about whether the stored value and the column agree.
-        /// The lookup join restricts <c>path IN (@k…)</c> and matches the column; a grouping key groups
-        /// the value the service holds and SQL groups the column; a sort orders by the path and SQL
-        /// orders the column. Each is right exactly where the two are the same value, and that is a
-        /// question about the field's <see cref="CosmosReading"/>, asked here once so that the three
-        /// cannot answer it three ways.
-        /// </para>
-        /// <para>
-        /// <b>The lookup join asks it</b>, of a key column the probe side reads as text: its
-        /// restriction is the raw <c>path IN (@k…)</c>, which is an equality against a parameter once
-        /// per key. See <c>CosmosLookupJoinRule.TryProbeKey</c>. So do a grouping key and a sort key.
-        /// Each asks <see cref="IsDeclared"/> of the facts it was handed.
+        /// A grouping key groups the value the service holds and SQL groups the column; a sort orders by
+        /// the path and SQL orders the column. Each is right exactly where the two are the same value,
+        /// and that is a question about the field's <see cref="CosmosReading"/>, asked here once so that
+        /// the two cannot answer it two ways. Each asks <see cref="IsDeclared"/> of the facts it was
+        /// handed. The lookup join's restriction, <c>path IN (@k…)</c> matched to the column, is an
+        /// equality with a parameter once per key, and the rendering graph decides it as it decides one
+        /// in a filter (<c>CosmosLookupJoinRule.TryProbeKey</c>).
         /// </para>
         /// <para>
         /// <b>Read as declared</b>, the column is the stored value — unless a <c>RETURNING</c> asserted
@@ -1910,10 +1746,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// A caller with an exception of its own takes it before asking. A grouping by the document
         /// column groups nothing, no two documents being equal, and a grouping by a field read as
         /// declared groups what the projection wrote, which for a typed accessor is its guard and not
-        /// the path — see <c>CosmosAggregate.GroupsAsTheColumnReads</c>. A lookup key read as
-        /// declared is bound as a parameter of its type, which no stored value of another type equals
-        /// — see <c>CosmosLookupJoinRule.IsRestrictedAsStored</c>. And a sort refuses an array however
-        /// it is read, the service's order over arrays not being SQL's — see
+        /// the path — see <c>CosmosAggregate.GroupsAsTheColumnReads</c>. And a sort refuses an array
+        /// however it is read, the service's order over arrays not being SQL's — see
         /// <c>CosmosSort.TryResolveSortKeys</c>.
         /// </para>
         /// </remarks>
@@ -2834,20 +2668,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             builder.Append('(');
 
-            // On a conjunct's AND and OR spine, what each operand is written as, which the conjunct's recheck reads
-            // back where it is no comparison of its own (CosmosRecheck).
-            var spine = _positive?.Contains(call) == true;
-
             for (var i = 0; i < operands.size(); i++)
             {
                 if (i > 0)
                     builder.Append(' ').Append(op).Append(' ');
 
-                var start = builder.Length;
                 Write(builder, (RexNode)operands.get(i));
-
-                if (spine)
-                    _written![(RexNode)operands.get(i)] = builder.ToString(start, builder.Length - start);
             }
 
             builder.Append(')');
@@ -3034,7 +2860,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// (<see cref="CosmosDynamicValue.Presence"/>).
         /// </summary>
         string Guard(org.apache.calcite.rex.RexDynamicParam parameter) =>
-            _parameters.Add(new CosmosDynamicValue(parameter.getIndex()) { Presence = true });
+            _parameters.Add(CosmosParameterSlots.Presence(parameter.getIndex()));
 
         /// <summary>
         /// Returns the parameters a comparison reads through operators that answer null for a null, each once: those
@@ -3351,12 +3177,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // the second: measured on the probe account, `c.s > @p` bound to U+1F600 keeps the
                 // strings above it by code point, which Calcite puts below.
                 //
-                // Unless the one thing missing is a parameter's characters, and AND and OR alone lead to the comparison
-                // from a conjunct of a WHERE: then it is exact where the value is an anchor, which the reader knows when
-                // it is bound, and otherwise sent weakened and its conjunct rechecked. See TryWriteAnchoredComparison.
-                if (refused.IsAnchored && TryWriteAnchoredComparison(builder, call, leftValue, rightValue, op, refused.Anchors[0]))
-                    return;
-
+                // Where the one thing missing is a parameter's characters too: the rendering graph writes an ordering exact
+                // for every anchor value, over its anchor place, with the reader's recheck, and the translator writes only a
+                // conjunct it keeps (one holding an opaque term, or a UUID cast compared with a parameter), whose anchored
+                // verdict it refuses as any other, so the conjunct is computed in process.
+                //
                 // So it is declined here and CosmosFilterSplitRule pushes what it implies: for a
                 // rendering, the comparison where the value is a string, and every non-string
                 // admitted for the recheck above.
@@ -3364,78 +3189,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             }
 
             WriteBinary(builder, left, right, op, compared: true);
-        }
-
-        /// <summary>
-        /// Writes a comparison of a path with a parameter whose exactness the value decides, as it is, and records it for
-        /// the reader with the two weaker forms it sends where the value is no anchor; or answers <c>false</c> where it is
-        /// not the shape that can be.
-        /// </summary>
-        /// <remarks>
-        /// <para>
-        /// <b>The shape: under <c>AND</c> and <c>OR</c> alone, a bare parameter, a path.</b> <c>AND</c> and <c>OR</c>
-        /// alone have to lead to the comparison from the conjunct <see cref="TranslateConjunct"/> was handed, so that a
-        /// weaker comparison makes a weaker conjunct, which the reader rechecks whole beside the others the service
-        /// applies (<see cref="CosmosRecheck"/>); and it has to be between a parameter and what
-        /// <see cref="CosmosRexPaths.TryResolvePath"/> names, whose value the reader can be handed in a member of its own. Anything else
-        /// is refused as an ordering comparison the service answers otherwise.
-        /// </para>
-        /// <para>
-        /// <b>Two slots for one parameter.</b> The exact comparison binds the value; the weakened one binds its bound,
-        /// <see cref="CosmosAnchorBound"/>, which <see cref="Client.CosmosQueries.Bind"/> writes from the same value. The
-        /// path is written on the left, the operator reversed where it was read the other way round, so that which bound
-        /// applies is decided once: below the value for <c>&gt;</c> and <c>&gt;=</c>, above it for <c>&lt;</c> and
-        /// <c>&lt;=</c>, where an empty prefix leaves only the type test.
-        /// </para>
-        /// </remarks>
-        /// <param name="builder">The statement under construction.</param>
-        /// <param name="call">The comparison.</param>
-        /// <param name="left">Its left side, beneath any box the validator's coercion put around it.</param>
-        /// <param name="right">Its right side, likewise.</param>
-        /// <param name="op">The operator, as read.</param>
-        /// <param name="anchor">What the value has to be for the comparison to be exact, as the verdict named it.</param>
-        /// <returns><c>true</c> where the comparison was written.</returns>
-        bool TryWriteAnchoredComparison(StringBuilder builder, RexCall call, RexNode left, RexNode right, string op, Metadata.CosmosOrderAnchor anchor)
-        {
-            if (_positive?.Contains(call) != true)
-                return false;
-
-            if (left is org.apache.calcite.rex.RexDynamicParam && right is not org.apache.calcite.rex.RexDynamicParam)
-            {
-                (left, right) = (right, left);
-                op = Reverse(op);
-            }
-
-            if (right is not org.apache.calcite.rex.RexDynamicParam parameter || _paths.TryResolvePath(left, out var path) == false || path is null)
-                return false;
-
-            var subject = new StringBuilder();
-            Write(subject, left);
-            var expression = subject.ToString();
-
-            var name = _parameters.Add(SlotOf(parameter));
-            var lower = op is ">" or ">=";
-            var bound = _parameters.Add(SlotOf(parameter) with { Bound = lower ? CosmosAnchorBound.Lower : CosmosAnchorBound.Upper });
-            if (_spelled)
-            {
-                _parameters.Spell(name);
-                _parameters.Spell(bound);
-            }
-
-            var exact = $"({expression} {op} {name})";
-            builder.Append(exact);
-
-            _compared![call] = _parameters.Recheck(new CosmosOrderComparison(
-                name,
-                bound,
-                op,
-                anchor,
-                expression,
-                exact,
-                lower ? $"({expression} >= {bound})" : $"({expression} < {bound})",
-                $"IS_STRING({expression})"));
-
-            return true;
         }
 
         /// <summary>
@@ -3610,10 +3363,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// the direction is decided once.
         /// </para>
         /// <para>
-        /// <b>Which facts.</b> The ones this translator was given, which is the same set the literal's
-        /// lowering is decided from in the filter rules: the conjunct cannot prove its own path's form,
-        /// a comparison against a parameter establishing nothing, so a guard proving it is a sibling
-        /// pushed beside it.
+        /// <b>Which facts.</b> The ones this translator was given, in a filter those the conjuncts
+        /// admitted in earlier rounds establish, however the facts graph reads them, where the literal's
+        /// lowering reads the siblings it reads exactly: the conjunct cannot prove its own path's form,
+        /// a comparison against a parameter saying only that its path is read, so a guard proving it is
+        /// a sibling pushed beside it.
         /// </para>
         /// </remarks>
         /// <param name="builder">The statement under construction.</param>

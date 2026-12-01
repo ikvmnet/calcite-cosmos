@@ -128,6 +128,13 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public IReadOnlyList<(RenderingTarget Target, CosmosServiceTest Test, string Shape, string Band)> Truncations { get; init; } = [];
 
         /// <summary>
+        /// Which calls, compared in a <c>WHERE</c> by a test with a value sent holding a band, each target answers otherwise
+        /// than the call's value compared, or is not vouched to answer as it (<c>CosmosAxiomRows.ReadFilterParts</c>), which S
+        /// reads of a pair of a call's place and a parameter's on a target a set serves (3B).
+        /// </summary>
+        public IReadOnlyList<(RenderingTarget Target, string Function, CosmosServiceTest Test, string Band)> FilterParts { get; init; } = [];
+
+        /// <summary>
         /// Which tests' case-insensitive forms match as the test over a fold, on each target, and the bands each row says
         /// nothing of (<c>CosmosAxiomRows.ReadFolds</c>, G6), which S reads of a <c>LIKE</c> over a fold (<c>foldedas</c>).
         /// None in a definition that names none, where no such <c>LIKE</c> is written case-insensitive.
@@ -140,6 +147,22 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// in a definition that names none, where every set is sent as written.
         /// </summary>
         public IReadOnlyList<(CosmosAnswer Comparator, string Band)> Rewrites { get; init; } = [];
+
+        /// <summary>
+        /// Which comparisons each comparator's spelling keeps exactly where Calcite keeps them, past the bands it rewrites or
+        /// moves (<c>CosmosAxiomRows.ReadKeeps</c>): what S's rule that places a pair anywhere over a moved band reads, so that
+        /// a comparison the spelling keeps is placed as its order parts the pair. None in a definition that names none, where
+        /// every comparison of a pair over a moved band lies anywhere.
+        /// </summary>
+        public IReadOnlyList<(CosmosAnswer Comparator, CosmosServiceTest Test)> Keeps { get; init; } = [];
+
+        /// <summary>
+        /// The string comparators a bound row names (<c>CosmosAxiomRows.ReadBounds</c>, 3B): those for which a bound cut
+        /// before a string's first unit in a band the comparator parts keeps every string Calcite keeps, the order
+        /// exception's lemma. S writes an anchor place only under a set every string comparator of which is among them; none
+        /// in a definition that names none, where no set is bounded.
+        /// </summary>
+        public IReadOnlyList<CosmosAnswer> Bounds { get; init; } = [];
 
         /// <summary>
         /// The classes a parameter holding a character of is never sent on a target (<c>CosmosAxiomRows.ReadUnsent</c>, G1): what

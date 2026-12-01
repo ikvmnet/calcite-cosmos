@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Sql;
@@ -75,6 +76,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             Pinned.Where(p => CosmosSqlFormReader.Read(p.Text, Parameters, notOverAnd: true).Form.Equals(p.Tree) == false).Select(p => p.Text)
                 .Should().Contain(Pinned[0].Text).And.Contain(Pinned[4].Text);
+        }
+
+        /// <summary>
+        /// A slot bound only when the statement runs reads, where the caller asks, as its parameter's place (3B): a value slot
+        /// compared with a path as the comparison of the path with the place, the guard's presence slot under <c>IS_NULL</c>
+        /// as the null test of the place, and both over the anchor place where the value slot is named anchored; a slot
+        /// carrying a stored form or a bound, a name nothing binds, and every slot where the caller does not ask stay opaque,
+        /// and each text is written back as given.
+        /// </summary>
+        [Fact]
+        public void ARunTimeSlotReadsAsItsParametersPlaceWhereAsked()
+        {
+            CosmosParameter[] slots =
+            [
+                new("@p0", new CosmosDynamicValue(0)), new("@p1", new CosmosDynamicValue(0) { Presence = true }), new("@p2", new CosmosDynamicValue(1)),
+                new("@p3", new CosmosDynamicValue(2) { Form = Adapter.Metadata.CosmosTemporalForms.Iso8601UtcMilliseconds }), new("@p4", new CosmosDynamicValue(0) { Bound = CosmosAnchorBound.Lower }),
+            ];
+            var (s, t) = (S("s"), S("t"));
+            var guard = Negated(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0)));
+            (string Text, ServiceForm Plain, ServiceForm Anchored)[] read =
+            [
+                ("(NOT IS_NULL(@p1) AND (c.s = @p0))", All(guard, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, s, PlaceSpellings.Parameter(0))),
+                    All(Negated(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Anchor(0))), ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, s, PlaceSpellings.Anchor(0)))),
+                ("((c.s > @p0) OR (c.t <= @p2))", Any(ServiceForm.ComparePathsOf(CosmosServiceTest.Greater, s, PlaceSpellings.Parameter(0)), ServiceForm.ComparePathsOf(CosmosServiceTest.LessOrEqual, t, PlaceSpellings.Parameter(1))),
+                    Any(ServiceForm.ComparePathsOf(CosmosServiceTest.Greater, s, PlaceSpellings.Anchor(0)), ServiceForm.ComparePathsOf(CosmosServiceTest.LessOrEqual, t, PlaceSpellings.Parameter(1)))),
+            ];
+            foreach (var (text, plain, anchored) in read)
+            {
+                CosmosSqlFormReader.Read(text, slots, slots: true).Should().Be(new ReadForm(plain, text), text);
+                CosmosSqlFormReader.Read(text, slots, slots: true, anchors: new HashSet<string> { "@p0" }).Should().Be(new ReadForm(anchored, text), text);
+                RenderingCheckRun.Opaque(CosmosSqlFormReader.Read(text, slots).Form).Should().BeTrue(text + " where no slot is asked for");
+            }
+
+            foreach (var opaque in new[] { "(c.s = @p3)", "(c.s >= @p4)", "(c.s = @p9)", "IS_NULL(@p0)", "IS_DEFINED(@p1)" })
+            {
+                var form = CosmosSqlFormReader.Read(opaque, slots, slots: true);
+                form.Written.Should().Be(opaque);
+                RenderingCheckRun.Opaque(form.Form).Should().BeTrue(opaque);
+            }
         }
 
         static string S(string name) => SqlValue.Spell(P(name));

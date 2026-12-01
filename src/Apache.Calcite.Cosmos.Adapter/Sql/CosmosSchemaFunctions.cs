@@ -46,15 +46,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         internal static Multimap Instance { get; } = Build();
 
         /// <summary>
-        /// Whether a call's operator is Calcite's wrapping of one of these declarations of an operator: by reference, the
-        /// declaration this table holds, never another function of the name, which a schema could mean otherwise.
+        /// The operator a call presents: where the call is Calcite's wrapping of one of these declarations, by reference, the
+        /// declaration this table holds, never another function of the name, which a schema could mean otherwise, the
+        /// operator it declares; and otherwise the call's own operator.
         /// </summary>
         /// <param name="called">The operator a call carries.</param>
-        /// <param name="op">The operator a declaration presents.</param>
-        /// <returns><c>true</c> where the call is one of this table's declarations of <paramref name="op"/>.</returns>
-        internal static bool Presents(SqlOperator? called, SqlFunction op) =>
+        internal static SqlOperator? Presented(SqlOperator? called) =>
             called is org.apache.calcite.sql.validate.SqlUserDefinedFunction user && user.getFunction() is CosmosSchemaFunction declared
-            && ReferenceEquals(declared.Operator, op) && Instance.containsEntry(op.getName(), declared);
+            && Instance.containsEntry(declared.Operator.getName(), declared) ? declared.Operator : called;
 
         /// <summary>
         /// Declares each operator once per arity it accepts.

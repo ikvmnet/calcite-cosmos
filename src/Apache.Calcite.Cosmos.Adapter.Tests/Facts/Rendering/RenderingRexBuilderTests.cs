@@ -45,17 +45,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// A printer (line 13, h15): a form's text as the statement the Rex is pushed in prints it, over the places of the
-        /// loader's reading of that Rex, or <c>null</c> where it prints none. <c>RenderingPrinter</c> is static, so the round
-        /// trip takes this in its place.
+        /// loader's reading of that Rex and the parameters the Rex holds, or <c>null</c> where it prints none.
+        /// <c>RenderingPrinter</c> is static, so the round trip takes this in its place.
         /// </summary>
-        internal delegate string? Printer(ServiceForm form, SqlPredicate read);
+        internal delegate string? Printer(ServiceForm form, SqlPredicate read, RexNode rex);
 
         // ── The round trip ─────────────────────────────────────────────────────────────────────────────────────────────
 
-        /// <summary>The printer as the filter beneath prints a form: over each place the loader read of the Rex, computed ones among them.</summary>
-        internal static Func<CosmosParameterList, Printer> Printed { get; } = parameters => (form, read) =>
+        /// <summary>
+        /// The printer as the filter beneath prints a form: over each place the loader read of the Rex, computed ones among
+        /// them, and each parameter the Rex holds as its own <c>RexDynamicParam</c> types it (3B).
+        /// </summary>
+        internal static Func<CosmosParameterList, Printer> Printed { get; } = parameters => (form, read, rex) =>
             RenderingPrinter.Print(form, read.Places.Distinct().ToDictionary(SqlValue.Spell, StringComparer.Ordinal), CosmosImplementor.DefaultRootAlias, parameters,
-                computed: RenderingPrinterTests.ComputedOf([read]));
+                computed: RenderingPrinterTests.ComputedOf([read]), slots: CosmosParameterSlots.In(rex).ToDictionary(p => p.Key,
+                    p => new RenderingPrinter.Slot(p.Value, CosmosRendering.HoldsStrings(p.Value.TypeName?.getName() ?? "ANY"), null)));
 
         /// <summary>
         /// What one round trip found wrong, each a line, the form the filter beneath sends, read back from its printed text,
@@ -113,7 +117,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             string? text;
             try
             {
-                text = printer(parameters)(sending, read);
+                text = printer(parameters)(sending, read, rex);
             }
             catch (Exception e) when (e is ArgumentException or CosmosTranslationException)
             {
@@ -124,7 +128,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 return ([$"not printed: {sending} over {read}"], null, mine);
 
             var computed = RenderingPrinterTests.ComputedOf([read]);
-            var back = CosmosSqlFormReader.Read(text, parameters.Parameters, places: computed.Count == 0 ? null : CosmosSqlFormReader.PlacesOf(computed.Values));
+            var back = CosmosSqlFormReader.Read(text, parameters.Parameters, places: computed.Count == 0 ? null : CosmosSqlFormReader.PlacesOf(computed.Values), slots: true);
             return back.Form.Text == sending.Text && back.Written == text ? ([], back.Form, mine) : ([$"altered: {sending} printed {text}, read back as {back.Form}"], back.Form, mine);
         }
 
@@ -190,12 +194,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             accessor.Tested is not RexCall call || call.getOperator().getName() is not ("JSON_VALUE" or "JSON_QUERY");
 
         /// <summary>
-        /// Whether the builder writes a form with a <c>CASE</c>: a ternary, or a comparison a guarded pair holds over a reader
-        /// that parses a string (<see cref="RenderingRexGrammar.Guarded"/>), which the translator writes no text of.
+        /// Whether the builder writes a form with a <c>CASE</c>: a ternary, a comparison a guarded pair holds over a reader
+        /// that parses a string (<see cref="RenderingRexGrammar.Guarded"/>), which the translator writes no text of, or a
+        /// comparison with a parameter beside <c>NOT IS_STRING</c> of its path (3B).
         /// </summary>
         internal static bool IsCased(ServiceForm form) => form.Subforms.Any(f => f.Kind == ServiceFormKind.Choose
             || f.Kind is ServiceFormKind.And or ServiceFormKind.Or && RenderingRexGrammar.GuardsOf(f) is var guards && f.Members.Any(m => m.Kind == ServiceFormKind.Compare
-                && guards.Contains(m.Path!) && m.Reader is { } r && RenderingRexGrammar.ClassOf(r) == r && RenderingRexGrammar.Written.IsGuarded(r, m.Literal!)));
+                && guards.Contains(m.Path!) && m.Reader is { } r && RenderingRexGrammar.ClassOf(r) == r && RenderingRexGrammar.Written.IsGuarded(r, m.Literal!))
+            || RenderingRexGrammar.StringGuardsOf(f) is var strings && f.Members.Any(m => m.Kind == ServiceFormKind.ComparePaths && strings.Contains(m.Path!)));
 
         /// <summary>A form up to absorption: its text as <see cref="Absorbed(ServiceForm)"/> keys it, and a junction's members.</summary>
         internal sealed record Absorption(string Key, ServiceFormKind Kind, IReadOnlyList<Absorption> Members);
@@ -237,7 +243,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         internal static bool DeclinedByTheCut(ServiceForm form) => form.Subforms.Any(m => m.Reader == PredicateAtom.TypedReader("DECIMAL")
             || m.Kind == ServiceFormKind.Compare && JsonValues.IsNumber(m.Literal!) && Math.Abs(JsonValues.NumberOf(m.Literal!)) >= 9007199254740992m);
 
-        static readonly PathValues Numbers = PathValues.OfKinds(ValueSet.Of(JsonValues.IntegerType, JsonValues.FractionType));
+        static readonly PathValues Numbers = PathValues.OfKinds(ValueSet.Of(JsonValues.IntegerType, JsonValues.FractionType)), Strings = PathValues.OfKinds(ValueSet.Of(JsonValues.StringType));
 
         /// <summary>
         /// A form claimed for an IR at a position under a set, each place the IR reads, a computed place's characters among
@@ -272,14 +278,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// States each atom a bundle reads beneath an arm whose conditions hold <c>IS_NUMBER</c> of its path as a number, which
-        /// is what the facts graph reads of that condition exactly.
+        /// States each atom a bundle reads beneath an arm whose conditions hold <c>IS_NUMBER</c> of its path as a number, and
+        /// one whose conditions hold <c>IS_STRING</c> of it as a string (3B), which is what the facts graph reads of that
+        /// condition exactly.
         /// </summary>
         static void StateArms(RenderingBundle bundle, IReadOnlyDictionary<JsonDocumentPath, PathValues> imported)
         {
             foreach (var beneath in bundle.Atoms.OfType<SqlPredicate.Beneath>().ToList())
-                if (beneath.Leaf.Paths.ToList() is [var leaf] && bundle.Strata[beneath.Stratum].Any(c => c is SqlPredicate.TypeTest { Test: "IS_NUMBER" } t && t.Paths.SequenceEqual([leaf])))
-                    bundle.Assume(ProbeRows.Source with { Stratum = beneath.Stratum }, beneath, PathValues.Meet(Numbers, imported[leaf]));
+                if (beneath.Leaf.Paths.ToList() is [var leaf])
+                    foreach (var (test, kinds) in new[] { ("IS_NUMBER", Numbers), ("IS_STRING", Strings) })
+                        if (bundle.Strata[beneath.Stratum].Any(c => c is SqlPredicate.TypeTest t && t.Test == test && t.Paths.SequenceEqual([leaf])))
+                            bundle.Assume(ProbeRows.Source with { Stratum = beneath.Stratum }, beneath, PathValues.Meet(kinds, imported[leaf]));
         }
 
         /// <summary>
@@ -333,7 +342,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Calcite renders a boolean as with <c>=</c>, which alone a template reads apart (A5), and over text a numeral with
         /// <c>=</c>, which a template reads as the string or the number (h09); a whole number with every
         /// operator, and over an accessor typed as a number, which alone the grammar compares with one, a fraction and one
-        /// past 2^53 too; a boolean with <c>=</c> and <c>&lt;&gt;</c>, and over <c>RETURNING BOOLEAN</c> every operator.
+        /// past 2^53 too; a boolean with <c>=</c> and <c>&lt;&gt;</c>, and over <c>RETURNING BOOLEAN</c> every operator; and
+        /// over a text accessor a parameter with every operator, the conjunct's own <c>RexDynamicParam</c> typed as Calcite
+        /// types one, as the comparand (3B).
         /// </summary>
         static IEnumerable<RexNode> Compared(RexNode accessor)
         {
@@ -354,6 +365,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     yield return Rex.makeCall(op, accessor, Rex.makeExactLiteral(new java.math.BigDecimal("2.5")));
                     yield return Rex.makeCall(op, accessor, Rex.makeExactLiteral(new java.math.BigDecimal("9007199254740993")));
                 }
+                if (accessor.getType().getSqlTypeName() == SqlTypeName.VARCHAR)
+                    yield return Rex.makeCall(op, accessor, Rex.makeDynamicParam(Nullable(SqlTypeName.VARCHAR), 0));
             }
         }
 
@@ -393,12 +406,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// every other builds, one testing a path with no accessor re-typed <c>ANY</c> (<see cref="TestsAField"/>) counted
         /// apart, the filter beneath's to decline; one S holds implied round trips.
         /// </summary>
-        internal static (int Shapes, int Exact, int Guarded, int Refused, int Implied, int Own, int Cased, List<string> Declined, List<string> Fields, List<string> Problems) Shapes(Func<Builder, Builder>? plant = null,
-            bool first = false, RenderingTheory? theory = null)
+        internal static (int Shapes, int Exact, int Guarded, int Refused, int Implied, int Own, int Cased, List<string> Declined, List<string> Fields, List<string> Problems, List<string> Paired) Shapes(
+            Func<Builder, Builder>? plant = null, bool first = false, RenderingTheory? theory = null)
         {
             theory ??= ProbeRows.ProbeTheory;
             var loading = new CosmosPredicateLoader.Loading(Fields, Readings, CosmosImplementor.DefaultRootAlias);
             var (shapes, exact, guarded, refused, implied, own, cased, declined, fields, problems) = (0, 0, 0, 0, 0, 0, 0, new List<string>(), new List<string>(), new List<string>());
+            var paired = new List<string>();
 
             // A part many shapes of one atom share, their core or a test, is claimed once a set.
             var claims = new Dictionary<(string, string, RenderPosition, Verdict, RenderingSet), RenderingVerdict>();
@@ -420,7 +434,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     {
                         var (conjunct, atom, term) = (atoms[i].Conjunct, atoms[i].Atom, terms[i]);
                         var accessors = loading.AccessorsOf(conjunct, Rex);
-                        Builder built = form => RenderingRexBuilder.Build(form, Rex, accessors);
+                        Builder built = form => RenderingRexBuilder.Build(form, Rex, accessors, CosmosParameterSlots.ParametersIn(conjunct));
                         var build = plant?.Invoke(built) ?? built;
                         var proposed = bundle.Scope.Rows(bundle.Theory.Candidate).Where(r => term.Id.Equals(r.Keys[0])).Select(r => ((ServiceForm)r.Keys[2], (RenderPosition)r.Keys[1]));
                         var held = Enum.GetValues<RenderPosition>().SelectMany(pos => (bundle.Scope.TryGet(bundle.Theory.Implied.Of(term, pos), out var forms) ? forms : ValueSet<ServiceForm>.Empty)
@@ -457,6 +471,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                             var (found, written, mine) = RoundTrip(form, pos, build, Printed, loading, (f, ir, at, verdict) => Claimed(f, ir, at, verdict, set, chars), ir => ir.Digest == atom.Digest,
                                 atom, ir => Sent(ir, set, chars: chars));
                             (own, exact, guarded, cased) = (own + mine, exact + (form.Text == written?.Text ? 1 : 0), guarded + (written is not null && form.Text != written.Text ? 1 : 0), cased + (IsCased(form) ? 1 : 0));
+                            if (written is not null && form.Subforms.Any(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.ParameterOf(f.Right) is not null))
+                                paired.Add($"{shown}, sent as {written}");
                             if (IsCased(form) && written is null && found.Count == 0)
                                 (DeclinedByTheCut(form) ? declined : found).Add(DeclinedByTheCut(form) ? shown : "declined beneath, short of the cut");
                             else if (written is null && found.Count == 0)
@@ -467,7 +483,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     }
                 }
 
-            return (shapes, exact, guarded, refused, implied, own, cased, declined, fields, problems);
+            return (shapes, exact, guarded, refused, implied, own, cased, declined, fields, problems, paired);
         }
 
         /// <summary>
@@ -482,7 +498,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         {
             GC.KeepAlive(ProbeRows.ProbeTheory);
             var started = System.Diagnostics.Stopwatch.GetTimestamp();
-            var (shapes, exact, guarded, refused, implied, own, cased, declined, fields, problems) = Shapes();
+            var (shapes, exact, guarded, refused, implied, own, cased, declined, fields, problems, paired) = Shapes();
             TestContext.Current.TestOutputHelper?.WriteLine($"{shapes} shapes: {refused} outside the grammar, built as nothing; {fields.Count} holding a test of a path over a field or "
                 + $"a call, the filter beneath's to decline; the rest written, {implied} of them S holds implied and round tripped: {exact} read back as themselves, {guarded} sent as S's form of what Calcite "
                 + $"reads of them, {cased} with a CASE ({declined.Count} of them declined beneath); {own} comparisons the atom's own; "
@@ -493,8 +509,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 TestContext.Current.TestOutputHelper?.WriteLine($"a test of a path over a field or a call: {shape}");
             foreach (var problem in problems)
                 TestContext.Current.TestOutputHelper?.WriteLine(problem);
+            foreach (var shape in paired)
+                TestContext.Current.TestOutputHelper?.WriteLine($"a comparison with a parameter: {shape}");
 
             (shapes - refused).Should().BeGreaterThan(500);
+            paired.Should().NotBeEmpty("a text accessor's inequality with a parameter is held implied as its string branch, and round trips beneath (3B)");
             refused.Should().BeGreaterThan(0, "a number over a cast, RETURNING DECIMAL or a raw value is outside the grammar bare, and a test over a raw column");
             cased.Should().BeGreaterThan(declined.Count, "a number over a cast, RETURNING DECIMAL or the text is written as its guarded pair");
             (exact + guarded).Should().Be(implied - declined.Count, "every shape S holds and the filter beneath admits is printed as itself, or as S's form of what Calcite reads of it");
@@ -563,7 +582,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 var accessors = statement.AccessorsOf(w.Conjunct);
                 var shown = $"{w.Set} {w.Input} {w.Name}/{w.Statement}/{w.Conjunct} {w.Mine}";
                 var loading = new CosmosPredicateLoader.Loading(statement.BindingForCheck.Fields, statement.BindingForCheck.Readings, CosmosImplementor.DefaultRootAlias);
-                Builder built = form => RenderingRexBuilder.Build(form, statement.RexBuilderForCheck, accessors);
+                Builder built = form => RenderingRexBuilder.Build(form, statement.RexBuilderForCheck, accessors, statement.ParametersOf(w.Conjunct));
                 // A weakening over an input holding no document column, of a path read through a field as text alone: no node
                 // names its raw value, a cast to ANY being the text Calcite holds, so over the one input that drops the column,
                 // a projection's, the builder writes no raw value and none is built.
@@ -1101,8 +1120,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             foreach (var w in Weakenings())
             {
                 var statement = w.Source!;
-                var (first, again) = (RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct)),
-                    RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct)));
+                var (first, again) = (RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct), statement.ParametersOf(w.Conjunct)),
+                    RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct), statement.ParametersOf(w.Conjunct)));
                 if (first is null && again is null && HoldsNoRawValue(w.Mine!, statement.AccessorsOf(w.Conjunct)))
                     continue;
                 var loading = new CosmosPredicateLoader.Loading(statement.BindingForCheck.Fields, statement.BindingForCheck.Readings, CosmosImplementor.DefaultRootAlias);
@@ -1134,12 +1153,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             {
                 // One the builder writes is pushed at most once, whatever the filter beneath then admits of it.
                 var statement = w.Source!;
-                if (RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct)) is not { } rex || statement.IsApplied(rex, []))
+                if (RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct), statement.ParametersOf(w.Conjunct)) is not { } rex || statement.IsApplied(rex, []))
                     continue;
 
                 pushed++;
                 var beneath = CosmosFilterStatement.ConjunctsOf(RexUtil.composeConjunction(statement.RexBuilderForCheck, java.util.Collections.singletonList(rex)));
-                var rebuilt = RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct))!;
+                var rebuilt = RenderingRexBuilder.Build(w.Mine!, statement.RexBuilderForCheck, statement.AccessorsOf(w.Conjunct), statement.ParametersOf(w.Conjunct))!;
                 if (statement.IsApplied(rebuilt, beneath) == false)
                     again.Add($"{w.Input} {w.Name}/{w.Statement}/{w.Conjunct} {w.Mine}: {rebuilt} beneath {string.Join(", ", beneath)}");
             }

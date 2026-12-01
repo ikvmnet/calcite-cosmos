@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -18,6 +19,31 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>A pair's spelling, of its left place's and its right's.</summary>
         public static string Of(string left, string right) => JsonSerializer.Serialize<string[]>([left, right], Relaxed);
+
+        /// <summary>
+        /// A parameter's place's spelling (3B), by its ordinal: <c>?0</c>, which no path's, call's or pair's spelling is, and
+        /// a form over it reads the parameter's value.
+        /// </summary>
+        public static string Parameter(long ordinal) => "?" + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// A parameter's anchor place's spelling (3B), by its ordinal: <c>?0!</c>, the parameter's read where only an anchor
+        /// may be bound, which a form over it reads as the parameter's value too.
+        /// </summary>
+        public static string Anchor(long ordinal) => Parameter(ordinal) + "!";
+
+        /// <summary>Whether a spelling is an anchor place's (<see cref="Anchor"/>).</summary>
+        public static bool IsAnchor(string? spelling) => spelling is ['?', .., '!'];
+
+        /// <summary>
+        /// The ordinal a parameter's place's spelling or its anchor place's names (<see cref="Parameter"/>,
+        /// <see cref="Anchor"/>), and whether it is the anchor's; <c>null</c> for any other spelling.
+        /// </summary>
+        public static (long Ordinal, bool Anchor)? ParameterOf(string? spelling) =>
+            spelling is ['?', .. var rest] && (IsAnchor(spelling) ? rest[..^1] : rest) is { Length: > 0 } digits && digits.All(char.IsAsciiDigit)
+                && long.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var ordinal)
+                ? (ordinal, IsAnchor(spelling))
+                : null;
 
         /// <summary>A pair's two places, or <c>null</c> for any other spelling.</summary>
         public static (string Left, string Right)? Sides(string spelling) =>

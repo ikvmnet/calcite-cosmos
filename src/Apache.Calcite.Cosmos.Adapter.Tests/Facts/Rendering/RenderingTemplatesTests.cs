@@ -28,23 +28,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     public sealed class RenderingTemplatesTests
     {
 
-        static readonly string Path = SqlValue.Spell(LabelPath);
+        static readonly string Path = SqlValue.Spell(LabelPath), Other = SqlValue.Spell(KindPath);
 
         /// <summary>
         /// Statements whose one conjunct the translator writes, each with the template whose form its text is: those whose
         /// reader, test and position no one-atom conjunct of the check run sends, which the run's own conjuncts hold the rest of.
         /// </summary>
         /// <summary>
-        /// Every template at both positions over every atom the inputs load, a synthetic atom of every shape and literal
-        /// beside them, and a parameter atom, spells without throwing; and every pair the rows ask spells a form, not the
-        /// sentinel, over a plain atom of the shape.
+        /// Every template at both positions over every atom the inputs load and a synthetic atom of every shape and literal
+        /// beside them spells without throwing; and every pair the rows ask spells a form, not the sentinel, over a plain
+        /// atom of the shape.
         /// </summary>
         [Fact]
         public void SpellIsTotal()
         {
             var loaded = AtomsOf(RenderingCheckRun.PerPullRequest.Value.Irs.Values);
             loaded.Should().NotBeEmpty();
-            var atoms = loaded.Concat(Synthetic(plain: false).Select(a => (a, Path))).Append((PredicateAtom.CompareParameter(PredicateAtom.TextReader, "<>"), Path)).ToList();
+            var atoms = loaded.Concat(Synthetic(plain: false).Select(a => (a, Path))).ToList();
             var thrown = new List<string>();
             foreach (var (atom, path) in atoms)
                 foreach (var id in System.Enum.GetValues<TemplateId>())
@@ -73,27 +73,79 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             TestContext.Current.TestOutputHelper?.WriteLine($"{loaded.Count} atoms loaded, {atoms.Count} in all; {asked.Count()} pairs asked of plain atoms; {Measured.Fits.Count} fits rows");
         }
 
-        /// <summary>A parameter atom has its own shape, which no row names, and every template spells the sentinel for it.</summary>
+        /// <summary>
+        /// S's vocabulary reads no atom of a comparison with a parameter of what it reads, by any operator, over the text, a
+        /// <c>RETURNING</c> or a raw value, where the facts graph's vocabulary reads one of its path: S reads the comparison
+        /// as an atom of the pair of the path and the parameter's place, where the reading is of a kind (3B), and a raw value
+        /// through no column, of none, pairs with nothing.
+        /// </summary>
         [Fact]
-        public void NoTemplateFitsAParameterAtom()
+        public void SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone()
         {
-            var parameters = Synthetic(plain: true).Select(a => a with { Operand = null, Points = null, Parameter = true }).ToList();
-            parameters.Select(RenderingTemplates.ShapeOf).Should().OnlyContain(s => s == RenderingTemplates.ParameterShape);
-            Measured.Fits.Should().NotContain(f => f.Shape == RenderingTemplates.ParameterShape);
-            parameters
-                .SelectMany(atom => System.Enum.GetValues<TemplateId>()
-                    .SelectMany(id => System.Enum.GetValues<RenderPosition>()
-                        .Select(pos => ProbeRows.Spell(id, pos, atom, Path))))
-                .Should().OnlyContain(f => f.Kind == ServiceFormKind.Opaque);
+            foreach (var op in new[] { "=", "<>", "<", "<=", ">", ">=" })
+                foreach (var (value, type, paired) in new[] { (Text(LabelPath), "VARCHAR", true), (Typed(LabelPath, "BIGINT"), "BIGINT", true), (Raw(LabelPath), "VARCHAR", false) })
+                {
+                    var compared = Cmp(value, op, Param(0, type));
+                    Saturation.PredicateVocabularyTests.AtomsIn(compared).Should().ContainSingle(compared.ToString()).Which.Parameter.Should().BeTrue();
+                    AtomsOf([compared]).Should().BeEmpty(compared.ToString());
+
+                    using var bundle = ProbeTheory.Open(RenderingCheckRun.AssertedSet);
+                    bundle.Write(compared);
+                    bundle.Run().StopReason.Should().Be(Eggnog.RunStopReason.Completed);
+                    var atoms = bundle.Scope.Rows(ProbeTheory.Ir.Atom).Select(r => (PredicateAtom)r.Keys[2]).ToList();
+                    if (paired)
+                        atoms.Should().ContainSingle(compared.ToString()).Which.Against.Should().Be(PredicateAtom.ParameterReader(type));
+                    else
+                        atoms.Should().BeEmpty("the raw value through no column is of no kind");
+                }
+        }
+
+        /// <summary>
+        /// The parameter templates spell a comparison with a parameter over its pair's spelling, the path's and the
+        /// parameter's own (3B): beside the parameter's null test, at <c>Pos</c> where it is not null and beneath a <c>NOT</c>
+        /// where it is; restricted to the path holding a value of the reading's type and the parameter not null; completed;
+        /// and the literal's string branch with the parameter for its literal, at <c>Pos</c> over a text reading's inequality
+        /// or ordering. Every <c>fits</c> row naming a parameter's reading is asked of a pair of its shape and spells a form, not
+        /// the sentinel; and none names a parameter's reading on the left, since no atom the loader builds has one there.
+        /// </summary>
+        [Fact]
+        public void TheParameterTemplatesSpellTheComparisonBesideTheParametersNullTest()
+        {
+            var (parameter, pair) = (PlaceSpellings.Parameter(0), PlaceSpellings.Of(Path, PlaceSpellings.Parameter(0)));
+            var atom = PredicateAtom.CompareReadings(PredicateAtom.TextReader, PredicateAtom.NotEqual, PredicateAtom.ParameterReader("VARCHAR"));
+            var (core, unbound) = (ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Path, parameter), ServiceForm.TestOf(CosmosServiceTest.IsNull, parameter));
+            var (defined, isNull, primitive) = (ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path), ServiceForm.TestOf(CosmosServiceTest.IsNull, Path), ServiceForm.TestOf(CosmosServiceTest.IsPrimitive, Path));
+            ProbeRows.Spell(TemplateId.ComparePaths, RenderPosition.Pos, atom, pair).Should().Be(core);
+            ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Pos, atom, pair).Should().Be(All(Negated(unbound), core));
+            ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Neg, atom, pair).Should().Be(Any(core, unbound));
+            ProbeRows.Spell(TemplateId.ParameterRestricted, RenderPosition.Pos, atom, pair).Should().Be(All(defined, Negated(isNull), primitive, Negated(unbound), core));
+            ProbeRows.Spell(TemplateId.ParameterCompleted, RenderPosition.Neg, atom, pair).Should().Be(Any(core, isNull, Negated(defined), Negated(primitive), unbound));
+            ProbeRows.Spell(TemplateId.ParameterStringBranch, RenderPosition.Pos, atom, pair).Should().Be(All(defined, Any(Negated(ServiceForm.TestOf(CosmosServiceTest.IsString, Path)), core)),
+                "the literal's string branch with the parameter for its literal");
+            ProbeRows.Spell(TemplateId.ParameterGuarded, RenderPosition.Pos, PredicateAtom.Compare(PredicateAtom.TextReader, PredicateAtom.NotEqual, JsonValues.Of("x")), Path).Kind
+                .Should().Be(ServiceFormKind.Opaque, "a parameter template spells no comparison with a literal");
+
+            Measured.Fits.Should().NotContain(f => f.Shape.StartsWith(PredicateAtom.ParameterReaders + ":", StringComparison.Ordinal), "no atom has a parameter's reading on the left");
+            var asked = Measured.Fits.Where(f => f.Shape.Contains(RenderingTemplates.ReadingKind + PredicateAtom.ParameterReaders + ":", StringComparison.Ordinal)).ToList();
+            asked.Select(f => f.Item1).Distinct().Should().BeEquivalentTo([TemplateId.ComparePaths, TemplateId.ParameterGuarded, TemplateId.ParameterRestricted, TemplateId.ParameterCompleted,
+                TemplateId.ParameterStringBranch]);
+            foreach (var (id, shape) in asked)
+            {
+                var parts = shape.Split('/');
+                var fitted = PredicateAtom.CompareReadings(parts[0], parts[1], parts[2].Substring(RenderingTemplates.ReadingKind.Length));
+                foreach (var pos in RenderingTemplateRows.Templates.Where(t => t.Item1 == id).Select(t => t.Item2))
+                    ProbeRows.Spell(id, pos, fitted, pair).Kind.Should().NotBe(ServiceFormKind.Opaque, $"{id} at {pos} over {shape}");
+            }
         }
 
         /// <summary>
         /// Every one-atom conjunct the check run's statements send — S's print — is the form some template spells for that
         /// atom, most of them the one the translator wrote it by, A1–A4, beneath its <c>NOT</c> where an atom stands at
-        /// <c>Neg</c>. Since the switch (h15) the translator writes no atom S reads: a parameter's atom spells the sentinel
-        /// (<see cref="NoTemplateFitsAParameterAtom"/>), and an opaque conjunct holds none. S sends a <c>CASE</c>, a constant,
-        /// a comparison of two readings and an atom over a computed place too, which hold no one atom of one path a template
-        /// spells: their forms are its rules'.
+        /// <c>Neg</c>. Since the switch (h15) the translator writes no atom S reads: S's vocabulary reads no atom of a comparison
+        /// with a parameter (<see cref="SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone"/>), whose conjunct the translator
+        /// writes until the switch, and an opaque conjunct holds none. S sends a
+        /// <c>CASE</c>, a constant, a comparison of two readings and an atom over a computed place too, which hold no one atom
+        /// of one path a template spells: their forms are its rules'.
         /// </summary>
         [Fact]
         public void EverySentAtomIsATemplatesForm()
@@ -308,9 +360,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// The Rex builder writes a string comparison over any reader, an ordering over a <c>VARIANT</c> field among them, a
         /// number over a <c>RETURNING</c> of a number type,
         /// never over a cast of the text nor <c>RETURNING DECIMAL</c>, which parse a string the service compares as none, a
-        /// boolean over <c>RETURNING BOOLEAN</c> alone, every type test over any reading, a call's among them; constants and
-        /// the connectives over them; nothing else. What Calcite answers of a member written over a field or a call is not the
-        /// grammar's: the filter beneath proves the Rex again and drops what it declines.
+        /// boolean over <c>RETURNING BOOLEAN</c> alone, every type test over any reading, a call's among them; a comparison with
+        /// a parameter (3B) through the text or the raw value cast to <c>VARCHAR</c>, and only beside <c>NOT IS_STRING</c> of its
+        /// path in an <c>OR</c>, never bare, beside <c>IS_STRING</c> in an <c>AND</c>, against an anchor or beside its null test,
+        /// and no test of a parameter; constants and the connectives over them; nothing else. What Calcite answers of a member
+        /// written over a field or a call is not the grammar's: the filter beneath proves the Rex again and drops what it declines.
         /// </summary>
         [Fact]
         public void RexWritableFollowsTheGrammar()
@@ -319,6 +373,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             ServiceForm Compare(string literal) => ServiceForm.CompareOf(CosmosServiceTest.Greater, Path, literal);
             var (text, raw, integer, boolean, cast) = (PredicateAtom.TextReader, PredicateAtom.RawReader, PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("BOOLEAN"),
                 PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader));
+            var (parameter, anchored) = (ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Path, PlaceSpellings.Parameter(0)), ServiceForm.ComparePathsOf(CosmosServiceTest.Less, Path, PlaceSpellings.Anchor(0)));
+            var (notString, defined) = (ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, Path)), ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path));
 
             var (s, n, f, t) = (JsonValues.Of("x"), JsonValues.Of(30m), JsonValues.Of(2.5m), JsonValues.Of(true));
             var cases = new (ServiceForm Form, string Reader, bool Writes)[]
@@ -339,6 +395,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 (ServiceForm.CompareOf(CosmosServiceTest.Equal, Path, s), PredicateAtom.RawIn("VARIANT"), true), (ServiceForm.CompareOf(CosmosServiceTest.NotEqual, Path, s), PredicateAtom.RawIn("VARIANT"), true),
                 (Compare(s), PredicateAtom.RawIn("ANY"), true),
                 (ServiceForm.TestOf(CosmosServiceTest.IsDefined, Path), PredicateAtom.CallReaders, true),
+                (parameter, text, false), (Any(notString, parameter), text, true), (Any(notString, parameter), PredicateAtom.CastReader("VARCHAR", raw), false),
+                (All(defined, Any(notString, parameter)), text, true), (Any(notString, parameter), raw, false), (Any(notString, parameter), integer, false),
+                (All(ServiceForm.TestOf(CosmosServiceTest.IsString, Path), parameter), text, false), (Any(notString, anchored), text, false),
+                (Any(ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, Other)), parameter), text, false),
+                (Any(notString, ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, Path, Other)), text, false),
+                (ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0)), text, false),
+                (Any(notString, All(ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsNull, PlaceSpellings.Parameter(0))), parameter)), text, false),
             };
 
             cases.Select(c => (c.Form.Text, c.Reader, Writes(c.Form, c.Reader))).Should().Equal(cases.Select(c => (c.Form.Text, c.Reader, c.Writes)));

@@ -60,11 +60,13 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>A one-way approximation, by design.</b> Said of every such comparison the declaration does not prove exact
-        /// (<see cref="Sql.CosmosRexTranslator.MayRecheck"/>), which is more than renders anchored: a sibling conjunct may
-        /// prove more in its stratum, and reading the strata in the walk would cost a scope per walk. A consumer declined
-        /// where it need not have been costs that consumer's clause in process; one folded where it should not have been
-        /// would answer wrongly, so the walk errs one way.
+        /// <b>Read off the admissions.</b> Said where some conjunct the rendering graph admitted stands in a form holding an
+        /// ordering over a parameter's anchor place, the one leaf the printer records for the reader
+        /// (<see cref="Metadata.CosmosFilterStatement.Rechecks"/>), of the statement the filter sends, and of the condition as
+        /// it is where that may be sent instead (<see cref="Metadata.CosmosFilterStatement.MayRecheck"/>). It is said of no
+        /// comparison the plan proves exact for every value, so a consumer above such a filter folds; and it may be said of
+        /// both statements where only one is sent, which declines a consumer the other would not have stopped and never
+        /// folds one it would, the one way to err.
         /// </para>
         /// <para>
         /// <b>Where it is asked, and where it is enforced.</b> Each rule that folds a consumer onto the rows of a filter

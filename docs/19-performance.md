@@ -25,8 +25,8 @@ In rough order of how much they matter:
    Avoid `SELECT *` and selecting `DOC` in hot paths.
 6. **Let joins fetch by key.** A join against a container is cheap when it can be a lookup join
    (Chapter 12), and costs a full read of the container when it cannot.
-7. **Declare what you know.** A JSON Schema turns UUID, numeric-text and calendar-date comparisons that
-   would read the container into indexed, routed ones (Chapters 14 and 15).
+7. **Declare what you know.** A JSON Schema turns UUID comparisons, and numeric-text and calendar-date
+   ones with a literal, that would read the container into indexed, routed ones (Chapters 14 and 15).
 8. **Index what you filter on.** A filter over a path the indexing policy excludes is a scan of that
    path. The adapter reads the indexing policy and prices such filters higher, but it cannot make them
    cheap.
@@ -106,7 +106,9 @@ statement used and which it could have used.
   a rare filter of many conditions up to about 300 ms — and the same filter planned again over the same
   schema looks the answer up, in a millisecond or less. A filter that differs only in a literal is a new
   filter, so an application that writes its values inline pays this for each new value; a parameter costs
-  nothing here, but over a path not declared a string sends only the property's presence (Chapter 8). A
+  nothing here, but over a path not declared a string sends only the property's presence, or for `<>`, and on
+  Azure for an ordering over a property whose declared strings stay below U+D800, that it holds another kind
+  or a string that compares so with the value (Chapter 8). A
   schema remembers its last 4,096 answers, about 4 MB, and beside them those the statements its planner
   still remembers were given: up to 256 statements for each container that declares a schema, and 256 for
   those that declare none. Each distinct filter also leaves values in the schema's rendering reasoning that
@@ -152,9 +154,14 @@ bounds. What that costs:
   and reads the statement again without its `OFFSET`/`LIMIT`, in order, stopping once the page is out and
   the next row below U+D800 has arrived. That is one more request, never more rows than sorting in process
   reads. A `DISTINCT` under an `OFFSET` is read that way from the start.
-- **Where a keyset seek's parameter holds such a character**, the comparison is sent weakened to the part
-  of the value below U+D800 and rechecked in process: the page reads from a little before the value
-  rather than from it.
+- **Where a keyset seek's parameter holds such a character**, the comparison is sent weakened to a bound
+  made from the part of the value below U+D800 and rechecked in process: the page reads from a little
+  before the value rather than from it. The seek's equality is compared in process then too.
+- **Where a parameter holds a lone surrogate** — half of a character beyond U+FFFF, which no statement can
+  carry — and the conjunct compares it elsewhere than in an ordering the bound serves, the conjunct is sent
+  as `true` in a statement written for that case, without its `OFFSET`/`LIMIT`, and rechecked in process:
+  one request reading every document the rest of the `WHERE` keeps. It is sent only when such a value is
+  bound; every other execution sends the statement as written.
 - **Where a `MIN` or `MAX` comes back as such a string**, or as a number past 2^53, its argument is read
   again in order, up to the first value below the line.
 - **Rows between two such values** are held and re-sorted: as many as there are in a row of them.

@@ -34,8 +34,16 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         static ReaderEdges Limits(string type, params CutKind[] edges) =>
             PredicateAtom.IntegerLimits(type) is var (least, most) ? new(ValueSet.From(edges), ValueSet.Of(JsonValues.Of(least), JsonValues.Of(most))) : Row(edges);
 
-        /// <summary>Each reading's edges but a cast's, in no column.</summary>
-        public static IReadOnlyDictionary<string, ReaderEdges> Readings { get; } = new Dictionary<string, ReaderEdges>
+        /// <summary>A row cut at a number beside its own: where a reading's order of two values turns.</summary>
+        static ReaderEdges Turning(ReaderEdges row, decimal at) => row with { Boundaries = row.Boundaries.Union(ValueSet.Of(JsonValues.Of(at))) };
+
+        /// <summary>
+        /// Each reading's edges but a cast's, in no column; and a parameter's reading of each type a typed reading is of, its
+        /// edges that typed reading's, Calcite typing a parameter as its comparand (3B). No <c>typed:</c> reading is of a
+        /// <c>UUID</c>, a <c>DATE</c>, a <c>TIMESTAMP</c>, a <c>VARIANT</c> or an <c>ANY</c>, so a parameter of none of them
+        /// has a reading here, a kind, or a pair.
+        /// </summary>
+        public static IReadOnlyDictionary<string, ReaderEdges> Readings { get; } = WithParameters(new Dictionary<string, ReaderEdges>
         {
             [PredicateAtom.TextReader] = Row(CutKind.Double),
             [PredicateAtom.RawReader] = Row(CutKind.Double),
@@ -45,15 +53,28 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             [PredicateAtom.TypedReader("CHAR")] = Row(),
             // A JSON_QUERY's (G8): its answer changes with the class alone (Calcite.JsonQueryAnswersStructureOnly).
             [PredicateAtom.QueryReader] = Row(),
-            [PredicateAtom.TypedReader("TINYINT")] = Limits("TINYINT", CutKind.Double),
+            // Two TINYINT values compare as unsigned bytes, a value below 0 above every other (Calcite.ScalarsCompareByValue), so
+            // a pair of them turns at 0.
+            [PredicateAtom.TypedReader("TINYINT")] = Turning(Limits("TINYINT", CutKind.Double), 0),
             [PredicateAtom.TypedReader("SMALLINT")] = Limits("SMALLINT", CutKind.Double),
             [PredicateAtom.TypedReader("INTEGER")] = Limits("INTEGER", CutKind.Double),
-            [PredicateAtom.TypedReader("BIGINT")] = Limits("BIGINT", CutKind.Double),
+            // A BIGINT column reads a number written with a point as its double, every integer within 2^53 of zero its own and
+            // the next past it, 2^53 + 1, the first that is not, so a pair of such a number and an integer turns there.
+            [PredicateAtom.TypedReader("BIGINT")] = Turning(Turning(Limits("BIGINT", CutKind.Double), -(PathCell.OwnDoubles + 1)), PathCell.OwnDoubles + 1),
             [PredicateAtom.TypedReader("FLOAT")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("REAL")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("DOUBLE")] = Row(CutKind.Double),
             [PredicateAtom.TypedReader("DECIMAL")] = Row(CutKind.Double, CutKind.Rendering),
-        };
+        });
+
+        /// <summary>The readings given, and beside each typed reading of a type, that type's parameter's, with its edges.</summary>
+        static Dictionary<string, ReaderEdges> WithParameters(Dictionary<string, ReaderEdges> readings)
+        {
+            foreach (var (reader, edges) in readings.Where(r => r.Key.StartsWith("typed:", System.StringComparison.Ordinal)).ToList())
+                readings[PredicateAtom.ParameterReader(reader.Substring("typed:".Length))] = edges;
+
+            return readings;
+        }
 
         /// <summary>
         /// A cast's edges by its target type, data per type: the cast to text's, the text's parse as a boolean, a boolean read

@@ -75,8 +75,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
             // Onto a DISTINCT, a comparison a parameter's value decides would leave the reader nothing to recheck: the
             // rows it returns are the DISTINCT's values, and the member a recheck reads would change what is
-            // de-duplicated (CosmosClauses.Recheck). Asked of the condition as written, which the walk above it asks too.
-            if ((written & CosmosClauses.Distinct) != 0 && Sql.CosmosRexTranslator.MayRecheck(filter.getCondition(), fields, readings, container, filter.getCluster().getRexBuilder()))
+            // de-duplicated (CosmosClauses.Recheck). Asked of the condition as written and of its rendering form, as the
+            // walk above it asks (CosmosFilterStatement.Rechecks).
+            if ((written & CosmosClauses.Distinct) != 0 && CosmosFilterStatement.MayRecheck(filter.getCondition(), fields, readings, container, filter.getCluster().getRexBuilder()))
                 return false;
 
             // Whole where every conjunct renders from the stratum before the one that admitted it:

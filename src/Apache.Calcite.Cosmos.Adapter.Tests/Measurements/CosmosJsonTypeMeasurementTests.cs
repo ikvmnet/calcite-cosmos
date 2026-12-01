@@ -102,7 +102,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 ConnectionMode = ConnectionMode.Gateway,
                 RequestTimeout = TimeSpan.FromSeconds(CosmosEmulator.IsEmulator ? 5 : 30),
                 MaxRetryAttemptsOnRateLimitedRequests = 0,
-                CustomHandlers = { (_charges = new(nameof(CosmosJsonTypeMeasurementTests))) },
+                // COSMOS_RU_CAP, where set, refuses every request but a delete once the class's charges pass it, so a run on
+                // an account stops within its budget and still deletes what it made (CosmosRequestCharges).
+                CustomHandlers = { (_charges = new(nameof(CosmosJsonTypeMeasurementTests),
+                    double.TryParse(Environment.GetEnvironmentVariable("COSMOS_RU_CAP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var cap) ? cap : double.PositiveInfinity)) },
             };
 
             if (CosmosEmulator.IsEmulator)
@@ -315,6 +318,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         public async Task AComparisonWithinATypeIsTrueOrFalse()
         {
             await Holds("Service.ComparisonWithinAType");
+        }
+
+        /// <summary>
+        /// The same row's keys over a boolean alone: each comparator against true and against false, bound as a parameter,
+        /// over a value of each kind, false and true among them, so an ordering of two booleans is read as the service orders
+        /// one path against a parameter. The part of the row a run on an account asks without the strings' and the numbers'
+        /// witnesses (3B, the probe account's run of 2026-11-24).
+        /// </summary>
+        [Fact, CosmosPins("Service.ComparisonWithinAType")]
+        public async Task TwoBooleansCompareAsFalseBelowTrue()
+        {
+            await CosmosOutcomeHarness.Holds(_container, "Service.ComparisonWithinAType", _unavailable, over: [CosmosValueClass.True, CosmosValueClass.False]);
         }
 
         /// <summary>

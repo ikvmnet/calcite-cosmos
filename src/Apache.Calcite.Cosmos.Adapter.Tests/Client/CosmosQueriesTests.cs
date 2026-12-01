@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Client;
 using Apache.Calcite.Cosmos.Adapter.Metadata;
@@ -187,6 +188,56 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
+        /// A value of each type the rendering graph's leaf reads a kind for (<see cref="Cosmos.Facts.ParameterValueKinds"/>,
+        /// 3B) is sent as that kind, through a slot with no stored form, whichever class the data context holds: an integer
+        /// type's a long, an approximate type's a double, a character type's a string, <c>BOOLEAN</c>'s a boolean. The leaf
+        /// places a pair of a stored value and a parameter's by the kind the table gives, so the bind is held to it here; a
+        /// slot carrying a stored form is sent as its spelling, a string, and no slot the leaf places carries one. Of the
+        /// types the table gives no kind nothing is asserted: the leaf places no comparison of one.
+        /// </summary>
+        [Fact]
+        public void AValueIsSentAsTheKindTheRenderingGraphReadsItsTypeAs()
+        {
+            var families = new Dictionary<string, java.util.List>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = SqlTypeName.INT_TYPES,
+                [Cosmos.Facts.ParameterValueKinds.Double] = SqlTypeName.APPROX_TYPES,
+                [Cosmos.Facts.ParameterValueKinds.String] = SqlTypeName.CHAR_TYPES,
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = SqlTypeName.BOOLEAN_TYPES,
+            };
+            var held = new Dictionary<string, object[]>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = [java.lang.Long.valueOf(7L), java.lang.Integer.valueOf(7), java.lang.Double.valueOf(1.5), "7"],
+                [Cosmos.Facts.ParameterValueKinds.Double] = [java.lang.Long.valueOf(9007199254740993L), java.lang.Double.valueOf(0.1), java.lang.Float.valueOf(0.5f), "2.5"],
+                [Cosmos.Facts.ParameterValueKinds.String] = [java.lang.Long.valueOf(30L), "x", java.lang.Double.valueOf(1e20)],
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = [java.lang.Boolean.TRUE, java.lang.Boolean.FALSE],
+            };
+            var sentAs = new Dictionary<string, Type>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = typeof(long),
+                [Cosmos.Facts.ParameterValueKinds.Double] = typeof(double),
+                [Cosmos.Facts.ParameterValueKinds.String] = typeof(string),
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = typeof(bool),
+            };
+
+            using var scope = new AssertionScope();
+            Cosmos.Facts.ParameterValueKinds.ByType.Should().NotBeEmpty();
+            foreach (var (name, kind) in Cosmos.Facts.ParameterValueKinds.ByType)
+            {
+                var type = SqlTypeName.get(name);
+                families[kind].contains(type).Should().BeTrue($"{name} is of the family its kind is");
+                foreach (var value in held[kind])
+                    BindAs(type, value).Should().BeOfType(sentAs[kind], $"{name} bound to {value} ({value.GetType().Name})");
+            }
+
+            foreach (var name in new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "CHAR", "VARCHAR", "BOOLEAN" })
+                Cosmos.Facts.ParameterValueKinds.Of(name).Should().NotBeNull($"{name}, a type a parameter of which the leaf may place, has a kind");
+
+            CosmosQueries.Bind(Query(new CosmosParameter("@p0", new CosmosDynamicValue(0) { Form = CosmosTemporalForms.Iso8601UtcMilliseconds, TypeName = SqlTypeName.TIMESTAMP })),
+                new Context(("?0", java.lang.Long.valueOf(1785672000000L)))).Parameters[0].Value.Should().BeOfType<string>("a slot carrying a stored form is sent as its spelling");
+        }
+
+        /// <summary>
         /// A value Calcite cannot convert to the parameter's type fails the statement by name, as Calcite's own plan fails
         /// reading it: a NaN bound to a <c>BIGINT</c> or a <c>DOUBLE</c> parameter, an infinity bound to a <c>DOUBLE</c>,
         /// a string that spells no number bound to a <c>BIGINT</c>, and a value of another class than the one Calcite holds
@@ -256,6 +307,105 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
+        /// A parameter the text leaves out (<see cref="CosmosQuery.Unsent"/>) is converted as one it names is, and sent
+        /// nothing for: a value Calcite cannot convert fails the statement by name, whether or not the text names another
+        /// parameter, and one it can convert leaves the statement as it was bound without it, a value the SDK cannot send
+        /// among them. A null is no value to convert, a <c>ROW</c>'s class asked only of a value; and an interval Calcite
+        /// multiplies is not converted (<see cref="AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt"/>).
+        /// </summary>
+        [Fact]
+        public void AParameterTheTextLeavesOutIsConvertedAndNotSent()
+        {
+            CosmosQuery Leaving(SqlTypeName type, params CosmosParameter[] named) =>
+                new("SELECT VALUE c FROM c", named, Unsent: [new CosmosDynamicValue(0) { TypeName = type }]);
+
+            var other = new CosmosParameter("@p0", new CosmosDynamicValue(1) { TypeName = SqlTypeName.VARCHAR });
+            using var scope = new AssertionScope();
+            foreach (var named in new CosmosParameter[][] { [], [new("@p0", "x")], [other] })
+            {
+                var sent = named.Length == 0 ? [] : new object?[] { "x" };
+                foreach (var (type, held) in new (SqlTypeName, object)[]
+                {
+                    (SqlTypeName.INTEGER, "abc"), (SqlTypeName.INTEGER, java.lang.Double.valueOf(double.NaN)), (SqlTypeName.BOOLEAN, "abc"), (SqlTypeName.TIMESTAMP, java.lang.Integer.valueOf(1)),
+                    (SqlTypeName.INTERVAL_MONTH, "abc"), (SqlTypeName.INTERVAL_YEAR_MONTH, java.lang.Long.valueOf(1L)),
+                })
+                    FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(type, named), new Context(("?0", held), ("?1", "x")))).Should().Throw<CosmosExecutionException>()
+                        .WithMessage($"Parameter ?0 cannot be converted to its type, {type.getName()}, as Calcite converts it when a row reads it (*");
+
+                foreach (var (type, held) in new (SqlTypeName, object?)[]
+                {
+                    (SqlTypeName.INTEGER, "7"), (SqlTypeName.INTEGER, null), (SqlTypeName.BOOLEAN, java.lang.Boolean.TRUE), (SqlTypeName.VARCHAR, "a\uD83D"), (SqlTypeName.DOUBLE, "1e400"),
+                    (SqlTypeName.ANY, java.lang.Double.valueOf(double.NaN)), (SqlTypeName.ROW, null), (SqlTypeName.INTERVAL_MONTH, null),
+                    (SqlTypeName.INTERVAL_DAY, null), (SqlTypeName.INTERVAL_DAY, "abc"), (SqlTypeName.INTERVAL_DAY, java.lang.Integer.valueOf(1)), (SqlTypeName.INTERVAL_YEAR, java.lang.Long.valueOf(1L)),
+                })
+                {
+                    var bound = CosmosQueries.Bind(Leaving(type, named), new Context(("?0", held), ("?1", "x")));
+                    bound.Parameters.Select(p => p.Value).Should().Equal(sent, $"{type} bound to {held}");
+                    bound.Deferred.Should().BeNull($"{type} bound to {held}");
+                }
+            }
+
+            FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(SqlTypeName.ROW), new Context(("?0", "x")))).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 is of type ROW, for which Calcite's type factory answers no class from the type's name alone (*");
+            FluentActions.Invoking(() => CosmosQueries.Bind(Leaving(SqlTypeName.INTEGER), null!)).Should().Throw<ArgumentNullException>();
+        }
+
+        /// <summary>
+        /// A parameter the text leaves out fails the statement where the code Calcite generates for its null test fails, and
+        /// nowhere else, over every type and value <see cref="TheConversionIsTheCodeCalciteGeneratesForAParameter"/> holds the
+        /// conversion to: that code converts the value, but of an interval it multiplies, held as a number no null is, whose
+        /// null test reads nothing and fails over no value.
+        /// </summary>
+        /// <remarks>
+        /// Converted as any other, such an interval failed the statement beside a null test of it, bound to a null or to a
+        /// value of another class, where Calcite's plan answers. One something reads the value of fails Calcite's plan over
+        /// both, and the bind leaves it (<c>TODO.md</c>).
+        /// </remarks>
+        [Fact]
+        public void AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt()
+        {
+            var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
+            var rex = new org.apache.calcite.rex.RexBuilder(types);
+
+            using var scope = new AssertionScope();
+            var raised = 0;
+            foreach (var type in Typed(types))
+            {
+                var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
+                var test = rex.makeCall(org.apache.calcite.sql.fun.SqlStdOperatorTable.IS_NULL, parameter);
+                var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(test), types.builder().build());
+                var query = new CosmosQuery("SELECT VALUE c FROM c", [], Unsent: [CosmosParameterSlots.Of(parameter)]);
+
+                foreach (var value in Held())
+                {
+                    var calcite = Raises(() =>
+                    {
+                        code.setDataContext(new Context(("?0", value)));
+                        code.execute();
+                    });
+
+                    raised += calcite ? 1 : 0;
+                    Raises(() => CosmosQueries.Bind(query, new Context(("?0", value)))).Should().Be(calcite, $"{type.getFullTypeString()} bound to {value ?? "null"}");
+                }
+            }
+
+            raised.Should().BePositive("a null test converts what it tests");
+
+            static bool Raises(Action read)
+            {
+                try
+                {
+                    read();
+                    return false;
+                }
+                catch (Exception)
+                {
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>
         /// An unsigned type, in Calcite's numeric family, is converted through <c>toBigDecimal</c> and
         /// <c>UnsignedType</c>'s own conversion, as Calcite's generated code converts it, and a value past it fails by name.
         /// </summary>
@@ -277,7 +427,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// </summary>
         /// <remarks>
         /// The leaf conversions and the classes are Calcite's, called, and the dispatch between them, the length a slot
-        /// carries and what it holds a value to are written in C# (<c>CosmosRexTranslator.SlotOf</c>,
+        /// carries and what it holds a value to are written in C# (<c>CosmosParameterSlots.Of</c>,
         /// <c>CosmosQueries.Converted</c>), so this holds them to what Calcite's code generator makes of the same parameter
         /// (<c>RexExecutorImpl.getExecutable</c>), wherever a later Calcite moves it: a type's length, a <c>CHAR</c>'s
         /// padding, and an interval's multiplier among it. Left out at 16 types, the binary types and every interval that
@@ -291,6 +441,56 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
             var rex = new org.apache.calcite.rex.RexBuilder(types);
 
+            using var scope = new AssertionScope();
+            foreach (var type in Typed(types))
+            {
+                var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
+                var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(parameter), types.builder().build());
+                var slot = CosmosParameterSlots.Of(parameter);
+
+                foreach (var value in Held())
+                {
+                    var calcite = Outcome(() =>
+                    {
+                        code.setDataContext(new Context(("?0", value)));
+                        return code.execute()[0];
+                    });
+
+                    Outcome(() => CosmosQueries.Converted(value, slot)).Should().Be(calcite, $"{parameter.getType().getFullTypeString()} bound to {Outcome(() => value)}");
+                }
+            }
+
+            // The value and its class, or the innermost exception's class: the conversion's own, beneath the one naming it. A
+            // cast that fails is one exception, which IKVM raises as InvalidCastException from compiled code and as Java's
+            // ClassCastException from Class.cast.
+            static string Outcome(Func<object?> read)
+            {
+                try
+                {
+                    return read() switch
+                    {
+                        null => "null",
+                        string text => "java.lang.String " + text,
+                        java.lang.Object value => value.getClass().getName() + " " + value.toString(),
+                        var other => other.GetType().FullName + " " + other,
+                    };
+                }
+                catch (Exception e)
+                {
+                    while (e.InnerException is { } inner)
+                        e = inner;
+
+                    return "raises " + (e is InvalidCastException ? typeof(java.lang.ClassCastException).FullName : e.GetType().FullName);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The types a conversion is held to Calcite's over: the numeric, character, binary, boolean, datetime, <c>UUID</c>,
+        /// geometry, collection, <c>ANY</c> and <c>VARIANT</c> types, and every interval.
+        /// </summary>
+        static IReadOnlyList<org.apache.calcite.rel.type.RelDataType> Typed(org.apache.calcite.jdbc.JavaTypeFactoryImpl types)
+        {
             var typed = new List<org.apache.calcite.rel.type.RelDataType>
             {
                 types.createSqlType(SqlTypeName.TINYINT),
@@ -338,13 +538,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 typed.Add(types.createSqlIntervalType(new org.apache.calcite.sql.SqlIntervalQualifier(interval.getStartUnit(), end, org.apache.calcite.sql.parser.SqlParserPos.ZERO)));
             }
 
+            return typed;
+        }
+
+        /// <summary>The values bound to a parameter of each type: the classes a caller of Calcite's own driver binds, and null.</summary>
+        static IReadOnlyList<object?> Held()
+        {
             var list = new java.util.ArrayList();
             list.add(java.lang.Integer.valueOf(1));
             var map = new java.util.HashMap();
             map.put("a", java.lang.Integer.valueOf(1));
 
-            var held = new object?[]
-            {
+            return
+            [
                 java.lang.Long.valueOf(4294967298L), java.lang.Long.valueOf(-129L), java.lang.Long.valueOf(9007199254740993L), java.lang.Long.valueOf(long.MinValue),
                 java.lang.Long.valueOf(7L), java.lang.Integer.valueOf(70000), java.lang.Integer.valueOf(7), java.lang.Integer.valueOf(int.MinValue),
                 java.lang.Short.valueOf((short)300), java.lang.Byte.valueOf(unchecked((byte)(sbyte)-7)),
@@ -358,50 +564,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 org.apache.calcite.util.UuidValue.fromString("123e4567-e89b-12d3-a456-426614174000"), java.lang.Character.valueOf('7'),
                 new org.apache.calcite.avatica.util.ByteString([1]), new org.apache.calcite.avatica.util.ByteString([1, 2]), new org.apache.calcite.avatica.util.ByteString([1, 2, 3]),
                 list, map, Point(), null,
-            };
-
-            using var scope = new AssertionScope();
-            foreach (var type in typed)
-            {
-                var parameter = rex.makeDynamicParam(types.createTypeWithNullability(type, true), 0);
-                var code = org.apache.calcite.rex.RexExecutorImpl.getExecutable(rex, java.util.Collections.singletonList(parameter), types.builder().build());
-                var slot = CosmosRexTranslator.SlotOf(parameter);
-
-                foreach (var value in held)
-                {
-                    var calcite = Outcome(() =>
-                    {
-                        code.setDataContext(new Context(("?0", value)));
-                        return code.execute()[0];
-                    });
-
-                    Outcome(() => CosmosQueries.Converted(value, slot)).Should().Be(calcite, $"{parameter.getType().getFullTypeString()} bound to {Outcome(() => value)}");
-                }
-            }
-
-            // The value and its class, or the innermost exception's class: the conversion's own, beneath the one naming it. A
-            // cast that fails is one exception, which IKVM raises as InvalidCastException from compiled code and as Java's
-            // ClassCastException from Class.cast.
-            static string Outcome(Func<object?> read)
-            {
-                try
-                {
-                    return read() switch
-                    {
-                        null => "null",
-                        string text => "java.lang.String " + text,
-                        java.lang.Object value => value.getClass().getName() + " " + value.toString(),
-                        var other => other.GetType().FullName + " " + other,
-                    };
-                }
-                catch (Exception e)
-                {
-                    while (e.InnerException is { } inner)
-                        e = inner;
-
-                    return "raises " + (e is InvalidCastException ? typeof(java.lang.ClassCastException).FullName : e.GetType().FullName);
-                }
-            }
+            ];
         }
 
         /// <summary>
@@ -677,6 +840,85 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             Bind(java.util.UUID.fromString("3a900000-0000-4000-8000-000000000001")).Parameters[0].Value.Should().Be(true);
             Bind("x").Parameters[0].Value.Should().Be(true);
             Bind(null).Parameters[0].Value.Should().BeNull();
+        }
+
+        // ── A value no target can be sent (3B) ───────────────────────────────────────────────────
+
+        const string Seek = "SELECT VALUE { \"id\": c.id } FROM c WHERE ((c.s > @p0) OR (c.s = @p2))";
+
+        /// <summary>The anchored comparison the seek's statement records: its value slot <c>@p0</c>, its bound <c>@p1</c>.</summary>
+        static readonly CosmosOrderComparison Anchored = new("@p0", "@p1", ">", Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(Apache.Calcite.Cosmos.Facts.JsonCharacterBand.FromD800),
+            "c.s", "(c.s > @p0)", "(c.s >= @p1)", "IS_STRING(c.s)");
+
+        /// <summary>The plain comparison beside it, exact for every value, which leaves no band out.</summary>
+        static readonly CosmosOrderComparison Plain = new("@p2", "@p2", "=", Apache.Calcite.Cosmos.Facts.JsonCharacterBand.None,
+            "c.s", "(c.s = @p2)", "(c.s = @p2)", "(c.s = @p2)");
+
+        /// <summary>
+        /// The keyset seek's statement as the printer records it: one ordinal's value in an anchored ordering and in an
+        /// equality, three slots of their own, and where <paramref name="fallback"/>, the conjunct a value no target can be
+        /// sent would fail, naming the equality's slot alone.
+        /// </summary>
+        static CosmosQuery Seeking(bool fallback) => new(Seek,
+            [
+                new("@p0", new CosmosDynamicValue(0) { TypeName = SqlTypeName.VARCHAR }),
+                new("@p1", new CosmosDynamicValue(0) { TypeName = SqlTypeName.VARCHAR, Bound = CosmosAnchorBound.Lower }),
+                new("@p2", new CosmosDynamicValue(0) { TypeName = SqlTypeName.VARCHAR }),
+            ],
+            Order: new CosmosOrderProgram([], false, null, null, Seek, [Anchored, Plain], [CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Compared(1)])], []),
+            Fallbacks: fallback ? [new CosmosSlotFallback("((c.s > @p0) OR (c.s = @p2))", ["@p2"], "true", CosmosRecheck.Of(false, [CosmosRecheck.Compared(0), CosmosRecheck.Compared(1)]), [Anchored, Plain])] : null);
+
+        /// <summary>
+        /// A value no target can be sent fails only a statement that cannot do without its slot (spec §3.6): bound to a slot
+        /// the statement can drop it is bound as it is and left for the statement's issue, named with the name the execution
+        /// bound it under — an anchored comparison's value slot, which the comparison's weakened form names in place of, and a
+        /// slot a fallback entry names. Per slot, by its name, never by the ordinal: the equality's slot of the same value,
+        /// which no entry names, fails the statement by name, as before. The anchored comparison's bound is written from the
+        /// value as ever, and a value that can be sent leaves nothing for the issue.
+        /// </summary>
+        [Fact]
+        public void AValueNoTargetCanBeSentIsLeftOnlyInASlotTheStatementCanDoWithout()
+        {
+            var bound = CosmosQueries.Bind(Seeking(fallback: true), new Context(("?0", "a\uD83D")));
+
+            bound.Parameters.Select(p => p.Value).Should().Equal("a\uD83D", "a", "a\uD83D");
+            bound.Deferred.Should().BeEquivalentTo(new Dictionary<string, string> { ["@p0"] = "?0", ["@p2"] = "?0" });
+            CosmosQueries.Unsendable(bound).Should().ContainSingle().Which.Slots.Should().Equal("@p2");
+
+            FluentActions.Invoking(() => CosmosQueries.Bind(Seeking(fallback: false), new Context(("?0", "a\uDE00")))).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement cannot be sent; a string holding a surrogate pair, or none, can.",
+                    "the equality's slot is one no entry names, though the anchored slot of the same ordinal is one the statement can drop");
+
+            var sendable = CosmosQueries.Bind(Seeking(fallback: true), new Context(("?0", "a\U0001F600")));
+            sendable.Deferred.Should().BeNull();
+            CosmosQueries.Unsendable(sendable).Should().BeEmpty();
+            CosmosQueries.Issued(sendable).Should().Be(sendable, "a statement whose values can be sent is issued as it is bound");
+        }
+
+        /// <summary>
+        /// Each statement the adapter issues is checked at its issue: one that still names a parameter whose value cannot be
+        /// sent fails by name, with the message the bind fails one with, and one that names it no more is sent without it.
+        /// A non-finite double is refused at the bind in any slot, droppable or not: only a string is deferred.
+        /// </summary>
+        [Fact]
+        public void AStatementIssuedNamingAValueThatCannotBeSentFailsByName()
+        {
+            var bound = CosmosQueries.Bind(Seeking(fallback: true), new Context(("?0", "a\uD83D")));
+
+            FluentActions.Invoking(() => CosmosQueries.Issued(bound)).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate, which the Cosmos DB SDK cannot encode as UTF-8, so the statement cannot be sent; a string holding a surrogate pair, or none, can.");
+
+            var unnamed = bound with { Sql = CosmosQueries.Replaced(Seek, CosmosQueries.Unsendable(bound)) };
+            unnamed.Sql.Should().Be("SELECT VALUE { \"id\": c.id } FROM c WHERE true");
+            CosmosQueries.Issued(unnamed).Parameters.Select(p => p.Name).Should().Equal(["@p1"], "a value that cannot be sent is left out where nothing names it, and one that can is left as it is");
+
+            var weakened = bound with { Sql = "SELECT VALUE { \"id\": c.id } FROM c WHERE ((c.s >= @p1) OR (c.s = @p2))" };
+            FluentActions.Invoking(() => CosmosQueries.Issued(weakened)).Should().Throw<CosmosExecutionException>().WithMessage("Parameter ?0 holds a lone surrogate*",
+                "the equality's slot is still named where its conjunct was not sent as true");
+
+            var nonFinite = Seeking(fallback: true) with { Parameters = [new("@p0", new CosmosDynamicValue(0) { TypeName = SqlTypeName.DOUBLE })] };
+            FluentActions.Invoking(() => CosmosQueries.Bind(nonFinite, new Context(("?0", "1e400")))).Should().Throw<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds Infinity, which the Cosmos DB SDK writes as a JSON string rather than a number*");
         }
 
     }

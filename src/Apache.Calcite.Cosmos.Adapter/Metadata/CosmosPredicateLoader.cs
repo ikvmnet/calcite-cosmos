@@ -277,14 +277,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                     // The test of the value as it stands, whatever it reads: what the in-process body takes it apart into, and
                     // whether it raises, is the vocabulary's test rules' over Calcite.TypeTestsAreTheirBodies' rows (testreads,
-                    // G8), a reading no row names, a cast or a computed value's, leaving the atom unread.
-                    case var _ when TypeTests.TryGetValue(call.getOperator(), out var test) && operands.size() == 1:
+                    // G8), a reading no row names, a cast or a computed value's, leaving the atom unread. A schema's own
+                    // declaration of one is Calcite's wrapping, with the one body, read by reference too.
+                    case var _ when CosmosSchemaFunctions.Presented(call.getOperator()) is { } presented && TypeTests.TryGetValue(presented, out var test) && operands.size() == 1:
                         return Tested((RexNode)operands.get(0)) is { } typedValue ? new SqlPredicate.TypeTest(test, typedValue) : Opaque(node);
 
                     // The service's test of the document, which a weakening writes and a caller may, read as the type tests
-                    // are. A schema's own declaration of it is Calcite's wrapping, with the one body, read by reference too.
-                    case var _ when (ReferenceEquals(call.getOperator(), CosmosOperators.IsDefined) || CosmosSchemaFunctions.Presents(call.getOperator(), CosmosOperators.IsDefined))
-                        && operands.size() == 1:
+                    // are, a schema's own declaration of it among them.
+                    case var _ when ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), CosmosOperators.IsDefined) && operands.size() == 1:
                         return Tested((RexNode)operands.get(0)) is { } defined ? new SqlPredicate.IsDefined(defined) : Opaque(node);
 
                     default:
@@ -317,6 +317,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     : null;
 
             static readonly SqlPredicate True = new SqlPredicate.Constant(true), False = new SqlPredicate.Constant(false);
+
+            /// <summary>
+            /// The casts of a parameter that keep the value it carries, by the type cast from and to and the kind of the call
+            /// (<c>Calcite.APrecisionCastKeepsATemporalParameter</c>, 3B): read once from the measured registry, a constant of it.
+            /// </summary>
+            static readonly HashSet<(string Type, string Kind)> KeptCasts = [.. CosmosAxiomRows.ReadKeptCasts(CosmosAxioms.All)];
 
             /// <summary>The service's type tests but <c>IS_DEFINED</c>, by operator, each read by its name.</summary>
             static readonly Dictionary<SqlOperator, string> TypeTests = new[] { CosmosOperators.IsNull, CosmosOperators.IsString, CosmosOperators.IsNumber,
@@ -416,9 +422,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
 
             /// <summary>
-            /// Reads what a reading is compared with: a parameter, a literal, SQL's null (<see cref="NullOf"/>), a value cast to
-            /// <c>VARIANT</c> as the box it is (<see cref="SqlValue.Box"/>), and a number Calcite wrote cast as the casts'
-            /// terms (<see cref="CastNumber"/>).
+            /// Reads what a reading is compared with: a parameter, a cast of one its row says keeps its value as the parameter
+            /// (<see cref="Cast"/>, 3B), a literal, SQL's null (<see cref="NullOf"/>), a value cast to <c>VARIANT</c> as the box
+            /// it is (<see cref="SqlValue.Box"/>), and a number Calcite wrote cast as the casts' terms (<see cref="CastNumber"/>).
             /// </summary>
             /// <remarks>
             /// <b>A number a conversion is compared with arrives cast</b> — <c>&lt;= 30.5</c> against a cast to <c>DOUBLE</c> as
@@ -433,6 +439,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             {
                 if (node is RexDynamicParam)
                     return Value(node);
+
+                if (node is RexCall cast && Cast(cast) is SqlValue.Parameter carried)
+                    return carried;
 
                 return node is RexLiteral literal ? Literal(literal) ?? NullOf(literal) : Value(node) is SqlValue.Box boxed ? boxed : CastNumber(node);
             }
@@ -467,8 +476,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     ? SqlValue.Of(scalar)
                     : null;
 
-            /// <summary>What an atom reads: a reading of a path, or a computed place (h10).</summary>
-            static bool IsPlace(SqlValue value) => value.PathRead is not null || value is SqlValue.Call { Type: not null };
+            /// <summary>
+            /// What an atom reads: a reading of a path, a computed place (h10), or a field read back as the JSON sent, which
+            /// reads none.
+            /// </summary>
+            static bool IsPlace(SqlValue value) => value.PathRead is not null || value is SqlValue.Call { Type: not null } or SqlValue.Json;
 
             /// <summary>
             /// Determines whether a reading is compared with an operand of this kind: a parameter of any, and a literal of
@@ -484,7 +496,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 return reading switch
                 {
-                    SqlValue.Text => literal.Kind == "string",
+                    SqlValue.Text or SqlValue.Json => literal.Kind == "string",
                     // Literal reads no SQL null, and a JSON null is no literal a filter writes: any literal.
                     SqlValue.Raw => true,
                     SqlValue.Typed { Type: "BOOLEAN" } => literal.Kind == "boolean",
@@ -766,15 +778,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// vocabulary reads each as the element reading, which no row measured of a field. A field bound to the element a
             /// traversal yields, which only the correlate rule's question binds, is its text written apart as a field, whatever
             /// its type and its traversal's form, and nothing else: whether that reads is the row's of that type in that form
-            /// (<c>yieldreads</c>), and no row reads its raw value or a <c>RETURNING</c> of it.
+            /// (<c>yieldreads</c>), and no row reads its raw value or a <c>RETURNING</c> of it. A field read back as the JSON the
+            /// service sent, the document column among them, is that text (<see cref="SqlValue.Json"/>), the document itself
+            /// a path of it: never the value the service holds there.
             /// </remarks>
             SqlValue? Field(RexInputRef reference)
             {
-                if (_paths.TryResolvePath(reference, out var bound) == false || Addressed(bound, field: true) is not JsonDocumentPath path)
+                if (_paths.TryResolvePath(reference, out var bound) == false)
                     return null;
 
                 var index = reference.getIndex();
                 var reading = index < _readings.Count ? _readings[index] : CosmosReading.Typed;
+                if (reading == CosmosReading.Json)
+                    return bound is { HasYielded: false } && CosmosDocumentPaths.From(bound, _rootAlias, elements: true) is JsonDocumentPath sent ? new SqlValue.Json(sent) : null;
+
+                if (Addressed(bound, field: true) is not JsonDocumentPath path)
+                    return null;
+
                 var type = reference.getType()?.getSqlTypeName();
 
                 if (bound!.HasYielded)
@@ -838,7 +858,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// cast of a raw value, which over an <c>ANY</c> wraps a long beyond an int, reads nothing (h15b). A cast to a
             /// character type is the text it renders or a function (<see cref="Computed"/>), and <c>SAFE_CAST</c>, which
             /// answers null where a cast raises, converts as no row measured. A number compared with one is read in
-            /// <see cref="Comparand"/>.
+            /// <see cref="Comparand"/>. A cast of a parameter its row says keeps the value it carries is the parameter
+            /// (<c>Calcite.APrecisionCastKeepsATemporalParameter</c>, 3B): a <c>CAST</c>, <c>SAFE_CAST</c> or <c>TRY_CAST</c>
+            /// between two precisions of one temporal type; any other cast of one is no value read.
             /// </remarks>
             SqlValue? Cast(RexCall call)
             {
@@ -855,6 +877,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     return operand.getType()?.getSqlTypeName()?.getName() is string boxed
                         && (operand is RexLiteral boxedLiteral ? Literal(boxedLiteral) ?? NullOf(boxedLiteral) : Value(operand)) is SqlValue held
                         ? new SqlValue.Box(boxed, held) : null;
+
+                // A cast between two precisions of one temporal type over a parameter, nested or not, is the parameter: which
+                // types and which kinds of cast keep the value it carries is the row's (Calcite.APrecisionCastKeepsATemporalParameter, 3B).
+                if (target?.getName() is string kept && KeptCasts.Contains((kept, kind)) && operand.getType()?.getSqlTypeName() == target
+                    && (operand is RexDynamicParam ? Value(operand) : operand is RexCall inner ? Cast(inner) : null) is SqlValue.Parameter parameter)
+                    return parameter;
 
                 if (operand is RexLiteral)
                     return null;

@@ -73,10 +73,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         // Per run on an emulator, so that two runs on one never share the documents one of them plants and the other
-        // deletes; on Azure one name, which a run killed part-way leaves for the next to reuse rather than to bill.
+        // deletes, a named one at a loopback endpoint among them; on Azure one name, which a run killed part-way leaves
+        // for the next to reuse rather than to bill.
         static readonly string DatabaseName = "calcite_cosmos_diff_" +
             System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_") +
-            (IsEmulator ? "_" + Guid.NewGuid().ToString("N").Substring(0, 8) : "");
+            (CosmosEmulator.ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "_" + Guid.NewGuid().ToString("N").Substring(0, 8) : "");
 
         internal static readonly CosmosContainerMetadata Products = new("products", new[] { "/category" });
 
@@ -1943,6 +1944,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         ];
 
         /// <summary>
+        /// A text inequality with a parameter over an element that may hold a number, a boolean, an object or null, which
+        /// weakens to its string branch sent with the value's slot (DESIGN.md, <i>The string branch against a parameter</i>),
+        /// bound to a string and to the digits a stored 5 is rendered as: run beside the statements with parameters, and
+        /// kept out of them, which the plan digests and the populations read off them hold.
+        /// </summary>
+        static readonly (string Sql, object?[] Parameters, bool Ordered)[] StringBranches =
+        [
+            ("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.tags[0]') <> ?", ["outdoor"], false),
+            ("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.tags[0]') <> ?", ["5"], false),
+        ];
+
+        /// <summary>
         /// A statement over <c>ordering</c> keeping the ids a predicate holds of.
         /// </summary>
         static string O(string predicate) => "SELECT c.\"id\" FROM ordering AS c WHERE " + predicate;
@@ -1968,7 +1981,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             var failures = new List<string>();
 
-            foreach (var (sql, parameters, ordered) in WithParameters)
+            foreach (var (sql, parameters, ordered) in WithParameters.Concat(StringBranches))
                 if (await Compare(sql, ordered, parameters) is string failure)
                     failures.Add($"{failure}\n  with: [{string.Join(", ", parameters.Select(Canonical))}]");
 

@@ -69,6 +69,31 @@ namespace Apache.Calcite.Cosmos.Adapter
     /// bound to; so the service would answer no document, and the statement no row. Its reader, the ordered program and a
     /// lookup's batches open nothing, and nothing is bound. See <see cref="CosmosImplementor.Build"/>.
     /// </param>
-    public readonly record struct CosmosQuery(string Sql, IReadOnlyList<CosmosParameter> Parameters, IReadOnlyList<object?>? PartitionKeyValues = null, int? MaxItemCount = null, string? PointReadId = null, bool PartitionKeyIsComplete = false, IReadOnlyList<string>? PointReadIds = null, CosmosOrderProgram? Order = null, IReadOnlyList<string>? Stored = null, bool SendsNothing = false);
+    /// <param name="Fallbacks">
+    /// The conjuncts of the <c>WHERE</c> that a value no target can be sent would otherwise fail, each with the slots that
+    /// send <c>true</c> in its place and, where the plan admitted it, how the reader rechecks it
+    /// (<see cref="CosmosSlotFallback"/>); or <c>null</c> for none. A statement whose values can all be sent is sent as it
+    /// is written, and they ask nothing of it.
+    /// </param>
+    /// <param name="Fallback">
+    /// What the reader reads where an entry of <paramref name="Fallbacks"/> that carries a recheck applies, or <c>null</c>
+    /// where none does: <see cref="Order"/>'s program, or one with no check of its own where the statement carries none,
+    /// whose <see cref="CosmosOrderProgram.Unpaged"/> is the fallback statement, the statement without its page selecting
+    /// the members the entries' rechecks read too, written when the plan is built and sent only when a value needs it.
+    /// </param>
+    /// <param name="Deferred">
+    /// The parameters whose bound value cannot be sent but which the statement can do without, by name, each with the name
+    /// the execution bound its value under: an anchored comparison's value slot, which its weakened form does not name,
+    /// and a slot an entry of <paramref name="Fallbacks"/> names. <see cref="Client.CosmosQueries.Bind"/> leaves them, and a
+    /// statement issued that names one fails by name (<c>CosmosQueries.Issued</c>); <c>null</c> for none.
+    /// </param>
+    /// <param name="Unsent">
+    /// The parameters the plan reads and the text leaves out, a conjunct its siblings imply taking one with it, or <c>null</c>
+    /// for none. Calcite's plan converts each to its type over each row that reaches its reading, so
+    /// <see cref="Client.CosmosQueries.Bind"/> converts it too, and sends nothing for it: a value Calcite cannot convert fails
+    /// the statement as one the text names does.
+    /// </param>
+    public readonly record struct CosmosQuery(string Sql, IReadOnlyList<CosmosParameter> Parameters, IReadOnlyList<object?>? PartitionKeyValues = null, int? MaxItemCount = null, string? PointReadId = null, bool PartitionKeyIsComplete = false, IReadOnlyList<string>? PointReadIds = null, CosmosOrderProgram? Order = null, IReadOnlyList<string>? Stored = null, bool SendsNothing = false,
+        IReadOnlyList<CosmosSlotFallback>? Fallbacks = null, CosmosOrderProgram? Fallback = null, IReadOnlyDictionary<string, string>? Deferred = null, IReadOnlyList<CosmosDynamicValue>? Unsent = null);
 
 }

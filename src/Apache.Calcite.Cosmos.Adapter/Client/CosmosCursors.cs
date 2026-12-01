@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -82,11 +83,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             query = CosmosQueries.Bind(query, root);
 
             // A statement whose order, or whose rows, the plan proved only around values the rows will
-            // hold is read by the reader that checks them, and that reads its fallback where they fail.
-            if (query.Order is CosmosOrderProgram program)
-                return await CosmosOrderedCursor<TRow>.OpenAsync(executor, query, program, rowBuilder, cancellationToken).ConfigureAwait(false);
+            // hold is read by the reader that checks them, and that reads its fallback where they fail;
+            // and so is one a value no target can be sent sends a conjunct the reader rechecks as true in.
+            var unsendable = CosmosQueries.Unsendable(query);
+            if (query.Order is not null || unsendable.Any(e => e.Recheck is not null))
+                return await CosmosOrderedCursor<TRow>.OpenAsync(executor, query, query.Order ?? query.Fallback ?? throw new InvalidOperationException("A conjunct the reader rechecks is sent as true, and the statement carries no fallback to read."), rowBuilder, cancellationToken).ConfigureAwait(false);
 
-            return new SelectCursor<TRow>(await executor.OpenAsync(query, cancellationToken: cancellationToken).ConfigureAwait(false), rowBuilder);
+            // A pushed weakening such a value sends as true is rechecked by Calcite's own filter above; the statement is
+            // otherwise sent as it is written.
+            var statement = CosmosQueries.Issued(query with { Sql = CosmosQueries.Replaced(query.Sql, unsendable) });
+            return new SelectCursor<TRow>(await executor.OpenAsync(statement, cancellationToken: cancellationToken).ConfigureAwait(false), rowBuilder);
         }
 
         /// <summary>

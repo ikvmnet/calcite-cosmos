@@ -35,7 +35,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     /// <para>
     /// Anything else is read as <see cref="ServiceFormKind.Opaque"/>, up to the next <c>AND</c>, <c>OR</c> or closing
     /// parenthesis outside its own parentheses and ternaries, and the service's answer on it is not known. A parameter is
-    /// its value in <see cref="JsonValues"/>' spelling; one bound only when the statement runs makes its comparison opaque.
+    /// its value in <see cref="JsonValues"/>' spelling; one bound only when the statement runs makes its comparison opaque,
+    /// unless the caller reads such slots as their parameters' places (3B), as the printer writes a form over one.
     /// <see cref="ReadForm.Written"/> prints the parse back with the source's own parentheses and names, so a lost token
     /// or a misread path shows as text that differs from the text sent.
     /// </para>
@@ -72,9 +73,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <param name="parameters">The parameters its names are bound to.</param>
         /// <param name="notOverAnd">The plant "a reader that binds <c>NOT</c> looser than <c>AND</c>", for the precedence test alone.</param>
         /// <param name="places">Each computed place the text may read, by its call as written with its parameters inlined (<see cref="PlacesOf"/>).</param>
-        public static ReadForm Read(string text, IReadOnlyList<CosmosParameter> parameters, bool notOverAnd = false, IReadOnlyDictionary<string, string>? places = null)
+        /// <param name="slots">
+        /// Whether a slot bound only when the statement runs reads as its parameter's place (3B): a value slot compared with
+        /// a path as the comparison of the path with the place (<see cref="PlaceSpellings.Parameter"/>), and a presence slot
+        /// under <c>IS_NULL</c> as the null test of the place, as the printer writes a form over one; a slot that carries a
+        /// stored form, a rounding or a bound stays opaque. Otherwise each reads as opaque, as before.
+        /// </param>
+        /// <param name="anchors">
+        /// The value slots of the comparisons a writer recorded as anchored, each read over its parameter's anchor place
+        /// (<see cref="PlaceSpellings.Anchor"/>), and a presence slot of the same parameter alike: the text as the anchored
+        /// root reads it. Read only where <paramref name="slots"/> is set.
+        /// </param>
+        public static ReadForm Read(string text, IReadOnlyList<CosmosParameter> parameters, bool notOverAnd = false, IReadOnlyDictionary<string, string>? places = null,
+            bool slots = false, IReadOnlySet<string>? anchors = null)
         {
-            var parser = new Parser(text, parameters, notOverAnd, places);
+            var parser = new Parser(text, parameters, notOverAnd, places, slots, anchors);
             var (form, written) = parser.Whole();
             return new ReadForm(form, written);
         }
@@ -171,16 +184,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             readonly IReadOnlyList<CosmosParameter> _parameters;
             readonly bool _notOverAnd;
             readonly IReadOnlyDictionary<string, string>? _places;
+            readonly bool _slots;
+            readonly IReadOnlySet<string> _anchors;
+            readonly HashSet<int> _anchored;
             readonly List<(string Text, int Start, int End)> _tokens = [];
             int _at;
 
-            public Parser(string text, IReadOnlyList<CosmosParameter> parameters, bool notOverAnd, IReadOnlyDictionary<string, string>? places = null)
+            public Parser(string text, IReadOnlyList<CosmosParameter> parameters, bool notOverAnd, IReadOnlyDictionary<string, string>? places = null, bool slots = false,
+                IReadOnlySet<string>? anchors = null)
             {
                 _text = text;
                 _parameters = parameters;
                 _notOverAnd = notOverAnd;
                 _places = places;
+                _slots = slots;
+                _anchors = anchors ?? new HashSet<string>(StringComparer.Ordinal);
+                _anchored = [.. parameters.Where(p => p.Name is not null && _anchors.Contains(p.Name)).Select(p => p.Value).OfType<CosmosDynamicValue>().Select(d => d.Ordinal)];
                 Tokenize();
+            }
+
+            /// <summary>
+            /// The place a slot bound only when the statement runs reads as (3B), where the caller asks for slots: a value
+            /// slot's parameter's place, or its anchor place where the caller names it anchored; a presence slot's likewise,
+            /// the anchor place where its parameter's value slot is anchored. <c>null</c> for a literal, a name nothing binds,
+            /// and a slot carrying a stored form, a rounding or a bound, whose sent value is no value of the parameter's.
+            /// </summary>
+            string? PlaceOf(CosmosParameter parameter, bool presence)
+            {
+                if (_slots == false || parameter.Value is not CosmosDynamicValue { Ordinal: >= 0 } slot || slot.Presence != presence
+                    || slot.Form is not null || slot.Rounding != default || slot.Bound != CosmosAnchorBound.None)
+                    return null;
+
+                var anchored = presence ? _anchored.Contains(slot.Ordinal) : _anchors.Contains(parameter.Name!);
+                return anchored ? PlaceSpellings.Anchor(slot.Ordinal) : PlaceSpellings.Parameter(slot.Ordinal);
             }
 
             string? Peek => _at < _tokens.Count ? _tokens[_at].Text : null;
@@ -256,6 +292,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 if (Peek is { } word && Tests.TryGetValue(word, out var test))
                 {
                     _at++;
+                    // A null test of a presence slot, the guard, reads as the null test of its parameter's place (3B).
+                    if (test == CosmosServiceTest.IsNull && _slots && Accept("("))
+                    {
+                        var opened = _at;
+                        if (TryParameter() is { } presence && Accept(")"))
+                            return (PlaceOf(presence, presence: true) is { } nulled ? ServiceForm.TestOf(test, nulled) : Opaque(word + "(" + presence.Name + ")"), word + "(" + presence.Name + ")");
+
+                        _at = opened - 1;
+                    }
+
                     return Accept("(") && TryPath() is { } tested && Accept(")")
                         ? (tested.Spelled is { } spelled ? ServiceForm.TestOf(test, spelled) : Opaque(word + "(" + tested.Written + ")"), word + "(" + tested.Written + ")")
                         : null;
@@ -323,7 +369,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                         path.Written + " " + op + " " + other.Written) : null;
 
                 var comparison = path.Written + " " + op + " " + right.Name;
-                return (path.Spelled is { } compared && Literal(right.Value) is { } literal ? ServiceForm.CompareOf(compare, compared, literal) : Opaque(comparison), comparison);
+                return (path.Spelled is { } compared && Literal(right.Value) is { } literal ? ServiceForm.CompareOf(compare, compared, literal)
+                    : path.Spelled is { } left && PlaceOf(right, presence: false) is { } place ? ServiceForm.ComparePathsOf(compare, left, place)
+                    : Opaque(comparison), comparison);
             }
 
             /// <summary>

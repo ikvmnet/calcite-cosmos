@@ -86,6 +86,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         // A connective's operands that are no truth, each measured over its own witnesses; declared before the rows read it.
         static readonly Class[] NoTruth = [Class.Undefined, Class.Absent, Class.Null, Class.Number, Class.String, Class.Object, Class.Array];
 
+        // The classes a parameter of each type a typed reading is of holds, which Calcite reads as itself, and the order
+        // each holds, the typed reading's of its type (3B); declared before the rows read them.
+        static readonly (string Type, Class[] Classes, string[] Orders)[] Parameters =
+        [
+            ("VARCHAR", [Class.String], [CosmosReaderOrder.Itself, CosmosReaderOrder.Reflexive]), ("CHAR", [Class.String], [CosmosReaderOrder.Itself, CosmosReaderOrder.Reflexive]),
+            ("TINYINT", [Class.Number], [CosmosReaderOrder.Reflexive, CosmosReaderOrder.UnsignedValue]), ("SMALLINT", [Class.Number], [CosmosReaderOrder.Reflexive, CosmosReaderOrder.ExactValue]),
+            ("INTEGER", [Class.Number], [CosmosReaderOrder.Reflexive, CosmosReaderOrder.ExactValue]), ("BIGINT", [Class.Number], [CosmosReaderOrder.Reflexive, CosmosReaderOrder.ExactValue]),
+            ("FLOAT", [Class.Number], [CosmosReaderOrder.DoubleValue]), ("REAL", [Class.Number], []), ("DOUBLE", [Class.Number], [CosmosReaderOrder.DoubleValue]),
+            ("DECIMAL", [Class.Number], [CosmosReaderOrder.Reflexive]), ("BOOLEAN", [Class.True, Class.False], [CosmosReaderOrder.Reflexive, CosmosReaderOrder.BooleanValue]),
+        ];
+
         // The cast of a raw value to text, whose columns a row states; declared before the rows read it.
         static readonly string CastOfRaw = PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader);
 
@@ -284,7 +295,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // ── What the rendering check reads, measured whole on the emulator and the probe account (D7) ──
 
             new("Service.ComparisonWithinAType",
-                "A comparison of a string with a string, or of a number with a number, is true or false as the two stand in the type's order, never undefined; against a value of another type = is false, != true and an ordering undefined, and over an absent path each is undefined. = and != against true or false are true or false over every value but an absent path.",
+                "A comparison of a string with a string, or of a number with a number, is true or false as the two stand in the type's order, never undefined; against a value of another type = is false, != true and an ordering undefined, and over an absent path each is undefined. = and != against true or false are true or false over every value but an absent path; <, <=, > and >= against true or false are true or false over a boolean as false stands below true, false < false and true < true false and false < true true, and undefined over every other value, a null and an absent path among them.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Family, "Measurements.CosmosJsonTypeMeasurementTests.AComparisonWithinATypeIsTrueOrFalse",
                 [
                     // Another type's cells, where an earlier row of the family answers them, are its.
@@ -304,6 +315,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(Test.NotEqual, Class.True, Both, "true=false false=true absent=undefined null=true number=true string=true object=true array=true"),
                     new(Test.Equal, Class.False, Both, "true=false false=true absent=undefined null=false number=false string=false object=false array=false"),
                     new(Test.NotEqual, Class.False, Both, "true=true false=false absent=undefined null=true number=true string=true object=true array=true"),
+                    // Two booleans ordered, the literal bound as a parameter is (3B): false below true, every other value undefined,
+                    // as the emulator's EN20260907 and EN20261019 and the probe account's run of 2026-11-24 answered.
+                    .. new[] { (Test.Less, Class.True, "false", "true"), (Test.Less, Class.False, "false", "false"), (Test.LessOrEqual, Class.True, "true", "true"),
+                        (Test.LessOrEqual, Class.False, "false", "true"), (Test.Greater, Class.True, "false", "false"), (Test.Greater, Class.False, "true", "false"),
+                        (Test.GreaterOrEqual, Class.True, "true", "false"), (Test.GreaterOrEqual, Class.False, "true", "true") }.Select(o =>
+                        new CosmosOutcome(o.Item1, o.Item2, Both, $"true={o.Item3} false={o.Item4} absent=undefined null=undefined number=undefined string=undefined object=undefined array=undefined")),
                 ]),
             new("Service.ConnectivesAreKleene",
                 "AND and OR are Kleene's over true, false and undefined, in either order, a value that is no boolean and an absent path read as undefined, and NOT over undefined is undefined: false AND anything is false and true OR anything true, either way round.",
@@ -476,8 +493,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // The raw value read by the raw evaluator, which its columns' readings take too (G7).
                 Evaluators: [new(PredicateAtom.RawReader, CalciteEvaluator.Raw)]),
             new("Calcite.RawNullIsSqlNull",
-                "A stored null and an absent path are SQL null in a VARIANT, an ANY and a VARCHAR column: unknown to = and <>, and true to IS NULL. A value of another type is unequal; a VARCHAR column fails the statement over anything but a string, ANY fails an ordering across types, and VARIANT has no ordering and is equal to a number boxed with its own SQL type alone. Within a type ANY orders as the type, a string by its UTF-16 units as a VARCHAR column does and false before true, and compares a number in the box the reader built: a long by its value, and any other number by its double's exact value, so 2^53 + 1 written with a point is 2^53 and a stored 0.1 lies above 0.1; two doubles compare by Double.compareTo, so a stored -0.0 lies below a double 0 and is unequal to it, where a long 0 equals both.",
+                "A stored null and an absent path are SQL null in a VARIANT, an ANY and a VARCHAR column: unknown to = and <>, and true to IS NULL. A value of another type is unequal; a VARCHAR column fails the statement over anything but a string, as a CHAR column does, whatever it is compared with, ANY fails an ordering across types, and VARIANT has no ordering and is equal to a number boxed with its own SQL type alone. Within a type ANY orders as the type, a string by its UTF-16 units as a VARCHAR column does against a literal, another VARCHAR column and the accessor's text alike, and false before true, and compares a number in the box the reader built: a long by its value, and any other number by its double's exact value, so 2^53 + 1 written with a point is 2^53 and a stored 0.1 lies above 0.1; two doubles compare by Double.compareTo, so a stored -0.0 lies below a double 0 and is unequal to it, where a long 0 equals both.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 20), "Measurements.CalciteVariantMeasurementTests.ARawNullIsSqlNullAndAnotherTypeIsUnequal",
+                // A VARCHAR column orders a string by its UTF-16 units, the text says, against another VARCHAR column and the
+                // accessor's text as against a literal: the raw value read through it reads a string as itself (G3), so a pair
+                // of it is placed by the order its cells part strings by. No other column's does: ANY orders across types by
+                // raising, VARIANT has no ordering, and no row measured CHAR's padding (PredicateAtom.UnionColumns).
+                ReaderOrders: [new(PredicateAtom.RawIn("VARCHAR"), CosmosReaderOrder.Itself)],
                 // The raw value through each column (G5): every value as its type, a null and an absent path SQL null; beside a
                 // literal of any class, or a VARCHAR column beside a string alone.
                 Columns:
@@ -495,7 +517,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // The raw value read by the raw evaluator, which its columns' readings take too (G7).
                 Evaluators: [new(PredicateAtom.RawReader, CalciteEvaluator.Raw)]),
             new("Calcite.CastOfARawValueToText",
-                "A cast to VARCHAR of a raw value is its column's own. A string is itself and a null or an absent path null in each; a VARIANT casts a number and a boolean to null and raises over an object or an array; an ANY renders each value as Java renders the reader's box: a boolean as true or false, an integer within a long in its digits and any other number as Java spells its double, 42.0 as 42.0 and 99999999999999999999 as 1.0E20, an object as {a=1} and an array as [1]; and a VARCHAR column reads a string alone.",
+                "A cast to VARCHAR of a raw value is its column's own. A string is itself and a null or an absent path null in each; a VARIANT casts a number and a boolean to null and raises over an object or an array, whatever the cast is compared with; an ANY renders each value as Java renders the reader's box: a boolean as true or false, an integer within a long in its digits and any other number as Java spells its double, 42.0 as 42.0 and 99999999999999999999 as 1.0E20, an object as {a=1} and an array as [1]; and a VARCHAR column reads a string alone.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 24), "Measurements.CalciteVariantMeasurementTests.ACastOfARawValueToTextIsEachColumnsOwn",
                 Casts: [new("VARCHAR", PredicateAtom.RawReader)],
                 // The cast through each column (G5): the text it renders compared as a string, beside a string, every comparison
@@ -513,10 +535,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // The cast read by the raw text's evaluator, which its columns' readings take too (G7).
                 Evaluators: [new(CastOfRaw, CalciteEvaluator.RawText)]),
             new("Calcite.AParameterComparesAsItsComparand",
-                "Calcite types a parameter as the value it is compared with, and the driver binds a value to that type. A VARIANT's parameter is a VARIANT, which the driver writes from no .NET value: it binds null alone, and refuses a string, a number and a boolean before the statement runs, whatever is planned; and a VARIANT's ordering against a parameter fails to compile, whatever is bound, an absent path's row among it. An ANY's parameter holds the value bound as it is: unequal across types, an integer to its digits among them, and its ordering raises across types and over an object or an array. A VARCHAR column's parameter is a VARCHAR, a number or a boolean bound as its text, so 30 is equal to a stored \"30\"; a CHAR column's is its CHAR, of the column's length; and each fails the statement over any stored value but a string, null bound or not, so a CHAR column answers each class as a VARCHAR column does. A cast of a raw value to VARCHAR compares the text its column casts to with a VARCHAR parameter. A typed reading, a cast of the text and the text type theirs as their own type: the driver refuses a string bound to a number that it does not parse as one, and converts the rest, and each raises over a stored value where it raises against a literal. A null bound is UNKNOWN wherever the value is read.",
+                "Calcite types a parameter as the value it is compared with, and the driver binds a value to that type. A VARIANT's parameter is a VARIANT, which the driver writes from no .NET value: it binds null alone, and refuses a string, a number and a boolean before the statement runs, whatever is planned; and a VARIANT's ordering against a parameter fails to compile, whatever is bound, an absent path's row among it. An ANY's parameter holds the value bound as it is: unequal across types, an integer to its digits among them, and its ordering raises across types and over an object or an array. A VARCHAR column's parameter is a VARCHAR, a number or a boolean bound as its text, so 30 is equal to a stored \"30\"; a CHAR column's is its CHAR, of the column's length; and each fails the statement over any stored value but a string, null bound or not, so a CHAR column answers each class as a VARCHAR column does. A cast of a raw value to VARCHAR compares the text its column casts to with a VARCHAR parameter. A typed reading, a cast of the text and the text type theirs as their own type: the driver refuses a string bound to a number that it does not parse as one, and converts the rest, and each raises over a stored value where it raises against a literal. A value of a typed reading's type bound to its parameter is compared with each value of the type the column holds, TRUE or FALSE under =, <>, <, <=, > and >= and never failing the statement: an integer type's by its exact value, signed, 2^53 + 1 apart from 2^53, but a TINYINT's as an unsigned byte, as two TINYINT values compare; a FLOAT's and a DOUBLE's by its double, -0.0 equal to 0; a character type's by its UTF-16 units, unpadded; a boolean's false below true. A null bound is UNKNOWN wherever the value is read.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 11), "Measurements.CalciteParameterMeasurementTests.AParameterComparesAsItsComparand",
                 // A CHAR column, which no literal's row measured, compares with a parameter class by class as a VARCHAR column.
-                ParametersAs: [("CHAR", "VARCHAR")]),
+                ParametersAs: [("CHAR", "VARCHAR")],
+                // The parameter's own reading of each type a typed reading is of (3B), the reading S reads its place by: a value
+                // of the type as itself and null as null, so its null test is FALSE over a value and TRUE over null, and no row
+                // says it raises; ordered as that typed reading is, since Calcite types the parameter as its comparand.
+                CalciteReadings: [.. Parameters.SelectMany(p => p.Classes.Select(kind => new CosmosCalciteReading(PredicateAtom.ParameterReader(p.Type), kind, CosmosCalciteReading.Itself))
+                    .Append(new CosmosCalciteReading(PredicateAtom.ParameterReader(p.Type), Class.Null, CosmosCalciteReading.Null)))],
+                ReaderOrders: [.. Parameters.SelectMany(p => p.Orders.Select(order => new CosmosReaderOrder(PredicateAtom.ParameterReader(p.Type), order)))]),
             new("Calcite.AParameterIsConvertedToItsTypeWhenRead",
                 "Calcite's own JDBC driver hands the caller's class to the data context, and Calcite converts it to the parameter's type when the row's code reads it: a long bound to a DOUBLE parameter compares as its double, 2^53 + 1 as 2^53; to an INTEGER, a SMALLINT or a TINYINT one it wraps, 3,000,000,000 as -1,294,967,296 and 257 as 1; to a REAL one 2^24 + 1 rounds to 2^24; a double bound to a BIGINT one is cut to its whole part, 1.5 to 1; a string bound to a BIGINT, an INTEGER or a DECIMAL one compares as the number it spells, '2.50' as 2.5; a number bound to a VARCHAR or a CHAR one compares as Java's text of it held to the type's length, 30 as '30', 1e20 as '1.0E20' and 17 as the CHAR(1) '1'; and a projected parameter is read so too. It fails converting a string that spells no number bound to a BIGINT one, a NaN bound to a BIGINT or a DOUBLE one and -Infinity bound to a DOUBLE one, and, casting what the data context holds to the class it holds the type in, a string bound to a BOOLEAN one, a string or a java.util.UUID bound to a UUID one, an integer bound to a TIMESTAMP one and a long bound to a DATE one (ClassCastException). It fails only once a row reaches the parameter's reading: over a table holding no row it answers no rows, a NaN bound to a BIGINT one and a string bound to a BOOLEAN one alike, and where no row takes the CASE branch that reads the parameter it answers what the other branch decides, a string that spells no number bound to a DOUBLE or an INTEGER one, a NaN bound to a DOUBLE one and a string bound to a BOOLEAN one alike, and projected a string bound to an INTEGER one so too, where a branch a row takes fails. The ADO.NET driver converts each value to the placeholder's type before Calcite sees it, by its own rule, rounding 1.5 to 2 for a BIGINT, refusing a long past an INTEGER, a SMALLINT or a TINYINT, refusing a NaN or a string that spells no number bound to a BIGINT and a string bound to a UUID, and making Calcite's UuidValue of a Guid, the epoch milliseconds of a TIMESTAMP of a DateOnly and the days of a DATE of a DateTime, so the data context holds the type's own class.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 21), "Measurements.CalciteParameterMeasurementTests.AParameterIsConvertedToItsTypeWhenRead"),
@@ -589,6 +617,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader),
                 }.Concat(PredicateAtom.RawColumns.Select(column => PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), column)))
                 .Select(reader => new CosmosReaderOrder(reader, CosmosReaderOrder.Reflexive))]),
+            new("Calcite.ScalarsCompareByValue",
+                "Two scalars read as their type compare by the value each reads. A SMALLINT, INTEGER or BIGINT column, RETURNING INTEGER and BIGINT and the text cast to INTEGER or BIGINT compare the integers they read, across the type's range, 2^53 + 1 above 2^53 and 2^63 - 1 above 2^63 - 2. RETURNING and the casts read an integer written as digits within the type, RETURNING BIGINT one past an INTEGER's, and raise on any other number; a column reads a number written with a point as its whole double, so 9007199254740993.0 is equal to 2^53 and below 2^53 + 1, and raises on one past its range or whose double is not whole. A DOUBLE or FLOAT column and RETURNING DOUBLE and FLOAT compare doubles, 16777217 above 16777216, which a float ties, 2^53 + 1 equal to 2^53, 0.10000000000000001 to 0.1 and -0.0 to 0. A BOOLEAN column, RETURNING BOOLEAN and the text cast to BOOLEAN compare a boolean as itself, true equal to true alone and false below true. Two TINYINT values compare as unsigned bytes, -1 above 0, -128 above 127 and -1.0 above 0, though one is compared with a literal by its value; RETURNING TINYINT raises over every number, so a TINYINT reading compares as its column does.",
+                CosmosAxiomTarget.Calcite, new(2026, 11, 22), "Measurements.CalciteReaderOrderMeasurementTests.ScalarsReadAsTheirTypeCompareByValue",
+                // By what value two scalars a reading reads compare, which S's product parts a pair of numbers or booleans by (3B):
+                // an integer type's readings the integers they read, TINYINT's as unsigned bytes, a double's doubles, a boolean's the
+                // boolean. None for REAL, which compares floats; DECIMAL, exact in Calcite and a double at the service; or any
+                // reading the measurement does not compare two of.
+                ReaderOrders:
+                [
+                    .. new[] { PredicateAtom.TypedReader("SMALLINT"), PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("BIGINT"),
+                        PredicateAtom.CastReader("INTEGER", PredicateAtom.TextReader), PredicateAtom.CastReader("BIGINT", PredicateAtom.TextReader) }
+                        .Select(reader => new CosmosReaderOrder(reader, CosmosReaderOrder.ExactValue)),
+                    new(PredicateAtom.TypedReader("TINYINT"), CosmosReaderOrder.UnsignedValue),
+                    new(PredicateAtom.TypedReader("DOUBLE"), CosmosReaderOrder.DoubleValue), new(PredicateAtom.TypedReader("FLOAT"), CosmosReaderOrder.DoubleValue),
+                    new(PredicateAtom.TypedReader("BOOLEAN"), CosmosReaderOrder.BooleanValue), new(PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader), CosmosReaderOrder.BooleanValue),
+                ]),
             new("Calcite.ANaNComparesAsNothingAlike",
                 "A double that is NaN, the text 'NaN' cast to DOUBLE, SQRT or POWER of a negative over any numeric reading, 0/0 over a FLOAT, REAL or DOUBLE column, compares as nothing alike, itself included: = < <= > >= FALSE and <> TRUE.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 7), "Measurements.CalciteReaderOrderMeasurementTests.ANaNComparesAsNothingAlike"),
@@ -838,6 +882,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             new("Calcite.DateParameterIsEpochDays",
                 "A DATE parameter reaches the plan as an Integer of days since the epoch.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 9), "Measurements.CalciteTemporalParameterMeasurementTests.ADateParameterIsEpochDays"),
+            new("Calcite.APrecisionCastKeepsATemporalParameter",
+                "A CAST, a SAFE_CAST or a TRY_CAST of a TIMESTAMP parameter between any two of TIMESTAMP(0) to TIMESTAMP(3), the precisions Calcite's type system keeps apart (a TIMESTAMP(6) is its TIMESTAMP(3)), narrowing or widening, nested or not, and of a DATE parameter to DATE keeps the value the parameter carries, its milliseconds among it, and a comparison reads that value; a value Calcite's own driver binds in another class, a string, an int for a DATE or a long for a TIMESTAMP, fails or is kept through each as it is through the parameter alone.",
+                CosmosAxiomTarget.Calcite, new(2026, 11, 23), "Measurements.CalciteTemporalParameterMeasurementTests.ACastToTimestampZeroKeepsTheMilliseconds",
+                // What the predicate loader reads as the parameter itself (3B): a TRY_CAST is planned as the SAFE_CAST call.
+                KeptCasts: [.. new[] { "DATE", "TIMESTAMP" }.SelectMany(type => new[] { "CAST", "SAFE_CAST" }.Select(kind => new CosmosKeptCast(type, kind)))]),
 
             // ── UUIDs and arrays read back (CosmosStoredForms, CosmosJson) ────────────────
 
@@ -992,6 +1041,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 "RIGHT(s, n) over a string whose last n UTF-16 units begin inside a surrogate pair: the emulator counts code points, so its cut never splits a pair and its answer parts from Calcite's, which keeps the half, as Service.StringFunctionAnswersByBand says of RIGHT over a surrogate. Azure (run 2) counts UTF-16 units and sends the half it cuts as U+FFFD, so its answer parts from Calcite's as well.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Edges, "Measurements.CosmosStringFunctionMeasurementTests.RightWithItsCutInsideASurrogatePair",
                 Readers: [PredicateAtom.TextReader, PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.CastReader("VARCHAR", PredicateAtom.TextReader)]),
+            new("Service.ReverseComparedWithASupplementaryValueKeepsNothing",
+                "On Azure, REVERSE of a path compared in a WHERE by = with a parameter holding a supplementary character keeps nothing, and so does the ternary that reads the path as a primitive first, where projected the same comparison is true of a, U+1F600, b against b, U+1F600, a; REVERSE compared by != with it drops that document, as Calcite does, and a comparison over REVERSE's value, CONCAT of it with a literal or STARTSWITH of it, keeps it. The strings verification of 2026-10-19 measured it on the probe account, the emulator answering each as Calcite does; a parameter of ASCII alone is answered as its value compared, and one holding a character from U+E000 to U+FFFF was not asked. That != drops the document reversed to the value cannot tell false from undefined there, so a NOT of it is not vouched for, and no ordering of REVERSE against such a value was asked in a WHERE: every comparison of it with one is read as answered anywhere there until a probe-account run asks them.",
+                CosmosAxiomTarget.Azure, Strings, "Measurements.CosmosStringFunctionMeasurementTests.AReverseComparedWithASupplementaryValueKeepsNothing",
+                // What S reads of a pair of REVERSE's place and a parameter's (3B): the comparison lies anywhere under each
+                // comparison where the value sent may hold a surrogate pair, on a target the set serves.
+                FilterParts: [.. new[] { Test.Equal, Test.In, Test.NotEqual, Test.Less, Test.LessOrEqual, Test.Greater, Test.GreaterOrEqual }
+                    .Select(test => new CosmosFilterPart("REVERSE", test, JsonValues.SurrogateBand, Azure))]),
             new("Service.LikeOneOverEachClass",
                 "LIKE's _ matches one code point of every class as written: each Java line terminator, a tab, U+000B, U+00A0 and U+3000, U+FFFD, a surrogate pair, U+00E9 and U+E000, where Calcite's _ matches no line terminator; U+000D U+000A is two. U+FDD0 and U+0000 the emulator reads as it stores them, two code points each, so a_b matches neither and a__b both, and Azure (run 2) as written, one code point each. % matches a run of any of them. Both emulator images answer alike. An unpaired surrogate the emulator refuses to store, and Azure stores as U+FFFD and matches as it.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Edges, "Measurements.CosmosStringFunctionMeasurementTests.LikeOneOverEachClass",
@@ -1034,11 +1090,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // ── The emulator's spelling of what it stores (EmulatorStoredText) ────────────────
 
             new("Service.EmulatorComparesTheSpellingItIsSent",
-                "The emulator compares a parameter, a literal and a constant built from them as sent, unescaped, with a string as it stores it, U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1: a value sent as written that holds either character equals no stored string, and one sent in the stored spelling is kept exactly where Calcite keeps it under =, IN, != and STARTSWITH, against a path or a function of one, and under ENDSWITH, CONTAINS and NOT CONTAINS unless it begins with 0 or 1, which an escape's second unit matches. CONTAINS of U+FDD0 followed by 0 is true exactly of the strings holding U+0000 (TheStoredSpellingOfU0000IsAnExactTest).",
+                "The emulator compares a parameter, a literal and a constant built from them as sent, unescaped, with a string as it stores it, U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1: a value sent as written that holds either character equals no stored string, and one sent in the stored spelling is kept exactly where Calcite keeps it under =, IN, != and STARTSWITH, against a path or a function of one, and under ENDSWITH, CONTAINS and NOT CONTAINS unless it begins with 0 or 1, which an escape's second unit matches. CONTAINS of U+FDD0 followed by 0 is true exactly of the strings holding U+0000 (TheStoredSpellingOfU0000IsAnExactTest). Two paths, each holding a string it stores so, are compared under =, IN and != exactly as Calcite compares them, U+0000 and U+FDD0 in both among them.",
                 CosmosAxiomTarget.Emulator, Spelling, "Measurements.CosmosStringFunctionMeasurementTests.TheEmulatorComparesWhatItIsSentWithWhatItStores",
                 // The two characters its spelling rewrites, under the comparator and matcher that read it (G1): S derives from them
                 // the spelling a set's statements send, the names it writes and where an affix's cut of a range still says the match.
-                Rewrites: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass), new(CosmosAnswer.StoredCodePoint, JsonValues.EscapeClass)]),
+                Rewrites: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass), new(CosmosAnswer.StoredCodePoint, JsonValues.EscapeClass)],
+                // The comparisons that spelling keeps where Calcite keeps them, one to one as it is, though the comparator's order
+                // moves U+0000 (Service.StringOrderIsCodePoint's moves): =, IN and !=, against a value sent so and between two
+                // paths stored so, which the text names and the pin measures. S's rule that places a pair anywhere over a moved
+                // band reads them, so an ordering keeps the move and an equality does not.
+                Keeps: [new(CosmosAnswer.StoredCodePoint, Test.Equal), new(CosmosAnswer.StoredCodePoint, Test.NotEqual), new(CosmosAnswer.StoredCodePoint, Test.In)]),
             new("Service.EmulatorCountsTheStringItStores",
                 "The emulator's LENGTH, SUBSTRING, LEFT, RIGHT, REVERSE and INDEX_OF work on a path's string as it stores it, U+0000 and U+FDD0 two units each, and what they return is decoded wherever a whole escape pair comes back: LENGTH of U+0000 is 2, LEFT of it by 1 a lone U+FDD0, its REVERSE 0 then U+FDD0.",
                 CosmosAxiomTarget.Emulator, Spelling, "Measurements.CosmosStringFunctionMeasurementTests.TheEmulatorCountsAndCutsTheStringItStores"),
@@ -1064,7 +1125,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // ── The service's order (CosmosServiceOrder, CosmosContainerMetadata.IsSortSupported) ───
 
             new("Service.StringOrderIsCodePoint",
-                "A document's strings are ordered, compared and extremed by code point, which is UTF-8 byte order, with no collation and no normalisation: U+E000 below U+1F600, which UTF-16 order puts above. The emulator stores U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1 (EmulatorStoredText) and orders and compares what it stores, so it puts U+0000 above every unit from U+0001 to U+FDCF, U+E000 among them, and U+FDD0 where code point order does (TheEmulatorEscapesUFDD0Too); Azure orders and compares U+0000 by code point, the least, and reads past it.",
+                "A document's strings are ordered, compared and extremed by code point, which is UTF-8 byte order, with no collation and no normalisation: U+E000 below U+1F600, which UTF-16 order puts above. The emulator stores U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1 (EmulatorStoredText) and orders and compares what it stores, so it puts U+0000 above every unit from U+0001 to U+FDCF, U+E000 among them, and U+FDD0 where code point order does (TheEmulatorEscapesUFDD0Too); Azure orders and compares U+0000 by code point, the least, and reads past it. So under Azure's order a value cut before its first unit at or above U+D800, where the two orders part, is at most every string Calcite keeps at or above the value, and the cut with its last unit raised by one is above every string Calcite keeps at or below it (CosmosServiceOrder.LowerBound and UpperBound, TheBoundsKeepEveryStringCalciteKeeps); the emulator's stored order was never checked against those bounds.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Orders, "Measurements.CosmosServiceOrderMeasurementTests.ADocumentsStringsOrderByCodePoint",
                 [
                     new(Test.Order, Class.String, Emulator, "none=storedcodepoint"),
@@ -1078,7 +1139,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(CosmosAnswer.CodePoint, JsonValues.SurrogateBand, JsonValues.HighBand), new(CosmosAnswer.CodePoint, JsonValues.HighBand, JsonValues.SurrogateBand),
                     new(CosmosAnswer.StoredCodePoint, JsonValues.SurrogateBand, JsonValues.HighBand), new(CosmosAnswer.StoredCodePoint, JsonValues.HighBand, JsonValues.SurrogateBand),
                 ],
-                Moves: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass)]),
+                Moves: [new(CosmosAnswer.StoredCodePoint, JsonValues.NulClass)],
+                // The order exception's lemma, a property of code point order against UTF-16's over the bands it parts, pinned in
+                // process over every pair of 585 strings by Metadata.CosmosServiceOrderTests.TheBoundsKeepEveryStringCalciteKeeps,
+                // which carries this row's id: what S's anchor place rests on (3B). The stored order, which moves U+0000, has none.
+                Bounds: [CosmosAnswer.CodePoint]),
             new("Service.LoneSurrogateIsStoredAsReplacement",
                 "A lone surrogate written as a JSON escape is stored as U+FFFD, a unit of the high band, where a surrogate pair is stored as written; the emulator refuses the write. Read as data by the rules of JSON (CosmosAxiomRows.ReadStored, the rule of what a string written in some classes holds stored): a string written with an unpaired surrogate may be stored holding the high band and U+FFFD, and one written of pairs alone is stored holding them.",
                 CosmosAxiomTarget.Azure, Orders, "Measurements.CosmosServiceOrderMeasurementTests.ALoneSurrogateIsStoredAsTheReplacementCharacter",

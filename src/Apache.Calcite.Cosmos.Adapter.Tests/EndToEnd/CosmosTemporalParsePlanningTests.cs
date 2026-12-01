@@ -925,7 +925,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <remarks>
         /// A literal is written in the form only where it lands on it: rounded down onto the 15th, noon would keep a stored
         /// 15th under <c>&gt;=</c> and <c>=</c>, which Calcite drops, and drop it under <c>&lt;</c> and <c>&lt;&gt;</c>, where
-        /// Calcite keeps it. A parameter is rounded the way its comparison needs when the statement runs (below).
+        /// Calcite keeps it. A parameter is rounded the way its comparison needs when the statement runs, in a conjunct the
+        /// translator writes (below).
         /// </remarks>
         [Theory]
         [InlineData(">", "(c.at > @p0)")]
@@ -950,9 +951,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>TIMESTAMP</c> parameter against a calendar date read with a plain cast is rounded onto the date in the
-        /// direction an ordering comparison does not see, written unrounded for an equality or an inequality, and written
-        /// as the stored date when the statement runs.
+        /// A <c>TIMESTAMP</c> parameter against a calendar date read with a plain cast is computed in process where the
+        /// conjunct is the rendering graph's, its statement holding no slot, and in a conjunct the translator keeps, here
+        /// beside a function the plan does not read, is rounded onto the date in the direction an ordering comparison does not
+        /// see, written unrounded for an equality or an inequality, and written as the stored date when the statement runs.
         /// </summary>
         /// <remarks>
         /// Noon of the 15th lies between the 15th's spelling and the 16th's: <c>&gt;</c> keeps what <c>&gt; 15th</c>
@@ -969,7 +971,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData("<>", "(c.at != @p0)", "2024-01-15T12:00:00.0000000Z")]
         public void AParameterAgainstADateCastIsRoundedTheWayTheComparisonNeeds(string op, string rendered, string written)
         {
-            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP)""", DatePattern);
+            var (alone, inProcess) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP)""", DatePattern);
+            inProcess.Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + inProcess);
+            alone.Parameters.Select(p => p.Value).OfType<Adapter.Sql.CosmosDynamicValue>().Should().BeEmpty("no slot reads the parameter: " + alone.Sql);
+
+            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP) OR MOD(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER), 2) = 0""", DatePattern);
 
             query.Sql.Should().Contain(rendered, query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);
@@ -980,13 +986,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>DATE</c> parameter against a calendar date read with a plain cast is written as the stored date, from the
-        /// days since the epoch Calcite holds it in.
+        /// A <c>DATE</c> parameter against a calendar date read with a plain cast in a conjunct the translator keeps is
+        /// written as the stored date, from the days since the epoch Calcite holds it in.
         /// </summary>
         [Fact]
         public void ADateParameterAgainstADateCastIsWrittenAsTheStoredDate()
         {
-            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE)""", DatePattern);
+            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE) OR MOD(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER), 2) = 0""", DatePattern);
 
             query.Sql.Should().Contain("(c.at < @p0)", query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);
@@ -1028,20 +1034,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>DATE</c> or <c>TIMESTAMP</c> parameter compared with the cast of a path declared to spell a date is
-        /// written in that spelling, through a slot of its own: the parameter is never sent as its count, and the
-        /// comparison still is.
+        /// A <c>DATE</c> or <c>TIMESTAMP</c> parameter compared with the cast of a path declared to spell a date is computed
+        /// in process since 3B's switch, and the statement reads no slot of it: the cast reads day <c>00</c> as the last day
+        /// of the month before, which the stored text compares as itself, so the comparison written in the spelling lost or
+        /// added that document at a month's end, and the rendering graph, which has no reading of the cast, proves nothing
+        /// of it (a correctness fix). It was written in the spelling through a slot of its own.
         /// </summary>
         [Theory]
-        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS DATE) = ?""", "(c.at = @p0)")]
-        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS TIMESTAMP) <> ?""", "(c.at != @p0)")]
-        public void ADateParameterComparedWithTheDeclaredSpellingsCastIsWrittenInIt(string predicate, string rendered)
+        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS DATE) = ?""")]
+        [InlineData("""CAST(JSON_VALUE(c."DOC", '$.at') AS TIMESTAMP) <> ?""")]
+        public void ADateParameterComparedWithTheDeclaredSpellingsCastIsComputedInProcess(string predicate)
         {
             var (query, plan) = PlanParameter(predicate, DatePattern);
 
-            query.Sql.Should().Contain(rendered, query.Sql);
-            plan.Should().NotContain("ClrCursorFilter", plan);
-            StoredSlots(query).Single().Form.Should().Be(CosmosTemporalForms.Iso8601Date, "the slot carries the spelling to write the value in");
+            plan.Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + plan);
+            query.Sql.Should().NotContain("c.at = @p").And.NotContain("c.at != @p", query.Sql);
+            query.Parameters.Select(p => p.Value).OfType<Adapter.Sql.CosmosDynamicValue>().Should().BeEmpty("no slot reads the parameter: " + query.Sql);
         }
 
         /// <summary>

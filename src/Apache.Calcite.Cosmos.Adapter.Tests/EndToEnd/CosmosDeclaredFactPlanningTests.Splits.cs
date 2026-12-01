@@ -42,24 +42,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A comparison of two declared strings beside a contradicted <c>status</c> is sent with it on Azure, as one request
-        /// that finds nothing; on the emulator, which compares strings by what it stores, it stays in Calcite over the part
-        /// sent, which the declaration says is nothing.
+        /// A comparison of two declared strings beside a contradicted <c>status</c> is sent with it, as one request that
+        /// finds nothing, on Azure and on the emulator alike: the emulator compares strings by what it stores, and that
+        /// spelling keeps their equality, U+0000 or not (<c>Service.EmulatorComparesTheSpellingItIsSent</c>'s keeps).
         /// </summary>
         [Fact]
-        public void TwoDeclaredStringsComparedBesideAContradictionAreSentOnAzure()
+        public void TwoDeclaredStringsComparedBesideAContradictionAreSent()
         {
             const string Sql = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.status') = 'deleted' AND JSON_VALUE(c."DOC", '$.body') = JSON_VALUE(c."DOC", '$.name')""";
 
-            var azure = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Azure);
-            var sent = PlanToCosmos(Sql, azure, out _);
-            PlanText(sent).Should().NotContain(KeepsNothing, PlanText(sent));
-            Query(FindCosmos(sent), azure).Sql.Should().Contain("c.status", "the whole WHERE is sent").And.Contain("c.body", "the comparison with it");
-
-            var emulator = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Emulator);
-            var kept = PlanToCosmos(Sql, emulator, out _);
-            PlanText(kept).Should().Contain(KeepsNothing, "the part sent keeps nothing: " + PlanText(kept));
-            PlanText(kept).Should().Contain("ClrCursorFilter", "and the comparison is Calcite's: " + PlanText(kept));
+            foreach (var target in new[] { Adapter.Metadata.CosmosServiceTarget.Azure, Adapter.Metadata.CosmosServiceTarget.Emulator })
+            {
+                var container = Declaring(Statuses).WithServiceTarget(target);
+                var sent = PlanToCosmos(Sql, container, out _);
+                PlanText(sent).Should().NotContain(KeepsNothing, $"{target}: {PlanText(sent)}");
+                PlanText(sent).Should().NotContain("ClrCursorFilter", $"{target}: nothing is kept in Calcite: {PlanText(sent)}");
+                Query(FindCosmos(sent), container).Sql.Should().Contain("c.status", $"{target}: the whole WHERE is sent").And.Contain("(c.body = c.name)", $"{target}: the comparison with it");
+            }
         }
 
         /// <summary>
@@ -393,31 +392,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// The partition key's <c>VARIANT</c> ordered against a parameter, which Calcite does not compile, is sent on Azure
-        /// and answered by the service; on the emulator the ordering stays in Calcite, which fails as it does, and only the
-        /// key's presence is sent (<c>docs/07</c>, 7.3; <c>docs/23</c>). Beside a contradicted <c>status</c>, Azure sends
-        /// both, and the emulator keeps the ordering over the part sent, which the declaration says is nothing.
+        /// The partition key's <c>VARIANT</c> ordered against a parameter, which Calcite does not compile, stays in Calcite
+        /// on Azure and on the emulator alike since 3B's switch, which fails as it does, and only the key's presence is sent
+        /// (<c>docs/07</c>, 7.3; <c>docs/23</c>): the parameter, typed as the key, is read by no reading that pairs with it,
+        /// so the rendering graph proves nothing of the ordering, a correctness fix where Azure was sent it. Beside a
+        /// contradicted <c>status</c>, each target keeps the ordering over the part sent, which the declaration says is
+        /// nothing. No statement reads the parameter, so a lone surrogate reaches Calcite's comparison alone, as every
+        /// other value does.
         /// </summary>
         [Fact]
-        public void TheKeyOrderedAgainstAParameterIsSentOnAzureAlone()
+        public void TheKeyOrderedAgainstAParameterStaysInCalcite()
         {
             const string Alone = """SELECT c."id" FROM items AS c WHERE c."$.ref" < ?""";
             const string Beside = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.status') = 'deleted' AND c."$.ref" < ?""";
 
-            var azure = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Azure);
-            var sent = PlanToCosmos(Alone, azure, out _);
-            PlanText(sent).Should().NotContain("ClrCursorFilter", PlanText(sent));
-            Query(FindCosmos(sent), azure).Sql.Should().EndWith("WHERE (c.ref < @p0)", "Azure is sent the ordering");
-            var both = PlanToCosmos(Beside, azure, out _);
-            Query(FindCosmos(both), azure).Sql.Should().EndWith("WHERE ((c.status = @p0) AND (c.ref < @p1))", "and sent it beside the contradiction");
+            foreach (var target in new[] { Adapter.Metadata.CosmosServiceTarget.Azure, Adapter.Metadata.CosmosServiceTarget.Emulator })
+            {
+                var container = Declaring(Statuses).WithServiceTarget(target);
+                var kept = PlanToCosmos(Alone, container, out _);
+                PlanText(kept).Should().Contain("ClrCursorFilter(condition=[<($4, ?0)])", $"{target} keeps the ordering in Calcite: " + PlanText(kept));
+                var query = Query(FindCosmos(kept), container);
+                query.Sql.Should().EndWith("WHERE IS_DEFINED(c.ref)", "and sends the key's presence");
+                foreach (var value in new[] { "a", "a\uD83D" })
+                    Adapter.Client.CosmosQueries.Bind(query, new UuidContext(value)).Should().Be(query, $"{target}: no slot reads {value}, which Calcite compares alone");
 
-            var emulator = Declaring(Statuses).WithServiceTarget(Adapter.Metadata.CosmosServiceTarget.Emulator);
-            var kept = PlanToCosmos(Alone, emulator, out _);
-            PlanText(kept).Should().Contain("ClrCursorFilter(condition=[<($4, ?0)])", "the emulator keeps the ordering in Calcite: " + PlanText(kept));
-            Query(FindCosmos(kept), emulator).Sql.Should().EndWith("WHERE IS_DEFINED(c.ref)", "and sends the key's presence");
-            var split = PlanToCosmos(Beside, emulator, out _);
-            PlanText(split).Should().Contain(KeepsNothing, PlanText(split));
-            PlanText(split).Should().Contain("ClrCursorFilter(condition=[<($4, ?0)])", PlanText(split));
+                var split = PlanToCosmos(Beside, container, out _);
+                PlanText(split).Should().Contain(KeepsNothing, PlanText(split));
+                PlanText(split).Should().Contain("ClrCursorFilter(condition=[<($4, ?0)])", PlanText(split));
+            }
         }
 
         /// <summary>
@@ -483,16 +485,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// <c>RETURNING DOUBLE</c> against a parameter beside a contradicted <c>status</c> is sent: a typed comparison with a
-        /// parameter raises over every scalar (<c>TODO.md</c>, <em>A typed comparison with a parameter raises over every
-        /// scalar</em>), so the reduce stays shut.
+        /// <c>RETURNING DOUBLE</c> against a parameter beside a contradicted <c>status</c>, as the rendering graph judges it
+        /// since 3B's switch. Over a number declared within 2^53 of zero it is proven and sent beside the contradiction: a
+        /// typed comparison with a parameter raises over every scalar (<c>TODO.md</c>, <em>A typed comparison with a
+        /// parameter raises over every scalar</em>), so the reduce stays shut. Over a number declared with no bound the path
+        /// may hold an integer past 2^53, which Calcite reads as its double and the service compares as held, so it is
+        /// declined, a correctness fix, and stays in Calcite over the contradiction sent alone, which keeps nothing.
         /// </summary>
         [Fact]
-        public void ATypedComparisonWithAParameterBesideAContradictionIsSent()
+        public void ATypedComparisonWithAParameterBesideAContradictionIsJudgedByItsPath()
         {
-            var container = Declaring("""{ "type": "object", "required": ["status"], "properties": { "status": { "enum": ["active", "archived"] }, "n": { "type": "number" } } }""");
-            var plan = PlanToCosmos("""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.status') = 'deleted' AND JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) = ?""", container, out _);
-            PlanText(plan).Should().NotContain(KeepsNothing, PlanText(plan));
+            const string Sql = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.status') = 'deleted' AND JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) = ?""";
+            const string Within = """{ "type": "number", "minimum": -9007199254740992, "maximum": 9007199254740992 }""";
+            foreach (var (n, sent) in new[] { (Within, true), ("""{ "type": "number" }""", false) })
+            {
+                var container = Declaring($$"""{ "type": "object", "required": ["status"], "properties": { "status": { "enum": ["active", "archived"] }, "n": {{n}} } }""");
+                var plan = PlanToCosmos(Sql, container, out _);
+                if (sent)
+                {
+                    PlanText(plan).Should().NotContain(KeepsNothing, n + ": " + PlanText(plan));
+                    PlanText(plan).Should().NotContain("ClrCursorFilter", n + ": " + PlanText(plan));
+                }
+                else
+                {
+                    PlanText(plan).Should().Contain(KeepsNothing, n + ": " + PlanText(plan));
+                    PlanText(plan).Should().Contain("ClrCursorFilter(condition=[=(JSON_VALUE($0, '$.n'", n + ": " + PlanText(plan));
+                }
+            }
         }
 
         /// <summary>

@@ -284,7 +284,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 foreach (var i in ours)
                 {
                     var parameters = new CosmosParameterList();
-                    CosmosRenderingCapture.Observer?.Admitted(this, i, Print(i, _renderings[0].Admissions[i].Form, parameters, _renderings[0].Admissions[i].Spellings), parameters);
+                    CosmosRenderingCapture.Observer?.Admitted(this, i, Print(i, _renderings[0].Admissions[i].Form, parameters, _renderings[0].Admissions[i].Spellings, _renderings[0].Admissions[i].Anchors), parameters);
                 }
 
             return ours;
@@ -296,33 +296,64 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// Prints a form S chose for a conjunct, or its weakening, into a list: over each place the conjunct reads, a computed
         /// one's operands among them, and each path what an opaque term of it was read as reads; a computed place (h10) as its
-        /// call, in the spelling S chose of it, or where S chose none the one every call of its function takes.
+        /// call, in the spelling S chose of it, or where S chose none the one every call of its function takes; and each
+        /// parameter the conjunct holds (3B) bound as its own <c>RexDynamicParam</c> types it, its values strings where S's
+        /// type kinds say so, and an anchored one's left-out bands every class its anchor place holds none of.
         /// </summary>
-        internal string Print(int conjunct, ServiceForm form, CosmosParameterList parameters, IReadOnlyDictionary<SqlValue.Call, long>? spellings = null)
+        /// <param name="conjunct">The conjunct.</param>
+        /// <param name="form">The form.</param>
+        /// <param name="parameters">The list it is bound into.</param>
+        /// <param name="spellings">The spelling S chose of each computed place's call.</param>
+        /// <param name="anchors">The classes each anchored parameter's anchor place holds, by its ordinal, as S answered.</param>
+        /// <param name="weakening">Whether the form is the conjunct's weakening, which Calcite's filter above rechecks.</param>
+        internal string Print(int conjunct, ServiceForm form, CosmosParameterList parameters, IReadOnlyDictionary<SqlValue.Call, long>? spellings = null,
+            IReadOnlyDictionary<long, Eggnog.ValueSet<string>>? anchors = null, bool weakening = false)
         {
             var read = Statement.Conjuncts[conjunct];
             var opaque = read.Subterms.OfType<SqlPredicate.Opaque>().SelectMany(o => Statement.Opaques.TryGetValue(o.Id, out var value) ? value.PathsRead : []);
             var paths = read.Places.Concat(opaque).Distinct().ToDictionary(SqlValue.Spell);
             var computed = read.Computed.Where(c => c.Spelled is not null).DistinctBy(c => c.Spelled).ToDictionary(c => c.Spelled!);
+            var slots = CosmosParameterSlots.In(Conjuncts[conjunct]).ToDictionary(p => p.Key, p => new RenderingPrinter.Slot(p.Value,
+                CosmosRendering.HoldsStrings(p.Value.TypeName?.getName() ?? "ANY"),
+                anchors is not null && anchors.TryGetValue(p.Key, out var held) ? JsonCharacterBand.Any & ~Facts.Saturation.JsonValues.ClassMask(held) : null));
             return RenderingPrinter.Print(form, paths, _rootAlias, parameters, CosmosRendering.StoresSpelled(_container.ServiceTarget), computed,
-                spellings is null ? null : call => spellings.TryGetValue(call, out var spelling) ? spelling : null);
+                spellings is null ? null : call => spellings.TryGetValue(call, out var spelling) ? spelling : null, slots, weakening);
         }
 
         /// <summary>
         /// Whether the printer writes a form S chose for a conjunct, in the spellings S chose: legality, read before S's
-        /// admission stands, so that implementation never meets a form it cannot print for a plan Volcano chose.
+        /// admission stands, so that implementation never meets a form it cannot print for a plan Volcano chose. A form
+        /// reading a parameter anywhere but on a comparison's right side or in a null test, or an anchored one anywhere but
+        /// on an ordering's right side that <c>AND</c> and <c>OR</c> alone lead to, is none (3B).
         /// </summary>
-        internal bool Prints(int conjunct, ServiceForm form, IReadOnlyDictionary<SqlValue.Call, long>? spellings = null)
+        internal bool Prints(int conjunct, ServiceForm form, IReadOnlyDictionary<SqlValue.Call, long>? spellings = null, IReadOnlyDictionary<long, Eggnog.ValueSet<string>>? anchors = null,
+            bool weakening = false)
         {
             try
             {
-                _ = Print(conjunct, form, new CosmosParameterList(), spellings);
+                _ = Print(conjunct, form, new CosmosParameterList(), spellings, anchors, weakening);
                 return true;
             }
             catch (Exception e) when (e is CosmosTranslationException or InvalidOperationException or ArgumentException)
             {
                 return false;
             }
+        }
+
+        /// <summary>
+        /// S's verdict on a form C# would write for a conjunct, claimed at <c>Pos</c> in check mode under the statement's own
+        /// set, from the declaration (3B, spec §3.8, a lookup's restriction): the strongest of <see cref="Verdict.Equal"/> and
+        /// <see cref="Verdict.Implies"/> it holds at; none where it holds at neither, S declines, the conjunct is the
+        /// translator's or a test turned S off. Asked of the schema's oracle and remembered there as the admission's questions
+        /// are, a test's probe told of its bundle as of theirs, opening no stratum.
+        /// </summary>
+        internal Verdict? Claims(int conjunct, ServiceForm form)
+        {
+            if (_container.Reasoning is null or { RenderingOff: true } || Owned(conjunct) == false)
+                return null;
+
+            lock (_lock)
+                return new CosmosFilterRendering(this, CosmosRendering.SetFor(_container.ServiceTarget), _container.Reasoning.Probe, _owned!, _container.Name).Claims(Scope, conjunct, form);
         }
 
         /// <summary>The form S chose for a conjunct it admitted, which implementation prints; none where S was asked nothing.</summary>
@@ -349,7 +380,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         internal (ServiceForm? Form, RexNode? Rex) WeakeningOf(int conjunct, RenderingSet? set = null)
         {
             var form = RenderingFor(set)?.Resolution.Weakenings.GetValueOrDefault(conjunct);
-            return (form, form is null ? null : RenderingRexBuilder.Build(form, _rexBuilder, AccessorsOf(conjunct)));
+            return (form, form is null ? null : RenderingRexBuilder.Build(form, _rexBuilder, AccessorsOf(conjunct), ParametersOf(conjunct)));
         }
 
         /// <summary>
@@ -359,14 +390,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         internal string? PrintWeakening(int conjunct, CosmosParameterList parameters)
         {
             var resolution = RenderingFor(null)?.Resolution;
-            if (resolution?.Weakenings.GetValueOrDefault(conjunct) is not { } form || Prints(conjunct, form, resolution.Spellings) == false)
+            if (resolution?.Weakenings.GetValueOrDefault(conjunct) is not { } form || Prints(conjunct, form, resolution.Spellings, weakening: true) == false)
                 return null;
 
-            return Print(conjunct, form, parameters, resolution.Spellings);
+            return Print(conjunct, form, parameters, resolution.Spellings, weakening: true);
         }
 
         /// <summary>Each path a conjunct reads, by its spelling, and its accessor: what the Rex builder writes its weakening over.</summary>
         internal IReadOnlyDictionary<string, RenderingRexBuilder.Accessor> AccessorsOf(int conjunct) => _loading.AccessorsOf(Conjuncts[conjunct], _rexBuilder);
+
+        /// <summary>Each parameter a conjunct holds, its own <c>RexDynamicParam</c> by its ordinal: what the Rex builder writes a comparison with one against (3B).</summary>
+        internal IReadOnlyDictionary<long, RexDynamicParam> ParametersOf(int conjunct) => CosmosParameterSlots.ParametersIn(Conjuncts[conjunct]);
 
         /// <summary>The statement's scope, for the rendering check's importer.</summary>
         internal CosmosStatementScope ScopeForCheck => Scope;
@@ -410,6 +444,64 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// no such proof. Read where a filter is conjoined onto a <c>WHERE</c> (<see cref="CosmosClauses.Where"/>).
         /// </summary>
         public bool FailureFree => Renders && Enumerable.Range(0, Conjuncts.Count).All(i => Form(i) is not null);
+
+        /// <summary>
+        /// Gets whether the reader may recheck a row of the statement (<see cref="CosmosClauses.Recheck"/>): some conjunct S
+        /// admitted stands in a form comparing a path with a parameter's anchor place, which the printer records for the
+        /// reader beside its bound (3B). Read off the admissions, so it is exact: a conjunct the translator writes records
+        /// none since it refuses an anchored verdict, and a fallback entry for a value no target can be sent sets nothing.
+        /// </summary>
+        public bool Rechecks => Enumerable.Range(0, Conjuncts.Count).Any(i => Form(i) is { } form && form.Subforms.Any(f => f.Kind == ServiceFormKind.ComparePaths && PlaceSpellings.IsAnchor(f.Right)));
+
+        /// <summary>
+        /// What a filter may send of its condition, the one choice <see cref="Rel.CosmosFilter.Sent"/> and
+        /// <see cref="MayRecheck"/> both read: the rendering form
+        /// (<see cref="CosmosFactRewriter.Rewrite(RexNode?, IReadOnlyList{CosmosPath?}?, CosmosContainerMetadata?, string, RexBuilder, IReadOnlyList{CosmosReading}?)"/>),
+        /// a conjunct it deletes left out, with its statement where the rewrite changed the condition into something but
+        /// <c>TRUE</c>; and whether the condition as it is is sent in its place. It is not where the rewrite left it as it is
+        /// or kept every row, nor where the form renders and fails on nothing, whatever stands beneath; it is where the form
+        /// does not render; and where the form fails on something, it is only where a <c>WHERE</c> stands beneath, which the
+        /// filter's own text then joins (<c>null</c>). Legality: which of two texts may be written.
+        /// </summary>
+        /// <param name="condition">The filter's condition.</param>
+        /// <param name="fields">The binding of the filtered input.</param>
+        /// <param name="readings">How each field is read back.</param>
+        /// <param name="container">The container it reads.</param>
+        /// <param name="rexBuilder">A builder over the condition's types.</param>
+        /// <param name="rootAlias">The alias the statement reads the document under.</param>
+        internal static (RexNode Form, CosmosFilterStatement? Statement, bool? Condition) Sending(RexNode condition, IReadOnlyList<CosmosPath?> fields,
+            IReadOnlyList<CosmosReading>? readings, CosmosContainerMetadata container, RexBuilder rexBuilder, string rootAlias = CosmosImplementor.DefaultRootAlias)
+        {
+            var rendered = CosmosFactRewriter.Rewrite(condition, fields, container, rootAlias, rexBuilder, readings);
+            if (ReferenceEquals(rendered, condition) || rendered is RexLiteral literal && literal.isAlwaysTrue())
+                return (rendered, null, false);
+
+            var statement = Of(rendered, fields, readings, container, rexBuilder, rootAlias);
+            return (rendered, statement, statement.Renders == false ? true : statement.FailureFree ? false : null);
+        }
+
+        /// <summary>
+        /// Determines whether the reader may recheck a row a filter's condition keeps: <see cref="Rechecks"/> of each
+        /// statement the filter may send (<see cref="Sending"/>), so that a clause above the filter is decided by what is
+        /// written; and <c>false</c>, building no statement, for a condition holding no parameter.
+        /// </summary>
+        /// <param name="condition">The filter's condition.</param>
+        /// <param name="fields">The binding of the filtered input.</param>
+        /// <param name="readings">How each field is read back.</param>
+        /// <param name="container">The container it reads, or <c>null</c> where the input binds none.</param>
+        /// <param name="rexBuilder">A builder over the condition's types.</param>
+        internal static bool MayRecheck(RexNode condition, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, CosmosContainerMetadata? container, RexBuilder rexBuilder)
+        {
+            if (container is null || CosmosParameterSlots.In(condition).Count == 0)
+                return false;
+
+            var (form, statement, instead) = Sending(condition, fields, readings, container, rexBuilder);
+            if (ReferenceEquals(form, condition))
+                return Of(condition, fields, readings, container, rexBuilder).Rechecks;
+
+            return instead != true && statement is { Rechecks: true }
+                || instead != false && Of(condition, fields, readings, container, rexBuilder).Rechecks;
+        }
 
         /// <summary>
         /// Returns the round that admitted a conjunct, counting from one, or zero where none did: one renders from the
@@ -462,7 +554,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 var conjunct = next++;
                 System.Diagnostics.Debug.Assert(ReferenceEquals(Conjuncts[conjunct], node), "Translate walks the conjuncts Decompose read, in its order.");
                 // A conjunct S admitted prints the form it chose, no bundle and no question; the translator writes the rest.
-                var text = Form(conjunct) is { } form ? Print(conjunct, form, parameters, RenderingFor(null)?.Resolution.Spellings) : TranslatorFor(conjunct, parameters).TranslateConjunct(node);
+                var text = Form(conjunct) is { } form && RenderingFor(null)?.Resolution is var resolution
+                    ? Print(conjunct, form, parameters, resolution?.Spellings, resolution?.Anchors)
+                    : TranslatorFor(conjunct, parameters).TranslateConjunct(node);
                 builder.Append(text);
                 if (CosmosRenderingCapture.Armed)
                     CosmosRenderingCapture.Observer?.Written(this, conjunct, text, parameters);

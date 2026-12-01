@@ -43,8 +43,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             Moves = CosmosAxiomRows.ReadMoves(CosmosAxioms.All),
             StoredAs = CosmosAxiomRows.ReadStoredOn(CosmosAxioms.All),
             Truncations = CosmosAxiomRows.ReadTruncations(CosmosAxioms.All),
+            FilterParts = CosmosAxiomRows.ReadFilterParts(CosmosAxioms.All),
             Folds = CosmosAxiomRows.ReadFolds(CosmosAxioms.All),
             Rewrites = CosmosAxiomRows.ReadRewrites(CosmosAxioms.All),
+            Keeps = CosmosAxiomRows.ReadKeeps(CosmosAxioms.All),
+            Bounds = CosmosAxiomRows.ReadBounds(CosmosAxioms.All),
             Unsent = CosmosAxiomRows.ReadUnsent(CosmosAxioms.All),
             PairReadings = CosmosAxiomRows.ReadPairReadings(CosmosAxioms.All),
             WholeReadings = CosmosAxiomRows.ReadWholeReadings(CosmosAxioms.All),
@@ -97,8 +100,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>
         /// The kind each reading S cuts compares as (<see cref="ReaderEdgesTable.Of"/>, G3): the family Calcite's type system
         /// names the type the reading is of — the accessor's text <c>VARCHAR</c> (<c>Calcite.JsonValueRendersScalarsAsText</c>),
-        /// a typed reading's its type, a cast's its target. A raw value is of no type, and has none. Read off Calcite once, by
-        /// the definition, a constant of its type system.
+        /// a typed reading's its type, a cast's its target, a parameter's the type Calcite gives it, its comparand's
+        /// (<c>Calcite.AParameterComparesAsItsComparand</c>), and a raw value read through a column the column's, since Calcite
+        /// types a column's value by the column. The raw value through no column, the columns' union, is of no type, and has
+        /// none. Read off Calcite once, by the definition, a constant of its type system.
         /// </summary>
         internal static IReadOnlyList<(string Reader, string Kind)> ReadReaderKinds(IEnumerable<string> cut) =>
             [.. cut
@@ -109,14 +114,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 .OrderBy(t => t.reader)
                 .Select(t => (t.reader, t.family!.name()))];
 
-        /// <summary>The SQL type a reading is of, by its name: the text's <c>VARCHAR</c>, <c>typed:T</c>'s and <c>cast:T</c>'s <c>T</c>; none for a raw value.</summary>
+        /// <summary>
+        /// The SQL type a reading is of, by its name: the text's <c>VARCHAR</c>, <c>typed:T</c>'s, <c>cast:T</c>'s and a
+        /// parameter's <c>param:T</c>'s <c>T</c> (3B), and <c>raw:C</c>'s column <c>C</c>; none for the raw value through no
+        /// column.
+        /// </summary>
         static string? TypeOf(string outermost) => outermost == PredicateAtom.TextReader ? "VARCHAR"
             : outermost.StartsWith("typed:", StringComparison.Ordinal) ? outermost.Substring("typed:".Length)
             : outermost.StartsWith("cast:", StringComparison.Ordinal) ? outermost.Substring("cast:".Length)
+            : PredicateAtom.ParameterTypeOf(outermost) is { } parameter ? parameter
+            : PredicateAtom.IsRaw(outermost) ? PredicateAtom.ColumnOf(outermost)
             : null;
 
         /// <summary>The registry's S, read on first use, the first build's thread in production: what every schema's generations, and the tests, are defined from.</summary>
         public static RenderingDefinition Definition => Defined.Value;
+
+        /// <summary>
+        /// Whether a SQL type's values are strings, as S's type kinds say (<see cref="ReadTypeKinds"/>): a parameter of such a
+        /// type is the one the anchored root reads as an anchor (3B, <see cref="CosmosFilterRendering.AnchoredRootOf"/>).
+        /// </summary>
+        internal static bool HoldsStrings(string type) => Definition.TypeKinds.Contains((type, JsonValues.StringType));
 
         /// <summary>
         /// What a generation's warm-up answer prints as, printed on its build's thread so that a plan pays neither S's first
@@ -154,15 +171,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// Asks S one question through an oracle, the statement's schema's or a test's (<see cref="RenderingOracle.Ask"/>):
         /// the one bundle code path every site takes, and where the flow is measured (<see cref="CosmosRenderingCost"/>), what
         /// it cost: the oracle's count and time, the candidates proposed, counted without reading a row, the bytes the thread
-        /// allocated, and the graph's use.
+        /// allocated, and the graph's use. A form claimed of a root is asked in check mode (3B, a lookup's restriction).
         /// </summary>
         internal static RenderingOracle.RenderingBundleAnswer Ask(RenderingOracle oracle, RenderingSet set, IReadOnlyList<SqlPredicate> roots,
             IReadOnlyDictionary<long, SqlValue>? opaques, ImportSource source, Eggnog.Scope? root, PredicateRules? rules,
             IReadOnlyList<(SqlPredicate Atom, ImportSource Source, Eggnog.Scope? Node, PredicateRules? Rules)> beneath,
-            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened)
+            Action<RenderingBundle, IReadOnlyList<Pred>, ImportReport, RenderingRun, TimeSpan>? opened, (SqlPredicate Root, ServiceForm Form)? claim = null)
         {
             if (CosmosRenderingCost.Measuring == false)
-                return oracle.Ask(set, roots, opaques, source, root, rules, beneath, opened);
+                return oracle.Ask(set, roots, opaques, source, root, rules, beneath, opened, claim);
 
             var (bytes, before, candidates, clock) = (System.GC.GetAllocatedBytesForCurrentThread(), oracle.Usage, 0L, CosmosRenderingCost.ThreadClock);
             var started = clock?.Invoke();
@@ -170,7 +187,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             {
                 candidates = bundle.Failure is null ? bundle.Scope.CountRows(bundle.Theory.Candidate) : 0;
                 opened?.Invoke(bundle, terms, import, run, elapsed);
-            });
+            }, claim);
             CosmosRenderingCost.Add(new(roots, answer.Cost, candidates, System.GC.GetAllocatedBytesForCurrentThread() - bytes, before, oracle.Usage, clock?.Invoke() - started));
             return answer;
         }

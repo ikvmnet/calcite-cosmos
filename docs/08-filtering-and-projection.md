@@ -39,8 +39,8 @@ service the schema names (`serviceTarget`, Chapter 4): the cheapest such form, w
 proves none, the conjunct is kept in process and only what it proves the conjunct implies is sent as its
 weakening, itself a filter proved as any other: a comparison the weakening guards with a type test, say
 `IS_NUMBER(c.price) AND c.price > 50`, is sent where its guard proves the comparison exact. A conjunct
-holding a parameter is still written as the adapter writes it where that is exact — a parameter compared
-over a path the service types; where it is not, the property's presence is sent as its weakening.
+holding a parameter is proved the same way, its comparison reasoned as one with a literal (8.7), but for
+the conditions Chapter 23 names, which are still written whole as the adapter writes them.
 
 **A conjunct the proof declines reads the container.** On a schema's first plan the proof waits for
 its reasoning to be built, at most five seconds; a statement whose question is too large to finish is
@@ -120,10 +120,13 @@ WHERE c."id" > 'bike-1' AND c."_ts" > 1700000000
 → WHERE ((c.id > @p0) AND (c._ts > @p1))
 ```
 
-A comparison of `id` with a parameter or with another path turns on the characters `id` holds as well:
-Azure allows every character in an `id` but `/` and `\`, and the service orders strings by code point
-where SQL orders them by UTF-16 code unit (Chapter 9.3). Where a schema `pattern` declares them (Chapter
-14.4) it is exact; otherwise it is made in process. `_ts` and `_etag` compare exactly with anything.
+An ordering of `id` against another path turns on the characters `id` holds as well: Azure allows every
+character in an `id` but `/` and `\`, and the service orders strings by code point where SQL orders them
+by UTF-16 code unit (Chapter 9.3). Where a schema `pattern` declares them (Chapter 14.4) it is exact;
+otherwise it is made in process. An equality with another path the schema declares a string, or a string
+or null, and an inequality with one it declares a string, are exact on Azure and on the emulator; so are
+an equality and `<>` with a parameter, and an ordering against one is sent and checked as the rows arrive
+on Azure and made in process on the emulator (8.7). `_ts` and `_etag` compare exactly with anything.
 
 ### `JSON_VALUE`: exact against unambiguous text
 
@@ -222,6 +225,33 @@ A comparison through a typed accessor compares the stored value directly, and is
 WHERE JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > 1000
 → WHERE (c.price > @p0)
 ```
+
+Two typed accessors of one type compared with each other — `INTEGER` or `BIGINT`, `DOUBLE` or `FLOAT`, or
+`BOOLEAN` — are sent as the comparison of the two properties where the schema declares both of that kind,
+numbers or booleans (Chapter 14), and every number the two readings read, they and the service read alike:
+an integer within 2^53 of zero, and a fraction by its double; so is the text's cast to `INTEGER`, `BIGINT`
+or `BOOLEAN` against such an accessor of its type or another such cast. `INTEGER` reads no number past its
+range, so it is sent over any numbers; `BIGINT`, `DOUBLE` and `FLOAT` over numbers the schema bounds within
+2^53 of zero. Two `TINYINT` accessors are read as unsigned bytes, -1 above 0, where the service compares
+them by value, so they are sent under `=` and `<>` where the schema declares both integers, and under every
+comparison where it declares both from 0. Over integers it declares within an `INTEGER`'s range, two
+`RETURNING INTEGER` read every document as the service does:
+
+```sql
+WHERE JSON_VALUE(c."DOC", '$.stock' RETURNING INTEGER) < JSON_VALUE(c."DOC", '$.reorder' RETURNING INTEGER)
+→ WHERE (c.stock < c.reorder)
+```
+
+Past 2^53 a `DOUBLE` or `FLOAT` reading reads every integer as its double, where the service compares the
+integer it holds, and the plan does not yet prove a `BIGINT` comparison there, so over integers nothing
+bounds a `BIGINT`, `DOUBLE` or `FLOAT` comparison is made in process (Chapter 23). So is one where the
+schema declares one of the two properties to hold, in every document, a number its reading's type does not
+read, past its range or a fraction whose double is not whole within it, which fails as Calcite does.
+Elsewhere the service's answer stands on a document Calcite fails on, and that can be every document: a
+`RETURNING` is read as a column of its type, which reads what the `RETURNING` does not box (Chapter 7.4),
+so two `RETURNING SMALLINT` or `TINYINT` compared are sent, and so are two `RETURNING BIGINT` over integers
+within an `INTEGER`'s range and two `RETURNING DOUBLE` or `FLOAT` over integers bounded as above, though
+Calcite fails on every document (Chapter 23).
 
 This is the spelling to use for numbers that are stored as numbers. **Except `RETURNING DECIMAL`**,
 which parses a stored string — `"2"` is 2 to it (Chapter 7) — as the cast to a number below does: only
@@ -350,9 +380,9 @@ condition, which selects an arm by its truth alone.
 at all, as SQL does. Selected rather than filtered on, `IS TRUE` is sent in the form that is false for a
 missing `offline`, since a column, unlike a `WHERE`, would read the service's *undefined* as null.
 Without the declaration the cast parses text — `"TRUE"` is true to Calcite and a string to Cosmos —
-and the test stays in process. Over anything else the truth tests, and `IS DISTINCT FROM`, are
-evaluated in process: reproducing their null semantics over a property that may be *absent* needs
-Cosmos behaviour that has not been measured, and a wrong answer is worse than a declined one.
+and the test stays in process. Over a comparison, with a literal or a parameter, a truth test and
+`IS DISTINCT FROM` are sent where the plan proves a form of them, as any condition is (8.1);
+`IS NOT DISTINCT FROM` is evaluated in process.
 
 ## 8.5 Partition routing and point reads
 
@@ -473,12 +503,13 @@ future case fails while the statement is prepared rather than after rows have st
 
 ## 8.7 Parameters
 
-Parameters are written as `?` and bound positionally:
+Parameters are written as `?` and bound positionally, here over a container whose schema declares
+`category` a string (Chapter 14):
 
 ```csharp
 command.CommandText = """
     SELECT c."id" FROM "products" AS c
-    WHERE c."$.category" = ? AND JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > ?
+    WHERE JSON_VALUE(c."DOC", '$.category') = ? AND JSON_VALUE(c."DOC", '$.price' RETURNING INTEGER) > ?
     ORDER BY c."_ts" DESC
     OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
     """;
@@ -495,17 +526,45 @@ A parameter is sent as a Cosmos parameter, exactly as a literal of the same type
 includes the row limit — `OFFSET ? ROWS FETCH NEXT ? ROWS ONLY` becomes `OFFSET @p0 LIMIT @p1` — so one
 prepared statement serves every page. A parameter of an interval, a date or a time, a `UUID`, a binary
 type, an array, a multiset or a map is never sent, as no literal of one is: what reads it is computed in
-process. A `UUID` compared with a property declared to spell one is the exception, and so is a date or an
-instant compared with a property declared to spell a calendar date and read with a plain `CAST`: each is
-sent in that spelling (Chapters 14.2 and 15.3).
+process. A `UUID` compared with a property declared to spell one is the exception, sent in that spelling
+(Chapter 14.2), and so is a date or an instant compared with a property declared to spell a calendar date
+and read with `SAFE_CAST` or `TRY_CAST`; one read with a plain `CAST` is computed in process but in a
+condition Chapter 23 names, where it is sent in that spelling too (Chapter 15.3).
+
+**A comparison with a parameter is reasoned as one with a literal is** (8.1). It is sent in a form the
+plan proves keeps exactly the rows SQL keeps for every value of its type; or for every value with nothing
+at or above U+D800, the value deciding when it arrives and the rest checked in process (below); or, where
+neither is proved, the comparison stays in process and only what the plan proves it implies is sent: for
+`<>` over a property that may hold a number or a boolean, and on Azure for an ordering over one whose
+declared strings stay below U+D800 (an `enum` or a `pattern`, Chapter 14.4), that it holds another kind or a
+string that compares so with the value, as against text a number renders as (8.3); for `<>`,
+`(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
+condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
+through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `MOD`, a `CASE` whose
+value is compared or tested — is the exception, written whole as the adapter wrote it before (Chapter 23).
+So a comparison the plan cannot prove is computed in process where it was sent: a `REAL` one over a
+property that may hold a number, which Calcite compares as floats where the service compares the double it
+is sent, and which fails as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or
+`FLOAT` one over a property that may hold an integer past 2^53, which Calcite reads as its double; a
+`TINYINT` one, which Calcite compares as an unsigned byte, failing as Calcite does since
+`RETURNING TINYINT` boxes no number, but an equality over a property the schema declares an integer, a
+number whose `minimum` is 0 or more or something other than a number; arithmetic over a number, or a
+numeric function of one, as against a literal (8.8); on Azure, `REVERSE` of a property compared with one,
+but an ordering beneath `AND` and `OR` alone (Appendix B); the document column, `DOC`, compared with one,
+whose text the service holds no expression of (Chapter 7.2); a `BIGINT` one over a property that may hold a
+number past 2^53, which the plan does not yet prove; a `VARIANT` one, the partition key column's, which
+Calcite fails to compile as an ordering and, as an equality, compares otherwise than the service through
+Calcite's own driver; an array, a multiset or a map ordered against one; and a calendar date read through a
+plain cast (Chapter 15.3).
 
 **A number is sent as one Cosmos reads as itself.** Cosmos reads a number written with a decimal point
 as a double, and keeps a stored integer exact. So a whole number beyond 2^53
 (9,007,199,254,740,992) that a double does not hold — `1152921504606846977` — is sent as a 64-bit
 integer, which compares exactly; sent with a point, it would match the document holding
 `1152921504606846976` instead. A number no value Cosmos reads is — a fraction a hair from a whole number,
-`2.9999999999999999`, which a double reads as 3 — is compared in process if it is a literal, and fails
-the statement if it is a parameter's value.
+`2.9999999999999999`, which a double reads as 3 — is compared in process, a literal's or a `DECIMAL`
+parameter's, the plan proving no `DECIMAL` comparison with a parameter; in a condition Chapter 23 names,
+such a parameter's value fails the statement.
 
 **A parameter compared as text is checked when the statement runs.** Whether a text comparison can be
 exact depends on the value — `'bikes'` can be, `'30'` cannot (8.3) — and on the characters either side
@@ -514,15 +573,27 @@ them by UTF-16 code unit, which part where an emoji meets a character from U+E00
 value with nothing at or above U+D800 the two agree whatever the path holds, so a comparison of `id`, or
 of `JSON_VALUE` over a path declared a string, with a parameter is sent as it is, `WHERE (c.name > @p0)`,
 and the value decides when it arrives: below the line it is exact; otherwise the statement is sent with
-the comparison weakened to the part of the value below U+D800 — every string SQL keeps satisfies it — and
-the rows are rechecked in process. A `pattern` declaring the path's characters (Chapter 14.4) makes it
-exact when the plan is made. A comparison is sent this way wherever `AND` and `OR` alone lead to it from a
-conjunct of the `WHERE` — the keyset seek past two keys of Chapter 9.5 among them — and the reader
-rechecks that conjunct whole, reading back what the service answered for the rest of it. Under a `NOT`
-the comparison is made in process, the service sent `IS_DEFINED(…)` for the path: a weaker comparison
+the comparison weakened to a bound made from the part of the value below U+D800 — every string SQL keeps
+satisfies it — and the rows are rechecked in process. A value holding a lone surrogate, which no statement
+can carry, is answered the same way: only a bound made from the part below U+D800 is sent, never the
+value, and the rows are rechecked against the value as it was bound, unit by unit, as SQL compares it.
+Where the conjunct holds the value elsewhere too, as the keyset seek's equality does, the conjunct is sent
+as `true` in a statement read for it alone, and rechecked whole; and a weaker form sent for a comparison
+kept in process that names such a value is sent as `true`, Calcite's filter above checking the rows.
+Beneath a `NOT`, in a `CASE`, beneath a truth test but `IS TRUE` or in `IS DISTINCT FROM`, beneath an
+aggregate such as `COUNT(*)`, a grouping, a `DISTINCT` or a ranking, in a join's looked-up side, or in a
+condition Chapter 23 names, which is written whole as before, such a value may still fail the statement by
+name (Chapter 22), and a parameter of a sized type, `VARCHAR(2)` say, holds its value cut to that length,
+which may leave half of a character beyond U+FFFF where a whole one was bound. A `pattern`
+declaring the path's characters (Chapter 14.4) makes it exact when the plan is made. A comparison is sent
+this way wherever `AND` and `OR` alone lead to it from a conjunct of the `WHERE` — the keyset seek past two
+keys of Chapter 9.5 among them — and the reader rechecks that conjunct whole, comparing each comparison
+with a text parameter in process and reading back what the service answered for the rest of it. Under a
+`NOT` the comparison is made in process, the service sent `IS_DEFINED(…)` for the path: a weaker comparison
 there would make the condition stronger. A grouping, a `DISTINCT` or a ranking over such a filter runs in
-process too, there being no row of the comparison's left to recheck. Comparisons with parameters
-over `_ts`, `_etag` and `RETURNING` accessors are exact already.
+process too, there being no row of the comparison's left to recheck. Comparisons with parameters over
+`_ts`, `_etag` and the `RETURNING` accessors of a type that is sent are exact already, but those named
+above.
 
 On the emulator, which stores U+0000 as U+FDD0 `0` — above every character from U+0001 to U+FDCF, where
 SQL puts U+0000 first — and compares what it stores, a text ordering (`<`, `<=`, `>`, `>=`, `BETWEEN`) over
@@ -530,8 +601,10 @@ a property that may hold U+0000 is made in process, against a parameter, a liter
 alike: `id` and a property declared only `"type": "string"` among them. Over a property whose schema keeps
 U+0000 out, a `pattern` such as `^[\u0001-\uD7FF]*$` (Chapter 14.4), one against a literal or another such
 property is sent as above; one against a parameter, which may hold U+0000, is made in process whatever
-the value. Its other escape, U+FDD0 as U+FDD0 `1`, keeps the order. Azure stores every string as written
-and is unaffected (Appendix E).
+the value. Its other escape, U+FDD0 as U+FDD0 `1`, keeps the order. An equality, `IN` and `<>` are
+unaffected: the emulator's spelling is one-to-one, so a comparison with a parameter by one of them is sent
+where it is on Azure, its value written in that spelling when the statement runs. Azure stores every
+string as written and is unaffected (Appendix E).
 
 **A parameter is the value of its type.** Calcite gives `?` the type of what it is compared with, and
 compares the value bound as a value of that type, whichever driver bound it. Through Calcite's own JDBC
@@ -549,11 +622,15 @@ the same way, so the service keeps the rows SQL does.
 **A value Calcite cannot convert to its parameter's type fails the statement** when it runs, as Calcite's
 own plan fails reading it: a string that spells no number bound to a numeric parameter, a NaN or an
 infinity bound to a numeric one, anything but a value of its type bound to a `BOOLEAN`, a `UUID`, a date
-or a timestamp one (Chapter 22). Calcite fails only once a row reaches the parameter's reading, so where
-the request reads the parameter the adapter fails before anything is sent where Calcite answers: no rows
-over a container holding none, and what the other arms decide where no row takes the `CASE` arm that
-reads it. Where the plan has already proved the statement keeps no document (Chapter 14.2), a value only
-a row reads is not read and it answers no rows, where Calcite fails reading a row.
+or a timestamp one (Chapter 22). Calcite fails only once a row reaches the parameter's reading, and the
+adapter before anything is sent, whether the request reads the parameter or drops what does (Chapter
+14.2). So it fails where Calcite answers: where there is no row, the `WHERE` keeps none or a page begins
+past the last row, for a parameter in the select list; where no row reaches the `CASE` condition or arm that
+reads the parameter; and where Calcite's own planning drops a reading the adapter keeps. Where the plan has
+already proved the statement keeps no document (Chapter 14.2), a value only a row reads is not read and it
+answers no rows, where Calcite fails reading a row; and an interval the text leaves out that does not end in
+a month is not converted, so where something reads its value, bound to a null or a value of another class,
+it answers where Calcite fails.
 
 **A number that is NaN or an infinity fails the statement.** A finite value can become an infinity in
 the conversion: through Calcite's own driver, the string `'1e400'` bound to a `DOUBLE` parameter, or the
@@ -573,23 +650,29 @@ null is unknown, and keeps nothing. `<`, `>` and `<>` agree and are sent.
 **A parameter bound to `NULL` keeps no row a comparison with it decides**, as SQL says. It arrives at
 Cosmos as a JSON null, which Cosmos compares as a value — `c.t = null` is true of a document storing a
 null, and `c.t != null` of every other — so where the operator would keep a row for it, the statement
-tests the parameter beside the comparison:
+tests the parameter beside the comparison, over a property that may hold a null as here:
 
 ```sql
 WHERE JSON_VALUE(c."DOC", '$.t') = ?
 → WHERE (NOT IS_NULL(@p1) AND (c.t = @p0))
 
 WHERE NOT (JSON_VALUE(c."DOC", '$.t') = ?)
-→ WHERE (NOT (((c.t = @p0) OR …) OR IS_NULL(@p1)))
+→ WHERE (NOT ((c.t = @p0) OR … OR IS_NULL(@p1)))
 ```
 
 `<` and `>` need no test where they are not negated, nor `<=` and `>=` where they are: Cosmos answers
-them as SQL keeps them already. The test reads the same value as the comparison, and decides nothing
-unless it is null.
+them as SQL keeps them already. Over a property that holds no JSON null — `id`, `_ts`, one declared a
+string — `=`, `<=` and `>=` need none either, Cosmos keeping no document for a null bound to them, while
+`<>` still does, since `!=` is true of every value against a null. The test is sent only where SQL's null
+needs it, and reads the same value as the comparison, deciding nothing unless it is null.
 
-**Give a parameter a type where Calcite cannot infer one** — `CAST(? AS VARCHAR)` — so the plan can
-reason from it. A parameter's value also does not route the statement to a partition the way a
-literal does: routing is decided while the plan is made, from constants.
+**A parameter Calcite cannot type needs a cast to plan** — `CAST(? AS VARCHAR)` — but a comparison with a
+cast parameter is Calcite's own, computed in process: the plan reads no parameter inside a cast. A `UUID`
+read from a property declared to spell one and compared with a cast parameter is still written as before
+(Chapter 14.2), and a cast between two precisions of one date or timestamp type, `CAST(? AS TIMESTAMP(3))`,
+is read as the parameter. Where a parameter can take the type of what it is compared with, leave it uncast.
+A parameter's value also does not route the statement to a partition the way a literal does: routing is
+decided while the plan is made, from constants.
 
 A geography parameter is bound as the GeoJSON object it represents (Chapter 18).
 
@@ -608,7 +691,7 @@ documents it has to read.
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
-| `IS TRUE`, `IS FALSE` over anything but a declared boolean; `IS DISTINCT FROM` | null-versus-absent behaviour not measured |
+| `IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of | null-versus-absent behaviour not measured |
 | a string function, `\|\|`, or a `CASE`/`COALESCE` arm over `JSON_VALUE`, where the path is not declared a string | the function reads the text, and the service the stored number or boolean (8.3) |
 | `UPPER`, `LOWER` and the case-insensitive `LIKE` rewrite over a string not proved ASCII, but `LOWER` over one holding no other character than ASCII and those from U+E000 up, and on Azure both over one holding no other character than ASCII and those beyond U+FFFF; `CHAR_LENGTH`, the library's `LENGTH`, `SUBSTRING`, `LEFT` and `RIGHT` over one that may hold a character beyond U+FFFF; `TRIM` over one that may hold a tab or other white space | Calcite's functions are Java's and the service's its own, and they part over those characters (Appendix B.2) |
 | `REPLACE`, and a `LIKE` of the `'%abc%'` shape, over a string that may hold U+0000 | Azure reads the string only up to its first U+0000 in those (Appendix B.2) |
@@ -644,10 +727,11 @@ such inputs, guard them in the query.
 **Integer overflow is computed, not wrapped.** Cosmos does arithmetic in doubles, so
 `price * 100000000` is the true product. Calcite's `INTEGER` arithmetic wraps where SQL would raise,
 so the two disagree once a result passes about two billion. A filter over such arithmetic is computed
-in process wherever nothing bounds the column, so it keeps what Calcite keeps; a selected product is
-pushed, and fails the statement, not being an `INTEGER`. If your data can get there, make an operand a
-`DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value `RETURNING BIGINT` pushes the same way, but in
-process it fails for every value within an `INTEGER`'s range (Chapter 7).
+in process, against a literal or a parameter, the plan not yet proving that a sum stays within its type,
+so it keeps what Calcite keeps; a selected product is pushed, and fails the statement, not being an
+`INTEGER`. If your data can get there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading
+the value `RETURNING BIGINT` pushes the same way, but in process it fails for every value within an
+`INTEGER`'s range (Chapter 7).
 
 ---
 

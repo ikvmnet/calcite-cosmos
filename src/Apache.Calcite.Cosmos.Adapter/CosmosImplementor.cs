@@ -489,9 +489,10 @@ namespace Apache.Calcite.Cosmos.Adapter
                     written |= CosmosClauses.Where;
 
                     // A comparison a parameter's value decides is rechecked by the reader, row by row, which only rows
-                    // the WHERE filtered can be: see CosmosClauses.Recheck. Not asked while the correlate rule's question
-                    // binds, which reads no clause and may hold the element a traversal yields, no path a translator takes.
-                    if (elements is null && CosmosRexTranslator.MayRecheck(filter.getCondition(), fields, readings, container, filter.getCluster().getRexBuilder()))
+                    // the WHERE filtered can be: see CosmosClauses.Recheck. Read off the rendering graph's admissions of the
+                    // condition (CosmosFilterStatement.Rechecks). Not asked while the correlate rule's question binds,
+                    // which reads no clause and may hold the element a traversal yields, which no statement reads.
+                    if (elements is null && Metadata.CosmosFilterStatement.MayRecheck(filter.getCondition(), fields, readings, container, filter.getCluster().getRexBuilder()))
                         written |= CosmosClauses.Recheck;
 
                     return true;
@@ -959,7 +960,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <param name="ownRow">The correlation variable that stands for the row being bound, where one is in scope.</param>
         /// <returns>The path readers.</returns>
         internal CosmosRexPaths CreatePaths(org.apache.calcite.rel.core.CorrelationId? ownRow = null) =>
-            new(_fields, _container is not null && CosmosRendering.StoresSpelled(_container.ServiceTarget), _readings, ownRow);
+            new(_fields, CosmosRendering.StoresSpelled(_container.ServiceTarget), _readings, ownRow);
 
         /// <summary>
         /// Returns the facts a node renders under: those it carries, or for one built without, what the container
@@ -968,7 +969,7 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <param name="carried">The facts the node carries, or <c>null</c>.</param>
         /// <returns>The facts.</returns>
         internal JsonFactSet FactsOf(JsonFactSet? carried) =>
-            carried ?? (_container is null ? JsonFactSet.Empty : CosmosOracle.For(_container.Facts).Declared);
+            carried ?? CosmosOracle.For(_container.Facts).Declared;
 
         /// <summary>
         /// Visits an input node, allowing it to contribute to this implementor.
@@ -984,8 +985,13 @@ namespace Apache.Calcite.Cosmos.Adapter
             if (input is not CosmosRel rel)
                 throw new CosmosTranslationException($"Node '{input.getRelTypeName()}' is not in the Cosmos convention.");
 
+            // The subtree's root, the first node visited, whose parameters the statement answers for (Unsent).
+            _root ??= input;
+
             rel.Implement(this);
         }
+
+        RelNode? _root;
 
         /// <summary>
         /// Reads a row limit written into the plan, binding a parameter where the count is one.
@@ -1046,29 +1052,81 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// </remarks>
         /// <param name="condition">The predicate.</param>
         /// <returns>The rendered condition.</returns>
-        public string TranslateCondition(RexNode condition)
-        {
-            if (_container is null)
-                return CreateTranslator(JsonFactSet.Empty).Translate(condition);
-
-            return Metadata.CosmosFilterStatement.Of(condition, _fields, _readings, _container, _rexBuilder, RootAlias).Translate(_parameters);
-        }
+        public string TranslateCondition(RexNode condition) =>
+            Metadata.CosmosFilterStatement.Of(condition, _fields, _readings, _container, _rexBuilder, RootAlias).Translate(_parameters);
 
         /// <summary>
         /// Renders the accumulated statement.
         /// </summary>
         /// <remarks>
-        /// Where a node recorded an order the plan proved only around anchors, or a translator a comparison a parameter's
+        /// <para>
+        /// Where a node recorded an order the plan proved only around anchors, or the printer a comparison a parameter's
         /// value decides, the statement carries the program that completes it (<see cref="CosmosOrderProgram"/>), and
         /// selects each value its reader checks — see <see cref="OrderProgram"/>.
+        /// </para>
+        /// <para>
+        /// Where the printer recorded a conjunct a value no target can be sent would fail, the statement carries it too,
+        /// and, where the reader rechecks one, the fallback statement it is read through, written after the statement
+        /// itself, which they leave as it is — see <see cref="Fallbacks"/>.
+        /// </para>
         /// </remarks>
+        /// <param name="fallbacks">Whether the statement carries those conjuncts: <c>false</c> for a lookup's probe, which
+        /// binds and reads each batch's statement itself, so that a value no target can be sent fails it by name, and
+        /// neither of the two statements it writes selects a member for a recheck it never makes.</param>
         /// <returns>The statement text and its bound parameters.</returns>
         /// <exception cref="InvalidOperationException">The accumulated clauses form a statement Cosmos does not accept.</exception>
-        public CosmosQuery Build()
+        public CosmosQuery Build(bool fallbacks = true)
         {
-            var program = OrderProgram();
-            return new(_query.Build(), _parameters.Parameters, PartitionKeyValues, MaxItemCount(), PointReadId(), PartitionKeyIsComplete, PointReadIds(), program,
-                _parameters.Stored.Count > 0 ? new List<string>(_parameters.Stored) : null, SendsNothing());
+            // The member each value the reader checks is selected under, by its expression.
+            var members = new Dictionary<string, string>(StringComparer.Ordinal);
+            var program = OrderProgram(members);
+            var query = new CosmosQuery(_query.Build(), _parameters.Parameters, PartitionKeyValues, MaxItemCount(), PointReadId(), PartitionKeyIsComplete, PointReadIds(), program,
+                _parameters.Stored.Count > 0 ? new List<string>(_parameters.Stored) : null, SendsNothing(), Unsent: Unsent());
+
+            return fallbacks ? Fallbacks(query, program, members) : query;
+        }
+
+        /// <summary>
+        /// Gives a statement the conjuncts a value no target can be sent would fail (<see cref="CosmosSlotFallback"/>), and
+        /// the fallback statement the reader rechecks one of them through, or returns it as it is where there are none.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <b>The statement sent is unchanged.</b> It is built first, and only then are the members a recheck reads
+        /// selected, into the fallback alone: the statement without its page, beside the program's members where it
+        /// carries a program, read only when a value needs it (<see cref="CosmosQuery.Fallback"/>). So a text equality
+        /// whose values can be sent is sent exactly as it was, with no member and no program.
+        /// </para>
+        /// <para>
+        /// <b>A recheck needs the statement's rows, one each, as constructed</b> — legality, as <see cref="OrderProgram"/>'s
+        /// throw states it for a comparison: an entry carrying one is given only where no grouping, <c>DISTINCT</c>, flat
+        /// projection or rank stands above and the statement constructs its rows, which the converter's projection does
+        /// before it builds. Anywhere else it is left out, and its value fails the statement by name at the bind, as it did
+        /// before. A pushed weakening's entry needs no rows: Calcite's own filter above holds the conjunct, so it is kept
+        /// wherever it was written. The entries are never among the program's comparisons, so they never reach that throw.
+        /// </para>
+        /// </remarks>
+        CosmosQuery Fallbacks(CosmosQuery query, CosmosOrderProgram? program, Dictionary<string, string> members)
+        {
+            if (_parameters.Fallbacks.Count == 0)
+                return query;
+
+            var rows = _query.HasProjection && (_query.Distinct || _query.HasGroupBy || _query.FlatProjection || _query.HasOrderByRank) == false;
+            var entries = new List<CosmosSlotFallback>(_parameters.Fallbacks.Count);
+            foreach (var entry in _parameters.Fallbacks)
+                if (entry.Recheck is null)
+                    entries.Add(entry);
+                else if (rows)
+                    entries.Add(entry with { Comparisons = entry.Comparisons.Select(c => c with { Member = Reserve("c", c.Expression, members) }).ToList(), Recheck = Selected(entry.Recheck, members) });
+
+            if (entries.Count == 0)
+                return query;
+
+            var fallback = entries.Any(e => e.Recheck is not null)
+                ? (program ?? new CosmosOrderProgram([], false, _query.Offset, _query.Fetch, "", [], [], [])) with { Unpaged = _query.BuildUnpaged() }
+                : null;
+
+            return query with { Fallbacks = entries, Fallback = fallback };
         }
 
         readonly List<(RexNode Condition, IReadOnlyList<CosmosPath?> Fields, IReadOnlyList<CosmosReading> Readings)> _filtered = new();
@@ -1082,6 +1140,20 @@ namespace Apache.Calcite.Cosmos.Adapter
             _filtered.Add((condition ?? throw new ArgumentNullException(nameof(condition)), _fields, _readings));
 
         /// <summary>
+        /// Returns the parameters Calcite's plan of the subtree reads that no slot of the statement binds
+        /// (<see cref="CosmosQuery.Unsent"/>), or <c>null</c> for none; a guard's slot binds no value.
+        /// </summary>
+        IReadOnlyList<CosmosDynamicValue>? Unsent()
+        {
+            if (_root is null)
+                return null;
+
+            var bound = _parameters.Parameters.Select(p => p.Value).OfType<CosmosDynamicValue>().Where(s => s.Presence == false).Select(s => (long)s.Ordinal).ToHashSet();
+            var unsent = CosmosCalcParameters.Of(_root, bound);
+            return unsent.Count > 0 ? unsent : null;
+        }
+
+        /// <summary>
         /// Determines whether the statement need not be sent: its <c>WHERE</c> keeps no document the declaration admits and
         /// fails on none, so the service would answer it with no document, and over no document it answers no row.
         /// </summary>
@@ -1093,7 +1165,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <see cref="OracleLicence.Reduce"/>: no document the declaration admits makes the WHERE true, and none makes
         /// anything in it raise. Calcite's own reading of a condition as never true is not asked: on a cell where Calcite
         /// raises the service may answer anything, so only a WHERE that also raises nowhere is one the service answers with
-        /// no document. A parameter is read as any value of its type, so the answer holds of every binding.
+        /// no document. The facts graph reads a parameter as any value, null among them, so the answer holds of every
+        /// binding.
         /// </para>
         /// <para>
         /// <b>Not of a scalar aggregate.</b> One with no grouping answers one row over no document, the count's 0, so it is
@@ -1156,6 +1229,11 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// recheck.
         /// </para>
         /// <para>
+        /// <b>Each value is selected once</b>, whichever check reads it first: a sort's key, a comparison over the same path,
+        /// the keyset seek's equality among them, and a predicate two conjuncts hold are each read again from the member they
+        /// have, and a fallback's recheck likewise (<see cref="Fallbacks"/>).
+        /// </para>
+        /// <para>
         /// <b>The fallback is the same statement without its page</b>, rendered after the members are added so that it
         /// selects them too. The comparisons are weakened in it by the reader, which alone knows which parameters are no
         /// anchors, and the conjunct each sits in is rechecked whole: a predicate beside one under an <c>OR</c> is
@@ -1163,7 +1241,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// (<see cref="CosmosRecheck"/>).
         /// </para>
         /// </remarks>
-        CosmosOrderProgram? OrderProgram()
+        /// <param name="members">Receives the member each value is selected under, by its expression.</param>
+        CosmosOrderProgram? OrderProgram(Dictionary<string, string> members)
         {
             var comparisons = _parameters.Comparisons;
             if (_anchoredKeys.Count == 0 && comparisons.Count == 0 && _anchoredExtremes.Count == 0)
@@ -1179,37 +1258,44 @@ namespace Apache.Calcite.Cosmos.Adapter
 
             var keys = new List<CosmosOrderedKey>(_anchoredKeys.Count);
             foreach (var (expression, key) in _anchoredKeys)
-                keys.Add(key with { Member = key.Member ?? Reserve("k", expression) });
+                keys.Add(key with { Member = key.Member ?? Reserve("k", expression, members) });
 
             var rechecked = new List<CosmosOrderComparison>(comparisons.Count);
             foreach (var comparison in comparisons)
-                rechecked.Add(comparison with { Member = Reserve("c", comparison.Expression) });
+                rechecked.Add(comparison with { Member = Reserve("c", comparison.Expression, members) });
 
             // A predicate beside a comparison in its conjunct is read back as the service answers it.
             var conjuncts = new List<CosmosRecheck>(_parameters.Rechecks.Count);
             foreach (var conjunct in _parameters.Rechecks)
-                conjuncts.Add(Selected(conjunct));
+                conjuncts.Add(Selected(conjunct, members));
 
             var extremes = new List<CosmosOrderExtreme>(_anchoredExtremes.Count);
             foreach (var (expression, extreme) in _anchoredExtremes)
                 extremes.Add(extreme with { Reread = _query.BuildValues(expression, extreme.Ordered, extreme.Max) });
 
             return new CosmosOrderProgram(keys, _query.Distinct, _query.Offset, _query.Fetch, _query.BuildUnpaged(), rechecked, conjuncts, extremes);
-
-            CosmosRecheck Selected(CosmosRecheck node) => node.Kind switch
-            {
-                CosmosRecheckKind.Predicate => node with { Member = Reserve("b", node.Expression!) },
-                CosmosRecheckKind.Comparison => node,
-                _ => node with { Operands = node.Operands.Select(Selected).ToList() },
-            };
         }
 
         /// <summary>
-        /// Selects a value the reader checks under a member no column of the statement is named: the first of <c>$k0</c>,
-        /// <c>$k1</c> and so on, or of <c>$c0</c> and on, that nothing the statement selects already has.
+        /// Selects the members a rechecked conjunct reads back as the service answered them: each predicate leaf's.
         /// </summary>
-        string Reserve(string prefix, string expression)
+        CosmosRecheck Selected(CosmosRecheck node, Dictionary<string, string> members) => node.Kind switch
         {
+            CosmosRecheckKind.Predicate => node with { Member = Reserve("b", node.Expression!, members) },
+            CosmosRecheckKind.Comparison => node,
+            _ => node with { Operands = node.Operands.Select(o => Selected(o, members)).ToList() },
+        };
+
+        /// <summary>
+        /// Selects a value the reader checks, once: reads it from the member <paramref name="members"/> names for it, or
+        /// selects it under a member no column of the statement is named — the first of <c>$k0</c>, <c>$k1</c> and so on, or
+        /// of <c>$c0</c> and on, that nothing the statement selects already has — and records it there.
+        /// </summary>
+        string Reserve(string prefix, string expression, Dictionary<string, string> members)
+        {
+            if (members.TryGetValue(expression, out var member))
+                return member;
+
             // The reader reads a row's members, and a member beside the document needs the row constructed: the converter
             // projects every output field before it builds (CosmosConverters.GenerateQuery).
             if (_query.HasProjection == false)
@@ -1221,7 +1307,7 @@ namespace Apache.Calcite.Cosmos.Adapter
 
             var name = "$" + prefix + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture);
             _query.SelectProperty(name, expression);
-            return name;
+            return members[expression] = name;
         }
 
         /// <summary>

@@ -375,10 +375,11 @@ them yields no stored form, though what it says of the characters a string holds
 conversion reads every string the pattern admits as the value it spells.** Each field is a run of digits, so an instant pattern admits `2016-12-31T24:00:00Z` beside
 `2017-01-01T00:00:00Z`, and a parse reads the two as one instant (Chapter 15.2): the strings' equality
 and order are not the parse's, so the instant forms license no comparison through one. Their text
-still compares and sorts at the service as text. A calendar date read with a plain cast compares and
-sorts as the date, except day `00`, which the cast reads as the month before's last day: the one string
-the cast reads as another value, a case the adapter does not yet hold to this rule (Chapters 15.3
-and 23).
+still compares and sorts at the service as text. A calendar date read with a plain cast compares with a
+literal and sorts as the date, except day `00`, which the cast reads as the month before's last day: the
+one string the cast reads as another value, a case the adapter does not yet hold to this rule (Chapters
+15.3 and 23). Compared with a parameter it is computed in process for that string's sake, but in a
+condition Chapter 23 names.
 
 **A form is recognised by the strings a pattern admits, not by how it is spelled.** The pattern is
 parsed, by the same reader that reads its characters (14.4), and it is a form where the strings it
@@ -442,9 +443,12 @@ The service orders strings by code point and Calcite by UTF-16 code unit. The tw
 except where a character above U+FFFF — an emoji, say, which UTF-16 writes as two surrogates — meets
 one between U+E000 and U+FFFF: private use, the CJK compatibility block, the fullwidth forms, U+FFFD.
 The service puts the second first and Calcite the first. So where nothing says what characters a
-string holds, a sort over it, its `MIN` and `MAX`, and a comparison of it with a parameter or another
-path run in process — `id` included, since Azure allows every character in an `id` but `/` and `\`
-(Chapter 9.3).
+string holds, a sort over it, its `MIN` and `MAX`, and an ordering of it against another path run in
+process — `id` included, since Azure allows every character in an `id` but `/` and `\` (Chapter 9.3).
+An equality with another path declared a string, or a string or null, and an inequality with one
+declared a string, are exact on Azure and on the emulator, and so are an equality and `<>` with a
+parameter; an ordering against a parameter is sent and checked as the rows arrive on Azure, and runs in
+process on the emulator (Chapter 8.7).
 
 **A `pattern` that rules those characters out is the proof.** Any pattern the adapter can read
 counts, not only the stored forms of 14.3, and the proof is made when the plan is: nothing is
@@ -484,15 +488,19 @@ What each says:
 | U+E000–U+FFFF but no surrogate: `^[\u0000-\uD7FF\uE000-\uFFFF]*$` | ✔ | ✔ | checked | ✘ | where the other holds no surrogate either |
 | anything: no pattern, or one not read | checked | ✔ | checked | ✘ | where the other holds nothing at or above U+D800 |
 
+The last three columns are an ordering's: an equality with a parameter is exact whatever the strings hold,
+and so is one of two paths declared strings, or one of the two a string or null.
+
 **✔** is proved when the plan is made, and the statement is read as it comes. **Checked** is sent too, and
 completed as the rows arrive: the reader checks each key, a page's edges, an extreme or a parameter for a
 character at or above U+D800, and reads the statement again where one is (Chapter 9.3) — a scan of each key
 on ordinary text, and a second request only where such a character lands where it matters (Chapter 19.8).
 A grouped `MIN` or `MAX` is not checked, and needs the ✔. **✘** stays in process: the rows a comparison of
 two paths drops never arrive to be checked. These are Azure's; on the emulator, which stores U+0000 after
-every character from U+0001 to U+FDCF, a sort, an extreme or a comparison over strings that may hold
-U+0000, and any comparison with a parameter, stays in process, so a pattern starting at `\u0001` is the
-one that keeps them pushed there (Chapter 9.3, Appendix E).
+every character from U+0001 to U+FDCF, a sort, an extreme or an ordering over strings that may hold
+U+0000 stays in process, so a pattern starting at `\u0001` is the one that keeps them pushed there; an
+ordering against a parameter, which may hold U+0000 whatever the pattern says, stays in process too, and
+an equality with one is sent in the emulator's spelling (Chapters 8.7 and 9.3, Appendix E).
 
 A literal compares exactly in every row because, under the default charset, it holds nothing at or
 above U+0100 (Chapter 8.3).
@@ -534,14 +542,15 @@ over the documents the rest of the filter keeps, and those are read whole. A sto
 string pushes every one of them; so does a path whose `enum` or `const` lists only such strings, and so
 does a statement's own `WHERE c."s" IN ('ab', 'cd')` for the rows it keeps. A computed argument needs
 every input proved — `UPPER(a || b)` asks it of both — and a parameter, which may hold anything, is
-proved of nothing. `POSITION`, `CONCAT`, `||` and `REVERSE` push over any string. Three ask something
-other than a character, where the service answers otherwise than Calcite: `REPLACE` needs its search
-proved to hold something, a literal that does or a path whose `enum` lists no empty string, and to hold
-no U+0000, which the service answers otherwise than Calcite over and Azure fails some statements over,
-and on Azure its replacement any string; `REPEAT` a literal count, and a subject short enough that the
-result stays within Azure's 10,000 code points, which only an `enum`, a `const` or a literal proves yet
-(`maxLength` is not read); and a `SUBSTRING`, `LEFT` or `RIGHT` pushes with literal bounds alone, a start
-below one written with Calcite's clip to the string and a `SUBSTRING`'s length at least 0 (Appendix B.2).
+proved of nothing. `POSITION`, `CONCAT`, `||` and `REVERSE` push over any string; on Azure `REVERSE`
+compared with a parameter is the exception (Appendix B). Three ask something other than a character,
+where the service answers otherwise than Calcite: `REPLACE` needs its search proved to hold something, a
+literal that does or a path whose `enum` lists no empty string, and to hold no U+0000, which the service
+answers otherwise than Calcite over and Azure fails some statements over, and on Azure its replacement
+any string; `REPEAT` a literal count, and a subject short enough that the result stays within Azure's
+10,000 code points, which only an `enum`, a `const` or a literal proves yet (`maxLength` is not read);
+and a `SUBSTRING`, `LEFT` or `RIGHT` pushes with literal bounds alone, a start below one written with
+Calcite's clip to the string and a `SUBSTRING`'s length at least 0 (Appendix B.2).
 
 **How a pattern is read.** As ECMA-262, the dialect JSON Schema names — but JSON Schema does not say
 whether the `u` flag applies, and each validator chooses. Without it a pattern is read and matched one
@@ -609,8 +618,8 @@ Beside the proving conjunct, a comparison is written in the branch's stored form
 branch guarantees is dropped (14.2), only where the adapter reads the proving conjunct as Calcite does,
 as it reads `JSON_VALUE(c."DOC", '$.kind') = 'shipment'`. Proved through the partition key's column
 cast to text — `CAST(c."$.kind" AS VARCHAR) = 'shipment'` where `kind` is the key — or through a
-number's `RETURNING` over a numeric discriminator, a UUID comparison on `trackingId` beside it is
-rechecked in process, and a guaranteed conjunct is sent.
+number's `RETURNING` over a numeric discriminator, a UUID comparison with a literal on `trackingId`
+beside it is rechecked in process, and a guaranteed conjunct is sent.
 
 A query can also prove the branch in other ways:
 

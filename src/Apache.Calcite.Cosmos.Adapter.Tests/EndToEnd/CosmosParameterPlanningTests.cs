@@ -45,10 +45,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static RelNode PlanToCosmos(string sql) => PlanToCosmos(sql, null);
 
-        static RelNode PlanToCosmos(string sql, org.apache.calcite.plan.Context? context)
+        static RelNode PlanToCosmos(string sql, org.apache.calcite.plan.Context? context, CosmosContainerMetadata? container = null, bool library = false)
         {
             var typeFactory = new JavaTypeFactoryImpl();
-            var table = new CosmosTable(Items);
+            var table = new CosmosTable(container ?? Items);
 
             var rootSchema = CalciteSchema.createRootSchema(false);
             rootSchema.add("items", table);
@@ -61,6 +61,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             var operators = org.apache.calcite.sql.util.SqlOperatorTables.chain(
                 SqlStdOperatorTable.instance(), Adapter.Sql.CosmosOperators.Instance);
+            if (library)
+                operators = org.apache.calcite.sql.util.SqlOperatorTables.chain(operators,
+                    SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(java.util.EnumSet.of(SqlLibrary.MYSQL, SqlLibrary.BIG_QUERY)));
 
             var validator = SqlValidatorUtil.newValidator(operators, catalogReader, typeFactory, SqlValidator.Config.DEFAULT);
 
@@ -232,27 +235,131 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// unfortunate: the rows are right either way.
         /// </para>
         /// <para>
-        /// The weakening is the rendering graph's, which reads a parameter as presence and no candidate, so every operator
-        /// sends the property's presence alone. An inequality sent the string branch before the switch,
-        /// <c>(NOT IS_STRING(c.type)) OR (… c.type != @p0)</c>: an O7 loss, request units and never rows, held here
-        /// since the switch's listing planned no statement with a parameter (<c>TODO.md</c>).
+        /// The weakening is the rendering graph's, of the comparison with the parameter's place, which holds every string
+        /// the value may be. An inequality sends its string branch: the property a value of another kind, which Calcite
+        /// renders, or a string unequal to the value, beside the value's null test, which SQL's null needs where the service
+        /// keeps a string unequal to null. An equality, an ordering over strings whose orders may part and a <c>LIKE</c>
+        /// send the property's presence alone.
         /// </para>
         /// </remarks>
         [Theory]
-        [InlineData("=")]
-        [InlineData("<>")]
-        [InlineData(">")]
-        [InlineData("<=")]
-        [InlineData("LIKE")]
-        public void OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused(string op)
+        [InlineData("=", "IS_DEFINED(c.type)")]
+        [InlineData("<>", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))")]
+        [InlineData(">", "IS_DEFINED(c.type)")]
+        [InlineData("<=", "IS_DEFINED(c.type)")]
+        [InlineData("LIKE", "IS_DEFINED(c.type)")]
+        public void OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused(string op, string weakening)
         {
             var sql = $"""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.type') {op} ?""";
 
-            Query(sql).Sql.Should().EndWith("WHERE IS_DEFINED(c.type)",
+            Query(sql).Sql.Should().EndWith("WHERE " + weakening,
                 "the restriction the comparison implies still reaches the service, and only that");
 
             PlanText(sql).Should().Contain("ClrCursorFilter",
                 "and the comparison itself is rechecked above: " + PlanText(sql));
+        }
+
+        /// <summary>
+        /// Over a property that may hold a number or a boolean but whose declared strings stay below U+D800, an
+        /// <c>enum</c> here, an ordering with a parameter sends its string branch on Azure, as the inequality does: there the
+        /// service's code point order is Calcite's UTF-16 order against every value. Under the emulator's set, whose stored
+        /// order moves U+0000, which the value bound may hold whatever the property holds, an ordering sends the property's
+        /// presence, and the inequality its branch.
+        /// </summary>
+        /// <remarks>
+        /// The branch names the value's slot, so it carries a fallback entry with its recheck, which a lone surrogate, which
+        /// no target can be sent, sends as <c>true</c>
+        /// (<c>RenderingSoundnessTests.AnOrderingsStringBranchAgainstAParameterAnswersAsCalciteDoes</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("<", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type < @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData("<=", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type <= @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData(">", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type > @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData(">=", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (c.type >= @p0)))", "IS_DEFINED(c.type)")]
+        [InlineData("<>", "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))",
+            "(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))")]
+        public void OverAPropertyWhoseDeclaredStringsStayBelowD800AnOrderingSendsItsStringBranchOnAzure(string op, string azure, string emulator)
+        {
+            var sql = $"""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.type') {op} ?""";
+            foreach (var (target, weakening) in new[] { (CosmosServiceTarget.Azure, azure), (CosmosServiceTarget.Emulator, emulator) })
+            {
+                var enumerated = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                    .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "type": { "enum": ["open", "closed", 0, 1, true] } } }""")))
+                    .WithServiceTarget(target);
+                var best = PlanToCosmos(sql, null, enumerated);
+                RelOptUtil.toString(best).Should().Contain("ClrCursorFilter", $"the comparison itself is rechecked above under {target}");
+
+                var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+                query.Sql.Should().EndWith("WHERE " + weakening, $"what the comparison implies is sent under {target}");
+                if (weakening.Contains("@p0", System.StringComparison.Ordinal))
+                    query.Fallbacks.Should().ContainSingle(f => f.Slots.SequenceEqual(new[] { "@p0" }) && f.Recheck != null,
+                        $"the branch names the value's slot, which a value no target can be sent sends as true, under {target}");
+                else
+                    query.Fallbacks.Should().BeNullOrEmpty($"presence names no slot under {target}");
+            }
+        }
+
+        /// <summary>
+        /// <c>REVERSE</c> of a property the schema declares a string, compared with a parameter, is computed in process on
+        /// Azure wherever the value sent may hold a supplementary character, in every position
+        /// (<c>Service.ReverseComparedWithASupplementaryValueKeepsNothing</c>): its <c>WHERE</c> keeps nothing under
+        /// <c>=</c> though Calcite keeps the document reversed to the value; its <c>!=</c> drops that document as Calcite's
+        /// <c>&lt;&gt;</c> does, which cannot tell false from undefined, so a <c>NOT</c> of it is not vouched for; and no
+        /// ordering was asked there. An ordering beneath a <c>NOT</c> is never anchored, so it stays in process whatever
+        /// characters the schema keeps the property to.
+        /// </summary>
+        [Theory]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) IN (?, 'zz')""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) = ? OR JSON_VALUE(c."DOC", '$.k') = ?""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) = ?)""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?)""", false)]
+        [InlineData("""(REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?) IS FALSE""", false)]
+        [InlineData("""(REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ?) IS NOT TRUE""", false)]
+        [InlineData("""CASE WHEN REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ? THEN FALSE ELSE TRUE END""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) <> ? AND JSON_VALUE(c."DOC", '$.k') = ?)""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?)""", false)]
+        [InlineData("""NOT (REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?)""", true)]
+        public void AReverseComparedWithAParameterIsComputedInProcessOnAzure(string predicate, bool lowered)
+        {
+            var schema = lowered
+                ? """{ "type": "object", "properties": { "s": { "type": "string", "pattern": "^[a-z]*$" }, "k": { "type": "string" } }, "required": ["s"] }"""
+                : """{ "type": "object", "properties": { "s": { "type": "string" }, "k": { "type": "string" } }, "required": ["s"] }""";
+            var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(schema)))
+                .WithServiceTarget(CosmosServiceTarget.Azure);
+            var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {predicate}""", null, declared, library: true);
+            var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+            query.Sql.Should().NotContain("REVERSE(c.s)", "Azure's WHERE answers REVERSE compared with a value holding a supplementary character as nothing vouches for: " + query.Sql);
+            RelOptUtil.toString(best).Should().Contain("ClrCursorFilter", "the comparison is Calcite's");
+        }
+
+        /// <summary>
+        /// An ordering of <c>REVERSE</c> against a parameter, standing beneath <c>AND</c> and <c>OR</c> alone, is sent on
+        /// Azure anchored, whatever characters the schema keeps the property to: a value holding a supplementary character is
+        /// never sent, its bound standing in its place and the rows checked in process, so Azure is sent only values below
+        /// U+D800, which it answers as their projection.
+        /// </summary>
+        [Theory]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?""", false)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) < ?""", true)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) >= ?""", true)]
+        [InlineData("""REVERSE(JSON_VALUE(c."DOC", '$.s')) BETWEEN ? AND ?""", true)]
+        public void AReverseOrderedAgainstAParameterIsSentAnchoredOnAzure(string predicate, bool lowered)
+        {
+            var schema = lowered
+                ? """{ "type": "object", "properties": { "s": { "type": "string", "pattern": "^[a-z]*$" } }, "required": ["s"] }"""
+                : """{ "type": "object", "properties": { "s": { "type": "string" } }, "required": ["s"] }""";
+            var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(schema)))
+                .WithServiceTarget(CosmosServiceTarget.Azure);
+            var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {predicate}""", null, declared, library: true);
+            var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+            query.Sql.Should().Contain("(REVERSE(c.s) ", "the ordering is sent");
+            query.Order.Should().NotBeNull("the ordering is anchored");
+            query.Order!.Comparisons.Should().NotBeEmpty().And.OnlyContain(c => c.Outside.HasFlag(Apache.Calcite.Cosmos.Facts.JsonCharacterBand.Surrogates),
+                "a value holding a supplementary character is replaced by its bound");
         }
 
         /// <summary>
@@ -375,7 +482,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A parameter bound to SQL's NULL keeps no row: where the operator would keep one for the JSON null it arrives
         /// as, the statement tests it beside the comparison — before it in a positive position, after it under a
-        /// <c>NOT</c> — and where the operator answers so already, it does not.
+        /// <c>NOT</c> — and where the operator answers so already, it does not. Since 3B's switch the test is the rendering
+        /// graph's choice among the forms its templates propose, the cheapest that keeps Calcite's rows: over <c>id</c> and
+        /// <c>_ts</c>, which are never null, <c>=</c> and <c>&lt;=</c> need none, the service comparing a value with a JSON
+        /// null as undefined, while <c>!=</c> is true against one, so <c>&lt;&gt;</c> and <c>NOT =</c> keep it, and no
+        /// test of the path's own is written beside it (<c>RenderingParameterTests</c> holds the twelve guards over a path
+        /// that may be null).
         /// </summary>
         /// <remarks>
         /// Measured on the emulator over a path declared a string or null (the differential's parameter rows): bound
@@ -385,10 +497,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <c>&gt;=</c> true, so the first pair needs no test where it is positive and the second where it is not.
         /// </remarks>
         [Theory]
-        [InlineData("""c."id" = ?""", @"\(NOT IS_NULL\(@p1\) AND \(c\.id = @p0\)\)")]
-        [InlineData("""c."id" <> ?""", @"WHERE \(NOT IS_NULL\(@p1\) AND \(.*\(c\.id != @p0\)\)\)$")]
-        [InlineData("""NOT (c."id" = ?)""", @"WHERE \(NOT \(\(\(c\.id = @p0\).*\) OR IS_NULL\(@p1\)\)\)$")]
-        [InlineData("""c."_ts" <= ?""", @"\(NOT IS_NULL\(@p1\) AND \(c\._ts <= @p0\)\)")]
+        [InlineData("""c."id" = ?""", @"WHERE \(c\.id = @p0\)$")]
+        [InlineData("""c."id" <> ?""", @"WHERE \(NOT IS_NULL\(@p1\) AND \(c\.id != @p0\)\)$")]
+        [InlineData("""NOT (c."id" = ?)""", @"WHERE \(NOT \(\(c\.id = @p0\) OR IS_NULL\(@p1\)\)\)$")]
+        [InlineData("""c."_ts" <= ?""", @"WHERE \(c\._ts <= @p0\)$")]
+        [InlineData("""c."_ts" >= ?""", @"WHERE \(c\._ts >= @p0\)$")]
         [InlineData("""c."_ts" < ?""", @"WHERE \(c\._ts < @p0\)$")]
         public void ANullParameterIsTestedWhereTheOperatorWouldKeepARowForIt(string predicate, string written)
         {
@@ -426,8 +539,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A parameter bound to a value that is an infinity once converted fails the statement by name wherever the
-        /// statement reads it: compared, added into a projected column, or as a column's value under a <c>COALESCE</c> or a
-        /// <c>CASE</c>; a finite value is sent.
+        /// statement reads it: added into a projected column, or as a column's value under a <c>COALESCE</c> or a
+        /// <c>CASE</c>; a finite value is sent. Compared, it is no longer read by the statement since 3B's switch
+        /// (<see cref="AnInfinityComparedWithAnUndeclaredNumberIsComparedByCalcite"/>).
         /// </summary>
         /// <remarks>
         /// Through Calcite's own driver the string <c>'1e400'</c> bound to a <c>DOUBLE</c> parameter is +Infinity, which
@@ -436,7 +550,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// reader refusing a string.
         /// </remarks>
         [Theory]
-        [InlineData("""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) < ?""")]
         [InlineData("""SELECT c."id", JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) + ? FROM items AS c""")]
         [InlineData("""SELECT c."id", COALESCE(JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE), ?) FROM items AS c""")]
         [InlineData("""SELECT c."id", CASE WHEN JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) > 0 THEN ? ELSE 0E0 END FROM items AS c""")]
@@ -449,6 +562,69 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .WithMessage("Parameter ?0 holds Infinity, which the Cosmos DB SDK writes as a JSON string rather than a number*");
             CosmosQueries.Bind(query, new Context(new Dictionary<string, object?> { ["?0"] = "2.5" })).Parameters.Select(p => p.Value).Should().Contain(2.5d,
                 "a finite value is sent as the double Calcite converts it to");
+        }
+
+        /// <summary>
+        /// A <c>DOUBLE</c> reading of an undeclared path compared with a parameter is computed in process since 3B's switch:
+        /// the path may hold an integer past 2^53, which Calcite reads as its double and the service compares as held, so no
+        /// form is proven (a correctness fix). The statement reads no slot of the parameter, so a value that is an infinity
+        /// once converted reaches Calcite's comparison alone, which compares it, as Calcite answers.
+        /// </summary>
+        [Fact]
+        public void AnInfinityComparedWithAnUndeclaredNumberIsComparedByCalcite()
+        {
+            const string Sql = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE) < ?""";
+            PlanText(Sql).Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + PlanText(Sql));
+
+            var query = Query(Sql);
+            query.Parameters.Should().NotContain(p => p.Value is CosmosDynamicValue, "the statement reads no slot of the parameter: " + query.Sql);
+            CosmosQueries.Bind(query, new Context(new Dictionary<string, object?> { ["?0"] = "1e400" })).Should().Be(query, "nothing is bound, so nothing is refused");
+        }
+
+        /// <summary>Answers every statement with the rows it was given, and records each statement.</summary>
+        sealed class Answering(params string[] rows) : ICosmosQueryExecutor
+        {
+
+            public List<CosmosQuery> Executed { get; } = new();
+
+            public async System.Threading.Tasks.ValueTask<Apache.Calcite.Extensions.Runtime.IClrCursor<System.Text.Json.JsonElement>> OpenAsync(CosmosQuery query,
+                Microsoft.Azure.Cosmos.PartitionKey? partitionKey = null, System.Threading.CancellationToken cancellationToken = default)
+            {
+                Executed.Add(query);
+                await System.Threading.Tasks.Task.Yield();
+                return Infrastructure.ListCursor.Documents(rows);
+            }
+
+        }
+
+        /// <summary>
+        /// <c>COUNT(*)</c> over a declared string's equality with a parameter, which the aggregate rule converts into the
+        /// statement (the soundness review's second shape): implemented without a throw and answering for a value that can
+        /// be sent, and failing by name for a lone surrogate, which no target can be sent. A recheck needs the statement's
+        /// rows, which a grouping does not leave, so the statement carries nothing a value that cannot be sent sends instead,
+        /// and the bind refuses one by name, as before (spec §3.6).
+        /// </summary>
+        [Fact]
+        public async System.Threading.Tasks.Task ACountOverATextParameterIsImplementedAndALoneSurrogateFailsByName()
+        {
+            var declared = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/k" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "properties": { "t": { "type": "string" } } }""")));
+            var best = PlanToCosmos("""SELECT COUNT(*) AS n FROM items AS c WHERE JSON_VALUE(c."DOC", '$.t') = ?""", null, declared);
+            RelOptUtil.toString(best).Should().Contain("CosmosAggregate", "the count is the statement's");
+
+            var query = CosmosConverters.GenerateQuery(FindCosmos(best), best.getCluster().getRexBuilder()).Query;
+            (query.Order, query.Fallbacks, query.Fallback).Should().Be((null, null, null));
+
+            var executor = new Answering("""{ "n": 2 }""");
+            var rows = await Infrastructure.ListCursor.CollectAsync(await CosmosCursors.OpenAsync(executor, new Context(new Dictionary<string, object?> { ["?0"] = "bikes" }), query,
+                row => row.EnumerateObject().Single().Value.GetInt64(), System.Threading.CancellationToken.None));
+            rows.Should().Equal(2L);
+            executor.Executed.Single().Parameters.Select(p => p.Value).Should().Contain("bikes");
+
+            await FluentActions.Awaiting(async () => await CosmosCursors.OpenAsync(executor, new Context(new Dictionary<string, object?> { ["?0"] = "a\uD83D" }), query,
+                row => row.EnumerateObject().Single().Value.GetInt64(), System.Threading.CancellationToken.None)).Should().ThrowAsync<CosmosExecutionException>()
+                .WithMessage("Parameter ?0 holds a lone surrogate*");
+            executor.Executed.Should().ContainSingle("nothing more is sent");
         }
 
         /// <summary>

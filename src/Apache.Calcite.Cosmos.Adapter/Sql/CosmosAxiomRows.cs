@@ -135,6 +135,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .Distinct()];
 
         /// <summary>
+        /// One row per comparison a comparator's spelling keeps exactly where Calcite keeps it, past the bands it rewrites or
+        /// moves, S's <c>spellingkeeps</c>. It merges nothing.
+        /// </summary>
+        public static IReadOnlyList<(CosmosAnswer Comparator, CosmosServiceTest Test)> ReadKeeps(IEnumerable<CosmosAxiom> axioms) =>
+            [.. axioms.SelectMany(axiom => axiom.Keeps ?? [])
+                .Select(keep => (keep.Comparator, keep.Test))
+                .Distinct()];
+
+        /// <summary>
+        /// One row per string comparator a bound row names, the order exception's lemma holding of it (3B), S's
+        /// <c>boundedcomparators</c>. It merges nothing.
+        /// </summary>
+        public static IReadOnlyList<CosmosAnswer> ReadBounds(IEnumerable<CosmosAxiom> axioms) => [.. axioms.SelectMany(axiom => axiom.Bounds ?? []).Distinct()];
+
+        /// <summary>
         /// One row per class a parameter holding a character of is never sent, on each target the row was measured on (G1),
         /// S's <c>unsent</c>. It merges nothing.
         /// </summary>
@@ -168,6 +183,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .SelectMany(truncation => Targets
                     .Where(target => truncation.On.HasFlag(target.Flag))
                     .Select(target => (target.Target, truncation.Test, truncation.Shape, truncation.Band)))
+                .Distinct(),
+        ];
+
+        /// <summary>
+        /// One row per target a call of a function, compared in a <c>WHERE</c> by a test with a value sent holding a band, is
+        /// answered otherwise than its value compared on, or is not vouched to be answered as it on, S's <c>filterparts</c>.
+        /// It merges nothing.
+        /// </summary>
+        public static IReadOnlyList<(RenderingTarget Target, string Function, CosmosServiceTest Test, string Band)> ReadFilterParts(IEnumerable<CosmosAxiom> axioms) =>
+        [
+            .. axioms.SelectMany(axiom => axiom.FilterParts ?? [])
+                .SelectMany(part => Targets
+                    .Where(target => part.On.HasFlag(target.Flag))
+                    .Select(target => (target.Target, part.Function, part.Test, part.Band)))
                 .Distinct(),
         ];
 
@@ -234,6 +263,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     .Select(reader => (reader, axiom.Id)))
                 .Distinct(),
         ];
+
+        /// <summary>
+        /// One row per cast of a parameter a <c>Calcite</c> row says keeps the value it carries (3B): the type cast from and to,
+        /// and the kind of the call, which the predicate loader reads as the parameter.
+        /// </summary>
+        public static IReadOnlyList<(string Type, string Kind)> ReadKeptCasts(IEnumerable<CosmosAxiom> axioms) =>
+            [.. axioms.SelectMany(axiom => axiom.KeptCasts ?? []).Select(c => (c.Type, c.Kind)).Distinct()];
 
         /// <summary>Every <c>Calcite</c> row of readings, as the readings vocabulary of either graph reads them (G7).</summary>
         public static CalciteRows ReadCalcite(IEnumerable<CosmosAxiom> axioms) =>

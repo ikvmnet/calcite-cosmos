@@ -14,7 +14,7 @@ namespace Apache.Calcite.Cosmos.Adapter
     /// <para>
     /// <b>One program, carried by the statement it completes.</b> Where <see cref="Metadata.CosmosServiceOrder"/> answers
     /// <see cref="Metadata.CosmosOrderVerdictKind.Anchored"/>, the node that asked records what the reader needs —
-    /// a sort its keys, an aggregate its extremes, a translator its comparisons — and
+    /// a sort its keys, an aggregate its extremes, the printer its comparisons — and
     /// <see cref="CosmosImplementor.Build"/> assembles them here beside the statement, selecting each value the reader
     /// checks under a member no column has. <see cref="Client.CosmosCursors"/> hands a statement carrying one to
     /// <c>Client.CosmosOrderedCursor</c> instead of reading it as it comes. A statement whose every order is proved when
@@ -53,12 +53,13 @@ namespace Apache.Calcite.Cosmos.Adapter
 
         /// <summary>
         /// Gets the name the reader reports it under, on the <c>cosmos.order.program</c> tag: <c>page</c> for an anchored
-        /// sort under a page, <c>sort</c> for one without, <c>extreme</c> for anchored extremes, and <c>comparison</c> for
-        /// a statement whose only check is of a parameter.
+        /// sort under a page, <c>sort</c> for one without, <c>extreme</c> for anchored extremes, <c>comparison</c> for
+        /// a statement whose only check is of a parameter, and <c>fallback</c> for one with no check of its own, read only
+        /// where a conjunct is sent as <c>true</c> because a value cannot be (<see cref="CosmosQuery.Fallback"/>).
         /// </summary>
         public string Name => Keys.Count > 0
             ? Offset is not null || Fetch is not null ? "page" : "sort"
-            : Extremes.Count > 0 ? "extreme" : "comparison";
+            : Extremes.Count > 0 ? "extreme" : Comparisons.Count > 0 ? "comparison" : "fallback";
 
     }
 

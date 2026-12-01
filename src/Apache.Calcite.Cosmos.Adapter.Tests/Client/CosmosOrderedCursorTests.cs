@@ -14,6 +14,8 @@ using Apache.Calcite.Cosmos.Facts;
 
 using Apache.Calcite.Extensions.Runtime;
 
+using Printed = Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering.RenderingPrinterTests;
+
 using FluentAssertions;
 
 using Microsoft.Azure.Cosmos;
@@ -340,11 +342,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         // ── A comparison with a parameter ─────────────────────────────────────────────────────
 
+        /// <summary>The bands a value holding none of is an anchor of an ordering the printer writes under Production: U+D800's line.</summary>
+        static readonly JsonCharacterBand Line = Apache.Calcite.Cosmos.Facts.Saturation.JsonValues.Closed(JsonCharacterBand.FromD800);
+
         static CosmosOrderComparison Comparison(string op, string bound) => new(
             "@p0",
             "@p1",
             op,
-            CosmosOrderAnchor.Text,
+            Line,
             "c.id",
             $"(c.id {op} @p0)",
             op is ">" or ">=" ? "(c.id >= @p1)" : "(c.id < @p1)",
@@ -431,7 +436,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             const string Seek = "SELECT VALUE { \"id\": c.id, \"$c0\": c.s, \"$c1\": c.id, \"$b0\": (c.s = @p1) } FROM c WHERE ((c.s > @p0) OR ((c.s = @p1) AND (c.id > @p2)))";
 
             CosmosOrderComparison Past(string parameter, string bound, string path, string member) =>
-                new(parameter, bound, ">", CosmosOrderAnchor.Text, path, $"({path} > {parameter})", $"({path} >= {bound})", $"IS_STRING({path})", member);
+                new(parameter, bound, ">", Line, path, $"({path} > {parameter})", $"({path} >= {bound})", $"IS_STRING({path})", member);
 
             var program = new CosmosOrderProgram([], false, null, null, Seek,
                 [Past("@p0", "@p3", "c.s", "$c0"), Past("@p2", "@p4", "c.id", "$c1")],
@@ -467,6 +472,304 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
             rows.Should().Equal("a", "z", "n");
             executor.Executed.Single().Sql.Should().Be(Seek.Replace("(c.s > @p0)", "(c.s >= @p3)"), "the comparison past an anchor stays as it is");
+        }
+
+        // ── A value no target can be sent, and the string the reader compares (3B) ──────────────
+
+        /// <summary>
+        /// P1's rows, <c>a</c>, <c>a</c> U+E000, <c>a</c> U+1F600 and <c>a</c> U+FFFD, and <c>b</c>, and U+E000, U+FFFD and a
+        /// surrogate pair alone: what Calcite's UTF-16 order and the service's code point order part over, and U+FFFD, what
+        /// System.Text.Json writes a lone surrogate as.
+        /// </summary>
+        static readonly string[] Held = ["a", "a", "a\U0001F600", "a�", "b", "", "�", "\U0001F600"];
+
+        /// <summary>A row of <see cref="Held"/>, named by its place, its path's string under <c>$c0</c>.</summary>
+        static string HeldRow(int at) => $"{{\"id\":\"{at}\",\"$c0\":{JsonSerializer.Serialize(Held[at])}}}";
+
+        /// <summary>Whether a comparison keeps a row whose string compares so with the value.</summary>
+        static bool Keeps(string op, int c) => op switch
+        {
+            "<" => c < 0,
+            "<=" => c <= 0,
+            ">" => c > 0,
+            ">=" => c >= 0,
+            "=" => c == 0,
+            _ => c != 0,
+        };
+
+        /// <summary>
+        /// The rows a statement the reader sends keeps at the service: by code point against the bound a weakened ordering
+        /// names, every string under the type test, and every row where a conjunct is sent as <c>true</c>.
+        /// </summary>
+        static IEnumerable<string> Service(CosmosQuery sent) =>
+            Enumerable.Range(0, Held.Length).Where(at =>
+                sent.Sql.Contains("(c.s >= @p1)", StringComparison.Ordinal) ? ServiceOrderModel.CompareCodePoints(Held[at], (string)sent.Parameters.Single().Value!) >= 0
+                : sent.Sql.Contains("(c.s < @p1)", StringComparison.Ordinal) ? ServiceOrderModel.CompareCodePoints(Held[at], (string)sent.Parameters.Single().Value!) < 0
+                : true).Select(HeldRow);
+
+        /// <summary>
+        /// A value holding a lone surrogate, high or low, which no target can be sent, against P1's rows and U+E000, U+FFFD
+        /// and a surrogate pair, under every comparison: each keeps exactly the rows <see cref="string.CompareOrdinal(string, string)"/>
+        /// keeps, as Calcite compares a lone surrogate by unit (spec §3.6, review S1). An ordering is anchored: its value slot
+        /// is not sent, the bound alone is, and the reader compares each row with the string bound, never with what
+        /// System.Text.Json writes of it, U+FFFD (A1 showed the reader that did keeping only <c>b</c> under <c>&gt;</c>). An
+        /// equality or an inequality is exact for every value: its conjunct is sent as <c>true</c> through the fallback the
+        /// plan wrote, and the reader compares it by its own operator.
+        /// </summary>
+        [Fact]
+        public async Task EachComparisonAgainstALoneSurrogateKeepsWhatCalciteKeeps()
+        {
+            var wrong = new List<string>();
+            foreach (var value in new[] { "a\uD83D", "a\uDE00" })
+            {
+                foreach (var op in new[] { "<", "<=", ">", ">=" })
+                {
+                    var where = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE (c.s {op} @p0)";
+                    var comparison = new CosmosOrderComparison("@p0", "@p1", op, Line, "c.s", $"(c.s {op} @p0)",
+                        op is ">" or ">=" ? "(c.s >= @p1)" : "(c.s < @p1)", "IS_STRING(c.s)", "$c0");
+                    var executor = new StubExecutor(Service);
+
+                    var rows = await Read(executor, new CosmosQuery(where, Slots(op), Order: new([], false, null, null, where, [comparison], [CosmosRecheck.Compared(0)], [])), new Context(("?0", value)));
+
+                    Check(op, value, rows, executor);
+                }
+
+                foreach (var op in new[] { "=", "!=" })
+                {
+                    var text = $"(c.s {op} @p0)";
+                    var issued = $"SELECT VALUE {{ \"id\": c.id }} FROM c WHERE {text}";
+                    var fallback = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE {text}";
+                    var plain = new CosmosOrderComparison("@p0", "@p0", op, JsonCharacterBand.None, "c.s", text, text, text, "$c0");
+                    var executor = new StubExecutor(Service);
+                    using var recording = new Recording();
+
+                    var rows = await Read(executor, new CosmosQuery(issued, [new("@p0", new CosmosDynamicValue(0))],
+                        Fallbacks: [new CosmosSlotFallback(text, ["@p0"], "true", CosmosRecheck.Compared(0), [plain])],
+                        Fallback: new CosmosOrderProgram([], false, null, null, fallback, [], [], [])), new Context(("?0", value)));
+
+                    Check(op, value, rows, executor);
+                    executor.Executed.Single().Sql.Should().Be(fallback.Replace(text, "true"), "the conjunct is sent as true, through the fallback the plan wrote");
+                    recording.Tag("cosmos.order.program").Should().Be("fallback");
+                    recording.Tag("cosmos.order.reissued").Should().Be(true);
+                }
+            }
+
+            wrong.Should().BeEmpty();
+
+            void Check(string op, string value, List<string> rows, StubExecutor executor)
+            {
+                var calcite = Enumerable.Range(0, Held.Length).Where(at => Keeps(op, string.CompareOrdinal(Held[at], value))).Select(at => at.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+                if (rows.SequenceEqual(calcite) == false)
+                    wrong.Add($"{op} {Units(value)}: kept {string.Join(", ", rows.Select(r => Units(Held[int.Parse(r, System.Globalization.CultureInfo.InvariantCulture)])))}, Calcite {string.Join(", ", calcite.Select(r => Units(Held[int.Parse(r, System.Globalization.CultureInfo.InvariantCulture)])))}");
+                if (executor.Executed.Single().Parameters.Any(p => p.Name == "@p0"))
+                    wrong.Add($"{op} {Units(value)}: the value's slot was sent");
+            }
+
+            static string Units(string s) => "[" + string.Join(" ", s.Select(u => ((int)u).ToString("X4", System.Globalization.CultureInfo.InvariantCulture))) + "]";
+        }
+
+        /// <summary>
+        /// A <c>VARCHAR(1)</c> parameter holds a value to one unit, so a supplementary character bound to it is cut through
+        /// its pair, as Calcite's own code truncates it, and holds a lone high surrogate: the anchored comparison is sent its
+        /// bound, or the type test where the value cut has no prefix below U+D800, and each row is compared with the value as
+        /// cut.
+        /// </summary>
+        [Fact]
+        public async Task AValueCutThroughAPairIsComparedAsCut()
+        {
+            string[] strings = ["", "퟿", "a", "\U0001F600", "", "�"];
+            string Row(int at) => $"{{\"id\":\"{at}\",\"$c0\":{JsonSerializer.Serialize(strings[at])}}}";
+
+            foreach (var (op, sent, kept) in new[] { ("<", "IS_STRING(c.s)", new[] { 0, 1, 2 }), (">=", "(c.s >= @p1)", new[] { 3, 4, 5 }) })
+            {
+                var where = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE (c.s {op} @p0)";
+                var cut = new CosmosDynamicValue(0) { TypeName = org.apache.calcite.sql.type.SqlTypeName.VARCHAR, Length = 1 };
+                var comparison = new CosmosOrderComparison("@p0", "@p1", op, Line, "c.s", $"(c.s {op} @p0)", op == ">=" ? "(c.s >= @p1)" : "(c.s < @p1)", "IS_STRING(c.s)", "$c0");
+                var executor = new StubExecutor(_ => Enumerable.Range(0, strings.Length).Select(Row));
+
+                var rows = await Read(executor, new CosmosQuery(where, [new("@p0", cut), new("@p1", cut with { Bound = op == ">=" ? CosmosAnchorBound.Lower : CosmosAnchorBound.Upper })],
+                    Order: new([], false, null, null, where, [comparison], [CosmosRecheck.Compared(0)], [])), new Context(("?0", "\U0001F600")));
+
+                rows.Should().Equal(kept.Select(at => at.ToString(System.Globalization.CultureInfo.InvariantCulture)), $"each row compared with U+D83D under {op}");
+                executor.Executed.Single().Sql.Should().Be(where.Replace($"(c.s {op} @p0)", sent));
+                executor.Executed.Single().Parameters.Select(p => p.Value).Should().Equal(op == ">=" ? new object?[] { "" } : Array.Empty<object?>(), "the value cut is not sent, the bound below it alone");
+            }
+        }
+
+        /// <summary>
+        /// The keyset seek past two keys as the printer writes it, built into its statement as a plan builds it
+        /// (<see cref="CosmosImplementor.Build"/>): its orderings anchored, its equality plain, one value in both.
+        /// </summary>
+        static CosmosQuery Seek(out IReadOnlyList<(string Member, string Expression)> members, bool sorted = false)
+        {
+            var implementor = new CosmosImplementor(new org.apache.calcite.rex.RexBuilder(new org.apache.calcite.jdbc.JavaTypeFactoryImpl()), TestReasoning.Bind(new CosmosContainerMetadata("products")));
+            implementor.Query.SelectProperty("id", "c.id");
+            if (sorted)
+            {
+                var key = new CosmosOrderedKey(null, CosmosOrderedKeyKind.Text, false, false, CosmosOrderAnchor.Text);
+                implementor.OrderAnchored([("c.t", key), ("c.k", key)]);
+                implementor.Query.AddOrderBy("c.t", descending: false);
+                implementor.Query.AddOrderBy("c.k", descending: false);
+                implementor.Query.Offset = 0;
+                implementor.Query.Fetch = 3;
+            }
+
+            var seek = Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+            [
+                Printed.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, Printed.T, 0, anchor: true),
+                Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
+                    [Printed.Guard(1), Printed.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, Printed.T, 1), Printed.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, Printed.K, 2, anchor: true)]),
+            ]);
+            implementor.Query.Where = RenderingPrinter.Print(seek, Printed.ParameterPaths, implementor.RootAlias, implementor.Parameters, slots: Printed.Slots);
+
+            var query = implementor.Build();
+            members = Selected(query.Order!.Comparisons, query.Order.Rechecks).Concat(Selected(query.Fallbacks!.Single().Comparisons, [query.Fallbacks!.Single().Recheck!])).Distinct().ToList();
+            return query;
+
+            static IEnumerable<(string, string)> Selected(IReadOnlyList<CosmosOrderComparison> comparisons, IEnumerable<CosmosRecheck> rechecks) =>
+                comparisons.Select(c => (c.Member!, c.Expression)).Concat(rechecks.SelectMany(Predicates));
+
+            static IEnumerable<(string, string)> Predicates(CosmosRecheck node) =>
+                node.Kind == CosmosRecheckKind.Predicate ? [(node.Member!, node.Expression!)] : node.Operands.SelectMany(Predicates);
+        }
+
+        /// <summary>A document of the seek's container as a statement selects it: each member its expression's value.</summary>
+        static string SeekRow(string id, string t, string k, IReadOnlyList<(string Member, string Expression)> members) =>
+            "{\"id\":" + JsonSerializer.Serialize(id) + string.Concat(members.Select(m => ",\"" + m.Member + "\":" + m.Expression switch
+            {
+                "c.t" => JsonSerializer.Serialize(t),
+                "c.k" => JsonSerializer.Serialize(k),
+                _ => "true",
+            })) + "}";
+
+        /// <summary>
+        /// The seek's documents: the path compared, <c>t</c>, and the next key, <c>k</c>.
+        /// </summary>
+        static readonly (string Id, string T, string K)[] Seeked =
+        [
+            ("1", "b", "a"), ("2", "a", "a"), ("3", "a", "z"), ("4", "a\U0001F600", "a"), ("5", "a�", "z"), ("6", "a", "z"), ("7", "a", "a"),
+        ];
+
+        /// <summary>
+        /// The seek whose value holds a lone surrogate, in its anchored ordering and its plain equality alike: the conjunct,
+        /// which an entry names for the equality's slot, is sent as <c>true</c> first, through the fallback the plan wrote,
+        /// and the anchored ordering inside it is not weakened, its text gone with the conjunct's (spec §3.6, review S9); no
+        /// slot of the value is sent; and the reader rechecks the conjunct whole, each comparison with a character parameter
+        /// made against the string bound, so the rows are Calcite's. The fallback selects nothing the statement the plan
+        /// sends otherwise does not: it reads again each member the program selects for the same value.
+        /// </summary>
+        [Fact]
+        public async Task AConjunctHoldingAnAnchoredAndAnExactLeafOverOneValueIsReplacedWholeFirst()
+        {
+            var query = Seek(out var members);
+            const string Conjunct = "((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))";
+            query.Fallbacks!.Single().Text.Should().Be(Conjunct);
+            query.Fallbacks!.Single().Comparisons.Select(c => c.Member).Should().BeSubsetOf(query.Order!.Comparisons.Select(c => c.Member), "the fallback reads again the members the program selects");
+            query.Fallback!.Unpaged.Should().Be(query.Order.Unpaged, "so it selects nothing the statement sent otherwise does not");
+
+            var executor = new StubExecutor(_ => Seeked.Select(d => SeekRow(d.Id, d.T, d.K, members)));
+            const string Lone = "a\uD83D";
+            var rows = await Read(executor, query, new Context(("?0", Lone), ("?1", Lone), ("?2", "m")));
+
+            rows.Should().Equal(Seeked.Where(d => string.CompareOrdinal(d.T, Lone) > 0 || string.CompareOrdinal(d.T, Lone) == 0 && string.CompareOrdinal(d.K, "m") > 0).Select(d => d.Id));
+            var sent = executor.Executed.Should().ContainSingle().Subject;
+            sent.Sql.Should().Be(query.Fallback!.Unpaged.Replace(Conjunct, "true"), "the conjunct is replaced whole, before any of its leaves");
+            sent.Parameters.Select(p => p.Name).Should().Equal(["@p5"], "only the guard's presence, which the recheck's members name");
+        }
+
+        /// <summary>
+        /// The seek beneath the sort by both its keys, paged, whose statement selects each key once: the reader orders the
+        /// rows and rechecks the conjunct's comparisons from the same members, for a value below U+D800, sent as written, for
+        /// one above, the ordering weakened, and for one holding a lone surrogate, the conjunct sent as <c>true</c>. Each page
+        /// is Calcite's, over rows in the service's order.
+        /// </summary>
+        [Fact]
+        public async Task ASeekBeneathItsSortIsCheckedFromItsKeysMembers()
+        {
+            var query = Seek(out _, sorted: true);
+            (string Member, string Expression)[] members = [("$k0", "c.t"), ("$k1", "c.k"), ("$b0", "")];
+            query.Order!.Keys.Select(k => k.Member).Should().Equal("$k0", "$k1");
+            query.Order.Comparisons.Select(c => (c.Member, c.Expression)).Distinct().Should().Equal(("$k0", "c.t"), ("$k1", "c.k"));
+
+            foreach (var (value, conjunct) in new[]
+            {
+                ("a", "((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))"),
+                ("a\uE000", "((c.t >= @p1) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))"),
+                ("a\uD83D", "true"),
+            })
+            {
+                bool Keeps((string Id, string T, string K) d) => string.CompareOrdinal(d.T, value) > 0 || string.CompareOrdinal(d.T, value) == 0 && string.CompareOrdinal(d.K, "m") > 0;
+
+                // The service's order is by code point; sent as written, it keeps the seek's rows and takes the page.
+                var byCodePoint = Comparer<string>.Create(ServiceOrderModel.CompareCodePoints);
+                var served = Seeked.OrderBy(d => d.T, byCodePoint).ThenBy(d => d.K, byCodePoint).ToList();
+                var executor = new StubExecutor(q => served.Where(d => q.Sql.Contains("@p0", StringComparison.Ordinal) == false || Keeps(d))
+                    .Take(q.Sql.EndsWith(" LIMIT 3", StringComparison.Ordinal) ? 3 : served.Count).Select(d => SeekRow(d.Id, d.T, d.K, members)));
+
+                var rows = await Read(executor, query, new Context(("?0", value), ("?1", value), ("?2", "m")));
+
+                rows.Should().Equal(Seeked.Where(Keeps).OrderBy(d => d.T, StringComparer.Ordinal).ThenBy(d => d.K, StringComparer.Ordinal).Take(3).Select(d => d.Id), $"Calcite's page past {JsonSerializer.Serialize(value)}");
+                executor.Executed.Should().OnlyContain(q => q.Sql.Contains("\"$k0\": c.t, \"$k1\": c.k, \"$b0\": NOT IS_NULL(@p5) }", StringComparison.Ordinal));
+                executor.Executed[^1].Sql.Should().Contain($" WHERE {conjunct} ORDER BY ");
+            }
+        }
+
+        /// <summary>
+        /// The seek whose value is no anchor but can be sent: the anchored ordering is weakened to its bound and the conjunct
+        /// rechecked, its equality exact for every value and so never weakened, compared by its own operator against the
+        /// string bound, as is an inequality the printer records beside an anchored ordering (check b09's nit 3); and the
+        /// statement the plan wrote is the one read, the fallback being for a value that cannot be sent.
+        /// </summary>
+        [Fact]
+        public async Task AComparisonExactForEveryValueBesideAnAnchoredOneIsComparedByItsOperator()
+        {
+            var query = Seek(out var members);
+            var executor = new StubExecutor(_ => Seeked.Select(d => SeekRow(d.Id, d.T, d.K, members)));
+            const string High = "a";
+
+            var rows = await Read(executor, query, new Context(("?0", High), ("?1", High), ("?2", "m")));
+
+            rows.Should().Equal(Seeked.Where(d => string.CompareOrdinal(d.T, High) > 0 || d.T == High && string.CompareOrdinal(d.K, "m") > 0).Select(d => d.Id));
+            executor.Executed.Single().Sql.Should().Be(query.Order!.Unpaged.Replace("(c.t > @p0)", "(c.t >= @p1)"), "the ordering alone is weakened, the equality's value leaving no band out");
+
+            // An inequality beside an anchored ordering, its record the printer's.
+            var implementor = new CosmosImplementor(new org.apache.calcite.rex.RexBuilder(new org.apache.calcite.jdbc.JavaTypeFactoryImpl()), TestReasoning.Bind(new CosmosContainerMetadata("products")));
+            implementor.Query.SelectProperty("id", "c.id");
+            implementor.Query.Where = RenderingPrinter.Print(Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+                [Printed.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, Printed.T, 0, anchor: true), Printed.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.NotEqual, Printed.K, 1)]),
+                Printed.ParameterPaths, implementor.RootAlias, implementor.Parameters, slots: Printed.Slots);
+            var either = implementor.Build();
+            either.Order!.Comparisons.Select(c => c.Operator).Should().Equal(">", "!=");
+
+            var all = Selected(either);
+            executor = new StubExecutor(_ => Seeked.Select(d => SeekRow(d.Id, d.T, d.K, all)));
+            rows = await Read(executor, either, new Context(("?0", High), ("?1", "z")));
+            rows.Should().Equal(Seeked.Where(d => string.CompareOrdinal(d.T, High) > 0 || d.K != "z").Select(d => d.Id));
+
+            static IReadOnlyList<(string Member, string Expression)> Selected(CosmosQuery query) =>
+                query.Order!.Comparisons.Select(c => (c.Member!, c.Expression)).ToList();
+        }
+
+        /// <summary>
+        /// Under a stored spelling a compared value is sent spelled, and the reader compares each row with the value as
+        /// written, which Calcite compares: <c>a</c> lies above U+0000 followed by a lone surrogate, and below the spelling,
+        /// U+FDD0 <c>0</c> and the surrogate.
+        /// </summary>
+        [Fact]
+        public async Task UnderAStoredSpellingTheReaderComparesTheValueAsWritten()
+        {
+            string[] strings = ["", "\0", "\0a", "a", "﷐"];
+            const string Text = "(c.s > @p0)";
+            const string Issued = $"SELECT VALUE {{ \"id\": c.id }} FROM c WHERE {Text}";
+            const string Fallback = $"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.s }} FROM c WHERE {Text}";
+            var executor = new StubExecutor(_ => Enumerable.Range(0, strings.Length).Select(at => $"{{\"id\":\"{at}\",\"$c0\":{JsonSerializer.Serialize(strings[at])}}}"));
+            var plain = new CosmosOrderComparison("@p0", "@p0", ">", JsonCharacterBand.None, "c.s", Text, Text, Text, "$c0");
+
+            var rows = await Read(executor, new CosmosQuery(Issued, [new("@p0", new CosmosDynamicValue(0))], Stored: ["@p0"],
+                Fallbacks: [new CosmosSlotFallback(Text, ["@p0"], "true", CosmosRecheck.Compared(0), [plain])],
+                Fallback: new CosmosOrderProgram([], false, null, null, Fallback, [], [], [])), new Context(("?0", "\0\uD83D")));
+
+            rows.Should().Equal("3", "4");
         }
 
         // ── An extreme ────────────────────────────────────────────────────────────────────────

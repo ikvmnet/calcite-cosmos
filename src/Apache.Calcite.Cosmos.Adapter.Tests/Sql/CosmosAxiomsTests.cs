@@ -126,7 +126,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             claims.Should().OnlyHaveUniqueItems();
         }
 
-        /// <summary>A row read as data, by its outcomes, its subjects, its function outcomes, its columns or its stored classes, names a test that says it pins the row.</summary>
+        /// <summary>A row read as data, by any field a reader reads, names a test that says it pins the row.</summary>
         [Fact]
         public void EveryRowReadAsDataNamesAPinningTestThatCarriesItsId()
         {
@@ -134,7 +134,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 || a.Parts is not null || a.Moves is not null || a.Truncations is not null || a.PairReadings is not null || a.Boxes is not null || a.SeesThrough is not null
                 || a.NullThrough is not null || a.CalciteReadings is not null || a.Casts is not null || a.ReaderOrders is not null || a.Comparands is not null
                 || a.Rewrites is not null || a.Unsent is not null || a.WholeReadings is not null || a.Folds is not null || a.AsOfAPath is not null
-                || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null))
+                || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null || a.FilterParts is not null || a.Keeps is not null
+                || a.KeptCasts is not null || a.Bounds is not null || a.ReadAs is not null || a.Through is not null || a.LikeUnits is not null
+                || a.TestReads is not null || a.ExactReadings is not null))
                 (PinningTest(axiom)?.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id) ?? []).Should().Contain(axiom.Id, axiom.PinnedBy);
         }
 
@@ -204,8 +206,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// the comparisons that see into one, the function that answers a structure alone, the boolean parse with the
         /// classes its witnesses held, the casts each citing its row, the text reader's order, the classes each type test is
         /// true of in process, and the readings an index reads as of a path, its raw value among them; and G1's, the two characters the emulator's spelling rewrites and the unpaired
-        /// surrogate no parameter is sent holding on either target; and G7's evaluator each row names for a reading, with the type
-        /// it evaluates a value of and the kinds Calcite's type system says that type holds.
+        /// surrogate no parameter is sent holding on either target; the comparisons that spelling keeps, and the comparator the
+        /// order exception's lemma holds of, its bound row pinned in process by the lemma's own test (3B); and G7's evaluator
+        /// each row names for a reading, with the type it evaluates a value of and the kinds Calcite's type system says that
+        /// type holds.
         /// </summary>
         [Fact]
         public void TheFoundationsRowsReadBackAsWritten()
@@ -226,6 +230,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 (RenderingTarget.Azure, Test.Contains, CosmosTruncation.OneRun, JsonValues.NulClass), (RenderingTarget.Azure, Test.Like, CosmosTruncation.OneRun, JsonValues.NulClass),
             });
             CosmosAxiomRows.ReadRewrites(all).Should().BeEquivalentTo(new[] { (CosmosAnswer.StoredCodePoint, JsonValues.NulClass), (CosmosAnswer.StoredCodePoint, JsonValues.EscapeClass) });
+            CosmosAxiomRows.ReadKeeps(all).Should().BeEquivalentTo(new[] { (CosmosAnswer.StoredCodePoint, Test.Equal), (CosmosAnswer.StoredCodePoint, Test.NotEqual), (CosmosAnswer.StoredCodePoint, Test.In) });
+            CosmosAxiomRows.ReadBounds(all).Should().Equal(CosmosAnswer.CodePoint);
+            var lemma = typeof(Metadata.CosmosServiceOrderTests).GetMethod(nameof(Metadata.CosmosServiceOrderTests.TheBoundsKeepEveryStringCalciteKeeps))!;
+            foreach (var bounded in all.Where(a => a.Bounds is not null))
+                lemma.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id).Should().Contain(bounded.Id, "the lemma's test pins every bound row");
             CosmosAxiomRows.ReadFolds(all).Should().BeEquivalentTo(new[] { RenderingTarget.Azure, RenderingTarget.Emulator }
                 .SelectMany(target => new[] { Test.StartsWith, Test.EndsWith, Test.Contains }
                     .SelectMany(test => new[] { "UPPER", "LOWER" }
@@ -255,7 +264,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 (PredicateAtom.TextCastForm, PredicateAtom.RaisesReader) });
 
             var parse = PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader);
-            CosmosAxiomRows.ReadCalciteReadings(all).Should().HaveCount(30).And.Contain((parse, Class.String, CosmosCalciteReading.Parses))
+            // Thirty of the readings the loader builds, and twenty-three of a parameter's own of each type a typed reading is of (3B).
+            CosmosAxiomRows.ReadCalciteReadings(all).Should().HaveCount(53).And.Contain((parse, Class.String, CosmosCalciteReading.Parses))
+                .And.Contain((PredicateAtom.ParameterReader("BIGINT"), Class.Number, CosmosCalciteReading.Itself)).And.Contain((PredicateAtom.ParameterReader("VARCHAR"), Class.Null, CosmosCalciteReading.Null))
                 .And.Contain((PredicateAtom.TextReader, Class.String, CosmosCalciteReading.Itself)).And.Contain((PredicateAtom.TextReader, Class.Number, CosmosCalciteReading.Renders))
                 .And.Contain((PredicateAtom.TextReader, Class.Absent, CosmosCalciteReading.Null))
                 .And.Contain((parse, Class.Absent, CosmosCalciteReading.Null)).And.Contain((parse, Class.Number, CosmosCalciteReading.Raises))
@@ -265,10 +276,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             CosmosAxiomRows.ReadCasts(all).Should().HaveCount(5).And.Contain(("BOOLEAN", PredicateAtom.TextReader, "Calcite.CastToBooleanParses"))
                 .And.Contain(("DOUBLE", PredicateAtom.TextReader, "Calcite.CastOfTheAccessorParsesTheRendering")).And.Contain(("VARCHAR", PredicateAtom.RawReader, "Calcite.CastOfARawValueToText"));
             var orders = CosmosAxiomRows.ReadReaderOrders(all);
-            orders.Where(o => o.Claim == CosmosReaderOrder.Itself).Select(o => o.Reader).Should().BeEquivalentTo(PredicateAtom.TextReader, PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.TypedReader("CHAR"));
-            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(16).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
-                .And.NotContain(o => o.Reader == PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader) || o.Reader == PredicateAtom.TypedReader("DOUBLE") || o.Reader == PredicateAtom.TypedReader("FLOAT")
-                    || o.Reader == PredicateAtom.TypedReader("REAL"), "a double may hold a NaN, which compares as nothing alike");
+            // A parameter's reading of each type orders as the typed reading of its type (3B).
+            orders.Where(o => o.Claim == CosmosReaderOrder.Itself).Select(o => o.Reader).Should().BeEquivalentTo(PredicateAtom.TextReader, PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.TypedReader("CHAR"),
+                PredicateAtom.RawIn("VARCHAR"), PredicateAtom.ParameterReader("VARCHAR"), PredicateAtom.ParameterReader("CHAR"));
+            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(24).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
+                .And.NotContain(o => o.Reader == PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader) || new[] { "DOUBLE", "FLOAT", "REAL" }.Any(t => o.Reader == PredicateAtom.TypedReader(t) || o.Reader == PredicateAtom.ParameterReader(t)),
+                    "a double may hold a NaN, which compares as nothing alike");
+            foreach (var reader in orders.Select(o => o.Reader).Where(r => PredicateAtom.ParameterTypeOf(r) is not null).Distinct())
+                orders.Where(o => o.Reader == reader).Select(o => o.Claim).Should().BeEquivalentTo(orders.Where(o => o.Reader == PredicateAtom.TypedReader(PredicateAtom.ParameterTypeOf(reader)!)).Select(o => o.Claim), reader);
 
             var kinds = CosmosAxiomRows.ReadTestKinds(all);
             kinds.Where(k => k.Test == Test.IsString).Select(k => k.Kind).Should().Equal(Class.String);

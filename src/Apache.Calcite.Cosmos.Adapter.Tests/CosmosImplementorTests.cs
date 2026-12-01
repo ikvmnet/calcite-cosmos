@@ -6,6 +6,8 @@ using Apache.Calcite.Cosmos.Adapter.Sql;
 using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
 using Apache.Calcite.Cosmos.Facts;
 
+using PrinterTests = Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering.RenderingPrinterTests;
+
 using FluentAssertions;
 
 using org.apache.calcite.jdbc;
@@ -428,8 +430,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
 
         /// <summary>
         /// An element surfaces through a sub-query on the left as the column it is, bound by the walk beneath, and the
-        /// correlate above numbers its own traversal after it. The walk goes through the sub-query's filter, one that asks a
-        /// recheck where the elements are off.
+        /// correlate above numbers its own traversal after it. The walk goes through the sub-query's filter, whose ordering
+        /// against a parameter asks no recheck where the elements are off: the rendering graph admits no form of it in which
+        /// the reader rechecks a row (<c>CosmosFilterStatement.Rechecks</c>, read off its admissions since 3B's switch, where
+        /// the translator's walk answered yes for an ordering the declaration did not prove).
         /// </summary>
         [Fact]
         public void AnElementBeneathSurfacesThroughTheLeftAndTheWalkNumbersTraversalsInOrder()
@@ -442,7 +446,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
             var recheck = members.OfType<org.apache.calcite.rel.core.Filter>().Single(f => f.getCondition().ToString()!.Contains('?'));
 
             CosmosImplementor.TryBindOutput(recheck, out _, out var written).Should().BeTrue();
-            written.HasFlag(CosmosClauses.Recheck).Should().BeTrue("the filter asks a recheck where the elements are off");
+            written.HasFlag(CosmosClauses.Recheck).Should().BeFalse("no admitted form of the filter holds an anchored comparison");
 
             Elements(outer, "c.id", "c", null, null).Fields.Should().Equal("c.id", "c", "c.tags[yield VARCHAR ARRAY 0]", "c.xs[yield VARCHAR ARRAY 1]");
         }
@@ -653,6 +657,161 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests
             Write(batch.Query, clause);
 
             batch.Build().PointReadIds.Should().BeNull("a batch of point reads cannot answer a statement carrying {0}", clause);
+        }
+
+
+        // ── What a value no target can be sent sends instead (3B) ────────────────────────────
+
+        /// <summary>
+        /// An implementor whose statement projects <c>id</c> and whose <c>WHERE</c> is a form the printer wrote into its
+        /// parameter list, as a plan's filter prints one: by default the guarded equality of a text parameter, which records
+        /// one fallback entry with a recheck.
+        /// </summary>
+        CosmosImplementor Printed(Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm? form = null, bool weakening = false)
+        {
+            var implementor = Implementor();
+            implementor.Query.SelectProperty("id", "c.id");
+            implementor.Query.Where = RenderingPrinter.Print(form ?? Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
+                    [PrinterTests.Guard(0), PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, PrinterTests.T, 0)]),
+                PrinterTests.ParameterPaths, implementor.RootAlias, implementor.Parameters, slots: PrinterTests.Slots, weakening: weakening);
+            return implementor;
+        }
+
+        /// <summary>
+        /// The statement a plan sends is built first and left as it is: a text equality whose conjunct the printer recorded
+        /// with a recheck selects no member and carries no program, its page as written. Only then are the members the
+        /// recheck reads selected, into the fallback statement alone, unpaged, which the reader takes the page of itself
+        /// (spec §3.6, review M2).
+        /// </summary>
+        [Fact]
+        public void TheFallbackStatementIsWrittenAfterTheStatementItLeavesAsItIs()
+        {
+            var implementor = Printed();
+            implementor.Query.Offset = 0;
+            implementor.Query.Fetch = 5;
+
+            var query = implementor.Build();
+
+            query.Sql.Should().Be("SELECT VALUE { \"id\": c.id } FROM products c WHERE (NOT IS_NULL(@p1) AND (c.t = @p0)) OFFSET 0 LIMIT 5");
+            query.Order.Should().BeNull();
+            var entry = query.Fallbacks.Should().ContainSingle().Subject;
+            entry.Slots.Should().Equal("@p0");
+            entry.Comparisons.Single().Member.Should().Be("$c0");
+            entry.Recheck!.Operands[0].Member.Should().Be("$b0", "the guard is read back as the service answered it");
+            query.Fallback!.Unpaged.Should().Be("SELECT VALUE { \"id\": c.id, \"$c0\": c.t, \"$b0\": NOT IS_NULL(@p1) } FROM products c WHERE (NOT IS_NULL(@p1) AND (c.t = @p0))");
+            (query.Fallback.Offset, query.Fallback.Fetch, query.Fallback.Name).Should().Be(((CosmosRowLimit?)0, (CosmosRowLimit?)5, "fallback"));
+            query.Fallback.Comparisons.Should().BeEmpty("the program the fallback is read under checks nothing of its own");
+        }
+
+        /// <summary>
+        /// Where the statement carries a program, the fallback statement reads again each member the program selects for
+        /// the same comparison or predicate rather than selecting it twice: the keyset seek's anchored form, whose program
+        /// compares both orderings and the equality from members and answers the guard from one, falls back to a statement
+        /// selecting nothing the statement sent does not.
+        /// </summary>
+        [Fact]
+        public void TheFallbackStatementReadsAgainWhatTheProgramSelects()
+        {
+            var query = Printed(Seek()).Build();
+
+            query.Order.Should().NotBeNull("the anchored orderings are rechecked");
+            query.Fallback!.Unpaged.Should().Be(query.Sql, "the fallback statement selects nothing the statement sent does not");
+            var entry = query.Fallbacks.Should().ContainSingle().Subject;
+            entry.Comparisons.Select(c => c.Member).Should().BeSubsetOf(query.Order!.Comparisons.Select(c => c.Member));
+        }
+
+        /// <summary>The keyset seek past two keys as the rendering graph admits it: its orderings anchored, its equality guarded and plain.</summary>
+        static Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm Seek() => Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+        [
+            PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.T, 0, anchor: true),
+            Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
+            [
+                PrinterTests.Guard(1),
+                PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, PrinterTests.T, 1),
+                PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, PrinterTests.K, 2, anchor: true),
+            ]),
+        ]);
+
+        /// <summary>
+        /// The statement sent selects each value its reader checks once, whichever check reads it: the keyset seek's equality
+        /// is read from the member the ordering of its path selects, beneath the sort by both keys every comparison from the
+        /// member its key is read from, and where two rechecked conjuncts order one path, the second comparison from the
+        /// first's member and a predicate both hold from one.
+        /// </summary>
+        [Fact]
+        public void TheStatementSelectsEachValueItsReaderChecksOnce()
+        {
+            const string Where = "((c.t > @p0) OR (NOT IS_NULL(@p5) AND (c.t = @p2) AND (c.k > @p3)))";
+            var seek = Printed(Seek()).Build();
+            seek.Sql.Should().Be($"SELECT VALUE {{ \"id\": c.id, \"$c0\": c.t, \"$c1\": c.k, \"$b0\": NOT IS_NULL(@p5) }} FROM products c WHERE {Where}");
+            seek.Order!.Comparisons.Select(c => c.Member).Should().Equal("$c0", "$c0", "$c1");
+
+            var key = new CosmosOrderedKey(null, CosmosOrderedKeyKind.Text, false, false, CosmosOrderAnchor.Text);
+            var sorted = Printed(Seek());
+            sorted.OrderAnchored([("c.t", key), ("c.k", key)]);
+            sorted.Query.AddOrderBy("c.t", descending: false);
+            sorted.Query.AddOrderBy("c.k", descending: false);
+            var page = sorted.Build();
+            page.Sql.Should().Be($"SELECT VALUE {{ \"id\": c.id, \"$k0\": c.t, \"$k1\": c.k, \"$b0\": NOT IS_NULL(@p5) }} FROM products c WHERE {Where} ORDER BY c.t ASC, c.k ASC");
+            page.Order!.Keys.Select(k => k.Member).Should().Equal("$k0", "$k1");
+            page.Order.Comparisons.Select(c => c.Member).Should().Equal("$k0", "$k0", "$k1");
+            page.Fallback!.Unpaged.Should().Be(page.Sql, "and so does the fallback statement");
+
+            // t > ?0 OR k IS NULL, beside t < ?1 OR k IS NULL.
+            var between = Printed(Beside(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Greater, 0));
+            between.Query.Where = $"({between.Query.Where} AND {RenderingPrinter.Print(Beside(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Less, 1), PrinterTests.ParameterPaths, between.RootAlias, between.Parameters, slots: PrinterTests.Slots)})";
+            var range = between.Build();
+            range.Sql.Should().StartWith("SELECT VALUE { \"id\": c.id, \"$c0\": c.t, \"$b0\": IS_NULL(c.k) } FROM products c WHERE ");
+            range.Order!.Comparisons.Select(c => c.Member).Should().Equal("$c0", "$c0");
+            range.Order.Rechecks.Select(r => r.Operands.Single(o => o.Kind == CosmosRecheckKind.Predicate).Member).Should().Equal("$b0", "$b0");
+
+            static Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm Beside(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest op, long ordinal) =>
+                Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Or,
+                    [PrinterTests.Against(op, PrinterTests.T, ordinal, anchor: true), Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.TestOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.IsNull, PrinterTests.K)]);
+        }
+
+        /// <summary>
+        /// A recheck needs the statement's rows, one each, as constructed: an entry carrying one is left out beneath a
+        /// <c>DISTINCT</c>, a grouping, a flat projection or a rank, and where the statement constructs no rows, so its value
+        /// fails the statement by name at the bind, as before; a pushed weakening's entry, which Calcite's own filter above
+        /// rechecks, is kept wherever it was written, with no fallback statement. A lookup's probe carries neither, and
+        /// selects nothing for them.
+        /// </summary>
+        [Fact]
+        public void AnEntryTheReaderRechecksIsGivenOnlyWhereTheRowsAreRead()
+        {
+            foreach (var (above, apply) in new (string, System.Action<CosmosImplementor>)[]
+            {
+                ("a DISTINCT", i => i.Query.Distinct = true),
+                ("a grouping", i => i.Query.AddGroupBy("c.t")),
+                ("a flat projection", i => i.Query.FlatProjection = true),
+                ("a rank", i => i.Query.RankBy = "RANK FullTextScore(c.t, 'x')"),
+            })
+            {
+                var implementor = Printed();
+                apply(implementor);
+                var query = implementor.Build();
+                (query.Fallbacks, query.Fallback).Should().Be((null, null), above);
+            }
+
+            var unprojected = Implementor();
+            unprojected.Query.Where = RenderingPrinter.Print(Apache.Calcite.Cosmos.Facts.Rendering.ServiceForm.JunctionOf(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.And,
+                    [PrinterTests.Guard(0), PrinterTests.Against(Apache.Calcite.Cosmos.Facts.Rendering.CosmosServiceTest.Equal, PrinterTests.T, 0)]),
+                PrinterTests.ParameterPaths, unprojected.RootAlias, unprojected.Parameters, slots: PrinterTests.Slots);
+            unprojected.Build().Fallbacks.Should().BeNull("a statement that constructs no rows has no member to read");
+
+            var weakening = Printed(weakening: true).Build();
+            weakening.Fallbacks.Should().ContainSingle().Which.Recheck.Should().BeNull();
+            weakening.Fallback.Should().BeNull("a weakening is sent as true in the statement written");
+            var grouped = Printed(weakening: true);
+            grouped.Query.AddGroupBy("c.t");
+            grouped.Build().Fallbacks.Should().ContainSingle("a weakening's entry needs no rows of its own");
+
+            var probe = Printed();
+            var written = probe.Query.Build();
+            var lookup = probe.Build(fallbacks: false);
+            (lookup.Fallbacks, lookup.Fallback).Should().Be((null, null));
+            probe.Query.Build().Should().Be(written, "a lookup's probe selects no member for a recheck it never makes");
         }
 
     }

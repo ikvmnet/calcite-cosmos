@@ -46,21 +46,34 @@ The lookup join is chosen by the planner where it is cheaper and **only** where:
   a null one, which a fetch by key never finds.
 - **The container's side of the key is a document path** — `p."id"`, or `JSON_VALUE(p."DOC", '$.x')` —
   so a `WHERE` can name it.
-- **And its value is the value stored there.** `JSON_VALUE` without `RETURNING` reads a value as
-  *text*: a stored number `30` is the key `'30'` and a stored `true` the key `'true'`. The fetch names
-  the stored value, `c.x IN (@k0, …)`, and the service does not find the number `30` among the strings,
-  so those rows would be lost. A text key therefore qualifies only where the container's schema
-  declares the path a string (`"type": "string"`, Chapter 14) — then the text is the stored value —
-  outright, or in the branch of a kind the container side's `WHERE` keeps. Over an undeclared path the
-  join is the ordinary one. `p."id"` is always a string and always qualifies.
+- **And the plan proves that the fetch keeps every document the key's equality keeps.** The fetch
+  names the stored value, `c.x IN (@k0, …)`, each key sent as a value of the type the join compares
+  in, and the documents fetched are then matched as `=` matches them; a document the fetch leaves out
+  is a row lost. So the plan judges the equality of the column with a key as it judges one with a
+  parameter in a filter (Chapter 8.7), over what the container's schema declares, and the join fetches
+  by key only where it proves it. `JSON_VALUE` without `RETURNING` reads a value as *text*: a stored
+  number `30` is the key `'30'` and a stored `true` the key `'true'`, which the service does not find
+  among the strings. A text key therefore qualifies only where the container's schema declares the
+  path a string (`"type": "string"`, Chapter 14) — then the text is the stored value. Over an
+  undeclared path, or one only a kind the container side's `WHERE` keeps declares a string, the join
+  is the ordinary one. `p."id"` is always a string and always qualifies.
 - **Both keys are of a type a parameter can carry**: a string, a number or a boolean. The promoted
   partition key column is `VARIANT` and does not qualify (Chapter 7), and `JSON_VALUE(p."DOC",
   '$.category')` is the text key of the rule above, so it qualifies only where the container's schema
   declares `category` a string (Chapter 14). To keep a lookup on the partition key, declare it; without
   a declaration the join reads the container. A typed accessor over a number or a boolean —
-  `JSON_VALUE(p."DOC", '$.price' RETURNING INTEGER)` — qualifies as it is. On the emulator, which
-  stores U+0000 and U+FDD0 in another spelling (Appendix E), a text key is sent in the stored one,
-  so it finds what it names; Azure is sent each key as written.
+  `JSON_VALUE(p."DOC", '$.price' RETURNING INTEGER)` — qualifies, but not where its column reads a
+  stored number as another value than the service holds: over a path that may hold a number, a `REAL`
+  key never, its column reading a number as the float nearest it, so that a key `0.1` would not find
+  the document holding `0.1`; a `DOUBLE`, `FLOAT` or `BIGINT` key only where the schema keeps the path's
+  numbers within 2^53 of zero (`minimum` and `maximum`, exclusive bounds, or an `enum` or `const` of such
+  numbers), a `DOUBLE` or `FLOAT` column reading a larger integer as its double; and a `TINYINT` key only
+  where the schema declares the path an integer, lists its numbers in an `enum` or `const`, or bounds them
+  below so that none is read as a whole number under 0 (a `minimum` of 0 or more, or an `exclusiveMinimum`
+  above -1). Where a key does not qualify, the join is the ordinary one, which
+  answers as Calcite's own join does. On the emulator, which stores U+0000 and U+FDD0 in another
+  spelling (Appendix E), a text key is sent in the stored one, so it finds what it names; Azure is
+  sent each key as written.
 - **Or both keys are `UUID`s, and the container's side is `CAST(JSON_VALUE(p."DOC", '$.x') AS UUID)`
   over a path the container's schema gives a UUID format** (Chapter 14), outright or for the kind the
   container side keeps. The path then holds one
@@ -93,15 +106,15 @@ side first, never evaluates the small side and answers no rows (Chapter 23).
 
 Keys are matched as `=` matches them, after Calcite's cast to the type the join compares in. An `INTEGER`
 key beside a `BIGINT` one is compared as a `BIGINT`; two keys past 2^53 that one double holds are told
-apart where the join compares `BIGINT`s, as Calcite tells them apart; and a `REAL`, `FLOAT` or `DOUBLE`
-`-0.0` matches `0.0`. A `REAL`, `FLOAT` or `DOUBLE` key that is an infinity or NaN has no number to be
-sent as, and a string holding a lone surrogate cannot be sent at all, so the batch holding either is
-fetched without the keys: every document the container side keeps is read, as Calcite's own join reads
-them, and not remembered across executions.
+apart where the join compares `BIGINT`s, as Calcite tells them apart; and a `FLOAT` or `DOUBLE` `-0.0`
+matches `0.0`. A `FLOAT` or `DOUBLE` key that is an infinity or NaN has no number to be sent as, and a
+string holding a lone surrogate cannot be sent at all, so the batch holding either is fetched without
+the keys: every document the container side keeps is read, as Calcite's own join reads them, and not
+remembered across executions.
 
 Calcite's own join of the same statement in process parts from `=` in one of those cases: it never
-matches `-0.0` with `0.0`. So a small side's `-0.0` is joined to the documents holding `0`, a row
-Calcite's own join leaves out.
+matches `-0.0` with `0.0`. So where the join fetches by key, a small side's `-0.0` is joined to the
+documents holding `0`, a row Calcite's own join leaves out.
 
 ### Which side is fetched by key
 

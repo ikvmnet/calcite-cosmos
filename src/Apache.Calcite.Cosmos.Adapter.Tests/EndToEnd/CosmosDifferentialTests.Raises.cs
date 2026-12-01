@@ -126,6 +126,84 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A parameter the text sent leaves out, in a conjunct its siblings imply, an aggregate above it or not, or in a
+        /// condition of a projected <c>CASE</c>, the first, a later one, one of a <c>CASE</c> in an arm or one whose own
+        /// <c>CASE</c> reads it in an arm, bound to a value Calcite cannot convert to its type fails pushed too, by name and
+        /// before anything is sent, where Calcite fails reading it over a row. Bound to a value it can convert, or taken by
+        /// Calcite's own simplifier out of what its plan evaluates, beside the same test and beneath a filter above, the
+        /// statement answers as Calcite's does, and so does one whose interval's null test Calcite's code answers without
+        /// reading the parameter, and one bound to a null of a <c>ROW</c>. A Calcite error refines to anything in
+        /// <see cref="Refines"/>, so this asks the failure itself.
+        /// </summary>
+        [Fact]
+        public async Task AParameterTheTextLeavesOutFailsAsCalciteFailsReadingIt()
+        {
+            if (_container is null)
+                Assert.Skip("Differential testing needs a service. " + (_initializationFailure ?? "No account is reachable at " + Endpoint));
+
+            const string Cast = "(CAST(JSON_VALUE(c.\"DOC\", '$.k') AS INTEGER) = ? OR " + T + " IS NOT NULL) AND " + T + " = 'apple'";
+            const string Flag = "(JSON_VALUE(c.\"DOC\", '$.b' RETURNING BOOLEAN) = ? OR " + T + " IS NOT NULL) AND " + T + " = 'apple'";
+            const string Arm = "CAST(JSON_VALUE(c.\"DOC\", '$.k') AS INTEGER) = CAST(? AS INTEGER)";
+            const string Later = "SELECT c.\"id\", CASE WHEN " + T + " = 'Zebra' THEN 1 WHEN " + Cast + " THEN 2 ELSE 0 END FROM ordering AS c";
+            const string Nested = "SELECT c.\"id\", CASE WHEN " + T + " = 'apple' THEN CASE WHEN (" + Arm + " OR " + T + " IS NOT NULL) AND " + T + " = 'apple' THEN 2 ELSE 1 END ELSE 0 END FROM ordering AS c";
+            const string Within = "SELECT c.\"id\", CASE WHEN (CASE WHEN JSON_VALUE(c.\"DOC\", '$.s') = 'a' THEN " + Arm + " ELSE TRUE END OR " + T + " IS NOT NULL) AND " + T + " = 'apple' THEN 1 ELSE 0 END FROM ordering AS c";
+            var (unspelled, nan) = ((object)"abc", (object)java.lang.Double.valueOf(double.NaN));
+            var failing = new (string Sql, object? Value)[]
+            {
+                (O(Cast), unspelled),
+                (O(Cast), nan),
+                (O(Flag), unspelled),
+                (O(Flag), nan),
+                ("SELECT COUNT(*) FROM ordering AS c WHERE " + Cast, unspelled),
+                ("SELECT c.\"id\", CASE WHEN " + Cast + " THEN 1 ELSE 0 END FROM ordering AS c", unspelled),
+                ("SELECT c.\"id\", CASE WHEN " + Flag + " THEN 1 ELSE 0 END FROM ordering AS c", nan),
+                (Later, unspelled),
+                (Later, nan),
+                ("SELECT SUM(CASE WHEN " + T + " = 'Zebra' THEN 1 WHEN " + Flag + " THEN 2 ELSE 0 END) FROM ordering AS c", unspelled),
+                (Nested, unspelled),
+                (Within, unspelled),
+            };
+
+            var answering = new (string Sql, object? Value)[]
+            {
+                (O(Cast), java.lang.Integer.valueOf(-1)),
+                (O(Cast), null),
+                (O(Flag), java.lang.Boolean.TRUE),
+                ("SELECT c.\"id\", CASE WHEN " + Cast + " THEN 1 ELSE 0 END FROM ordering AS c", java.lang.Integer.valueOf(1)),
+                (Later, java.lang.Integer.valueOf(1)),
+                (Later, null),
+                (Nested, java.lang.Integer.valueOf(1)),
+                (Within, null),
+                (Case("CAST(? AS INTERVAL DAY) IS NULL"), null),
+                (Case("CAST(? AS INTERVAL DAY) IS NOT NULL"), unspelled),
+                (Case("CAST(? AS INTERVAL YEAR) IS NULL"), java.lang.Long.valueOf(1L)),
+                (Case("CAST(? AS ROW(a INTEGER)) IS NULL"), null),
+                ("SELECT c.\"id\" FROM kinds AS c WHERE (CAST(JSON_VALUE(c.\"DOC\", '$.n') AS INTEGER) = ? OR JSON_VALUE(c.\"DOC\", '$.kind') = 'a') AND JSON_VALUE(c.\"DOC\", '$.kind') = 'a'", unspelled),
+                ("SELECT c.\"id\" FROM (SELECT c.\"id\", c.\"DOC\" FROM ordering AS c WHERE " + Cast + ") AS c WHERE " + T + " IS NOT NULL", unspelled),
+            };
+
+            static string Case(string test) => "SELECT c.\"id\", CASE WHEN (" + test + " OR " + T + " IS NOT NULL) AND " + T + " = 'apple' THEN 1 ELSE 0 END FROM ordering AS c";
+
+            var wrong = new List<string>();
+            foreach (var (sql, value) in failing)
+            {
+                var oracle = await Attempt(sql, pushdown: false, parameters: [value]);
+                var sent = new List<string>();
+                var pushed = await Attempt(sql, pushdown: true, sent, [value]);
+                if (oracle.Raised is null)
+                    wrong.Add($"{sql}\n  with: {value}\n  Calcite answered [{string.Join("; ", oracle.Rows!)}], so this asks nothing");
+                else if (pushed.Raised?.Message.StartsWith("Parameter ?0 cannot be converted to its type, ", StringComparison.Ordinal) != true || sent.Count > 0)
+                    wrong.Add($"{sql}\n  with: {value}\n  pushed: {pushed.Raised?.Message ?? "[" + string.Join("; ", pushed.Rows!) + "]"} where Calcite fails: {oracle.Raised.Message.Split('\n')[0]}\n  sent: {string.Join(" || ", sent)}");
+            }
+
+            foreach (var (sql, value) in answering)
+                if (await Compare(sql, false, [value]) is string failure)
+                    wrong.Add($"{failure}\n  with: {value ?? "null"}");
+
+            wrong.Should().BeEmpty();
+        }
+
+        /// <summary>
         /// A <c>SUM</c> with no grouping over no document is <c>NULL</c>, and the service's 0: pushed as Calcite's reduction
         /// of it, a <c>$SUM0</c> beside a <c>COUNT(*)</c> and the <c>CASE</c> above, it answers <c>NULL</c> as Calcite does,
         /// over a <c>WHERE</c> the declaration rules out, which is sent, and over one that matches nothing, and an

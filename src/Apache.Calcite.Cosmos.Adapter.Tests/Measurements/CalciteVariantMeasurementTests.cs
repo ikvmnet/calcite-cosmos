@@ -82,7 +82,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         /// <summary>
         /// A null and an absent path are SQL null in each column. A value of another type is unequal; an ordering across
-        /// types raises; a <c>VARCHAR</c> column reads a string alone; and a <c>VARIANT</c> has no ordering, and is equal
+        /// types raises; a <c>VARCHAR</c> column reads a string alone, failing over anything else whatever it is compared with,
+        /// as a <c>CHAR</c> column does, and orders it by its UTF-16 units against a literal, another <c>VARCHAR</c> column
+        /// and the accessor's text alike; and a <c>VARIANT</c> has no ordering, and is equal
         /// to a number boxed with its own SQL type alone. Within a type <c>ANY</c> orders as the type, and a number in its
         /// box: a long by its value, any other number by its double's.
         /// </summary>
@@ -131,8 +133,42 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                         (MaterialisedTable.Of(SqlTypeName.ANY, new[] { value }).Failure(connection, $"\"v\" {op} {literal}")?.Message).Should().Contain("Invalid types for comparison", $"{value} {op} {literal} orders across types");
 
             varchar.Ask(connection, "\"v\" IS NULL", "\"v\" <> 'bikes'", "\"v\" < 'bikes'").Should().Equal("FFFFFFFTT", "FTTTTTTUU", "FTFTFFFUU");
+
+            // A VARCHAR column orders a string by its UTF-16 units against another VARCHAR column and against the accessor's
+            // text as against a literal: U+E000 and U+FFFD above U+1F600, which code point order puts above both.
+            string?[][] pairs = [["\"\\uE000\"", "\"\\uD83D\\uDE00\""], ["\"\\uFFFD\"", "\"\\uD83D\\uDE00\""], ["\"bikes\"", "\"bikes \""], ["\"Bikes\"", "\"bikes\""], ["\"bikes\"", "\"bikes\""]];
+            new MaterialisedTable([("v", SqlTypeName.VARCHAR), ("w", SqlTypeName.VARCHAR)], pairs.Select(p => ("{}", p)).ToArray())
+                .Ask(connection, "\"v\" < \"w\"", "\"v\" = \"w\"", "\"v\" > \"w\"").Should().Equal("FFTTF", "FFFFT", "TTFFF");
+            new MaterialisedTable([("v", SqlTypeName.VARCHAR)], pairs.Select(p => ($"{{\"w\":{p[1]}}}", new[] { p[0] })).ToArray())
+                .Ask(connection, "\"v\" < JSON_VALUE(\"d\", '$.w')", "\"v\" = JSON_VALUE(\"d\", '$.w')", "\"v\" > JSON_VALUE(\"d\", '$.w')").Should().Equal("FFTTF", "FFFFT", "TTFFF");
             foreach (var value in Values.Skip(7).Take(6))
                 FluentActions.Invoking(() => MaterialisedTable.Read(value, SqlTypeName.VARCHAR)).Should().Throw<CosmosMaterializationException>($"a VARCHAR column reads {value} as no string");
+
+            // Two VARIANT columns ordered fail to compile whatever the rows hold, a side null or absent among them and no row
+            // at all, as one against a literal does: SqlFunctions has no ordering of two Objects to call. A column ordered
+            // against itself is simplified before it compiles, and answers: false or unknown under <, true or unknown under
+            // <= and under NOT <.
+            foreach (var op in new[] { "<", "<=", ">", ">=" })
+                foreach (var predicate in new[] { $"\"v\" {op} \"w\"", $"NOT (\"v\" {op} \"w\")" })
+                {
+                    foreach (var rows in new (string, string?[])[][] { [("{}", ["\"bikes\"", "null"])], [("{}", ["\"bikes\"", null])], [("{}", ["42", "\"bikes\""])], [] })
+                        (new MaterialisedTable([("v", SqlTypeName.VARIANT), ("w", SqlTypeName.VARIANT)], rows).Failure(connection, predicate)?.ToString())
+                            .Should().Contain("NoSuchMethodException", $"{predicate} over two VARIANT columns is not compiled, over {rows.Length} rows");
+                }
+
+            var itself = new MaterialisedTable([("v", SqlTypeName.VARIANT)], [("{}", ["\"bikes\""]), ("{}", ["42"]), ("{}", ["null"]), ("{}", [null])]);
+            itself.Ask(connection, "\"v\" < \"v\"", "\"v\" <= \"v\"", "NOT (\"v\" < \"v\")").Should().Equal("FFUU", "TTUU", "TTUU");
+            new MaterialisedTable([("v", SqlTypeName.VARIANT)], []).Ask(connection, "\"v\" < \"v\"").Should().Equal(new[] { "" }, "a column against itself answers over no row");
+
+            // A VARCHAR or a CHAR column fails the statement over anything but a string whatever it is compared with, another
+            // column holding null or nothing among them: the reader fails on the row before anything is compared.
+            foreach (var type in new[] { SqlTypeName.VARCHAR, SqlTypeName.CHAR })
+                foreach (var value in Values.Skip(7).Take(6))
+                    foreach (var other in new[] { "null", null })
+                        foreach (var predicate in new[] { "\"v\" = \"w\"", "\"w\" < \"v\"" })
+                            new MaterialisedTable([("v", type), ("w", SqlTypeName.VARCHAR)], [("{}", [value, other])]).Failure(connection, predicate)
+                                .Should().BeOfType<CosmosMaterializationException>($"a {type.getName()} column holding {value} fails {predicate} beside {other ?? "nothing"}");
+
             Column("VARCHAR").Reads.Should().Equal(Kinds(CosmosCalciteReading.Itself, CosmosCalciteReading.Raises));
             Column("VARCHAR").Beside.Should().Equal([CosmosValueClass.String], "a VARCHAR column is raw beside a string alone");
             Column("VARCHAR").Across.Should().BeEmpty("a VARCHAR column reads no value of another type than a string");
@@ -150,7 +186,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         /// <summary>
         /// A cast of a raw value to text is each column's own: a string is itself and a null null in each; a <c>VARIANT</c>
-        /// casts a number and a boolean to null and raises over a structure; an <c>ANY</c> renders each as Java renders the
+        /// casts a number and a boolean to null and raises over a structure, whatever the cast is compared with; an <c>ANY</c>
+        /// renders each as Java renders the
         /// reader's box, a long in its digits and any other number as its double; and a <c>VARCHAR</c> column reads a string
         /// alone.
         /// </summary>
@@ -169,8 +206,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             foreach (var structure in Values.Skip(11).Take(2))
                 (MaterialisedTable.Of(SqlTypeName.VARIANT, [structure]).Failure(connection, "CAST(\"v\" AS VARCHAR) IS NULL")?.Message).Should().Contain("VariantValue", $"a VARIANT casts no {structure}");
 
+            // The cast fails whatever it is compared with, either way round: a null and an absent text, and a VARCHAR column
+            // holding null or nothing.
+            foreach (var structure in Values.Skip(11).Take(2))
+                foreach (var (document, other) in new[] { ("{}", (string?)null), ("{\"w\":null}", "null") })
+                    foreach (var predicate in new[] { "CAST(\"v\" AS VARCHAR) = JSON_VALUE(\"d\", '$.w')", "JSON_VALUE(\"d\", '$.w') < CAST(\"v\" AS VARCHAR)",
+                        "CAST(\"v\" AS VARCHAR) <> \"w\"", "\"w\" = CAST(\"v\" AS VARCHAR)" })
+                        (new MaterialisedTable([("v", SqlTypeName.VARIANT), ("w", SqlTypeName.VARCHAR)], [(document, [structure, other])]).Failure(connection, predicate)?.Message)
+                            .Should().Contain("VariantValue", $"{predicate} over {structure} beside {other ?? "nothing"}");
+
             MaterialisedTable.Of(SqlTypeName.VARCHAR, Strings).Ask(connection, asked[0], asked[1], asked[^1]).Should().Equal("FFFFFFFTT", "TFFFFFFUU", "FTFTFFFUU");
             MaterialisedTable.Of(SqlTypeName.VARCHAR, ["42"]).Failure(connection, asked[0]).Should().BeOfType<CosmosMaterializationException>("a VARCHAR column reads no number");
+            foreach (var type in new[] { SqlTypeName.VARCHAR, SqlTypeName.CHAR })
+                new MaterialisedTable([("v", type), ("w", SqlTypeName.VARCHAR)], [("{}", ["42", null])]).Failure(connection, "CAST(\"v\" AS VARCHAR) = \"w\"")
+                    .Should().BeOfType<CosmosMaterializationException>($"nor a {type.getName()} column's beside a column holding nothing");
 
             // The columns the cells' union reads are what this measures.
             Cast("VARIANT").Reads.Should().Equal(Kinds(CosmosCalciteReading.Itself, CosmosCalciteReading.Null, CosmosCalciteReading.Raises));

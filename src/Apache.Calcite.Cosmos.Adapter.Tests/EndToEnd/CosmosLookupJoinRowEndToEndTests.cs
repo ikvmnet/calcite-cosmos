@@ -29,8 +29,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// <para>
     /// <c>products</c> holds three products numbered 7, 8 and 9. Each statement joins a small side of <c>VALUES</c> to
     /// them by key, and what is asked is whether it answers what Calcite's own join of the same two sides answers:
-    /// the rows below are those. The connection's reader reads every column of the row above the join in the box
-    /// Calcite holds a value of its type in, and so does every operator between them.
+    /// the rows below are those. Its schema declares the number an integer within 2^53 of zero, which a <c>BIGINT</c>
+    /// key's restriction needs to be sent: over a number that may lie past 2^53, which a cell keeps no spelling of, the
+    /// plan proves no restriction by such a key, and the join is Calcite's own (Chapter 12). The connection's reader
+    /// reads every column of the row above the join in the box Calcite holds a value of its type in, and so does every
+    /// operator between them.
     /// </para>
     /// <para>
     /// Needs a service, because a model document builds its schema by reading container definitions.
@@ -148,7 +151,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                             ["connectionMode"] = "gateway",
                             ["containers"] = new JsonArray
                             {
-                                new JsonObject { ["name"] = "products" },
+                                new JsonObject { ["name"] = "products", ["schema"] = Schema() },
                             },
                         },
                     },
@@ -157,6 +160,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             return model.ToJsonString();
         }
+
+        /// <summary>
+        /// The products' schema: the number an integer within 2^53 of zero, so that a <c>BIGINT</c> key over it is
+        /// fetched by key.
+        /// </summary>
+        static JsonObject Schema() => new()
+        {
+            ["type"] = "object",
+            ["properties"] = new JsonObject
+            {
+                ["n"] = new JsonObject { ["type"] = "integer", ["minimum"] = -9007199254740992L, ["maximum"] = 9007199254740992L },
+            },
+        };
 
         static async Task<DbConnection> OpenAsync()
         {

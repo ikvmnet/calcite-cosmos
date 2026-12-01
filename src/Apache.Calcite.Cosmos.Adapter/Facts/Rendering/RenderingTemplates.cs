@@ -20,9 +20,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
     internal static class RenderingTemplates
     {
 
-        /// <summary>A parameter atom's shape, which no <c>fits</c> row names: its value is unknown, so only strictness reads it.</summary>
-        public const string ParameterShape = "parameter";
-
         /// <summary>
         /// A type test's test, a shape's middle part, whichever test it is: one the vocabulary read kinds of (<c>testkinds</c>),
         /// which the service writes by the test's name.
@@ -42,10 +39,10 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// An atom's shape, read off it: its reader, a raw column apart since a template only proposes, its test, any type
-        /// test's <see cref="TypeTestShape"/>, and its operand's kind; <see cref="ParameterShape"/> for a parameter.
+        /// test's <see cref="TypeTestShape"/>, and its operand's kind.
         /// </summary>
-        public static string ShapeOf(PredicateAtom atom) => atom.Parameter ? ParameterShape
-            : PredicateAtom.Columnless(atom.Reader) + "/" + (atom.Kinds is null ? atom.Test : TypeTestShape) + "/" + KindOf(atom);
+        public static string ShapeOf(PredicateAtom atom) =>
+            PredicateAtom.Columnless(atom.Reader) + "/" + (atom.Kinds is null ? atom.Test : TypeTestShape) + "/" + KindOf(atom);
 
         static string KindOf(PredicateAtom atom) => atom.Against is { } right ? ReadingKind + PredicateAtom.Columnless(right)
             : atom.Test == PredicateAtom.InTest ? PointsKind : atom.Operand is { } literal ? KindOf(literal) : NoOperand;
@@ -68,7 +65,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// reader (<see cref="ServiceForm.Read"/>); the sentinel where it proposes none.
         /// </summary>
         public static ServiceForm Spell(TemplateId id, RenderPosition pos, (PredicateAtom Atom, ReadingTable Readings) read, string path) =>
-            (read.Atom.Parameter ? null : Write(id, pos == RenderPosition.Pos, read.Atom, read.Readings.Units, path)) is { } form ? ServiceForm.Read(form, read.Atom.Reader) : Unspelled;
+            Write(id, pos == RenderPosition.Pos, read.Atom, read.Readings.Units, path) is { } form ? ServiceForm.Read(form, read.Atom.Reader) : Unspelled;
 
         static ServiceForm? Write(TemplateId id, bool pos, PredicateAtom atom, ValueSet<LikeUnit> units, string path)
         {
@@ -85,6 +82,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 // Over a pair's spelling, its two paths' (PlaceSpellings).
                 TemplateId.ComparePaths => atom.Against is not null && Op(atom.Test) is { } compared && PlaceSpellings.Sides(path) is (var left, var right)
                     ? ServiceForm.ComparePathsOf(compared, left, right) : null,
+                TemplateId.ParameterGuarded or TemplateId.ParameterRestricted or TemplateId.ParameterCompleted or TemplateId.ParameterStringBranch => Parameter(id, pos, atom, path),
                 _ when atom.Against is not null => null,
                 _ when AffixOf(id) is var (test, rendered) => atom.Test == PredicateAtom.LikeTest && Affix(test, atom, units, path) is { } matched
                     ? rendered ? All([ServiceForm.NotOf(number), ServiceForm.NotOf(ServiceForm.TestOf(IsBool, path)), matched]) : matched : null,
@@ -104,6 +102,31 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 TemplateId.Window => All([defined, Any([ServiceForm.NotOf(number), core])!]),
                 TemplateId.TextAlternatives when atom.Test == PredicateAtom.Equal && literal is not null && NumeralOf(literal) is { } n =>
                     Any([core, All([number, ServiceForm.CompareOf(Equal, path, n)])!]),
+                _ => null,
+            };
+        }
+
+        /// <summary>
+        /// A comparison with a parameter beside the parameter's null test (3B), over a pair's spelling, the path's and the
+        /// parameter's own (<see cref="PlaceSpellings"/>): guarded, at <c>Pos</c> where the parameter is not null and at
+        /// <c>Neg</c> where it is; restricted, the literal's <see cref="TemplateId.Restricted"/> with it; completed, the
+        /// literal's <see cref="TemplateId.Completed"/> with it; and its string branch, the literal's
+        /// <see cref="TemplateId.StringBranch"/> with the parameter for its literal. None for any other atom.
+        /// </summary>
+        static ServiceForm? Parameter(TemplateId id, bool pos, PredicateAtom atom, string path)
+        {
+            if (atom.Against is not { } against || PredicateAtom.ParameterTypeOf(against) is null || Op(atom.Test) is not { } compared || PlaceSpellings.Sides(path) is not (var left, var right))
+                return null;
+
+            var (core, parameterNull) = (ServiceForm.ComparePathsOf(compared, left, right), ServiceForm.TestOf(IsNull, right));
+            var (defined, isNull) = (ServiceForm.TestOf(IsDefined, left), ServiceForm.TestOf(IsNull, left));
+            ServiceForm[] typed = RenderingRexGrammar.TypeTests.TryGetValue(atom.Reader, out var t) ? [ServiceForm.TestOf(t, left)] : [];
+            return id switch
+            {
+                TemplateId.ParameterGuarded => pos ? All([ServiceForm.NotOf(parameterNull), core]) : Any([core, parameterNull]),
+                TemplateId.ParameterRestricted => All([defined, ServiceForm.NotOf(isNull), .. typed, ServiceForm.NotOf(parameterNull), core]),
+                TemplateId.ParameterCompleted => Any([core, isNull, ServiceForm.NotOf(defined), .. typed.Select(ServiceForm.NotOf), parameterNull]),
+                TemplateId.ParameterStringBranch => All([defined, Any([ServiceForm.NotOf(ServiceForm.TestOf(IsString, left)), core])!]),
                 _ => null,
             };
         }

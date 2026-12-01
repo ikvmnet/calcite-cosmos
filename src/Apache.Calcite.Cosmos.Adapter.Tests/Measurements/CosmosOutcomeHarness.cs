@@ -51,15 +51,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// Holds each outcome of a row over its operand's literal, or over each of <paramref name="edges"/> in its place,
         /// every one with witnesses of its own (<see cref="CosmosOutcomeWitnesses.RoundingEdges"/>); skipped where there is
-        /// no container.
+        /// no container. Where <paramref name="over"/> is given, only the keys over one of those classes are held, as a
+        /// run on an account that measures one part of a row asks.
         /// </summary>
-        public static async Task Holds(Container? container, string id, string? unavailable = null, IReadOnlyList<string>? edges = null)
+        public static async Task Holds(Container? container, string id, string? unavailable = null, IReadOnlyList<string>? edges = null, IReadOnlyCollection<CosmosValueClass>? over = null)
         {
             if (container is null)
                 Assert.Skip("These need a service. " + unavailable);
 
             var axiom = CosmosAxioms.Get(id);
-            var keys = axiom.Outcomes!.GroupBy(o => o.Formula ?? o.Test + "/" + o.Operand);
+            var keys = axiom.Outcomes!.Where(o => over is null || over.Contains(o.Operand)).GroupBy(o => o.Formula ?? o.Test + "/" + o.Operand);
             IReadOnlyList<string?> literals = edges is null ? [null] : [.. edges];
             var failures = new List<string>();
 

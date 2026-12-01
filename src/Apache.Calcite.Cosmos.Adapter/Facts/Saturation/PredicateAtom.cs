@@ -203,6 +203,38 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>A reading's order holds this where two equal values read so compare equal.</summary>
         public const string Reflexive = "reflexive";
 
+        /// <summary>
+        /// A reading's order holds this where two numbers read so compare as the integers it reads: a whole number as itself,
+        /// or written with a point as its whole double, which a cell keeps no spelling of (<c>Calcite.ScalarsCompareByValue</c>).
+        /// </summary>
+        public const string ExactValue = "exact";
+
+        /// <summary>A reading's order holds this where two numbers read so compare as their doubles.</summary>
+        public const string DoubleValue = "double";
+
+        /// <summary>
+        /// A reading's order holds this where two booleans read so compare as booleans: equal exactly where they are the same
+        /// boolean, and false below true (<c>Calcite.ScalarsCompareByValue</c>).
+        /// </summary>
+        public const string BooleanValue = "boolean";
+
+        /// <summary>
+        /// A reading's order holds this where two numbers read so compare as the unsigned bytes of the integers it reads: by
+        /// value where both are below 0 or neither is, and otherwise the one below 0 above, -1 above 0 and -128 above 127
+        /// (<c>Calcite.ScalarsCompareByValue</c>'s <c>TINYINT</c>).
+        /// </summary>
+        public const string UnsignedValue = "unsigned";
+
+        /// <summary>The readers of a parameter, one a SQL type: <c>param:BIGINT</c>, the reading the rendering graph reads a parameter's place by.</summary>
+        public const string ParameterReaders = "param";
+
+        /// <summary>Returns the reader of a parameter of a SQL type.</summary>
+        public static string ParameterReader(string type) => ParameterReaders + ":" + type;
+
+        /// <summary>The SQL type a parameter's reader reads, or <c>null</c> for any other reader.</summary>
+        public static string? ParameterTypeOf(string reader) =>
+            reader.StartsWith(ParameterReaders + ":", StringComparison.Ordinal) ? reader.Substring(ParameterReaders.Length + 1) : null;
+
         /// <summary>A membership in a set of literals.</summary>
         public static PredicateAtom In(string reader, ValueSet<string> points) => new(reader, InTest, null, points, false);
 
@@ -521,7 +553,9 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// The truth values the atom may take on one cell of a path's import: <see cref="On"/>'s, through the reading's cell
         /// methods. The rendering check's Calcite side. The reading is evaluated as the readings rules say over the cell's
         /// class (<paramref name="readings"/>, G7), the table the facts graph reads, and by its rows alone over a class they
-        /// derive none for; <c>LIKE</c> where the rows it is evaluated by read a string as itself.
+        /// derive none for; <c>LIKE</c> where the rows it is evaluated by read a string as itself. Never asked of a
+        /// comparison with a parameter, which the rendering graph reads no atom of and the facts graph reads on a cell
+        /// through <see cref="ParameterOn"/>.
         /// </summary>
         internal Truths OnCell(PathCell cell, RawTruths columns, ReadingTable readings)
         {
@@ -535,9 +569,6 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             var rows = readings[by];
             if (Test == LikeTest)
                 return rows.ReadsAs(CosmosValueClass.String, CalciteRead.Itself) ? LikeOn(cell, reading.NullOn(cell, columns), rows, readings.Units) : Truths.Any;
-
-            if (Parameter)
-                return reading.Parameter(cell.Coarse) | ComparedWhereNotNull(reading.NullOn(cell, columns));
 
             if (NullOperand)
                 return ComparedWithNull(reading.NullOn(cell, columns));
@@ -560,27 +591,132 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         }
 
         /// <summary>
-        /// A comparison of two readings on a cell of their pair: raising where either read raises, UNKNOWN where either reads
-        /// null, and where both read a value, the order the cell parts them by where both readings' orders hold that each
-        /// reads a string as itself and the cell holds strings on both sides, or where one reading reads two values the cell
-        /// holds equal and its order holds that equal values read so compare equal (<see cref="LeftOrders"/>,
-        /// <see cref="RightOrders"/>, which S's rows say, G3); TRUE or FALSE otherwise.
+        /// A comparison of two readings on a cell of their pair: raising alone where a side's column fails the test over the
+        /// side whatever it is compared with (<see cref="FailsBesideAny"/>), or where a side's reading reads no number of its
+        /// cell (<see cref="ReadsNone"/>) off one reading's diagonal; otherwise raising where either read raises, UNKNOWN
+        /// where either reads null, and where both read a value, the order the cell parts them by where both readings'
+        /// orders hold that each reads a string as itself and the cell holds strings on both sides, or where one reading reads
+        /// one value the cell holds on both sides and its order holds that equal values read so compare equal, or where both
+        /// orders hold one claim of how two scalars compare and the cell lies one way so (<see cref="Scalar"/>, 3B)
+        /// (<see cref="LeftOrders"/>, <see cref="RightOrders"/>, which S's rows say, G3); TRUE or FALSE otherwise.
         /// </summary>
         Truths OnPair(PathCell.Pair pair, RawTruths columns, ReadingTable readings)
         {
             if (pair.Left is PathCell.Unknown || pair.Right is PathCell.Unknown)
                 return Truths.Any;
 
+            // A test a column does not compile fails the statement whatever either side holds, as against a literal, so the
+            // pair answers nothing on any cell but the failure, a null's among them. A column ordered against itself Calcite
+            // simplifies before it compiles, and it answers; read so it is harmless, no agreement over a raise alone lifted.
+            if (FailsBesideAny(Reader, Test, pair.Left, columns) || FailsBesideAny(Against!, Mirror(Test), pair.Right, columns))
+                return Truths.Raises;
+
+            // A side its reading reads no number of raises on every inhabitant, as against a literal, and Calcite reads both
+            // sides of a comparison whatever either holds, a null's among them, so the pair answers that raise alone. One
+            // reading's diagonal is not asked so: Calcite keeps a text cast compared with itself where the cast reads no
+            // number, so the reflexive order places it as before; a RETURNING so compared, which Calcite fails there, is
+            // TODO.md's.
             var (left, right) = (EvaluatorOf(Reader, readings, CosmosValueClasses.Of(pair.Left)).Reading, EvaluatorOf(Against!, readings, CosmosValueClasses.Of(pair.Right)).Reading);
+            var reflexive = Reader == Against && pair.OneValue && LeftOrders.Contains(Reflexive);
+            if (reflexive == false && (ReadsNone(left, pair.Left) || ReadsNone(right, pair.Right)))
+                return Truths.Raises;
+
             var (l, r) = (left.NullOn(pair.Left, columns), right.NullOn(pair.Right, columns));
             var truths = ((l | r) & Truths.Raises) | (((l | r) & Truths.True) != 0 ? Truths.Unknown : 0);
             if ((l & Truths.False) == 0 || (r & Truths.False) == 0)
                 return truths;
 
-            var placed = pair.Order is int order && (Reader == Against && order == 0 && LeftOrders.Contains(Reflexive)
-                || LeftOrders.Contains(Itself) && RightOrders.Contains(Itself) && HoldsStrings(pair.Left) && HoldsStrings(pair.Right));
-            return truths | (placed ? Ordered(Test, pair.Order!.Value) : Truths.True | Truths.False);
+            var placed = pair.Order is int && (reflexive || LeftOrders.Contains(Itself) && RightOrders.Contains(Itself) && HoldsStrings(pair.Left) && HoldsStrings(pair.Right));
+            return truths | ((placed ? pair.Order : Scalar(pair, left, right)) is int order ? Ordered(Test, order) : Truths.True | Truths.False);
         }
+
+        /// <summary>
+        /// Whether a reading reads no number of a cell of them: an integer type's past its range, or of numbers no whole
+        /// double of which lies within it (<see cref="Reading.ReadsNoNumberOf"/>), every one of which it raises on.
+        /// </summary>
+        static bool ReadsNone(Reading reading, PathCell cell) => IsNumeric(cell) && reading.ReadsNoNumberOf(cell);
+
+        /// <summary>
+        /// How two scalars of a pair cell lie as both readings compare them, where both readings' orders hold one claim of
+        /// how (<c>Calcite.ScalarsCompareByValue</c>, 3B), and that is one way on every inhabitant: two numbers read as the
+        /// integers an integer type reads, each by the ways its reading reads it (<see cref="Reading.NumbersOn"/>), the cell
+        /// keeping no spelling; or read as their doubles; or read as the unsigned bytes of the integers they read, by value
+        /// where both sides lie below 0 or neither does, and the side below 0 above where one does; one value on both sides
+        /// read alike so, level; and two booleans as false below true. <c>null</c> anywhere else.
+        /// </summary>
+        int? Scalar(PathCell.Pair pair, Reading left, Reading right)
+        {
+            if (Claims(BooleanValue))
+                return IsBoolean(pair.Left) && IsBoolean(pair.Right) ? pair.Order : null;
+
+            if ((Claims(ExactValue) || Claims(DoubleValue) || Claims(UnsignedValue)) == false || IsNumeric(pair.Left) == false || IsNumeric(pair.Right) == false)
+                return null;
+
+            if (pair.OneValue)
+                return Reader == Against ? 0 : null;
+
+            var (l, r) = (left.NumbersOn(pair.Left), right.NumbersOn(pair.Right));
+            if (Claims(UnsignedValue))
+                return pair.Compared(l, r) is int order && Below(pair.Left, l) is bool leftBelow && Below(pair.Right, r) is bool rightBelow
+                    ? leftBelow == rightBelow ? order : leftBelow ? 1 : -1
+                    : null;
+
+            return Claims(ExactValue) ? pair.Compared(l, r) : pair.Compared((false, true), (false, true));
+
+            static bool IsBoolean(PathCell cell) => cell is PathCell.Point { Value: var v } && TypeOf(v) == BooleanType;
+        }
+
+        /// <summary>
+        /// Whether every integer a reading reads of a side lies below 0, by each way it reads one (<see cref="Reading.NumbersOn"/>):
+        /// by its value, or by its double, which a reading reads where it is whole, -0.0 as 0; <c>null</c> where some lies
+        /// below 0 and some does not, or the side is no number. The side of 0 an unsigned byte's order turns at
+        /// (<see cref="UnsignedValue"/>).
+        /// </summary>
+        static bool? Below(PathCell cell, (bool Value, bool Double) ways)
+        {
+            var sides = new HashSet<int?>();
+            if (ways.Value)
+                sides.Add(cell switch
+                {
+                    PathCell.Point { Value: var v } when TryNumberOf(v, out var x) => x < 0 ? -1 : 1,
+                    PathCell.Numbers n => n.Side(-0.5m),
+                    _ => null,
+                });
+            if (ways.Double)
+                sides.Add(cell switch
+                {
+                    PathCell.Point { Value: var v } => DoubleBound.Of(v) < -0.5 ? -1 : 1,
+                    PathCell.Numbers n => n.DoubleSide(-0.5),
+                    _ => null,
+                });
+
+            return sides.Count == 1 && sides.Single() is int side ? side < 0 : null;
+        }
+
+        /// <summary>Whether both readings' orders hold a claim of how two scalars read so compare (<c>Calcite.ScalarsCompareByValue</c>).</summary>
+        bool Claims(string claim) => LeftOrders.Contains(claim) && RightOrders.Contains(claim);
+
+        /// <summary>A cell of numbers, or a point holding one.</summary>
+        static bool IsNumeric(PathCell cell) => cell is PathCell.Numbers || cell is PathCell.Point { Value: var v } && IsNumber(v);
+
+        /// <summary>
+        /// Whether a side read through a raw column fails the comparison over the class its cell holds whatever it is compared
+        /// with: its column's answer to the test as that side meets it, the comparison's own on the left and its mirror on the
+        /// right, where <c>l &lt; r</c> is <c>r &gt; l</c>, beside any class, the key <see cref="ParameterOn"/> reads
+        /// (<see cref="RawKey.Parameter"/>), is a raise and nothing else, as where the column does not compile the test
+        /// (<c>Calcite.RawNullIsSqlNull</c>'s <c>VARIANT</c> ordering), reads the class as no value of it (a <c>VARCHAR</c>
+        /// or a <c>CHAR</c> column over a number, and its cast to text) or casts it to none (a <c>VARIANT</c> over a structure,
+        /// <c>Calcite.CastOfARawValueToText</c>). A side through no column, or a cell of no one class, reads no such key.
+        /// </summary>
+        static bool FailsBesideAny(string reader, string test, PathCell cell, RawTruths columns) =>
+            ColumnOf(reader) is not null && RawKey.On(reader, cell, KeyedBy(test), null) is { } key && columns[key] is { Whole: Truths.Raises, Compared: Truths.None };
+
+        /// <summary>
+        /// The test a comparison reads a raw column's key by beside no literal, a parameter's or another reading's: an
+        /// ordering's own, and <c>=</c>'s for <c>&lt;&gt;</c>, which no key holds, as a comparison with a literal swaps
+        /// <c>=</c>'s answer for it.
+        /// </summary>
+        static string KeyedBy(string op) => op == NotEqual ? Equal : op;
 
         /// <summary>A cell of strings, or a point holding one.</summary>
         static bool HoldsStrings(PathCell cell) => cell is PathCell.Strings || cell is PathCell.Point { Value: var v } && IsString(v);
@@ -979,10 +1115,46 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             public virtual Truths ParameterOn(PathCell cell, string op, RawTruths columns) => Parameter(cell.Coarse) | ComparedWhereNotNull(NullOn(cell, columns));
 
             /// <summary>
-            /// The test a comparison with a parameter reads its column's key by: an ordering's own, and <c>=</c>'s for
-            /// <c>&lt;&gt;</c>, which no key holds, as a comparison with a literal swaps <c>=</c>'s answer for it.
+            /// The ways the reading may read a number of a cell of them, where two it reads are compared as the integers it
+            /// reads (<c>Calcite.ScalarsCompareByValue</c>'s <c>exact</c>): by its value, by its double, or both. By default
+            /// an integer either way and any other number by its double, every one read.
             /// </summary>
-            protected static string KeyedBy(string op) => op == NotEqual ? PredicateAtom.Equal : op;
+            public virtual (bool Value, bool Double) NumbersOn(PathCell cell) =>
+                (cell is PathCell.Numbers { Integral: true } || cell is PathCell.Point { Value: var v } && TypeOf(v) == IntegerType, true);
+
+            /// <summary>
+            /// The ways an integer type's reading may read a number of a cell (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>,
+            /// <c>Calcite.CastOfTheAccessorParsesTheRendering</c>), as it reads one against a literal: an integer by its value
+            /// where one may lie within the type's range, and any number by its double where that may be whole within it;
+            /// neither way over a cell holding no number it reads, each of which it raises on.
+            /// </summary>
+            protected static (bool Value, bool Double) WithinLimits(PathCell cell, decimal least, decimal most) => cell switch
+            {
+                PathCell.Point { Value: var v } => (TypeOf(v) == IntegerType && TryNumberOf(v, out var x) && x >= least && x <= most,
+                    DoubleBound.Of(v) is var r && Math.Floor(r) == r && r >= (double)least && r < (double)most + 1),
+                PathCell.Numbers n => (n.Integral && n.Side(most) != 1 && n.Side(least) != -1, n.WholeDoubles((double)least, Math.BitDecrement((double)most + 1)) is not null),
+                _ => (false, false),
+            };
+
+            /// <summary>
+            /// Whether the reading reads no number of a cell of them, every one of which it raises on, which keeps a pair
+            /// a side of which it is in Calcite (<see cref="ReadsNone"/>): by default where it reads a number no way
+            /// (<see cref="NumbersOn"/>).
+            /// </summary>
+            public virtual bool ReadsNoNumberOf(PathCell cell) => NumbersOn(cell) is (false, false);
+
+            /// <summary>
+            /// Whether an integer type's reading reads no number of a cell: as <see cref="WithinLimits"/> reads it, but where
+            /// that reads a cell's numbers by their doubles alone, a value of the cell whose double is whole within the type
+            /// is asked for (<see cref="PathCell.Numbers.HoldsWholeDouble"/>), so that a cell of fractions an open bound at 0
+            /// holds, whose doubles reach no whole one, reads none.
+            /// </summary>
+            protected static bool NoneWithinLimits(PathCell cell, decimal least, decimal most) => WithinLimits(cell, least, most) switch
+            {
+                (false, false) => true,
+                (false, true) => cell is PathCell.Numbers n && n.HoldsWholeDouble((double)least, Math.BitDecrement((double)most + 1)) == false,
+                _ => false,
+            };
 
             /// <summary>Whether a comparison holds of a value that compares with the literal as the sign says.</summary>
             static bool Ordered(string op, int sign) => op switch
@@ -1044,6 +1216,16 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 public override Truths Null(State state) => Answer(State.ClassOf(state), CosmosServiceTest.IsNull);
 
                 public override Truths Parameter(State state) => Answer(State.ClassOf(state), CosmosServiceTest.Equal) | ComparedWhereNotNull(Null(state));
+
+                /// <summary>
+                /// An integer its rows read as itself, as a parameter's reading reads the value bound to its type
+                /// (<c>Calcite.AParameterComparesAsItsComparand</c>, 3B), by its value alone; any other number as any reading
+                /// reads one.
+                /// </summary>
+                public override (bool Value, bool Double) NumbersOn(PathCell cell) =>
+                    rows.ReadsAs(CosmosValueClass.Number, CalciteRead.Itself) && (cell is PathCell.Numbers { Integral: true } || cell is PathCell.Point { Value: var v } && TypeOf(v) == IntegerType)
+                        ? (true, false)
+                        : base.NumbersOn(cell);
 
                 public override PathValues KeptEqual(string literal) => PathValues.Anything;
 
@@ -1661,6 +1843,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 (decimal Least, decimal Most)? Limits => IntegerLimits(_type);
 
+                /// <summary>An integer type's reads a number within its range alone, as <see cref="Number"/> does (<see cref="WithinLimits"/>).</summary>
+                public override (bool Value, bool Double) NumbersOn(PathCell cell) => Limits is var (least, most) ? WithinLimits(cell, least, most) : base.NumbersOn(cell);
+
+                /// <summary>An integer type's reads no number of a cell holding none within its range (<see cref="NoneWithinLimits"/>).</summary>
+                public override bool ReadsNoNumberOf(PathCell cell) => Limits is var (least, most) ? NoneWithinLimits(cell, least, most) : base.ReadsNoNumberOf(cell);
+
                 /// <summary>What a comparison answers on a number, or a cell of them; <c>null</c> for a reading this does not place.</summary>
                 /// <remarks>
                 /// An integer type's <c>RETURNING</c> reads an integer returned as digits within its range, and raises over
@@ -1934,6 +2122,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                     PathCell.Numbers { Integral: true } n => n.Side(least - 1) == 1 && n.Side(most + 1) == -1 && n.DoubleSide(Renderings.LongCeiling) == -1,
                     _ => false,
                 };
+
+                /// <summary>An integer type's parse reads a number within its range alone, as <see cref="Converted"/> does (<see cref="WithinLimits"/>).</summary>
+                public override (bool Value, bool Double) NumbersOn(PathCell cell) => _saturates is var (least, most) ? WithinLimits(cell, least, most) : base.NumbersOn(cell);
+
+                /// <summary>An integer type's parse reads no number of a cell holding none within its range (<see cref="NoneWithinLimits"/>).</summary>
+                public override bool ReadsNoNumberOf(PathCell cell) => _saturates is var (least, most) ? NoneWithinLimits(cell, least, most) : base.ReadsNoNumberOf(cell);
 
                 /// <summary>
                 /// The conversion's answer, and under <c>DECIMAL</c> a <c>DECIMAL</c> column's beside it: the loader writes

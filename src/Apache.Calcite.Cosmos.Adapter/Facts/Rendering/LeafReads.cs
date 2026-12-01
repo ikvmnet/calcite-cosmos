@@ -1,3 +1,5 @@
+using Apache.Calcite.Cosmos.Facts.Saturation;
+
 using Eggnog;
 
 namespace Apache.Calcite.Cosmos.Facts.Rendering
@@ -54,9 +56,20 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public static LeafReads Pairs(ValueSet<(string Band, string Other)> departs, ValueSet<string> moved, ValueSet<string> licences) =>
             None with { Departs = departs, Moved = moved, Licences = licences };
 
+        /// <summary>What a comparison of two places reads, with the rows that license it and the readings its atom reads each by.</summary>
+        public static LeafReads Pairs(ValueSet<(string Band, string Other)> departs, ValueSet<string> moved, ValueSet<string> licences, PredicateAtom atom) =>
+            Pairs(departs, moved, licences) with { Readings = (atom.Reader, atom.Against) };
+
+        /// <summary>
+        /// The readings the leaf's atom reads its places by, a pair's left and its right (3B): a place a parameter's reading
+        /// reads holds a value the statement sends, compared as the kind its type is sent as (<see cref="ParameterValueKinds"/>),
+        /// where a path's is stored. None where the rule hands none, and no right for an atom of one place.
+        /// </summary>
+        public (string? Left, string? Right) Readings { get; init; }
+
         /// <summary>The three together, as the evaluation rule hands them (a <c>Compute</c> takes four operands).</summary>
         public static LeafReads Of(LeafReads places, LeafReads matches, LeafReads pairs) =>
-            places with { Unread = matches.Unread, Uncut = matches.Uncut, Blind = matches.Blind, Departs = pairs.Departs, Moved = pairs.Moved, Licences = pairs.Licences };
+            places with { Unread = matches.Unread, Uncut = matches.Uncut, Blind = matches.Blind, Departs = pairs.Departs, Moved = pairs.Moved, Licences = pairs.Licences, Readings = pairs.Readings };
 
     }
 

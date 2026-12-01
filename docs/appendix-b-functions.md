@@ -24,11 +24,11 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `COALESCE`, `NULLIF`, `NVL`, `NVL2`, `IFNULL`, `IF` | via `CASE` | Calcite expands them first |
 | `CAST(x AS VARCHAR)` | dropped in a comparison over a document value; read as text in a projection | unsized `VARCHAR` only, in both: a length truncates |
 | `CAST(x AS <number>)` | in a filter, the comparison over a stored number plus a recheck (`INTEGER`, `BIGINT`, `DOUBLE`; against a literal past 2^53 the property's presence), exact over a path declared an integer, and nothing for `SMALLINT`, `TINYINT`, `REAL`, `FLOAT` or `DECIMAL(p, s)`; in process in a projection | Chapter 8 |
-| `CAST(x AS UUID)`; `CAST(x AS DATE)` or `AS TIMESTAMP` over a calendar date | the path, where the container declares the stored form | a parse to `TIMESTAMP`/`DATE` (`PARSE_DATETIME`, `CAST … FORMAT`) and a cast to `TIME` stay in process; Chapters 14, 15 |
+| `CAST(x AS UUID)`; `CAST(x AS DATE)` or `AS TIMESTAMP` over a calendar date | the path, where the container declares the stored form | a date's cast compared with a parameter (Chapter 15.3), a parse to `TIMESTAMP`/`DATE` (`PARSE_DATETIME`, `CAST … FORMAT`) and a cast to `TIME` stay in process; Chapters 14, 15 |
 | `arr[n]` | `arr[n-1]` | SQL is one-based |
 | `x MEMBER OF arr` | `ARRAY_CONTAINS(arr, x)` | |
-| `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, `IS NOT FALSE` | `c.x = true`, … | over a boolean cast where the schema declares a boolean; in process otherwise. Selected, `IS TRUE` is sent as `IS_DEFINED(x) AND x = true`, false where `x` is missing |
-| `IS DISTINCT FROM` | — | in process |
+| `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, `IS NOT FALSE` | `c.x = true`, … | over a boolean cast where the schema declares a boolean, and over a comparison where the plan proves a form of it; in process otherwise. Selected, `IS TRUE` is sent as `IS_DEFINED(x) AND x = true`, false where `x` is missing |
+| `IS DISTINCT FROM` | via `? :` | where the plan proves a form of it; `IS NOT DISTINCT FROM` in process |
 | `SIMILAR TO`, `REGEXP_LIKE` | — | in process; use `REGEXMATCH` for Cosmos regular expressions |
 
 ## B.2 String functions
@@ -77,7 +77,7 @@ agree over, and the table says which.
 | `REPLACE(s, a, b)` | `REPLACE` | `s` and `a` hold no U+0000, which Azure's reads up to and no further; and `a` holds something — a literal that does, or a path whose `enum` lists no empty string — since the service's is undefined for an empty search, where Calcite's is `s`; and `a` and `b` are strings, the service's being undefined for a number or a boolean. On Azure `a` may be any string that holds something and no U+0000, beyond ASCII among them, and a path it is read from may be absent or null, each of which Azure answers as Calcite does; a search that may hold U+0000 stays in process there, Azure answering otherwise than Calcite over one and failing the statement over some. `b` may be any string there — empty, holding U+0000 or anything beyond ASCII, or read from a path — each of which Azure answers as Calcite does |
 | `CONCAT`, `\|\|` | `CONCAT` | anything but a literal on Azure, and on the emulator an operand holding no U+0000 or U+FDD0; a literal, on both, a string of ASCII alone that holds something, with no U+0000 and no white space but a space among it, the literals the service's answers have been measured with beside a path, so an empty literal or one holding anything beyond ASCII stays in process; on Azure `CONCAT`'s literal may also hold U+0000, or characters from U+E000 up, which Azure answers as Calcite does, where Calcite refuses a `U&` literal beside a column in `\|\|`. The `CONCAT` of the PostgreSQL, SQL Server and Oracle libraries reads a null as the empty string, where the service's is undefined, and stays in process |
 | `LEFT`, `RIGHT` (*library*) | `LEFT`, `RIGHT` | no character beyond U+FFFF, and a literal count, as `SUBSTRING` |
-| `REVERSE` (*library*) | `REVERSE` | anything on Azure; on the emulator, an argument holding no U+0000 or U+FDD0 |
+| `REVERSE` (*library*) | `REVERSE` | anything on Azure, but compared with a parameter, which stays in process there, since Azure answers `=` otherwise in a filter where the value holds a character beyond U+FFFF and no other comparison with such a value is vouched for there; an ordering beneath `AND` and `OR` alone may still be sent with a value below U+D800 and checked in process against any other, as Chapter 8.7 says of text, and a condition Chapter 23 names is written whole as before; on the emulator, an argument holding no U+0000 or U+FDD0 |
 | `REPEAT(s, n)` (*library*) | `REPLICATE` | `n` is a literal: 0, or a positive count with `s` a path whose `enum` bounds its length short enough that the result stays within 10,000 code points, a character beyond U+FFFF counting one. Azure's is undefined for a negative count, where Calcite's is the empty string, and past that length; the emulator's has no limit, but no run has measured it past that length, so the bound holds there too. A literal `s` stays in process, the service's answers having been measured over a stored subject alone, and on the emulator so does a count of 0, measured on Azure alone |
 | `INSTR`, `STRPOS`, `SUBSTR`, `LEN` (*library*) | via the standard forms | as the form each becomes |
 
@@ -130,13 +130,14 @@ whatever the accessor returns — `IS_NUMBER(JSON_VALUE(c."DOC", '$.price'))` is
 whose text is a string — but the statement fails wherever the accessor fails, as `RETURNING INTEGER`
 does over a stored `true` and `RETURNING DOUBLE` over a stored `30` (Chapter 7.4).
 
-Over anything else Calcite has no body for a test, and fails it on every row with *… is evaluated by
-the service and has no in-process body*: a promoted column such as `c."$.category"` or `c."id"`, an
-item taken with `[…]`, a cast, or a function's result such as `UPPER(JSON_VALUE(c."DOC", '$.name'))`. A
-filter holding one fails as it fails in Calcite, even where the schema says no document satisfies it:
-the adapter does not send it for the service to answer in Calcite's place, nor answer it with no rows
-(Chapter 14.2). Test the path instead — `IS_DEFINED(JSON_VALUE(c."DOC", '$.category'))`, or
-`'$.tags[0]'` for an element.
+Over anything else Calcite has no body for a test, and fails it on every row with *… is evaluated by the
+service and has no in-process body*: a promoted column such as `c."$.category"` or `c."id"`, the
+document column `c."DOC"`, an item taken with `[…]`, a cast, a parameter, or a function's result such as
+`UPPER(JSON_VALUE(c."DOC", '$.name'))`. A filter holding one fails as it fails in Calcite, even where
+the schema says no document satisfies it: the adapter does not send it for the service to answer in
+Calcite's place, nor answer it with no rows (Chapter 14.2), but in a condition Chapter 23 names, which
+is written whole as before and may send it. Test the path instead —
+`IS_DEFINED(JSON_VALUE(c."DOC", '$.category'))`, or `'$.tags[0]'` for an element.
 
 ## B.6 Full text and vector (Cosmos functions)
 

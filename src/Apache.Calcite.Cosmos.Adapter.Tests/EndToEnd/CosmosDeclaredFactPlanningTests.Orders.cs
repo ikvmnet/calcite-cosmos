@@ -122,7 +122,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// to any character, and the service compares strings by code point where Calcite compares them by UTF-16 code
         /// unit, so the reader sends it as it is where the value lies below U+D800 and weakened and rechecked otherwise.
         /// Under an <c>OR</c> too: a weaker comparison there makes a weaker conjunct, which the reader rechecks whole, the
-        /// equality beside it read back from a member as the service answered it.
+        /// equality beside it read back from a member as the service answered it. Since 3B's switch the anchored form is the
+        /// rendering graph's, whose recheck tree lists the disjuncts in the order of the form it proved.
         /// </summary>
         [Fact]
         public void AnIdComparesWithALiteralExactlyAndWithAParameterAnchored()
@@ -143,13 +144,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             var recheck = Query(FindCosmos(either), container).Order!.Rechecks.Should().ContainSingle().Subject;
             recheck.Kind.Should().Be(Adapter.Sql.CosmosRecheckKind.Any);
-            recheck.Operands.Select(o => o.Kind).Should().Equal(Adapter.Sql.CosmosRecheckKind.Comparison, Adapter.Sql.CosmosRecheckKind.Predicate);
-            recheck.Operands[1].Member.Should().Be("$b0", "the equality is selected to be read back");
+            recheck.Operands.Select(o => o.Kind).Should().BeEquivalentTo([Adapter.Sql.CosmosRecheckKind.Comparison, Adapter.Sql.CosmosRecheckKind.Predicate]);
+            recheck.Operands.Single(o => o.Kind == Adapter.Sql.CosmosRecheckKind.Predicate).Member.Should().Be("$b0", "the equality is selected to be read back");
         }
 
         /// <summary>
         /// The keyset chapter 9.5 recommends where <c>id</c> is unique only within a partition: an equality on the
-        /// partition key beside the seek pushes whole, the seek and the sort checked as the rows arrive.
+        /// partition key beside the seek pushes whole, the seek and the sort checked as the rows arrive. The equality is
+        /// sent with no test of its parameter's null since 3B's switch: the key, declared a string, never holds a JSON null,
+        /// so the service keeps no document for a null bound to it, as Calcite keeps none.
         /// </summary>
         [Fact]
         public void AKeysetInsideOnePartitionPushesWhole()
@@ -161,8 +164,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             PlanText(seek).Should().StartWith("CosmosToClrCursorConverter", "the whole statement is the service's: " + PlanText(seek));
             var query = Query(FindCosmos(seek), container);
-            query.Sql.Should().Contain("(NOT IS_NULL(@p1) AND (c.category = @p0))").And.Contain("(c.id > @p2)").And.EndWith("ORDER BY c.id ASC OFFSET 0 LIMIT 50");
+            query.Sql.Should().Contain("((c.category = @p0) AND (c.id > @p1))").And.EndWith("ORDER BY c.id ASC OFFSET 0 LIMIT 50");
             query.Order!.Comparisons.Should().ContainSingle();
+        }
+
+        /// <summary>
+        /// The seek past two keys chapter 9.5 recommends, over a partition key and an <c>id</c> whose characters nothing
+        /// declares, selects each key the reader checks once, whichever check reads it: beneath its sort under the key's own
+        /// member, which its comparisons are read from too, and without one under the first comparison's, which the equality
+        /// is read from.
+        /// </summary>
+        [Fact]
+        public void ASeekPastTwoKeysSelectsEachKeyOnce()
+        {
+            var index = new CosmosCompositeIndex(new[] { new CosmosCompositeIndexPath("/category", false), new CosmosCompositeIndexPath("/id", false) });
+            var container = TestReasoning.Bind(new CosmosContainerMetadata("items", new[] { "/category" }, new[] { index }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse("""{ "type": "object", "required": ["category"], "properties": { "category": { "type": "string" } } }""")!));
+
+            const string Category = """JSON_VALUE(c."DOC", '$.category')""";
+            const string Seek = $"SELECT c.\"id\" FROM items AS c WHERE {Category} > ? OR ({Category} = ? AND c.\"id\" > ?)";
+
+            var sorted = PlanToCosmos($"{Seek} ORDER BY {Category}, c.\"id\" FETCH NEXT 50 ROWS ONLY", container, out _);
+            PlanText(sorted).Should().NotContain("ClrCursorFilter", "the seek is sent whole: " + PlanText(sorted)).And.NotContain("ClrCursorSort");
+            var page = Query(FindCosmos(sorted), container);
+            page.Sql.Should().EndWith("ORDER BY c.category ASC, c.id ASC OFFSET 0 LIMIT 50");
+            page.Order!.Keys.Select(k => k.Member).Should().Equal("$k0", "$k1");
+            page.Order.Comparisons.Select(c => (c.Expression, c.Member)).Distinct().Should().BeEquivalentTo([("c.category", "$k0"), ("c.id", "$k1")]);
+            page.Sql.Should().Contain("\"$k0\": c.category, \"$k1\": c.id").And.NotContain("\"$c");
+
+            var unsorted = PlanToCosmos(Seek, container, out _);
+            PlanText(unsorted).Should().NotContain("ClrCursorFilter", "the seek is sent whole: " + PlanText(unsorted));
+            var seek = Query(FindCosmos(unsorted), container);
+            seek.Order!.Comparisons.Should().HaveCount(3);
+            seek.Order.Comparisons.Select(c => (c.Expression, c.Member)).Distinct().Should().BeEquivalentTo([("c.category", "$c0"), ("c.id", "$c1")]);
+            seek.Sql.Should().Contain("\"$c0\": c.category, \"$c1\": c.id").And.NotContain("\"$c2\"");
         }
 
         /// <summary>
@@ -415,6 +450,242 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             Sent(Last, planted).Should().Contain("ORDER BY c.u ASC", "on the last key a finer order is one Calcite allows");
             Sent(Leading, planted).Should().NotContain("ORDER BY", "two spellings of one value would be ordered apart before the next key orders them");
             Sent(Leading, registered).Should().Contain("ORDER BY c.u ASC, c.k ASC", "one spelling a value ties both ways");
+        }
+
+        /// <summary>
+        /// <c>id</c>, a field Calcite types <c>VARCHAR</c>, read raw through its column, is of the column's type, so its
+        /// comparison with the accessor's text is a pair, sent as the two paths' comparison where the declarations prove it:
+        /// here as the order differential's <c>orders_ascii</c> declares them, <c>id</c> an identifier and <c>e</c> an
+        /// <c>enum</c> of strings below U+D800 free of U+0000, under both targets (DESIGN.md, <i>A raw value read through a
+        /// column is of the column's type</i>).
+        /// </summary>
+        [Fact]
+        public void ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt()
+        {
+            var declared = Declaring("""
+                { "type": "object", "required": ["e"],
+                  "properties": { "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }, "e": { "enum": ["a", "B", "é", "一"] } } }
+                """);
+            const string Compared = """SELECT c."id" FROM items AS c WHERE c."id" <= JSON_VALUE(c."DOC", '$.e')""";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = declared.WithServiceTarget(target);
+                var best = PlanToCosmos(Compared, container, out _);
+                PlanText(best).Should().NotContain("ClrCursorFilter", $"the comparison is sent under {target}: {PlanText(best)}").And.NotContain("$condition");
+                Query(FindCosmos(best), container).Sql.Should().EndWith("WHERE (c.id <= c.e)", $"under {target}");
+            }
+        }
+
+        /// <summary>
+        /// Two typed accessors of one type compared are a pair parted by the value both read (3B): two <c>RETURNING BIGINT</c>
+        /// readings of integers the declarations bound past an <c>INTEGER</c>'s range and within 2^53 of zero, and two
+        /// <c>RETURNING DOUBLE</c> readings of fractions, are sent as the two paths' comparison under both targets, Calcite in
+        /// process reading every document they allow; over integers no declaration bounds, two <c>RETURNING BIGINT</c>
+        /// readings' equality is made in process, past 2^53 a whole number written with a point being read as its double,
+        /// while two <c>RETURNING INTEGER</c> readings are sent, reading none past an <c>INTEGER</c>'s range, where Calcite
+        /// fails and the service answers (DESIGN.md, <i>Two scalars are parted by the value both readings compare them by</i>).
+        /// </summary>
+        [Fact]
+        public void TwoTypedAccessorsAreSentWhereEveryNumberTheyMayHoldCompares()
+        {
+            var pastAnInt = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "integer", "minimum": 2147483648, "maximum": 9007199254740992 }, "m": { "type": "integer", "minimum": 2147483648, "maximum": 9007199254740992 } } }
+                """);
+            var fractions = Declaring("""
+                { "type": "object", "required": ["n", "m"], "properties": { "n": { "enum": [0.5, 1.5, 2.25] }, "m": { "enum": [0.25, 1.5, 3.5] } } }
+                """);
+            var unbounded = Declaring("""
+                { "type": "object", "required": ["n", "m"], "properties": { "n": { "type": "integer" }, "m": { "type": "integer" } } }
+                """);
+            string[] pastAnIntDocuments = ["""{"n":2147483648,"m":9007199254740992}""", """{"n":3000000000,"m":3000000000}""", """{"n":9007199254740992,"m":2147483648}"""];
+            string[] fractionDocuments = ["""{"n":0.5,"m":0.25}""", """{"n":1.5,"m":1.5}""", """{"n":2.25,"m":3.5}"""];
+            using var calcite = Measurements.MaterialisedTable.Open();
+            foreach (var (type, op, declared, documents) in new[] { ("BIGINT", "<", pastAnInt, pastAnIntDocuments), ("BIGINT", "=", pastAnInt, pastAnIntDocuments), ("DOUBLE", ">=", fractions, fractionDocuments) })
+            {
+                Measurements.MaterialisedTable.Of(documents).Failure(calcite, $"JSON_VALUE(\"d\", '$.n' RETURNING {type}) {op} JSON_VALUE(\"d\", '$.m' RETURNING {type})")
+                    .Should().BeNull($"Calcite reads every document {type} {op} is sent over");
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                {
+                    var compared = $"""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING {type}) {op} JSON_VALUE(c."DOC", '$.m' RETURNING {type})""";
+                    var container = declared.WithServiceTarget(target);
+                    var best = PlanToCosmos(compared, container, out _);
+                    PlanText(best).Should().NotContain("ClrCursorFilter", $"{type} {op} is sent under {target}: {PlanText(best)}").And.NotContain("$condition");
+                    Query(FindCosmos(best), container).Sql.Should().EndWith($"WHERE (c.n {op} c.m)", $"{type} {op} under {target}");
+                }
+            }
+
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var equal = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING BIGINT) = JSON_VALUE(c."DOC", '$.m' RETURNING BIGINT)""";
+                PlanText(PlanToCosmos(equal, unbounded.WithServiceTarget(target), out _)).Should().Contain("ClrCursorFilter", $"over every integer under {target}");
+
+                var integers = """SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER) < JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER)""";
+                var plan = PlanToCosmos(integers, unbounded.WithServiceTarget(target), out _);
+                PlanText(plan).Should().NotContain("ClrCursorFilter", $"INTEGER over every integer under {target}: {PlanText(plan)}");
+                Query(FindCosmos(plan), unbounded.WithServiceTarget(target)).Sql.Should().EndWith("WHERE (c.n < c.m)", $"INTEGER over every integer under {target}");
+            }
+        }
+
+        /// <summary>
+        /// A <c>RETURNING</c> is read as the column of its type, which reads what the <c>RETURNING</c> does not box, so two
+        /// typed accessors compared are sent though Calcite fails on every document the declaration allows, as the service
+        /// returns it, a whole number as its digits: two <c>RETURNING BIGINT</c> over integers within an <c>INTEGER</c>'s
+        /// range, two <c>RETURNING DOUBLE</c> over integers bounded within 2^53 of zero, two <c>RETURNING SMALLINT</c>, and
+        /// one <c>RETURNING DOUBLE</c> of an integer compared with itself, under both targets (DESIGN.md, <i>Two scalars are
+        /// parted by the value both readings compare them by</i>; <c>docs/23</c>, a filter Calcite fails on for every one;
+        /// <c>TODO.md</c>, <i>The column reader has no reading of its own in the IR</i>).
+        /// </summary>
+        [Fact]
+        public void TwoTypedAccessorsCalciteFailsOnForEveryDocumentAreSentAsTheirColumnsCompare()
+        {
+            var bounded = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "integer", "minimum": -1000, "maximum": 1000 }, "m": { "type": "integer", "minimum": 0, "maximum": 9007199254740992 } } }
+                """);
+            var small = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "integer", "minimum": -1000, "maximum": 1000 }, "m": { "type": "integer", "minimum": -1000, "maximum": 1000 } } }
+                """);
+            var integer = Declaring("""
+                { "type": "object", "required": ["n", "m"], "properties": { "n": { "type": "integer" }, "m": { "type": "integer" } } }
+                """);
+            string[] boundedDocuments = ["""{"n":5,"m":7}""", """{"n":-1000,"m":9007199254740992}""", """{"n":1000,"m":0}""", """{"n":0,"m":3000000000}"""];
+            string[] smallDocuments = ["""{"n":5,"m":7}""", """{"n":-1000,"m":1000}""", """{"n":0,"m":0}"""];
+            string[] integerDocuments = ["""{"n":5,"m":7}""", """{"n":-7,"m":0}""", """{"n":9007199254740993,"m":1}"""];
+            var cases = new[]
+            {
+                ("BIGINT", "<", "m", bounded, boundedDocuments),
+                ("BIGINT", "=", "m", bounded, boundedDocuments),
+                ("DOUBLE", ">=", "m", bounded, boundedDocuments),
+                ("BIGINT", "=", "m", small, smallDocuments),
+                ("SMALLINT", "<", "m", small, smallDocuments),
+                ("DOUBLE", "=", "n", integer, integerDocuments),
+            };
+            using var calcite = Measurements.MaterialisedTable.Open();
+            foreach (var (type, op, right, declared, documents) in cases)
+            {
+                var condition = $"JSON_VALUE({{d}}, '$.n' RETURNING {type}) {op} JSON_VALUE({{d}}, '$.{right}' RETURNING {type})";
+                Measurements.MaterialisedTable.Of(documents).Values(calcite, condition.Replace("{d}", "\"d\""))
+                    .Should().OnlyContain(v => v is System.Exception, $"Calcite fails on every document of {condition}");
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                {
+                    var container = declared.WithServiceTarget(target);
+                    var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {condition.Replace("{d}", "c.\"DOC\"")}""", container, out _);
+                    PlanText(best).Should().NotContain("ClrCursorFilter", $"{condition} is sent under {target}: {PlanText(best)}").And.NotContain("$condition");
+                    Query(FindCosmos(best), container).Sql.Should().EndWith($"WHERE (c.n {op} c.{right})", $"{condition} under {target}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Two readings of an integer type compared where neither reads a number either property holds are made in process,
+        /// where Calcite fails on every document: <c>RETURNING INTEGER</c> and the text cast to <c>INTEGER</c> over integers
+        /// declared from 3,000,000,000 to 4,000,000,000, the text cast to <c>BIGINT</c> or <c>INTEGER</c> over an <c>enum</c>
+        /// of fractions, and <c>RETURNING INTEGER</c> or <c>BIGINT</c> and the text casts to them over fractions an open bound
+        /// at 0 holds, from 0 to 0.5 or from -0.5 to 0, no one of which has a whole double, as over an <c>enum</c> of such
+        /// fractions, under both targets (DESIGN.md, <i>Two scalars are parted by the value both readings compare them by</i>).
+        /// </summary>
+        [Fact]
+        public void TwoReadingsOfAnIntegerTypeAreMadeInProcessWhereNeitherReadsANumber()
+        {
+            var past = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "integer", "minimum": 3000000000, "maximum": 4000000000 }, "m": { "type": "integer", "minimum": 3000000000, "maximum": 4000000000 } } }
+                """);
+            var fractions = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "enum": [0.5, 1.5, 0.1] }, "m": { "enum": [0.10000000000000001, 2.5, 0.5] } } }
+                """);
+            var aboveZero = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 0.5 }, "m": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 0.5 } } }
+                """);
+            var belowZero = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "number", "exclusiveMinimum": -0.5, "exclusiveMaximum": 0 }, "m": { "type": "number", "exclusiveMinimum": -0.5, "exclusiveMaximum": 0 } } }
+                """);
+            var enumerated = Declaring("""
+                { "type": "object", "required": ["n", "m"], "properties": { "n": { "enum": [0.25, 0.4] }, "m": { "enum": [-0.25, -0.4] } } }
+                """);
+            string[] besideZeroDocuments = ["""{"n":0.25,"m":0.4}""", """{"n":0.0001,"m":0.4999}""", """{"n":-0.25,"m":-0.4}""", """{"n":-0.4999,"m":-0.0001}""", """{"n":0.4,"m":-0.25}"""];
+            var besideZero = new[] { "<", "=", "<>" }.SelectMany(op => new[] { "INTEGER", "BIGINT" }.SelectMany(type => new[]
+            {
+                $"JSON_VALUE({{d}}, '$.n' RETURNING {type}) {op} JSON_VALUE({{d}}, '$.m' RETURNING {type})",
+                $"CAST(JSON_VALUE({{d}}, '$.n') AS {type}) {op} CAST(JSON_VALUE({{d}}, '$.m') AS {type})",
+            })).ToList();
+            using var calcite = Measurements.MaterialisedTable.Open();
+            foreach (var condition in besideZero)
+                Measurements.MaterialisedTable.Of(besideZeroDocuments).Values(calcite, condition.Replace("{d}", "\"d\""))
+                    .Should().OnlyContain(v => v is System.Exception, $"Calcite fails on every document of {condition}");
+
+            var cases = new[] { "<", "=", "<>" }.SelectMany(op => new[] { (past, $"JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) {op} JSON_VALUE(c.\"DOC\", '$.m' RETURNING INTEGER)") }
+                .Concat(new[] { (past, "INTEGER"), (fractions, "INTEGER"), (fractions, "BIGINT") }
+                    .Select(c => (c.Item1, $"CAST(JSON_VALUE(c.\"DOC\", '$.n') AS {c.Item2}) {op} CAST(JSON_VALUE(c.\"DOC\", '$.m') AS {c.Item2})"))))
+                .Concat(besideZero.SelectMany(condition => new[] { aboveZero, belowZero, enumerated }.Select(declared => (declared, condition.Replace("{d}", "c.\"DOC\"")))));
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var (declared, condition) in cases)
+                    PlanText(PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {condition}""", declared.WithServiceTarget(target), out _))
+                        .Should().Contain("ClrCursorFilter", $"{condition} under {target}");
+        }
+
+        /// <summary>
+        /// A side whose reading reads none of the numbers its property holds raises alone on every cell but one where the
+        /// property is null or absent, which Calcite reads as unknown and the service keeps no document of, so where the
+        /// property may be null or absent the comparison takes decision 2's box and is sent, the service answering the
+        /// documents Calcite fails on: <c>RETURNING INTEGER</c> and the text cast to <c>INTEGER</c> of fractions declared
+        /// from 0 to 0.5 against integers from 1 to 10, under <c>&lt;</c>, <c>=</c>, <c>&lt;&gt;</c> and <c>&gt;=</c> where
+        /// the fraction may be absent and under <c>&lt;</c>, <c>=</c> and <c>&gt;=</c> where it may be null, under both
+        /// targets, Calcite failing on every document holding a fraction and answering unknown on the rest; and made in
+        /// process under each of the four where every document holds a fraction, Calcite failing on every one (DESIGN.md,
+        /// <i>Two scalars are parted by the value both readings compare them by</i>; <c>docs/23</c>, comparing two paths'
+        /// numbers).
+        /// </summary>
+        [Fact]
+        public void TwoReadingsOfAnIntegerTypeAreSentWhereTheSideReadingNoNumberMayBeNullOrAbsent()
+        {
+            var required = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 0.5 }, "m": { "type": "integer", "minimum": 1, "maximum": 10 } } }
+                """);
+            var absent = Declaring("""
+                { "type": "object", "required": ["m"],
+                  "properties": { "n": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 0.5 }, "m": { "type": "integer", "minimum": 1, "maximum": 10 } } }
+                """);
+            var nullable = Declaring("""
+                { "type": "object", "required": ["n", "m"],
+                  "properties": { "n": { "type": ["number", "null"], "exclusiveMinimum": 0, "exclusiveMaximum": 0.5 }, "m": { "type": "integer", "minimum": 1, "maximum": 10 } } }
+                """);
+            string[] absentDocuments = ["""{"n":0.25,"m":5}""", """{"m":5}""", """{"n":0.4999,"m":10}"""];
+            string[] nullDocuments = ["""{"n":0.25,"m":5}""", """{"n":null,"m":5}""", """{"n":0.4999,"m":10}"""];
+            var readings = new[] { "JSON_VALUE({d}, '$.{p}' RETURNING INTEGER)", "CAST(JSON_VALUE({d}, '$.{p}') AS INTEGER)" };
+            var cases = readings.SelectMany(reading => new[] { "<", "=", "<>", ">=" }.Select(op => (reading, op, absent, absentDocuments))
+                .Concat(new[] { "<", "=", ">=" }.Select(op => (reading, op, nullable, nullDocuments))));
+            using var calcite = Measurements.MaterialisedTable.Open();
+            foreach (var (reading, op, declared, documents) in cases)
+            {
+                var condition = $"{reading.Replace("{p}", "n")} {op} {reading.Replace("{p}", "m")}";
+                var values = Measurements.MaterialisedTable.Of(documents).Values(calcite, condition.Replace("{d}", "\"d\""));
+                values.Where((v, i) => documents[i].Contains("\"n\":0")).Should().OnlyContain(v => v is System.Exception, $"Calcite fails on every document holding a fraction of {condition}");
+                values.Where((v, i) => !documents[i].Contains("\"n\":0")).Should().ContainSingle().Which.Should().BeNull($"Calcite reads {condition} as unknown where the fraction is null or absent");
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                {
+                    var container = declared.WithServiceTarget(target);
+                    var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {condition.Replace("{d}", "c.\"DOC\"")}""", container, out _);
+                    PlanText(best).Should().NotContain("ClrCursorFilter", $"{condition} is sent under {target}: {PlanText(best)}").And.NotContain("$condition");
+                    Query(FindCosmos(best), container).Sql.Should().EndWith($"WHERE (c.n {(op == "<>" ? "!=" : op)} c.m)", $"{condition} under {target}");
+                }
+            }
+
+            string[] requiredDocuments = ["""{"n":0.25,"m":5}""", """{"n":0.4999,"m":10}"""];
+            foreach (var condition in readings.SelectMany(reading => new[] { "<", "=", "<>", ">=" }.Select(op => $"{reading.Replace("{p}", "n")} {op} {reading.Replace("{p}", "m")}")))
+            {
+                Measurements.MaterialisedTable.Of(requiredDocuments).Values(calcite, condition.Replace("{d}", "\"d\""))
+                    .Should().OnlyContain(v => v is System.Exception, $"Calcite fails on every document of {condition}");
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                    PlanText(PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE {condition.Replace("{d}", "c.\"DOC\"")}""", required.WithServiceTarget(target), out _))
+                        .Should().Contain("ClrCursorFilter", $"{condition} where every document holds a fraction, under {target}");
+            }
         }
 
     }

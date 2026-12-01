@@ -1,0 +1,121 @@
+# What the probe account answered on 2026-11-24 (run 5), cell by cell: the keys of Service.ComparisonWithinAType over a
+# boolean, each comparator against true and against false, as CosmosOutcomeHarness.Holds measured them and runs.tsv
+# wrote them before any assertion (CosmosJsonTypeMeasurementTests.TwoBooleansCompareAsFalseBelowTrue). An outcome whose
+# On names Azure must find its answer here, or in an earlier record, for each of its cells
+# (CosmosAxiomsTests.EveryAzureClaimHasARecordedRun).
+#
+# feature/stage3-parameters at 75c2107f, Release, net10.0, built in a detached worktree, the method alone, COSMOS_RU_CAP
+# 900; one database, its container at 400 RU/s, made by the class and deleted when it ended, 2026-11-24T17:28:36Z to
+# 17:28:43Z: 442.76 RU by the client, 60.92 of them the class's setup and cleanup; the account held no database at
+# 17:28:17Z before the run nor at 17:28:54Z after it. The test passed.
+#
+# Every cell answered as both emulators answered it the same day, 8088 (EN20261019) and 8090 (EN20260907), through the
+# same test and AComparisonWithinATypeIsTrueOrFalse: two booleans ordered as false stands below true, false < false and
+# true < true false, false <= false and true >= true true, false < true true; an ordering against true or false
+# undefined over a null, a number, a string, an object, an array and an absent path. The equality keys answered as
+# 2026-10-21's record holds them.
+#
+# Columns as 2026-10-16's. The witnesses are the catalogue's for the cell (CosmosOutcomeWitnesses), all of which Holds
+# ran. Every line was read as its pinning test reads it: a WHERE that keeps a witness is True, a WHERE NOT that keeps
+# one is False, one neither keeps is Undefined, the literal sent as a parameter (@l); the projection said the same at
+# every cell.
+row	test	operand	cell	answer	formula	witnesses
+#
+# Measurements.CosmosJsonTypeMeasurementTests, over c.v
+# TwoBooleansCompareAsFalseBelowTrue: =, !=, <, <=, >, >= against @l bound to true and to false
+Service.ComparisonWithinAType	Equal	True	Absent	Undefined		absent
+Service.ComparisonWithinAType	Equal	True	Null	False		null
+Service.ComparisonWithinAType	Equal	True	True	True		true
+Service.ComparisonWithinAType	Equal	True	False	False		false
+Service.ComparisonWithinAType	Equal	True	Number	False		1 30 30.5
+Service.ComparisonWithinAType	Equal	True	String	False		"bikes" "true"
+Service.ComparisonWithinAType	Equal	True	Object	False		{"x":1}
+Service.ComparisonWithinAType	Equal	True	Array	False		[1]
+Service.ComparisonWithinAType	NotEqual	True	Absent	Undefined		absent
+Service.ComparisonWithinAType	NotEqual	True	Null	True		null
+Service.ComparisonWithinAType	NotEqual	True	True	False		true
+Service.ComparisonWithinAType	NotEqual	True	False	True		false
+Service.ComparisonWithinAType	NotEqual	True	Number	True		1 30 30.5
+Service.ComparisonWithinAType	NotEqual	True	String	True		"bikes" "true"
+Service.ComparisonWithinAType	NotEqual	True	Object	True		{"x":1}
+Service.ComparisonWithinAType	NotEqual	True	Array	True		[1]
+Service.ComparisonWithinAType	Equal	False	Absent	Undefined		absent
+Service.ComparisonWithinAType	Equal	False	Null	False		null
+Service.ComparisonWithinAType	Equal	False	True	False		true
+Service.ComparisonWithinAType	Equal	False	False	True		false
+Service.ComparisonWithinAType	Equal	False	Number	False		1 30 30.5
+Service.ComparisonWithinAType	Equal	False	String	False		"bikes" "true"
+Service.ComparisonWithinAType	Equal	False	Object	False		{"x":1}
+Service.ComparisonWithinAType	Equal	False	Array	False		[1]
+Service.ComparisonWithinAType	NotEqual	False	Absent	Undefined		absent
+Service.ComparisonWithinAType	NotEqual	False	Null	True		null
+Service.ComparisonWithinAType	NotEqual	False	True	True		true
+Service.ComparisonWithinAType	NotEqual	False	False	False		false
+Service.ComparisonWithinAType	NotEqual	False	Number	True		1 30 30.5
+Service.ComparisonWithinAType	NotEqual	False	String	True		"bikes" "true"
+Service.ComparisonWithinAType	NotEqual	False	Object	True		{"x":1}
+Service.ComparisonWithinAType	NotEqual	False	Array	True		[1]
+Service.ComparisonWithinAType	Less	True	Absent	Undefined		absent
+Service.ComparisonWithinAType	Less	True	Null	Undefined		null
+Service.ComparisonWithinAType	Less	True	True	False		true
+Service.ComparisonWithinAType	Less	True	False	True		false
+Service.ComparisonWithinAType	Less	True	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	Less	True	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	Less	True	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	Less	True	Array	Undefined		[1]
+Service.ComparisonWithinAType	Less	False	Absent	Undefined		absent
+Service.ComparisonWithinAType	Less	False	Null	Undefined		null
+Service.ComparisonWithinAType	Less	False	True	False		true
+Service.ComparisonWithinAType	Less	False	False	False		false
+Service.ComparisonWithinAType	Less	False	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	Less	False	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	Less	False	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	Less	False	Array	Undefined		[1]
+Service.ComparisonWithinAType	LessOrEqual	True	Absent	Undefined		absent
+Service.ComparisonWithinAType	LessOrEqual	True	Null	Undefined		null
+Service.ComparisonWithinAType	LessOrEqual	True	True	True		true
+Service.ComparisonWithinAType	LessOrEqual	True	False	True		false
+Service.ComparisonWithinAType	LessOrEqual	True	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	LessOrEqual	True	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	LessOrEqual	True	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	LessOrEqual	True	Array	Undefined		[1]
+Service.ComparisonWithinAType	LessOrEqual	False	Absent	Undefined		absent
+Service.ComparisonWithinAType	LessOrEqual	False	Null	Undefined		null
+Service.ComparisonWithinAType	LessOrEqual	False	True	False		true
+Service.ComparisonWithinAType	LessOrEqual	False	False	True		false
+Service.ComparisonWithinAType	LessOrEqual	False	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	LessOrEqual	False	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	LessOrEqual	False	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	LessOrEqual	False	Array	Undefined		[1]
+Service.ComparisonWithinAType	Greater	True	Absent	Undefined		absent
+Service.ComparisonWithinAType	Greater	True	Null	Undefined		null
+Service.ComparisonWithinAType	Greater	True	True	False		true
+Service.ComparisonWithinAType	Greater	True	False	False		false
+Service.ComparisonWithinAType	Greater	True	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	Greater	True	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	Greater	True	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	Greater	True	Array	Undefined		[1]
+Service.ComparisonWithinAType	Greater	False	Absent	Undefined		absent
+Service.ComparisonWithinAType	Greater	False	Null	Undefined		null
+Service.ComparisonWithinAType	Greater	False	True	True		true
+Service.ComparisonWithinAType	Greater	False	False	False		false
+Service.ComparisonWithinAType	Greater	False	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	Greater	False	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	Greater	False	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	Greater	False	Array	Undefined		[1]
+Service.ComparisonWithinAType	GreaterOrEqual	True	Absent	Undefined		absent
+Service.ComparisonWithinAType	GreaterOrEqual	True	Null	Undefined		null
+Service.ComparisonWithinAType	GreaterOrEqual	True	True	True		true
+Service.ComparisonWithinAType	GreaterOrEqual	True	False	False		false
+Service.ComparisonWithinAType	GreaterOrEqual	True	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	GreaterOrEqual	True	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	GreaterOrEqual	True	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	GreaterOrEqual	True	Array	Undefined		[1]
+Service.ComparisonWithinAType	GreaterOrEqual	False	Absent	Undefined		absent
+Service.ComparisonWithinAType	GreaterOrEqual	False	Null	Undefined		null
+Service.ComparisonWithinAType	GreaterOrEqual	False	True	True		true
+Service.ComparisonWithinAType	GreaterOrEqual	False	False	True		false
+Service.ComparisonWithinAType	GreaterOrEqual	False	Number	Undefined		1 30 30.5
+Service.ComparisonWithinAType	GreaterOrEqual	False	String	Undefined		"bikes" "true"
+Service.ComparisonWithinAType	GreaterOrEqual	False	Object	Undefined		{"x":1}
+Service.ComparisonWithinAType	GreaterOrEqual	False	Array	Undefined		[1]

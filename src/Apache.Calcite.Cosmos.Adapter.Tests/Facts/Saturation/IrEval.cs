@@ -139,6 +139,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlPredicate.IsNull { Value: SqlValue.Box box }:
                     return Truth(new SqlPredicate.IsNull(box.Value), document, world, typed, raw);
 
+                // A comparison of an anchored copy (3B) is Calcite's comparison with the parameter: an anchor restricts the
+                // values bound, never what Calcite reads.
+                case SqlPredicate.Compare { Right: SqlValue.Anchored anchored } c:
+                    return Truth(new SqlPredicate.Compare(c.Op, c.Left, anchored.Plain), document, world, typed, raw);
+
                 // A box no case above reads, its order or two readings boxed (G8): what Calcite answers no row says, so it is
                 // any answer, as the opaque conjunct the loader made of it before was.
                 case SqlPredicate.Compare c when c.Left is SqlValue.Box || c.Right is SqlValue.Box:
@@ -152,8 +157,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     return RawCompare(c.Op, c.Left, c.Right, document, world, raw);
 
                 case SqlPredicate.Compare c:
-                    return Compare(c.Op, Read(c.Left, document, world, typed), c.Right is SqlValue.Literal or SqlValue.Parameter
+                {
+                    var (left, right) = (Read(c.Left, document, world, typed), c.Right is SqlValue.Literal or SqlValue.Parameter
                         ? Operand(c.Left, Read(c.Right, document, world, typed)) : Read(c.Right, document, world, typed));
+                    return Compare(c.Op, right is SqlDatum.Text ? AsText(c.Left, left) : left, left is SqlDatum.Text ? AsText(c.Right, right) : right);
+                }
 
                 case SqlPredicate.In i when IsRaw(i.Value):
                     return Any(i.Points.Select(point => RawCompare(PredicateAtom.Equal, i.Value, new SqlValue.Literal(point), document, world, raw)).ToArray());
@@ -261,7 +269,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     return Rendering(At(document, text.Path)) is null ? U : world.Choose(T | F, question);
 
                 default:
-                    return Of(Read(affix.Value, document, world, typed));
+                    return Of(AsText(affix.Value, Read(affix.Value, document, world, typed)));
             }
 
             // Whether a pattern of runs and % may match some text between the brackets: its first run opens, its last closes.
@@ -659,7 +667,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             if (operands.Any(operand => operand is SqlDatum.NullDatum))
                 return SqlDatum.Null;
 
-            string Text(int i) => operands[i] is SqlDatum.Text t ? t.Value : throw new InvalidOperationException($"{call} reads no text at {i}: the generator built a call the loader never does.");
+            string Text(int i) => AsText(call.Operands[i], operands[i]) is SqlDatum.Text t ? t.Value : throw new InvalidOperationException($"{call} reads no text at {i} this model reads.");
             int Count(int i) => operands[i] is SqlDatum.Exact e ? (int)e.Value : throw new InvalidOperationException($"{call} reads no count at {i}.");
 
             if (call.Function is "+" or "-" or "*" or "/" or "%" or "MOD")
@@ -934,11 +942,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 (SqlDatum.Exact a, SqlDatum.Decimal b) => -Renderings.DecimalSide(b.Spelled, a.Value)!.Value,
                 (SqlDatum.Boolean a, SqlDatum.Boolean b) => a.Value.CompareTo(b.Value),
                 _ when Number(left) is double a && Number(right) is double b => a.CompareTo(b),
-                _ => throw new InvalidOperationException($"No comparison of {left} with {right}: the generator built one the loader never does."),
+                _ => throw new InvalidOperationException($"No comparison of {left} with {right} is modelled."),
             };
 
             return Holds(op, order);
         }
+
+        /// <summary>
+        /// A value read where text is read: a reading of a number or a boolean there is one the loader read cast to unsized
+        /// text, a cast it drops over an accessor (<c>CosmosRexShapes.StripRedundantTextCast</c>), so it is the text Calcite's
+        /// cast writes its value as (<c>SqlFunctions.toString</c>), an integer in its digits, an approximate number as Java
+        /// writes it but zero as <c>0E0</c>, a boolean <c>TRUE</c> or <c>FALSE</c>; any other value is as it was read.
+        /// </summary>
+        static SqlDatum AsText(SqlValue value, SqlDatum read) => (value, read) switch
+        {
+            (SqlValue.Typed { Type: "VARCHAR" or "CHAR" }, _) => read,
+            (SqlValue.Typed, SqlDatum.Exact e) when e.Value == decimal.Truncate(e.Value) => new SqlDatum.Text(java.lang.Long.toString(decimal.ToInt64(e.Value))),
+            (SqlValue.Typed { Type: "REAL" }, SqlDatum.Double d) => new SqlDatum.Text(org.apache.calcite.runtime.SqlFunctions.toString((float)d.Value)),
+            (SqlValue.Typed, SqlDatum.Double d) => new SqlDatum.Text(org.apache.calcite.runtime.SqlFunctions.toString(d.Value)),
+            (SqlValue.Typed, SqlDatum.Boolean b) => new SqlDatum.Text(org.apache.calcite.runtime.SqlFunctions.toString(b.Value)),
+            _ => read,
+        };
 
         /// <summary>What a comparison answers of two values in this order.</summary>
         static Truths Holds(string op, int order) => op switch

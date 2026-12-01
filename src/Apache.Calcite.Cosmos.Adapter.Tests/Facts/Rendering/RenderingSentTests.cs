@@ -16,7 +16,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
     /// What S sent over the pull request's run, read through its schema's probe (spec g17; lines 6 and 20): each input sends
     /// exactly at least as many conjuncts under each set the legs plan under as it did at the switch, the regression line
     /// once no translator stands beside S to compare with; no bundle stopped short, conflicted or declined; the bundles read
-    /// are production's; no projection reaches S; and a parameter atom's weakening is presence.
+    /// are production's; no projection reaches S; and a residual comparison with a parameter weakens to presence.
     /// </summary>
     public sealed class RenderingSentTests
     {
@@ -122,20 +122,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// The parameterised residual the inputs gain (spec g05): its parameter atom is the translator's, not S's, and its
-        /// weakening, under each set and in each statement that holds it, is the presence its strict reading gives alone,
-        /// since no template spells a parameter.
+        /// The parameterised residual the inputs gain (spec g05): its conjunct is S's since 3B's switch, which proves no form
+        /// of it, the label being undeclared, and its weakening, under each set and in each statement that holds it, is the
+        /// text inequality's string branch, the literal's with the parameter for its literal (3B): S reads the comparison as
+        /// an atom of the pair of the path and the parameter's place, the branch is implied over it, and the Rex builder
+        /// writes it, so the presence its strict reading gives stands beside it.
         /// </summary>
         [Fact]
-        public void AParameterAtomsWeakeningIsPresenceAlone()
+        public void AParameterisedResidualWeakensToItsStringBranch()
         {
             var generated = RenderingCheckRun.PerPullRequest.Value.Generated!;
-            var label = ServiceForm.TestOf(CosmosServiceTest.IsDefined, ProbeRows.Label);
+            var (label, defined) = (ProbeRows.Label, ServiceForm.TestOf(CosmosServiceTest.IsDefined, ProbeRows.Label));
+            var branch = ServiceForm.JunctionOf(CosmosServiceTest.And, [defined, ServiceForm.JunctionOf(CosmosServiceTest.Or,
+                [ServiceForm.NotOf(ServiceForm.TestOf(CosmosServiceTest.IsString, label)), ServiceForm.ComparePathsOf(CosmosServiceTest.NotEqual, label, PlaceSpellings.Parameter(0))])]);
             foreach (var set in RenderingGenerateRun.Sets)
             {
-                var rows = generated.Weakenings.Where(w => w.Set == set && w.Name == RenderingInputs.ParameterisedResidual && w.Owned == false).ToList();
+                var rows = generated.Weakenings.Where(w => w.Set == set && w.Name == RenderingInputs.ParameterisedResidual && w.Owned).ToList();
                 TestContext.Current.TestOutputHelper?.WriteLine($"{set}: " + string.Join("; ", rows.Select(w => $"{w.Ir}: {w.Mine?.Text}")));
-                rows.Should().NotBeEmpty(set.ToString()).And.OnlyContain(w => label.Equals(w.Mine), "J's string branch is O7's listed loss, and S keeps presence");
+                rows.Should().NotBeEmpty(set.ToString()).And.OnlyContain(w => w.Mine != null && w.Mine.Text == branch.Text, "an inequality with a parameter weakens to its string branch");
             }
         }
 

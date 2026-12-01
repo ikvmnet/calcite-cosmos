@@ -210,6 +210,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             return rows;
         }
 
+        /// <summary>
+        /// A connection over the container <c>items</c>, declared <paramref name="schema"/> or nothing, on a target, each
+        /// request answered by <paramref name="executor"/>; with the functions a Cosmos schema names where
+        /// <paramref name="functions"/> is set.
+        /// </summary>
         static System.Data.Common.DbDataSource Open(string? schema, ICosmosQueryExecutor executor, CosmosServiceTarget? target, bool functions = false)
         {
             var metadata = TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"]));
@@ -228,14 +233,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .ConfigureRootSchema(root =>
                 {
                     root.add("items", table);
+                    if (functions == false)
+                        return;
 
-                    // The functions a Cosmos schema names, where the statement calls one.
-                    if (functions)
-                        for (var entries = Adapter.Sql.CosmosSchemaFunctions.Instance.entries().iterator(); entries.hasNext();)
-                        {
-                            var entry = (java.util.Map.Entry)entries.next();
-                            root.add((string)entry.getKey(), (org.apache.calcite.schema.Function)entry.getValue());
-                        }
+                    for (var entries = Adapter.Sql.CosmosSchemaFunctions.Instance.entries().iterator(); entries.hasNext();)
+                    {
+                        var entry = (java.util.Map.Entry)entries.next();
+                        root.add((string)entry.getKey(), (org.apache.calcite.schema.Function)entry.getValue());
+                    }
                 })
                 .Build();
         }
@@ -792,24 +797,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [Fact]
         public void APartKeptThatFailsBeforeItReadsARowFailsBesideAPartSentThatKeepsNothing()
         {
-            var metadata = TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(Schema)!));
-            var table = new CosmosTable(metadata, new NoExecutor());
-            using var source = new CalciteDataSourceBuilder(new CalciteConnectionStringBuilder
-            {
-                Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",
-                Schema = "adhoc",
-                CaseSensitive = true,
-            }.ConnectionString)
-                .ConfigureRootSchema(root =>
-                {
-                    root.add("items", table);
-                    for (var entries = Adapter.Sql.CosmosSchemaFunctions.Instance.entries().iterator(); entries.hasNext();)
-                    {
-                        var entry = (java.util.Map.Entry)entries.next();
-                        root.add((string)entry.getKey(), (org.apache.calcite.schema.Function)entry.getValue());
-                    }
-                })
-                .Build();
+            using var source = Open(Schema, new NoExecutor(), null, functions: true);
 
             const string TypeTest = """SELECT c."id" FROM "items" AS c WHERE JSON_VALUE(c."DOC", '$.kind') = 'C' AND IS_STRING(c."$.category")""";
             using var connection = source.OpenConnection();
@@ -828,6 +816,140 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             };
 
             run.Should().Throw<Exception>().Which.ToString().Should().Contain("Unable to implement", plan).And.Contain("IS_STRING(", plan).And.NotContain("Nothing here is run", plan);
+        }
+
+        /// <summary>
+        /// With the functions a Cosmos schema names, a type test of a parameter, alone or beside a comparison the service
+        /// takes, is computed in process under both targets, nothing sent holding the parameter, and the statement fails as
+        /// Calcite's plan fails, the test having no in-process body over anything but a path's <c>JSON_VALUE</c> or
+        /// <c>JSON_QUERY</c> (Appendix B.5). On Azure each was sent as the test of <c>@p0</c>, which answered. A type test of
+        /// a path through them is read as the adapter's operator's is, and sent.
+        /// </summary>
+        [Theory]
+        [InlineData("IS_DEFINED")]
+        [InlineData("IS_STRING")]
+        [InlineData("IS_NUMBER")]
+        [InlineData("IS_BOOL")]
+        [InlineData("IS_NULL")]
+        [InlineData("IS_PRIMITIVE")]
+        [InlineData("IS_ARRAY")]
+        [InlineData("IS_OBJECT")]
+        public void ATypeTestOfAParameterFailsAsCalcitesPlanUnderBothTargets(string test)
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var predicate in new[] { $"{test}(?)", $"{test}(?) AND JSON_VALUE(c.\"DOC\", '$.t') = 'x'" })
+                {
+                    var sql = $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}";
+                    var sent = new System.Collections.Generic.List<string>();
+                    using var source = Open(null, new RecordingExecutor(sent), target, functions: true);
+                    using var connection = source.OpenConnection();
+                    using var explain = connection.CreateCommand();
+                    explain.CommandText = "EXPLAIN PLAN FOR " + sql;
+                    var plan = ((string?)explain.ExecuteScalar() ?? "").Replace("\r\n", "\n");
+                    var request = plan.IndexOf("CosmosToClrCursorConverter", StringComparison.Ordinal);
+                    plan[..request].Should().Contain("?0", $"{target}: {predicate} is Calcite's: {plan}").And.Contain(test + "(", $"{target}: {predicate} is Calcite's: {plan}");
+                    plan[request..].Should().NotContain("?0", $"{target}: {predicate}: the request holds no parameter: {plan}");
+
+                    var run = () => Rows(connection, sql, ["bound"]);
+                    run.Should().Throw<Exception>($"{target}: {predicate}").Which.ToString().Should().Contain("Unable to implement", $"{target}: {predicate}").And.Contain(test + "(", $"{target}: {predicate}");
+                    sent.Should().NotContain(s => s.Contains("bound", StringComparison.Ordinal), $"{target}: {predicate}: nothing sent holds the parameter");
+                }
+
+            const string Declared = """{ "type": "object", "properties": { "t": { "type": ["string", "null"] } } }""";
+            using (var declared = Open(Declared, new NoExecutor(), CosmosServiceTarget.Azure, functions: true))
+            using (var connection = declared.OpenConnection())
+            using (var explain = connection.CreateCommand())
+            {
+                explain.CommandText = $"EXPLAIN PLAN FOR SELECT c.\"id\" FROM \"items\" AS c WHERE {test}(JSON_VALUE(c.\"DOC\", '$.t'))";
+                var plan = ((string?)explain.ExecuteScalar() ?? "").Replace("\r\n", "\n");
+                plan[..plan.IndexOf("CosmosToClrCursorConverter", StringComparison.Ordinal)].Should().NotContain(test, "the test of a path is the service's: " + plan);
+            }
+        }
+
+        /// <summary>
+        /// With the functions a Cosmos schema names, a type test of the document column, alone or beside a comparison the
+        /// service takes, is computed in process under both targets, nothing sent, and the statement fails as Calcite's plan
+        /// fails, the test having no in-process body over anything but a path's <c>JSON_VALUE</c> or <c>JSON_QUERY</c>
+        /// (Appendix B.5): the column is the document's JSON text, of which neither graph reads an atom. Each was sent as the
+        /// test of <c>c</c>, which answered. Beside <c>MOD</c>, a term the plan does not read, the condition is the older
+        /// writer's and is written whole, as before (<c>TODO.md</c>).
+        /// </summary>
+        [Theory]
+        [InlineData("IS_DEFINED")]
+        [InlineData("IS_STRING")]
+        [InlineData("IS_NUMBER")]
+        [InlineData("IS_BOOL")]
+        [InlineData("IS_NULL")]
+        [InlineData("IS_PRIMITIVE")]
+        [InlineData("IS_ARRAY")]
+        [InlineData("IS_OBJECT")]
+        public void ATypeTestOfTheDocumentColumnFailsAsCalcitesPlanUnderBothTargets(string test)
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var predicate in new[] { $"{test}(c.\"DOC\")", $"{test}(c.\"DOC\") AND JSON_VALUE(c.\"DOC\", '$.t') = 'x'" })
+                {
+                    var sent = new System.Collections.Generic.List<string>();
+                    using var source = Open(null, new RecordingExecutor(sent), target, functions: true);
+                    using var connection = source.OpenConnection();
+                    var run = () => Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", []);
+                    run.Should().Throw<Exception>($"{target}: {predicate}").Which.ToString().Should().Contain("Unable to implement", $"{target}: {predicate}").And.Contain(test + "(", $"{target}: {predicate}");
+                    sent.Should().BeEmpty($"{target}: {predicate}: nothing is sent");
+                }
+
+                var kept = new System.Collections.Generic.List<string>();
+                using (var source = Open(null, new RecordingExecutor(kept), target, functions: true))
+                using (var connection = source.OpenConnection())
+                {
+                    var predicate = $"{test}(c.\"DOC\") OR MOD({N}, 2) = 0";
+                    var run = () => Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", []);
+                    run.Should().NotThrow($"{target}: {predicate} is written whole");
+                    kept.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({test}(c) OR ((c.n % @p", $"{target}: {predicate}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// In a condition the adapter's older writer keeps whole, beside <c>MOD</c>, a term the plan does not read (Chapter
+        /// 23), a type test with no in-process body is written as before and answered where Calcite's plan fails (Appendix
+        /// B.5): of a parameter on Azure, sent as the test of <c>@p0</c>, the emulator computing the condition in process and
+        /// failing as Calcite's plan does; and of a promoted column under both targets. Alone, each fails as Calcite's plan
+        /// does, nothing sent. Wrong answers left, until such a term leaves the older writer (<c>TODO.md</c>).
+        /// </summary>
+        [Fact]
+        public void ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore()
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var (test, spelled) in new[]
+                {
+                    ("IS_STRING(?)", target == CosmosServiceTarget.Azure ? "IS_STRING(@p0)" : null),
+                    ("IS_DEFINED(?)", target == CosmosServiceTarget.Azure ? "IS_DEFINED(@p0)" : null),
+                    ("IS_STRING(c.\"id\")", "IS_STRING(c.id)"),
+                    ("IS_STRING(c.\"$.category\")", "IS_STRING(c.category)"),
+                })
+                {
+                    object?[] values = test.Contains('?', StringComparison.Ordinal) ? ["bound"] : [];
+                    foreach (var (predicate, kept) in new[] { ($"{test} OR MOD({N}, 2) = 0", true), (test, false) })
+                    {
+                        var sql = $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}";
+                        var sent = new System.Collections.Generic.List<string>();
+                        using var source = Open(null, new RecordingExecutor(sent), target, functions: true);
+                        using var connection = source.OpenConnection();
+                        var run = () => Rows(connection, sql, values);
+                        if (kept && spelled is not null)
+                        {
+                            run.Should().NotThrow($"{target}: {predicate} is written whole");
+                            sent.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({spelled} OR ((c.n % @p", $"{target}: {predicate}");
+                        }
+                        else
+                        {
+                            run.Should().Throw<Exception>($"{target}: {predicate}").Which.ToString().Should().Contain("Unable to implement", $"{target}: {predicate}");
+                            sent.Should().BeEmpty($"{target}: {predicate}: nothing is sent");
+                        }
+                    }
+                }
         }
 
         /// <summary>

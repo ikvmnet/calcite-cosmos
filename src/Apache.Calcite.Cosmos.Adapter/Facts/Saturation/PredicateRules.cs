@@ -88,7 +88,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         {
             Graph = graph;
             Json = json;
-            Ir = new PredicateVocabulary(graph, json.Paths, json.Readings);
+            Ir = new PredicateVocabulary(graph, json.Paths, json.Readings, parameterAtoms: true);
 
             var local = new TableOptions { Lift = false };
             var analysis = new TableOptions { Role = TableRole.Analysis };

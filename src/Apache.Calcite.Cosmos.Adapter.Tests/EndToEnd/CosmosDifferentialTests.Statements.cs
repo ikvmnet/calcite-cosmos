@@ -31,6 +31,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         ];
 
         /// <summary>
+        /// Every statement run with parameters, in the order the class runs them and as often: for a reader that plans
+        /// each with no values, as a prepared statement is planned before its values arrive.
+        /// </summary>
+        internal static IReadOnlyList<string> ParameterisedStatements => [.. WithParameters.Select(s => s.Sql)];
+
+        /// <summary>
         /// The statements ternary logic partitioning pushes for the first <paramref name="count"/> predicates, each once,
         /// in the order the run first asks them.
         /// </summary>

@@ -35,7 +35,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// S as measured from the rows given, with nothing the host names but the registry's rows of characters, which the
-        /// parted, sets and spell rules read (<see cref="RenderingDefinition.Parts"/> and its neighbours, F3 and G1), and of
+        /// parted, sets, spell and place rules read (<see cref="RenderingDefinition.Parts"/> and its neighbours, F3 and G1), and of
         /// readings, which the roles and pair rules read (<see cref="RenderingDefinition.WholeReadings"/> and its neighbours,
         /// G2 and G3): the definition a test that plants rows starts from.
         /// </summary>
@@ -47,6 +47,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             Truncations = Measured.Truncations,
             Folds = Measured.Folds,
             Rewrites = Measured.Rewrites,
+            Keeps = Measured.Keeps,
+            Bounds = Measured.Bounds,
             Unsent = Measured.Unsent,
             WholeReadings = Measured.WholeReadings,
             PairReadings = Measured.PairReadings,

@@ -29,7 +29,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
     /// translator writes, each with an in-process body (<c>CosmosTypeTestImplementor</c>), over any reading of a path, the
     /// builder writing it over the path's accessor the body takes apart where there is one, the document column's where the
     /// conjunct reads the path through a field alone (h15b), and otherwise over whatever node the path has, a field or a
-    /// call; every ordering, over the raw value; and the ternary as a <c>CASE</c>. Whether a member written over a node the
+    /// call; every ordering, over the raw value; and the ternary as a <c>CASE</c>. A comparison with a parameter (3B) only
+    /// through a reader that reads a string as itself, the text or the raw value cast to <c>VARCHAR</c>, and only as a
+    /// guarded pair beside <c>NOT IS_STRING(p)</c> in an <c>OR</c>, written <c>CASE WHEN IS_STRING(raw) THEN acc op ? ELSE
+    /// TRUE END</c> over the conjunct's own <c>RexDynamicParam</c>, which the filter beneath reads beneath the arm's licence,
+    /// its path a string there; a test of a parameter, never. Whether a member written over a node the
     /// body raises over reaches the service is the filter beneath's: it proves the Rex again and drops what it declines
     /// (<c>CosmosFilterSplitRule.Admitted</c>), so nothing here copies Calcite's raise. The builder,
     /// <c>RenderingRexBuilder</c>, writes every row, held by <c>RenderingRexBuilderTests</c> over every shape S can hold.
@@ -63,25 +67,45 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 .SelectMany(r => new[] { r + "/" + JsonValues.IntegerType, r + "/" + JsonValues.FractionType })
                 .Append(PredicateAtom.TypedReader("DECIMAL") + "/" + JsonValues.IntegerType));
 
+        /// <summary>
+        /// The readers a comparison with a parameter is written through (3B), reading a string as itself, and only as a
+        /// guarded pair beside <c>NOT IS_STRING(p)</c> (<see cref="StringGuardsOf"/>): the text, which the string branch is
+        /// asked of (<c>TemplateId.ParameterStringBranch</c>). Bare, the comparison is the conjunct it weakens. The raw value
+        /// cast to <c>VARCHAR</c>, which no plan compares with a parameter, is none until one does.
+        /// </summary>
+        public static ValueSet<string> ParameterReaders { get; } = ValueSet.Of(PredicateAtom.TextReader);
+
         /// <summary>The rows as one value, which <c>rex-writable</c> reads as <c>sendable</c> reads the parting bands.</summary>
         public static Value Written { get; } = new(
             ValueSet.Of(AnyReader + "/" + JsonValues.StringType, NumberReader + "/" + JsonValues.IntegerType, NumberReader + "/" + JsonValues.FractionType, BooleanReader + "/" + JsonValues.BooleanType),
             ValueSet.Of(CosmosServiceTest.IsDefined, CosmosServiceTest.IsNull, CosmosServiceTest.IsPrimitive, CosmosServiceTest.IsString, CosmosServiceTest.IsNumber,
-                CosmosServiceTest.IsBool, CosmosServiceTest.IsObject, CosmosServiceTest.IsArray), Guarded);
+                CosmosServiceTest.IsBool, CosmosServiceTest.IsObject, CosmosServiceTest.IsArray), Guarded, ParameterReaders);
 
         /// <summary>
         /// The paths a junction guards: each <c>p</c> with <c>IS_NUMBER(p)</c> a member of an <c>AND</c>, or
         /// <c>NOT IS_NUMBER(p)</c> one of an <c>OR</c>, so that a comparison of <c>p</c> beside it is asked only where
         /// <c>p</c> holds a number: elsewhere the guard decides the junction.
         /// </summary>
-        public static IReadOnlySet<string> GuardsOf(ServiceForm junction) => junction.Kind switch
+        public static IReadOnlySet<string> GuardsOf(ServiceForm junction) => GuardsOf(junction, CosmosServiceTest.IsNumber);
+
+        /// <summary>
+        /// The paths a disjunction guards by their strings (3B): each <c>p</c> with <c>NOT IS_STRING(p)</c> one of its
+        /// members, so that a comparison of <c>p</c> with a parameter beside it is asked only where <c>p</c> holds a string,
+        /// written <c>CASE … ELSE TRUE END</c>. None of a conjunction's: its <c>CASE … ELSE FALSE END</c> is a junction
+        /// again in the planning form (<c>CosmosFactRewriter.Planned</c>), its comparison raising nowhere, and the filter
+        /// beneath reads that junction's comparison over every kind its path holds, where it proves nothing.
+        /// </summary>
+        public static IReadOnlySet<string> StringGuardsOf(ServiceForm junction) =>
+            junction.Kind == ServiceFormKind.Or ? GuardsOf(junction, CosmosServiceTest.IsString) : new HashSet<string>();
+
+        static IReadOnlySet<string> GuardsOf(ServiceForm junction, CosmosServiceTest test) => junction.Kind switch
         {
-            ServiceFormKind.And => junction.Members.Where(IsNumberTest).Select(m => m.Path!).ToHashSet(StringComparer.Ordinal),
-            ServiceFormKind.Or => junction.Members.Where(m => m.Kind == ServiceFormKind.Not && IsNumberTest(m.Members[0])).Select(m => m.Members[0].Path!).ToHashSet(StringComparer.Ordinal),
+            ServiceFormKind.And => junction.Members.Where(m => IsTest(m, test)).Select(m => m.Path!).ToHashSet(StringComparer.Ordinal),
+            ServiceFormKind.Or => junction.Members.Where(m => m.Kind == ServiceFormKind.Not && IsTest(m.Members[0], test)).Select(m => m.Members[0].Path!).ToHashSet(StringComparer.Ordinal),
             _ => new HashSet<string>(),
         };
 
-        static bool IsNumberTest(ServiceForm form) => form is { Kind: ServiceFormKind.Test, Test: CosmosServiceTest.IsNumber };
+        static bool IsTest(ServiceForm form, CosmosServiceTest test) => form.Kind == ServiceFormKind.Test && form.Test == test && PlaceSpellings.ParameterOf(form.Path) is null;
 
         /// <summary>A reader's class: one typed as a number, <c>RETURNING BOOLEAN</c>, or its own name.</summary>
         public static string ClassOf(string reader) => TypeTests.GetValueOrDefault(reader) switch
@@ -92,29 +116,31 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         };
 
         /// <summary>
-        /// The grammar's rows as a value: comparisons spelled <c>reader class/literal type</c>, the tests, and the guarded
-        /// comparisons spelled <c>reader/literal type</c>.
+        /// The grammar's rows as a value: comparisons spelled <c>reader class/literal type</c>, the tests, the guarded
+        /// comparisons spelled <c>reader/literal type</c>, and the readers a comparison with a parameter is written through
+        /// as its guarded pair.
         /// </summary>
-        public sealed record Value(ValueSet<string> Comparisons, ValueSet<CosmosServiceTest> Tests, ValueSet<string> GuardedComparisons)
+        public sealed record Value(ValueSet<string> Comparisons, ValueSet<CosmosServiceTest> Tests, ValueSet<string> GuardedComparisons, ValueSet<string> ParameterComparisons)
         {
 
             static readonly IReadOnlySet<string> Unguarded = new HashSet<string>();
 
             /// <summary>
             /// Whether the builder writes a form over a reader, each member over its own where it carries one: every
-            /// comparison, membership and test in it, each guarded pair, and nothing else but constants, connectives and
-            /// ternaries.
+            /// comparison, membership and test of a path in it, each guarded pair, a comparison with a parameter among them,
+            /// and nothing else but constants, connectives and ternaries.
             /// </summary>
-            public bool Writes(ServiceForm form, string reader) => Writes(form, reader, Unguarded);
+            public bool Writes(ServiceForm form, string reader) => Writes(form, reader, Unguarded, Unguarded);
 
-            bool Writes(ServiceForm form, string reader, IReadOnlySet<string> guarded) => form.Kind switch
+            bool Writes(ServiceForm form, string reader, IReadOnlySet<string> guarded, IReadOnlySet<string> strings) => form.Kind switch
             {
-                ServiceFormKind.Test => Tests.Contains(form.Test),
+                ServiceFormKind.And or ServiceFormKind.Or => GuardsOf(form) is var paths && StringGuardsOf(form) is var texts && form.Members.All(m => Writes(m, reader, paths, texts)),
+                ServiceFormKind.Test => Tests.Contains(form.Test) && PlaceSpellings.ParameterOf(form.Path) is null,
                 ServiceFormKind.Compare or ServiceFormKind.In => form.Literals.All(l => Holds(AnyReader, l) || Holds(ClassOf(form.Reader ?? reader), l)
                     || form.Kind == ServiceFormKind.Compare && guarded.Contains(form.Path!) && IsGuarded(form.Reader ?? reader, l)),
+                ServiceFormKind.ComparePaths => PlaceSpellings.ParameterOf(form.Right) is (_, false) && strings.Contains(form.Path!) && ParameterComparisons.Contains(reader),
                 ServiceFormKind.Constant => true,
-                ServiceFormKind.Not or ServiceFormKind.Choose => form.Members.All(m => Writes(m, reader, Unguarded)),
-                ServiceFormKind.And or ServiceFormKind.Or => GuardsOf(form) is var guards && form.Members.All(m => Writes(m, reader, guards)),
+                ServiceFormKind.Not or ServiceFormKind.Choose => form.Members.All(m => Writes(m, reader, Unguarded, Unguarded)),
                 _ => false,
             };
 

@@ -11,6 +11,7 @@ using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
 using Apache.Calcite.Extensions.Runtime;
 
 using FluentAssertions;
+using FluentAssertions.Execution;
 
 using Microsoft.Azure.Cosmos;
 
@@ -357,6 +358,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             CosmosLookup.Normalize(java.lang.Boolean.FALSE, SqlTypeName.BOOLEAN).Should().Be(CosmosLookup.Normalize(false, SqlTypeName.BOOLEAN));
         }
 
+        /// <summary>
+        /// A key is sent as the kind of value a parameter of the join's comparison type is sent as
+        /// (<see cref="Cosmos.Facts.ParameterValueKinds"/>), whichever box a batch holds it in, and in the emulator's stored
+        /// spelling too: an integer type's a long, an approximate type's a double, a character type's a string,
+        /// <c>BOOLEAN</c>'s a boolean. The rendering graph proves the restriction over a parameter of that type, placing a
+        /// stored value against the key by the kind the table gives, so what the lookup sends is held to the table here, as
+        /// the bind is (<c>CosmosQueriesTests.AValueIsSentAsTheKindTheRenderingGraphReadsItsTypeAs</c>).
+        /// </summary>
+        [Fact]
+        public void AKeyIsSentAsTheKindTheRenderingGraphReadsItsComparisonTypeAs()
+        {
+            object[] numbers = [java.lang.Byte.valueOf((byte)7), unchecked((byte)0xF9), java.lang.Short.valueOf((short)7), java.lang.Integer.valueOf(7), 7,
+                java.lang.Long.valueOf(7L), 7L, java.lang.Float.valueOf(0.5f), 0.5f, java.lang.Double.valueOf(0.1d), 0.1d];
+            var held = new Dictionary<string, object[]>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = numbers,
+                [Cosmos.Facts.ParameterValueKinds.Double] = numbers,
+                [Cosmos.Facts.ParameterValueKinds.String] = ["x", "", "a", "a\u0000"],
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = [java.lang.Boolean.TRUE, java.lang.Boolean.FALSE, true],
+            };
+            var sentAs = new Dictionary<string, Type>
+            {
+                [Cosmos.Facts.ParameterValueKinds.Long] = typeof(long),
+                [Cosmos.Facts.ParameterValueKinds.Double] = typeof(double),
+                [Cosmos.Facts.ParameterValueKinds.String] = typeof(string),
+                [Cosmos.Facts.ParameterValueKinds.Boolean] = typeof(bool),
+            };
+
+            using var scope = new AssertionScope();
+            Cosmos.Facts.ParameterValueKinds.ByType.Should().NotBeEmpty();
+            foreach (var (name, kind) in Cosmos.Facts.ParameterValueKinds.ByType)
+            {
+                var type = SqlTypeName.get(name);
+                foreach (var key in held[kind])
+                {
+                    var normalized = CosmosLookup.Normalize(key, type);
+                    CosmosLookup.Sent(normalized).Should().BeOfType(sentAs[kind], $"{name} held as {key} ({key.GetType().Name})");
+                    CosmosLookup.Sent(CosmosLookup.SpellStored(null)(normalized!)).Should().BeOfType(sentAs[kind], $"{name} held as {key} ({key.GetType().Name}) in the emulator's spelling");
+                }
+            }
+        }
+
         /// <summary>A <c>DoubleAdder</c> holding <paramref name="value"/>, a Java number Calcite holds no value in.</summary>
         static java.util.concurrent.atomic.DoubleAdder Adder(double value)
         {
@@ -639,6 +682,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             // A decimal holds 28 places, and rounds a key past them to another number: 1E-30 to 0, which no document holding
             // 1E-30 equals. Each is sent as its double, which the stored number is held as.
             (await Bound("1E-30", "1.23456789E-25", "1.2345678901234567E-13")).Should().Equal(1e-30d, 1.23456789E-25d, 1.2345678901234567E-13d);
+        }
+
+        /// <summary>
+        /// A lookup handed no key prefix, its restriction declined when the plan was implemented, fetches every batch by the
+        /// statement without the restriction, each batch's keys paired with what it fetched as Calcite's own join pairs
+        /// them, and binds no key: what keeps the plan the rule chose answering where the rendering graph, asked again,
+        /// declines.
+        /// </summary>
+        [Fact]
+        public async Task ALookupNamingNoKeyFetchesEveryBatchWithoutTheRestriction()
+        {
+            var unrestricted = new CosmosQuery("SELECT VALUE c FROM products c", Array.Empty<CosmosParameter>());
+            var executor = new RecordingExecutor("""{"n":1}""", """{"n":2}""", """{"n":5}""");
+            var joined = CosmosLookup.Join<object, object, string>(
+                new ListCursor<object>([1L, 2L, 3L, 4L]),
+                executor,
+                null!,
+                unrestricted,
+                null,
+                3,
+                b => b,
+                element => element.GetProperty("n").GetInt64(),
+                p => p,
+                (b, p) => $"{b}/{p}",
+                SqlTypeName.BIGINT,
+                unrestricted: unrestricted);
+
+            (await Collect(joined)).Should().Equal("1/1", "2/2");
+            executor.Executed.Should().HaveCount(2, "each batch of three build rows is fetched");
+            executor.Executed.Should().OnlyContain(q => q.Sql == unrestricted.Sql && Keys(q).Length == 0, "without the restriction, binding no key");
         }
 
         /// <summary>

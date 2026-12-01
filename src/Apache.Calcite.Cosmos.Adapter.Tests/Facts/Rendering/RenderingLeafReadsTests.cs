@@ -109,6 +109,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// A comparison of two paths. The emulator's order moves U+0000 (<c>Service.StringOrderIsCodePoint</c>'s <c>moves</c>),
+        /// so a pair over strings that may hold it lies anywhere where a side holds it, under a test its stored spelling does
+        /// not keep: an ordering reads the band moved, and an equality and an inequality do not, the spelling being one to one
+        /// (<c>Service.EmulatorComparesTheSpellingItIsSent</c>'s keeps). A definition naming no keeps reads it moved under every
+        /// test, the comparator keeping none where no row says; over strings without U+0000, and under Azure's order, which
+        /// moves nothing, nothing is moved.
+        /// </summary>
+        [Fact]
+        public void APairReadsTheBandItsSetsOrderMovesUnderATestItsSpellingDoesNotKeep()
+        {
+            var unkept = RenderingTheory.Define(Measured with { Keeps = [] });
+            string[] moved = [NulClass], none = [];
+            foreach (var (op, test) in new[] { (PredicateAtom.Less, CosmosServiceTest.Less), (PredicateAtom.GreaterOrEqual, CosmosServiceTest.GreaterOrEqual),
+                (PredicateAtom.Equal, CosmosServiceTest.Equal), (PredicateAtom.NotEqual, CosmosServiceTest.NotEqual) })
+            {
+                var pair = Cmp(Text(NamePath), op, Text(OtherPath));
+                var leaf = ServiceForm.ComparePathsOf(test, SqlValue.Spell(NamePath), SqlValue.Spell(OtherPath));
+                var keeps = test is CosmosServiceTest.Equal or CosmosServiceTest.NotEqual;
+                Reads(pair, leaf, RenderingSet.Emulator, AllBands).Moved.Should().BeEquivalentTo(keeps ? none : moved, $"{op} under the emulator");
+                Reads(pair, leaf, RenderingSet.Emulator, AllBands, unkept).Moved.Should().BeEquivalentTo(moved, $"{op} with no keeps");
+                Reads(pair, leaf, RenderingSet.Emulator, WithoutNul).Moved.Should().BeEquivalentTo(none, $"{op} without U+0000");
+                Reads(pair, leaf, RenderingSet.Production, AllBands).Moved.Should().BeEquivalentTo(none, $"{op} under Production");
+            }
+        }
+
+        /// <summary>
         /// An affix. Azure's <c>CONTAINS</c>, and the <c>LIKE</c> of one run it answers as one, read a string only up to its
         /// first U+0000, and a pattern holding one reads none (<c>Service.NulEndsWhatReplaceAndContainsRead</c>'s
         /// <c>truncates</c>); a pattern holding what Azure stores an unpaired surrogate as matches a string that held one
