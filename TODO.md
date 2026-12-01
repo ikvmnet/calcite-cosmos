@@ -3431,29 +3431,29 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text, a `CASE` whose value is compared) or a `UUID` cast compared with a parameter is the
-  translator's whole (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where
-  the conjunct is its own is written in it as before; a term the translator refuses, a parse among them, takes its
-  conjunct into process whole. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no
-  recheck, where the key's declaration proves its order — under `Production` where it holds no string or only characters
-  below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared
-  with a parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver,
-  which hands the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. On
-  Azure `REVERSE` of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter
-  where the value holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other
-  comparison with such a value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared)
+  or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
+  rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
+  translator refuses, a parse among them, takes its conjunct into process whole. The partition key's `VARIANT` ordered
+  against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's declaration proves its order — under
+  `Production` where it holds no string or only characters below U+D800, under `Emulator` where it holds no string —
+  though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=` is sent under both sets whatever the
+  key's declaration, and through Calcite's own driver, which hands the bind the value as it came, the service keeps the
+  documents holding it where Calcite keeps none. On Azure `REVERSE` of a property compared with a parameter is sent:
+  `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds a character beyond U+FFFF, where Calcite
+  keeps the document reversed to it, and no other comparison with such a value is vouched for
+  (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
   answering where Calcite fails, `RETURNING REAL` and `RETURNING TINYINT` boxing no number, and on Azure so is a type
-  test of a parameter through a
-  schema's own functions, `IS_STRING(@p0)`, and under both sets one of a promoted column, `IS_STRING(c.id)`, neither
-  having an in-process body, so Calcite's plan fails
+  test of a parameter through a schema's own functions, `IS_STRING(@p0)`, and under both sets one of a promoted column,
+  `IS_STRING(c.id)`, neither having an in-process body, so Calcite's plan fails
   (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`). The document column
-  compared, with a parameter, a literal or another column, or matched by `LIKE`, is sent as the document,
-  `(c > @p0)`, which the service compares with a string as nothing, where Calcite compares the document's JSON text
-  (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`). The translator refuses
-  an anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from
+  compared, with a parameter, a literal or another column, or matched by `LIKE`, is sent as the document, `(c > @p0)`,
+  which the service compares with a string as nothing, where Calcite compares the document's JSON text
+  (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`). The translator refuses an
+  anchored verdict there, so a `VARIANT` ordering over an undeclared key, or one whose strings may hold a unit from
   U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one. Beside the arm
   until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with 3C, geography
   and full text with 3E, and h42 at the latest.
