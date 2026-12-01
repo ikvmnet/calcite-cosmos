@@ -542,8 +542,9 @@ is sent, and which fails as Calcite does over a stored number, string or boolean
 `TINYINT` one, which Calcite compares as an unsigned byte, failing as Calcite does since
 `RETURNING TINYINT` boxes no number, but an equality over a property the schema declares an integer, a
 number whose `minimum` is 0 or more or something other than a number; arithmetic over a number, or a
-numeric function of one, as against a literal (8.8); the document column, `DOC`, compared with one, whose
-text the service holds no expression of (Chapter 7.2); a `BIGINT` one over a property that may hold a
+numeric function of one, as against a literal (8.8); on Azure, `REVERSE` of a property compared with one,
+but an ordering beneath `AND` and `OR` alone (Appendix B); the document column, `DOC`, compared with one,
+whose text the service holds no expression of (Chapter 7.2); a `BIGINT` one over a property that may hold a
 number past 2^53, which the plan does not yet prove; a `VARIANT` one, the partition key column's, which
 Calcite fails to compile as an ordering and, as an equality, compares otherwise than the service through
 Calcite's own driver; an array, a multiset or a map ordered against one; and a calendar date read through a
