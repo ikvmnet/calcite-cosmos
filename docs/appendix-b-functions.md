@@ -131,8 +131,8 @@ whose text is a string — but the statement fails wherever the accessor fails, 
 does over a stored `true` and `RETURNING DOUBLE` over a stored `30` (Chapter 7.4).
 
 Over anything else Calcite has no body for a test, and fails it on every row with *… is evaluated by the
-service and has no in-process body*: a promoted column such as `c."$.category"` or `c."id"`, an item
-taken with `[…]`, a cast, a parameter, or a function's result such as
+service and has no in-process body*: a promoted column such as `c."$.category"` or `c."id"`, the
+document column `c."DOC"`, an item taken with `[…]`, a cast, a parameter, or a function's result such as
 `UPPER(JSON_VALUE(c."DOC", '$.name'))`. A filter holding one fails as it fails in Calcite, even where
 the schema says no document satisfies it: the adapter does not send it for the service to answer in
 Calcite's place, nor answer it with no rows (Chapter 14.2), but in a condition Chapter 23 names, which

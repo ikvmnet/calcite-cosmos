@@ -5846,19 +5846,22 @@ Read, it is the JSON the service sent —
 is stored in key order or number formatting. `CosmosReading.Json` is what says so, distinct from
 `Text`, which renders a value the way a cast over `ANY` would and is the wrong answer for a document.
 
-**A filter reads the text, never the document.** Compared, the column is that text, and the service holds no
-expression of it: the older writer sent `c."DOC" > ?` as `(c > @p0)`, which the service compares as an object
-against a string, nothing under every comparison and `LIKE` and every document under `!=`, where Calcite compares the
-text, so no document was equal to its own text. So the loader reads a field read back as JSON, the document column
-and a GeoJSON projection of a stored geography, as a reading of its own (`SqlValue.Json`), which reads no path: no row
-says what a test of the text answers or how the service compares the value with one, so neither graph has an atom of
-it, the facts graph learns nothing of the stored value from it, and the rendering graph, which owns a conjunct naming
-it as it owns every reading, proves no form of a comparison, an `IN` or a `LIKE` of it, nor of its null test, and each
-is computed in process (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`, the
-differential's `EveryComparisonOfTheDocumentColumnAgreesWithTheOracle`). Before, the column read as nothing, which
-made the comparison opaque and the conjunct the older writer's; beside a term the plan does not read it still is
-(*What a conjunct the translator keeps still writes*). A function of the column is no place, and the older writer
-refuses it, so it was and is computed in process.
+**A filter reads the text, never the document.** Compared, the column is that text, and the service holds no expression
+of it: the older writer sent `c."DOC" > ?` as `(c > @p0)`, which the service compares as an object against a string,
+nothing under every comparison and `LIKE` and every document under `!=`, where Calcite compares the text, so no document
+was equal to its own text. So the loader reads a field read back as JSON, the document column and a GeoJSON projection
+of a stored geography, as a reading of its own (`SqlValue.Json`), which reads no path: no row says what a test of the
+text answers or how the service compares the value with one, so neither graph has an atom of it, the facts graph learns
+nothing of the stored value from it, and the rendering graph, which owns a conjunct naming it as it owns every reading,
+proves no form of a comparison, an `IN` or a `LIKE` of it, nor of its null test, and each is computed in process
+(`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`, the differential's
+`EveryComparisonOfTheDocumentColumnAgreesWithTheOracle`). A type test of it, a schema's own `IS_DEFINED(c."DOC")` among
+them, has no in-process body over the text, so Calcite's plan fails over every row and the statement fails as it does,
+where the older writer sent the test of `c` and the service answered: a correctness fix, as the schema's `IS_DEFINED(?)`
+is (`CosmosConnectionPlanningTests.ATypeTestOfTheDocumentColumnFailsAsCalcitesPlanUnderBothTargets`). Before, the column
+read as nothing, which made the comparison opaque and the conjunct the older writer's; beside a term the plan does not
+read it still is (*What a conjunct the translator keeps still writes*). A function of the column is no place, and the
+older writer refuses it, so it was and is computed in process.
 
 What the service sends is not one text, though, and that is measured: on the emulator a point read
 and a query return the same document in different key orders, at different indentation, and the

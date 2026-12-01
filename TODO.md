@@ -3447,8 +3447,9 @@ across documents* and *A join of a container to itself* is the record.
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
   answering where Calcite fails, `RETURNING REAL` and `RETURNING TINYINT` boxing no number, and on Azure so is a type
   test of a parameter through a schema's own functions, `IS_STRING(@p0)`, and under both sets one of a promoted column,
-  `IS_STRING(c.id)`, neither having an in-process body, so Calcite's plan fails
-  (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`). The document column
+  `IS_STRING(c.id)`, or of the document column, `IS_DEFINED(c)`, none having an in-process body, so Calcite's plan fails
+  (`CosmosConnectionPlanningTests.ATypeTestInAConditionTheOlderWriterKeepsIsWrittenAsBefore`,
+  `CosmosConnectionPlanningTests.ATypeTestOfTheDocumentColumnFailsAsCalcitesPlanUnderBothTargets`). The document column
   compared, with a parameter, a literal or another column, or matched by `LIKE`, is sent as the document, `(c > @p0)`,
   which the service compares with a string as nothing, where Calcite compares the document's JSON text
   (`CosmosParameterSwitchPlanningTests.TheDocumentColumnComparedIsComputedInProcess`). The translator refuses an

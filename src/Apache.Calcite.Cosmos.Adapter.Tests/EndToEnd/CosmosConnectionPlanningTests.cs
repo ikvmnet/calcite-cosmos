@@ -810,6 +810,50 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// With the functions a Cosmos schema names, a type test of the document column, alone or beside a comparison the
+        /// service takes, is computed in process under both targets, nothing sent, and the statement fails as Calcite's plan
+        /// fails, the test having no in-process body over anything but a path's <c>JSON_VALUE</c> or <c>JSON_QUERY</c>
+        /// (Appendix B.5): the column is the document's JSON text, of which neither graph reads an atom. Each was sent as the
+        /// test of <c>c</c>, which answered. Beside <c>MOD</c>, a term the plan does not read, the condition is the older
+        /// writer's and is written whole, as before (<c>TODO.md</c>).
+        /// </summary>
+        [Theory]
+        [InlineData("IS_DEFINED")]
+        [InlineData("IS_STRING")]
+        [InlineData("IS_NUMBER")]
+        [InlineData("IS_BOOL")]
+        [InlineData("IS_NULL")]
+        [InlineData("IS_PRIMITIVE")]
+        [InlineData("IS_ARRAY")]
+        [InlineData("IS_OBJECT")]
+        public void ATypeTestOfTheDocumentColumnFailsAsCalcitesPlanUnderBothTargets(string test)
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var predicate in new[] { $"{test}(c.\"DOC\")", $"{test}(c.\"DOC\") AND JSON_VALUE(c.\"DOC\", '$.t') = 'x'" })
+                {
+                    var sent = new System.Collections.Generic.List<string>();
+                    using var source = Open(null, new RecordingExecutor(sent), target, functions: true);
+                    using var connection = source.OpenConnection();
+                    var run = () => Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", []);
+                    run.Should().Throw<Exception>($"{target}: {predicate}").Which.ToString().Should().Contain("Unable to implement", $"{target}: {predicate}").And.Contain(test + "(", $"{target}: {predicate}");
+                    sent.Should().BeEmpty($"{target}: {predicate}: nothing is sent");
+                }
+
+                var kept = new System.Collections.Generic.List<string>();
+                using (var source = Open(null, new RecordingExecutor(kept), target, functions: true))
+                using (var connection = source.OpenConnection())
+                {
+                    var predicate = $"{test}(c.\"DOC\") OR MOD({N}, 2) = 0";
+                    var run = () => Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", []);
+                    run.Should().NotThrow($"{target}: {predicate} is written whole");
+                    kept.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({test}(c) OR ((c.n % @p", $"{target}: {predicate}");
+                }
+            }
+        }
+
+        /// <summary>
         /// In a condition the adapter's older writer keeps whole, beside <c>MOD</c>, a term the plan does not read (Chapter
         /// 23), a type test with no in-process body is written as before and answered where Calcite's plan fails (Appendix
         /// B.5): of a parameter on Azure, sent as the test of <c>@p0</c>, the emulator computing the condition in process and
