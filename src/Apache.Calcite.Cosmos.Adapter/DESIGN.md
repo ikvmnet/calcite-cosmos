@@ -5860,8 +5860,10 @@ them, has no in-process body over the text, so Calcite's plan fails over every r
 where the older writer sent the test of `c` and the service answered: a correctness fix, as the schema's `IS_DEFINED(?)`
 is (`CosmosConnectionPlanningTests.ATypeTestOfTheDocumentColumnFailsAsCalcitesPlanUnderBothTargets`). Before, the column
 read as nothing, which made the comparison opaque and the conjunct the older writer's; beside a term the plan does not
-read it still is (*What a conjunct the translator keeps still writes*). A function of the column is no place, and the
-older writer refuses it, so it was and is computed in process.
+read it still is (*What a conjunct the translator keeps still writes*), and so is a condition in a select list, a sort
+key or a grouping key, which the older writer writes whole until 3D reads it through the rendering graph (`TODO.md`, *A
+select list's condition still sends what the rendering graph declines in a filter*). A function of the column is no
+place, and the older writer refuses it, so it was and is computed in process.
 
 What the service sends is not one text, though, and that is measured: on the emulator a point read
 and a query return the same document in different key orders, at different indentation, and the

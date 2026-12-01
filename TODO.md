@@ -3457,6 +3457,21 @@ across documents* and *A join of a container to itself* is the record.
   U+E000, takes its conjunct into process, which fails as Calcite does. No input of the census holds one. Beside the arm
   until h26; beside an opaque term until the term leaves the translator, a stored date's `SAFE_CAST` with 3C, geography
   and full text with 3E, and h42 at the latest.
+- **A select list's condition still sends what the rendering graph declines in a filter** — *medium, wrong answers left,
+  older than 3B; with 3D.* A condition in a select list, a sort key or a grouping key, a `CASE`'s, a `NULLIF`'s or an
+  `IN` projected as a column, is the translator's, written whole as before, the rendering graph reading filters alone
+  until 3D. So what a filter computes in process as a correctness fix is sent there. The document column compared, in an
+  `IN` or in a `NULLIF`, is sent as the document: measured on both emulators under both targets' plans,
+  `CASE WHEN c."DOC" = ? THEN 'y' ELSE 'n' END` answers `'n'` bound to the document's own text, `CASE WHEN c."DOC" > ''`
+  answers `'n'` for every document, where Calcite compares the text, and `COALESCE(NULLIF(c."DOC", ?), 'same')` fails
+  reading the document where a string is wanted, where Calcite answers. The partition key's `VARIANT` compared with a
+  parameter, bound to a category, answers `'y'` for that category's documents where Calcite answers `'n'` for every row;
+  `JSON_VALUE(… RETURNING INTEGER) + 2147483647 < ?` answers otherwise where Calcite's `INTEGER` sum wraps; and a `REAL`
+  comparison, and a `DOUBLE` one over a path that may hold a whole number, with a parameter answer where Calcite fails
+  reading the number. A comparison of the document column projected alone, and a function of it, are computed in
+  process. Main sends the same texts (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
+  The fix is the select list's condition read through the rendering graph, which reads the document column as its text
+  (`SqlValue.Json`) and proves no form of the rest: 3D's.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
   every conjunct a deletion drops, removes the conjunct's evaluation with it; population D's redundancy check lets a
   raise pass (`PopulationD`, its *Redundancy* check). Ask `never raises` of the conjunct before deleting it, which reads

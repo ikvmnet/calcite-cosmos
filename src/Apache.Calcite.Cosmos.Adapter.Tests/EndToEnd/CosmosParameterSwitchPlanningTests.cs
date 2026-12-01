@@ -276,6 +276,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A condition in a select list, a sort key or a grouping key is the older writer's, written whole as before, since
+        /// the rendering graph reads filters alone until 3D: so what a filter computes in process as a correctness fix is
+        /// sent there under both targets, the document column compared as the document, in an <c>IN</c> or in a
+        /// <c>NULLIF</c>, the partition key's <c>VARIANT</c> compared with a parameter, an integer sum compared with one,
+        /// and a <c>REAL</c> or <c>DOUBLE</c> comparison with one. Wrong answers left, older than the switch
+        /// (<c>TODO.md</c>). A comparison of the document column projected alone is computed in process.
+        /// </summary>
+        [Fact]
+        public void ASelectListsConditionIsWrittenWholeAsBefore()
+        {
+            const string Doc = "c.\"DOC\"";
+            static string Case(string table, string condition) => $"SELECT c.\"id\", CASE WHEN {condition} THEN 'y' ELSE 'n' END FROM {table} AS c";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var containers = RenderingInputs.Containers.Select(c => c.WithServiceTarget(target)).Append(Kept(target)).ToArray();
+                foreach (var (sql, sent) in new[]
+                {
+                    (Case("ordering", $"{Doc} = ?"), "((NOT IS_NULL(@p1) AND (c = @p0)) ? @p2 : @p3)"),
+                    (Case("ordering", $"{Doc} > ''"), "((c > @p0) ? @p1 : @p2)"),
+                    (Case("ordering", $"{Doc} IN (?, 'x')"), "(((NOT IS_NULL(@p1) AND (c = @p0)) OR (c = @p2)) ? @p3 : @p4)"),
+                    ($"SELECT c.\"id\", COALESCE(NULLIF({Doc}, ?), 'same') FROM ordering AS c", "((NOT IS_NULL(@p1) AND (c = @p0)) ? @p2 : c)"),
+                    ($"SELECT c.\"id\" FROM ordering AS c ORDER BY CASE WHEN {Doc} > 'a' THEN 1 ELSE 0 END, c.\"id\"", "((c > @p0) ? @p1 : @p2)"),
+                    ($"SELECT CASE WHEN {Doc} <> 'x' THEN 1 ELSE 0 END AS g, COUNT(*) AS n FROM ordering AS c GROUP BY CASE WHEN {Doc} <> 'x' THEN 1 ELSE 0 END",
+                        "((IS_DEFINED(c) AND NOT IS_NULL(c) AND (c != @p0)) ? @p1 : @p2)"),
+                    (Case("kept", "c.\"$.k\" = ?"), "((NOT IS_NULL(@p1) AND (c.k = @p0)) ? @p2 : @p3)"),
+                    (Case("products", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 2147483647 < ?"), "((((IS_NUMBER(c.n) ? c.n : null) + @p0) < @p1) ? @p2 : @p3)"),
+                    (Case("products", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING REAL) < ?"), "(((IS_NUMBER(c.x) ? c.x : null) < @p0) ? @p1 : @p2)"),
+                    (Case("products", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING DOUBLE) = ?"), "((NOT IS_NULL(@p1) AND ((IS_NUMBER(c.x) ? c.x : null) = @p0)) ? @p2 : @p3)"),
+                })
+                {
+                    var (plan, queries) = Plan(sql, containers);
+                    ReadsInProcess(plan).Should().BeFalse($"{target}: {sql} is the older writer's: {plan}");
+                    queries.Single().Sql.Should().Contain(sent, $"{target}: {sql} is written whole");
+                }
+
+                var (alone, _) = Plan($"SELECT c.\"id\", {Doc} = ? FROM ordering AS c", containers);
+                ReadsInProcess(alone).Should().BeTrue($"{target}: the comparison projected alone is Calcite's: {alone}");
+            }
+        }
+
+        /// <summary>
         /// The partition key's <c>VARIANT</c> compared with a parameter by <c>=</c> is computed in process under both targets
         /// since the switch, its statement holding no slot: a value bound through Calcite's own driver reaches the slot as it
         /// came, and the service kept the documents holding it, where Calcite keeps no row (a correctness fix).

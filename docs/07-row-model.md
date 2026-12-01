@@ -35,7 +35,8 @@ from the container definition and from what the service guarantees.
 it is the JSON text the service sent, unaltered: key order and number formatting are the service's,
 and the system properties (`_rid`, `_self`, `_etag`, `_attachments`, `_ts`) are in it. Compared — with a
 value, a parameter or another column, in an `IN` or by `LIKE` — it is that text, which the service holds no
-expression of, so the comparison is made in process, but in a condition Chapter 23 names.
+expression of, so the comparison is made in process, but in a condition Chapter 23 names, one in a select
+list among them.
 
 Everything inside a document is reached from `DOC` with SQL/JSON (7.4). **`DOC` is also the only
 column a statement writes**: an `INSERT` supplies a document, an `UPDATE` replaces one (Chapter 13).
