@@ -544,8 +544,8 @@ over the documents the rest of the filter keeps, and those are read whole. A sto
 string pushes every one of them; so does a path whose `enum` or `const` lists only such strings, and so
 does a statement's own `WHERE c."s" IN ('ab', 'cd')` for the rows it keeps. A computed argument needs
 every input proved — `UPPER(a || b)` asks it of both — and a parameter, which may hold anything, is
-proved of nothing. `POSITION`, `CONCAT`, `||` and `REVERSE` push over any string, but `REVERSE`
-compared with a parameter on Azure (Appendix B). Three ask something other than a character,
+proved of nothing. `POSITION`, `CONCAT`, `||` and `REVERSE` push over any string; on Azure `REVERSE`
+compared with a parameter is the exception (Appendix B). Three ask something other than a character,
 where the service answers otherwise than Calcite: `REPLACE` needs its search proved to hold something, a
 literal that does or a path whose `enum` lists no empty string, and to hold no U+0000, which the service
 answers otherwise than Calcite over and Azure fails some statements over, and on Azure its replacement
