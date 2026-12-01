@@ -1212,22 +1212,22 @@ and the reduce assume the conjuncts their rows above name, however the facts gra
 decision: each is provable on what each reading keeps, and gating them on exactness would decline pushes that are
 provable, losing routes the manual documents (Chapters 7.3 and 8.5) and sorts the service runs, 10 of the pull-request
 digests' 1,181 lines and 17 of the gate's 3,492, measured on Production. The translator's later rounds rest on it too, a
-bridge: from the chain node they write an opaque comparison and, since 3B's switch, a comparison with a parameter only in
-a conjunct the translator keeps (*The switch*), every other being S's, whose rounds read `StratumFor`, and they go with
-the translator (h42). What the audit leaves open — a reading added later whose `Kept` is too narrow, and the raw value
-read through `CHAR`, which no list names — is `TODO.md`'s.
+bridge: from the chain node they write an opaque comparison and, since 3B's switch, a comparison with a parameter only
+in a conjunct the translator keeps (*The switch*), every other being S's, whose rounds read `StratumFor`, and they go
+with the translator (h42). What the audit leaves open — a reading added later whose `Kept` is too narrow, and the raw
+value read through `CHAR`, which no list names — is `TODO.md`'s.
 
-**A comparison with a parameter licenses what its reading finds, whatever is bound.** The facts graph alone reads an atom
-of one, and reads it exactly where the row names its reading beside no number: through the text, `RETURNING BOOLEAN`,
-the text's cast to `INTEGER` or `BIGINT` and the raw value, and a typed number's coarsely, as beside a literal. What it
-learns of the documents is that the reading finds a value there (`KeptParameter`), which holds of every value the
-comparison is made with, and where the reading finds none it decides the comparison UNKNOWN. So a comparison with a
-parameter implies its own path's null test and the kinds its reading finds, and through them whatever the declaration
-says of a document whose path is so, a branch the path's presence guards among it: a value or a stored form declared
-there is what a deletion or a lowering beside the comparison, in an arm too, then rests on. It implies nothing of the
-value bound: a discriminator compared with a parameter lowers no comparison onto the form a kind declares, and a
-disjunction holding one is always true only where another arm is. `JSON_VALUE(t) = ?` deletes the null test of `t`
-beside it and `RETURNING INTEGER = ?` does not
+**A comparison with a parameter licenses what its reading finds, whatever is bound.** The facts graph alone reads an
+atom of one, and reads it exactly where the row names its reading beside no number: through the text,
+`RETURNING BOOLEAN`, the text's cast to `INTEGER` or `BIGINT` and the raw value, and a typed number's coarsely, as
+beside a literal. What it learns of the documents is that the reading finds a value there (`KeptParameter`), which holds
+of every value the comparison is made with, and where the reading finds none it decides the comparison UNKNOWN. So a
+comparison with a parameter implies its own path's null test and the kinds its reading finds, and through them whatever
+the declaration says of a document whose path is so, a branch the path's presence guards among it: a value or a stored
+form declared there is what a deletion or a lowering beside the comparison, in an arm too, then rests on. It implies
+nothing of the value bound: a discriminator compared with a parameter lowers no comparison onto the form a kind
+declares, and a disjunction holding one is always true only where another arm is. `JSON_VALUE(t) = ?` deletes the null
+test of `t` beside it and `RETURNING INTEGER = ?` does not
 (`CosmosParameterSwitchPlanningTests.AComparisonWithAParameterLicensesWhatItsReadingFindsWhateverIsBound`). A deletion
 beside one the reader rechecks, an anchored ordering or a conjunct sent as `true` for a value no target is sent, stands
 on the conjunct and not on the weaker text: the reader keeps only the rows the conjunct is TRUE of, before anything
@@ -1235,20 +1235,19 @@ above reads one.
 
 **A parameter the text leaves out is still converted.** Calcite's plan fails converting a value that is not of a
 parameter's type once a row reaches the parameter's reading, whatever decides the conjunct it stands in. A conjunct
-deleted, or a condition of a projected `CASE` written without it, would take that failure along: `(CAST(n AS INTEGER) =
-? OR t IS NOT NULL) AND t = 'x'` is sent as `t = 'x'`, and bound to `'abc'` it answered where Calcite fails. So a
-statement carries the parameters Calcite's plan reads and no slot of it binds (`CosmosQuery.Unsent`), and the bind
-converts each, as it converts one the text names, and sends nothing for it. Which those are is Calcite's to say: it
-evaluates a stack of filters and projections as one `Calc`, merged and simplified, which takes a parameter out too,
-`(n = ? OR t = 'x') AND t = 'x'` being `t = 'x'` there, so its own merge and simplifier are asked over the expressions
-the nodes hold (`CosmosCalcParameters`), with no predicate of the rows beneath, since Calcite's own `Calc` over the scan,
-or over a page of another `Calc`, has none pulled up; so no metadata query is read, which a plan implemented on a thread
-its cluster was not made on has none of
+deleted, or a condition of a projected `CASE` written without it, would take that failure along:
+`(CAST(n AS INTEGER) = ? OR t IS NOT NULL) AND t = 'x'` is sent as `t = 'x'`, and bound to `'abc'` it answered where
+Calcite fails. So a statement carries the parameters Calcite's plan reads and no slot of it binds
+(`CosmosQuery.Unsent`), and the bind converts each, as it converts one the text names, and sends nothing for it. Which
+those are is Calcite's to say: it evaluates a stack of filters and projections as one `Calc`, merged and simplified,
+which takes a parameter out too, `(n = ? OR t = 'x') AND t = 'x'` being `t = 'x'` there, so its own merge and simplifier
+are asked over the expressions the nodes hold (`CosmosCalcParameters`), with no predicate of the rows beneath, since
+Calcite's own `Calc` over the scan, or over a page of another `Calc`, has none pulled up; so no metadata query is read,
+which a plan implemented on a thread its cluster was not made on has none of
 (`CosmosParameterSwitchPlanningTests.AStatementLeavingAParameterOutIsGeneratedOnAThreadItWasNotPlannedOn`). Which rows
-reach a reading, in a `CASE`'s later condition or its arm, is not
-asked, as it is not of a parameter the text names, so the statement fails where none does too (`TODO.md`). An interval
-that does not end in a month is left unconverted: Calcite's code multiplies one, and so reads it only where something
-reads its value, which a null test of it does not
+reach a reading, in a `CASE`'s later condition or its arm, is not asked, as it is not of a parameter the text names, so
+the statement fails where none does too (`TODO.md`). An interval that does not end in a month is left unconverted:
+Calcite's code multiplies one, and so reads it only where something reads its value, which a null test of it does not
 (`CosmosQueriesTests.AParameterTheTextLeavesOutFailsOnlyWhereCalcitesCodeReadsIt`). Nothing here says what is true of a
 document, and what is sent is as it was
 (`CosmosParameterSwitchPlanningTests.AParameterTheTextLeavesOutFailsByNameWhereCalciteCannotConvertIt`).
@@ -4473,8 +4472,8 @@ comparison of two paths is refused: the rows the service drops never arrive.
 (`CosmosImplementor.OrderAnchored`), an aggregate its extremes, the printer its comparisons — and `Build` assembles
 `CosmosOrderProgram` beside the statement: the keys with how Calcite compares each (`CosmosOrderedKey`), the page, the
 statement unpaged, the comparisons and the extremes. A value the reader checks is selected once, under a member no
-column has, `"$k0": c.s`, so a key the statement does not select is still there to read; the row builders read columns by
-name and never see one. A `DISTINCT` is given none — a member it de-duplicated by would change what it returns — and
+column has, `"$k0": c.s`, so a key the statement does not select is still there to read; the row builders read columns
+by name and never see one. A `DISTINCT` is given none — a member it de-duplicated by would change what it returns — and
 its keys are read from the members it already selects, which hold the key's value or null as the key's reading does.
 `CosmosCursors.OpenAsync` hands a statement carrying a program to `CosmosOrderedCursor`; one whose orders are proved
 carries none and is read as it always was. `CosmosSort` shows `order=anchored` in the digest, so that `EXPLAIN` tells
@@ -7833,13 +7832,13 @@ or what the gains need. Which template is asked at which position, and of which 
 the atom's literal and reader and the path's spelling, and reads no fact. A shape is the atom's reader, test and
 operand's kind. A comparison with a parameter is an atom of the pair of its path and the parameter's place, whose shape
 names the parameter's reading on the right, which only `ComparePaths` and the parameter templates are asked of
-(*Parameters in the rendering graph*). `Spell` is total, since Eggnog 1.1.1 runs a body's calls in no promised order: a pair it cannot write — no comparison
-to guard, no literal rendering a boolean beside A5 — is an opaque sentinel, which the service leaf answers widest, a
-failure among it, so no box allows it and nothing refutes it. A6 is two templates, one a kind, each asked at both
-positions: which kind a text ordering's literal leaves on the kept side follows from Calcite's order by code unit
-(`Calcite.TextOrderIsByCodeUnit`, `'true'` and `'false'` above the digits and `-`), and the gate reads that, never the
-operator. C3, the text-equality alternatives, is not built: its Rex would re-type the accessor, which Calcite reads as
-an assertion that raises on a string.
+(*Parameters in the rendering graph*). `Spell` is total, since Eggnog 1.1.1 runs a body's calls in no promised order: a
+pair it cannot write — no comparison to guard, no literal rendering a boolean beside A5 — is an opaque sentinel, which
+the service leaf answers widest, a failure among it, so no box allows it and nothing refutes it. A6 is two templates,
+one a kind, each asked at both positions: which kind a text ordering's literal leaves on the kept side follows from
+Calcite's order by code unit (`Calcite.TextOrderIsByCodeUnit`, `'true'` and `'false'` above the digits and `-`), and the
+gate reads that, never the operator. C3, the text-equality alternatives, is not built: its Rex would re-type the
+accessor, which Calcite reads as an assertion that raises on a string.
 
 **A1–A4 are the translator's spelling, so S proposes today's text.** Every one-atom conjunct the check run's
 statements send is its template's form, but for the two respellings R5 names: an `IN`'s points in the set's order, and
@@ -8790,17 +8789,17 @@ every set.
 `TheRunJudgesTheBundlesProductionOpened`, and `NoProjectionReachesS` (§8), S asked only of a `WHERE`'s conjuncts and
 their junctions. `RenderingGainsTests` holds line 19 on what is sent: P1 as the printer writes it, P5 in the text its
 pushed Rex translates to, P6 a listed loss there too. `RenderingGateFaultTests`: G9, the oracle's key without the
-characters, the strata stated, the set, the theory's digest or an opaque's reading, two questions differing in that alone
-handed one answer, and the name a statement's terms keep an answer under without the opaque readings; G10, a run that
-stopped short and a contradicted bundle admitting and weakening nothing, and a generation retired between admission and
-implementation changing nothing implementation prints. `RenderingConformanceTests` (C6, line 4) runs every form S chose
-under the set its endpoint plans under, printed, over one document per cell its bundle cut — `Emulator` on the emulator,
-`Production` on an account, which the probe account ran once (O6, 2026-10-28) — and lists the forms over a path the service
-sets and those the SDK would not write, each of which must hold a lone surrogate. A form reading a parameter, which S
-chooses since 3B's switch, is printed with the slots the statement that asked its bundle binds, as production prints it,
-and run under each binding of its parameters to the values its bundle's cells set the parameter's place to, line 35's
-witnesses of its type and null, but a value no target can be sent, which the reader answers and line 35 judges: each bound
-as the bind sends it and judged by `CosmosEval` over the text read back with those values.
+characters, the strata stated, the set, the theory's digest or an opaque's reading, two questions differing in that
+alone handed one answer, and the name a statement's terms keep an answer under without the opaque readings; G10, a run
+that stopped short and a contradicted bundle admitting and weakening nothing, and a generation retired between admission
+and implementation changing nothing implementation prints. `RenderingConformanceTests` (C6, line 4) runs every form S
+chose under the set its endpoint plans under, printed, over one document per cell its bundle cut — `Emulator` on the
+emulator, `Production` on an account, which the probe account ran once (O6, 2026-10-28) — and lists the forms over a
+path the service sets and those the SDK would not write, each of which must hold a lone surrogate. A form reading a
+parameter, which S chooses since 3B's switch, is printed with the slots the statement that asked its bundle binds, as
+production prints it, and run under each binding of its parameters to the values its bundle's cells set the parameter's
+place to, line 35's witnesses of its type and null, but a value no target can be sent, which the reader answers and line
+35 judges: each bound as the bind sends it and judged by `CosmosEval` over the text read back with those values.
 `PlanDigestTests.RepeatsOpenNoBundle` rides the determinism test's two passes, so that every bundle a plan opens, the
 weakening's closing bundle among them, is asked again; `WriteDigests` fails on any decline. `RenderingPerQueryCostTests`
 holds lines 23–30, explicit, every reading printed before any is judged.
@@ -9495,12 +9494,11 @@ the second atom's round; its fix leaves the root image rule the only one that st
 **What a pair is.** A comparison whose both sides read a place, `name < other` or `LOWER(name) = other`, is an atom of
 `Paired(p, q)`, a term made in the rule's head over the two places, read by `PredicateAtom.CompareReadings` (reader,
 test, and the right side's reader as `Against`). A loading that reads places reads any two readings compared, and S's
-pair rule makes an atom of them where both are of one kind, so Calcite compares them as written: the raw value through no
-column has no kind and is no pair (one through a column has the column's since 3B, *Parameters in the rendering graph*),
-and since G3 the kind is a row of Calcite's type system and the loader names none (*Answer roles, pairs and failure,
-S's (G2, G3, G4)*). F gets the comparison only
-through such a loading, from h15, and makes no atom of it then, so it learns from it what it learned from the opaque
-term; `ReadExactly` says so.
+pair rule makes an atom of them where both are of one kind, so Calcite compares them as written: the raw value through
+no column has no kind and is no pair (one through a column has the column's since 3B, *Parameters in the rendering
+graph*), and since G3 the kind is a row of Calcite's type system and the loader names none (*Answer roles, pairs and
+failure, S's (G2, G3, G4)*). F gets the comparison only through such a loading, from h15, and makes no atom of it then,
+so it learns from it what it learned from the opaque term; `ReadExactly` says so.
 
 **Its import is the product, parted by order.** Beneath each stratum the pair's import is `PathValues.Product` of its
 places' imports there, each with its strings' classes (`PathPair`); at the root that is its `Imported`, by the root rule
@@ -11561,10 +11559,10 @@ value, not the atom. So at that step a residual comparison with a parameter stil
 the plan digests were byte-equal; a string branch came after the switch (*The string branch against a
 parameter*).
 
-**What the facts graph keeps.** Its rules and truths are unchanged, 88 in `Analyse`, `Establish` and `Decide` beside nine
-in `Exactness`: its raise question reads the atom on a cell through `PredicateAtom.ParameterOn`, a raw reading's column
-key among it, and its verdicts through `On`. `OnCell` is never asked of one, so the precondition that its arm read the
-column's key as `ParameterOn` does went with the arm. S has one rule fewer (`RenderingTheoryTests`,
+**What the facts graph keeps.** Its rules and truths are unchanged, 88 in `Analyse`, `Establish` and `Decide` beside
+nine in `Exactness`: its raise question reads the atom on a cell through `PredicateAtom.ParameterOn`, a raw reading's
+column key among it, and its verdicts through `On`. `OnCell` is never asked of one, so the precondition that its arm
+read the column's key as `ParameterOn` does went with the arm. S has one rule fewer (`RenderingTheoryTests`,
 `PredicateVocabularyTests.AComparisonWithAParameterIsAnAtomOfTheFactsGraphsVocabularyAlone`,
 `RenderingTemplatesTests.SReadsAComparisonWithAParameterAsAnAtomOfItsPairAlone`). S reads the comparison as an atom of
 its pair instead from the step below that reads a parameter as a place of its own.
@@ -11595,19 +11593,20 @@ raise on a cell where a side is null or absent: over two paths that hold nothing
 two paths' comparison, and the statement would have answered where Calcite fails. It now reads, for each side read
 through a column, the column's answer to the test as that side meets it beside any class, the comparison's own on the
 left and its mirror on the right, where `l < r` is `r > l`: the key a comparison with a parameter reads
-(`PredicateAtom.ParameterOn`, `RawKey.Parameter`; `RenderingPairTests.AColumnOnAPairsRightIsReadByTheMirroredTest`). Where that answer is a raise and nothing else, the column failing the
-test over the side's class whatever it is compared with, the cell raises alone, as the column's comparison with a
-literal does: every cell of a two-path `VARIANT` ordering is one Calcite raises on alone, so no form is lifted. The rows
-answer so in four places, each measured raising beside a null or an absent other side
-(`CalciteVariantMeasurementTests`): a `VARIANT` ordering, against a literal and against another `VARIANT` column, every
-ordering and its `NOT` failing to compile over rows holding a string beside a null, an absent side or a number and over
-no row (`ARawNullIsSqlNullAndAnotherTypeIsUnequal`); a `VARCHAR` or a `CHAR` column over a number, a boolean or a
-structure, which the reader reads as no string, and the cast of either column to text; and a `VARIANT`'s cast to text
-over a structure. An `ANY` ordering, which raises only across types, is no such answer, and its cells are left as they
-were. A `VARIANT` column ordered against itself is the exception to "whatever either side holds": Calcite simplifies it
-before it compiles, and it answers, false or unknown under `<` and true or unknown under `<=`. Reading its cells as a raise
-alone is harmless there, since no agreement over one is lifted: it is never proven, and weakens to the path's presence
-with Calcite's filter above (`RenderingPairTests.AVariantColumnOrderedAgainstItselfIsNeverProvenAndWeakensToPresence`).
+(`PredicateAtom.ParameterOn`, `RawKey.Parameter`; `RenderingPairTests.AColumnOnAPairsRightIsReadByTheMirroredTest`).
+Where that answer is a raise and nothing else, the column failing the test over the side's class whatever it is compared
+with, the cell raises alone, as the column's comparison with a literal does: every cell of a two-path `VARIANT` ordering
+is one Calcite raises on alone, so no form is lifted. The rows answer so in four places, each measured raising beside a
+null or an absent other side (`CalciteVariantMeasurementTests`): a `VARIANT` ordering, against a literal and against
+another `VARIANT` column, every ordering and its `NOT` failing to compile over rows holding a string beside a null, an
+absent side or a number and over no row (`ARawNullIsSqlNullAndAnotherTypeIsUnequal`); a `VARCHAR` or a `CHAR` column
+over a number, a boolean or a structure, which the reader reads as no string, and the cast of either column to text; and
+a `VARIANT`'s cast to text over a structure. An `ANY` ordering, which raises only across types, is no such answer, and
+its cells are left as they were. A `VARIANT` column ordered against itself is the exception to "whatever either side
+holds": Calcite simplifies it before it compiles, and it answers, false or unknown under `<` and true or unknown under
+`<=`. Reading its cells as a raise alone is harmless there, since no agreement over one is lifted: it is never proven,
+and weakens to the path's presence with Calcite's filter above
+(`RenderingPairTests.AVariantColumnOrderedAgainstItselfIsNeverProvenAndWeakensToPresence`).
 
 The casts of a raw value to text paired with a text before 3B, so their verdicts move where a side holds a structure
 and the other null or nothing, a cell that read UNKNOWN beside the raise before. A `<>` or a `NOT =` of a `VARIANT`'s
@@ -11635,26 +11634,26 @@ sent exact, its two sides one value. The step adds no rule to S.
 
 **What moved.** `Service.EmulatorComparesTheSpellingItIsSent` gains `Keeps`, the comparisons its spelling keeps exactly
 where Calcite keeps them: `=`, `!=` and `IN` under `StoredCodePoint`. `CosmosAxiomRows.ReadKeeps` reads them into S's
-`spellingkeeps`, a set of tests per comparator under the `Union` lattice, seeded empty for every comparator at the frozen
-root as `rewrittenby` is. The `parted` rule that places a pair anywhere where a side may hold a band the set's string
-comparator moves gains a premise, "under a test the comparator's spelling does not keep": it reads the form's test and
-fires only where that test is not in the comparator's `spellingkeeps`. Eggnog has no negated atom, so the premise is the
-comparator's set read whole and an empty intersection with the test, and the seed is what makes it total: a comparator
-no row speaks for keeps nothing, and the move still holds for it under every test. Were the set unseeded, such a
-comparator would match no premise and the move would never fire, which fails open.
+`spellingkeeps`, a set of tests per comparator under the `Union` lattice, seeded empty for every comparator at the
+frozen root as `rewrittenby` is. The `parted` rule that places a pair anywhere where a side may hold a band the set's
+string comparator moves gains a premise, "under a test the comparator's spelling does not keep": it reads the form's
+test and fires only where that test is not in the comparator's `spellingkeeps`. Eggnog has no negated atom, so the
+premise is the comparator's set read whole and an empty intersection with the test, and the seed is what makes it total:
+a comparator no row speaks for keeps nothing, and the move still holds for it under every test. Were the set unseeded,
+such a comparator would match no premise and the move would never fire, which fails open.
 
 **Why it is sound.** The emulator stores U+0000 as U+FDD0 `0` and U+FDD0 as U+FDD0 `1` (`EmulatorStoredText`), a
 spelling that is one to one, and compares what it stores. Its order moves U+0000 above every unit from U+0001 to U+FDCF,
-so an ordering of two strings that may hold one is not Calcite's; but two strings it stores are equal exactly where
-the strings are, so `=`, `!=` and `IN` of two paths are. The row's text said so of a value sent in the stored spelling;
-its measurement now holds two paths too: every pair of fourteen strings, each escape alone, doubled, beside the other
-and before the digit the other's escape ends in, compared by `c.s = c.t`, `c.s IN (c.t)` and `c.s != c.t` on the
-emulator's EN20260907 and EN20261019, keeps exactly what Calcite keeps. With the move gone for those tests, `ServiceLeaf.Sides` places the
-pair's cell by its own order, unchanged: an equality reads only whether the order is zero, which the one-to-one spelling
-keeps, and the departure an order's parts make still parts a cell below or above, never equal. An ordering keeps the
-move, so a text ordering of two paths that may hold U+0000 stays unproved under the emulator, as one against a literal
-is (*The emulator's U+0000, refused*); Azure's order moves nothing, so nothing under `Production` reads the
-new premise (`RenderingPairTests.TheEmulatorsSpellingKeepsTwoPathsEqualityPastTheBandItsOrderMoves`,
+so an ordering of two strings that may hold one is not Calcite's; but two strings it stores are equal exactly where the
+strings are, so `=`, `!=` and `IN` of two paths are. The row's text said so of a value sent in the stored spelling; its
+measurement now holds two paths too: every pair of fourteen strings, each escape alone, doubled, beside the other and
+before the digit the other's escape ends in, compared by `c.s = c.t`, `c.s IN (c.t)` and `c.s != c.t` on the emulator's
+EN20260907 and EN20261019, keeps exactly what Calcite keeps. With the move gone for those tests, `ServiceLeaf.Sides`
+places the pair's cell by its own order, unchanged: an equality reads only whether the order is zero, which the
+one-to-one spelling keeps, and the departure an order's parts make still parts a cell below or above, never equal. An
+ordering keeps the move, so a text ordering of two paths that may hold U+0000 stays unproved under the emulator, as one
+against a literal is (*The emulator's U+0000, refused*); Azure's order moves nothing, so nothing under `Production`
+reads the new premise (`RenderingPairTests.TheEmulatorsSpellingKeepsTwoPathsEqualityPastTheBandItsOrderMoves`,
 `RenderingLeafReadsTests.APairReadsTheBandItsSetsOrderMovesUnderATestItsSpellingDoesNotKeep`).
 
 **What plans moved.** None the plan digests hold: their two string paths compared are an ordering, `s < u`, which keeps
@@ -11679,17 +11678,18 @@ reading reads compare, which `CosmosAxiomRows.ReadReaderOrders` reads into `read
 `reflexive`: `exact` of a `SMALLINT`, `INTEGER` or `BIGINT` reading and the text's casts to `INTEGER` and `BIGINT`,
 which compare the integers they read within the type's range, a column reading a number written with a point as its
 whole double, so 9007199254740993.0 is equal to 2^53, where `RETURNING` and the casts raise; `double` of a `DOUBLE` or
-`FLOAT` reading, which compare doubles, 2^53 + 1 equal to 2^53 and -0.0 to 0; `boolean` of a `BOOLEAN` reading and
-the text's cast to it, which compare booleans, false below true; and `unsigned` of a `TINYINT` reading, whose two values compare as unsigned bytes in process, -1
-above 0 and -128 above 127, though one compares with a literal by its value. No other reading claims one: `REAL`
-compares floats and `DECIMAL` a number's text, where the service compares doubles (`TODO.md`).
+`FLOAT` reading, which compare doubles, 2^53 + 1 equal to 2^53 and -0.0 to 0; `boolean` of a `BOOLEAN` reading and the
+text's cast to it, which compare booleans, false below true; and `unsigned` of a `TINYINT` reading, whose two values
+compare as unsigned bytes in process, -1 above 0 and -128 above 127, though one compares with a literal by its value. No
+other reading claims one: `REAL` compares floats and `DECIMAL` a number's text, where the service compares doubles
+(`TODO.md`).
 
 `PathCell.Product` parts a pair of number cells by value and by double at once: below, level and above by value, each
 kept where an inhabitant may stand so, and beside below and above whether the doubles lie so too or are level, rounding
 never falling as a number rises. Doubles level beside values apart are kept only where they may tie: never over two
 cells of integers within 2^53 of zero, each its own double, nor where the cells' doubles do not meet, and a point
-against a cell by a witness. Two boolean points are parted below, equal or above, false below true. A cell carries the doubles'
-order (`Pair.Doubled`) beside its order; a place's diagonal leaves it null, its cells one value on both sides
+against a cell by a witness. Two boolean points are parted below, equal or above, false below true. A cell carries the
+doubles' order (`Pair.Doubled`) beside its order; a place's diagonal leaves it null, its cells one value on both sides
 (`Pair.OneValue`), which is where the reflexive placement reads two numbers, as before.
 
 `PathCell.Pair.Compared` gives the one way a cell's two numbers lie however each side is read, by its value, by its
@@ -11737,10 +11737,10 @@ Azure a stored 9007199254740993.0 as 9007199254740993 and the emulator as its do
 (`Service.IntegralNumbersReadBackAsHeld`), and a fraction held as its double is compared with an int64 by that double's
 value (`Service.NumbersBeyondLongCompareAsDoubles`), which is what Calcite's column reads of it. S cannot see it. A cell
 keeps no spelling, so past 2^53 a whole number is read both as itself and as its double, on Calcite's side as a column
-reads one written with a point and on the service's as the emulator holds one, Azure's comparator read so too (`TODO.md`,
-*The two numeric orders are evaluated as one*); and a cell of fractions there against a parameter's integers whose
-doubles are level lies one way only where the parameter is its own double, which no cut parts. So from the switch such a
-comparison is computed in process, at a cost in request units only, as §8.3 item 16's casts are.
+reads one written with a point and on the service's as the emulator holds one, Azure's comparator read so too
+(`TODO.md`, *The two numeric orders are evaluated as one*); and a cell of fractions there against a parameter's integers
+whose doubles are level lies one way only where the parameter is its own double, which no cut parts. So from the switch
+such a comparison is computed in process, at a cost in request units only, as §8.3 item 16's casts are.
 
 **Two booleans ordered, measured on the probe account.** The triage found the orderings of a `BOOLEAN` reading and of
 the text's cast to `BOOLEAN` against a parameter unproved, twelve pushes under Production, though their equalities were
@@ -12039,8 +12039,8 @@ ordering beside an equality of `id` on its copy and the equality on its own root
 bundle; two orderings of one path each on its copy; an ordering beside a `CASE` comparing the parameter on its copy, the
 `CASE` answered whole; an ordering of a property a later round proves a string on its copy in that round; and an earlier
 copy beside a later round's own root in a composite that round's bundle holds. Under `Emulator` none stands on a copy,
-the equality of `id` on its own root (`RenderingParameterTests.TheAdmissionStandsOnTheRootsItAdmitted`). The printer adds
-no rule to S.
+the equality of `id` on its own root (`RenderingParameterTests.TheAdmissionStandsOnTheRootsItAdmitted`). The printer
+adds no rule to S.
 
 ### The reader and the bind
 
@@ -12133,20 +12133,21 @@ line's model of the service: the text read back as a form by the check reader, a
 constant it is and a value sent in the stored spelling as written, evaluated by `CosmosEval` on the set's target, and
 each kept document returned with the members the recheck reads, a computed place's projected by the function rows
 (`CosmosEval.Place`). What the reader keeps, each document counted as often as it is returned so that one returned twice
-is a witness (`ADocumentTheReaderReturnsTwiceIsAWitness`), beside each residual conjunct Calcite's own filter above holds,
-is held to Calcite itself in process, each conjunct compiled by Calcite's executor and its parameters handed over as Calcite's own
-driver hands them, so the value compared is the one Calcite's generated code converts, cut to a `VARCHAR(1)` or padded
-to a `CHAR(3)` (`CalciteInProcess.Bound`). So an anchored form is judged as sent for an anchor value, its bound and the
-reader's recheck for one that is no anchor, and the fallback and its recheck for a value no target can be sent; the
-recheck is the reader's own, never a model of it. A document Calcite raises on is set aside (decision 2). A binding the
-statement fails by name on is counted apart only where the plan left the failure: a value no target can be sent in a
-value slot that no fallback entry and no anchored comparison of the plan names, as beneath a `NOT` or in a `CASE`, which
-`TODO.md` keeps, and a value Calcite cannot convert, where Calcite raises too. Where the plan names every slot holding
-such a value it promised an answer, and the bind's refusal is a witness: handed the statement without the entries whose
-conjunct is a disjunction, the keyset seek, `t IN (?, 'apple')` and `t = ? OR s = 'a'` fail by name on a lone surrogate,
-which line 35 finds (`AFailureByNameOnASlotThePlanCanDoWithoutIsAWitness`). A parameter of a type S places no comparison
-of is held to be bound in no value slot, and its statement is judged with it bound to null and, a `DECIMAL` or a `REAL`,
-to numbers, which only Calcite's filter above reads, so a conjunct beside it is judged too
+is a witness (`ADocumentTheReaderReturnsTwiceIsAWitness`), beside each residual conjunct Calcite's own filter above
+holds, is held to Calcite itself in process, each conjunct compiled by Calcite's executor and its parameters handed over
+as Calcite's own driver hands them, so the value compared is the one Calcite's generated code converts, cut to a
+`VARCHAR(1)` or padded to a `CHAR(3)` (`CalciteInProcess.Bound`). So an anchored form is judged as sent for an anchor
+value, its bound and the reader's recheck for one that is no anchor, and the fallback and its recheck for a value no
+target can be sent; the recheck is the reader's own, never a model of it. A document Calcite raises on is set aside
+(decision 2). A binding the statement fails by name on is counted apart only where the plan left the failure: a value no
+target can be sent in a value slot that no fallback entry and no anchored comparison of the plan names, as beneath a
+`NOT` or in a `CASE`, which `TODO.md` keeps, and a value Calcite cannot convert, where Calcite raises too. Where the
+plan names every slot holding such a value it promised an answer, and the bind's refusal is a witness: handed the
+statement without the entries whose conjunct is a disjunction, the keyset seek, `t IN (?, 'apple')` and
+`t = ? OR s = 'a'` fail by name on a lone surrogate, which line 35 finds
+(`AFailureByNameOnASlotThePlanCanDoWithoutIsAWitness`). A parameter of a type S places no comparison of is held to be
+bound in no value slot, and its statement is judged with it bound to null and, a `DECIMAL` or a `REAL`, to numbers,
+which only Calcite's filter above reads, so a conjunct beside it is judged too
 (`AStatementHoldingAParameterOfATypeSPlacesNoComparisonOfIsJudged`). Each form the line prints is held to its records by
 the grown round trip (below), so the records the failure branch reads a promise off are held over the line's own forms.
 IrEval, the model the soundness lines judge by, is held to Calcite on every document it measures, its world binding each
@@ -12156,20 +12157,20 @@ parameter to the value converted.
 them, which bind no value slot of their type, and the orderings of the boolean cast since the service's ordering of two
 booleans was measured (*Two booleans ordered, measured on the probe account*); each form printed is recorded as it
 implies; every document judged, under every binding, a binding read again or sent through a fallback among them, is kept
-or dropped as Calcite keeps or drops it, those where Calcite raises set aside and none unmeasured; a binding fails by name
-only on a value no target can be sent in a slot the plan cannot do without; no witness, and IrEval nowhere apart from
-Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded
-number and integer, the `BIGINT` ones over both, the `SMALLINT` ones, those of the casts to `INTEGER` and
-`BIGINT` and of `_ts`, every comparison of the boolean readings, and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1,
-1.5 and 2^53 and the integer limits meet exact forms, but on a `TINYINT` or a `BIGINT` reading: line 35 sets aside the
-documents a reading raises over, which for `RETURNING TINYINT` are every number and for `RETURNING BIGINT` every number
-written with a point, so `RenderingParameterTests.ATinyintOrBigintFormProvenAgainstAParameterKeepsWhatItsColumnKeeps`
-holds those forms to their column in process instead; a `TINYINT`'s orderings, which compare unsigned bytes in process,
-and the paths that may hold an integer past 2^53 are declined. Under Production the computed places' comparisons are proved but for an ordering beneath
-a `NOT` of a string the code point order may part, and under the emulator's set the equalities of `UPPER`, `LOWER` and
-`TRIM`. `CosmosEval` now answers a comparison with a null literal as one with a path holding null, the outcomes measured
-of two paths (`Service.TwoPathsCompareAsAPathAndALiteral`): a parameter bound to SQL's null is sent as JSON's, and
-before it every comparison with one was unmeasured.
+or dropped as Calcite keeps or drops it, those where Calcite raises set aside and none unmeasured; a binding fails by
+name only on a value no target can be sent in a slot the plan cannot do without; no witness, and IrEval nowhere apart
+from Calcite. Among the forms S proves are the `DOUBLE` and `FLOAT` comparisons over the bounded number and integer, the
+`BIGINT` ones over both, the `SMALLINT` ones, those of the casts to `INTEGER` and `BIGINT` and of `_ts`, every
+comparison of the boolean readings, and `TINYINT`'s equalities, under both sets, so the doubles −0.0, 0.1, 1.5 and 2^53
+and the integer limits meet exact forms, but on a `TINYINT` or a `BIGINT` reading: line 35 sets aside the documents a
+reading raises over, which for `RETURNING TINYINT` are every number and for `RETURNING BIGINT` every number written with
+a point, so `RenderingParameterTests.ATinyintOrBigintFormProvenAgainstAParameterKeepsWhatItsColumnKeeps` holds those
+forms to their column in process instead; a `TINYINT`'s orderings, which compare unsigned bytes in process, and the
+paths that may hold an integer past 2^53 are declined. Under Production the computed places' comparisons are proved but
+for an ordering beneath a `NOT` of a string the code point order may part, and under the emulator's set the equalities
+of `UPPER`, `LOWER` and `TRIM`. `CosmosEval` now answers a comparison with a null literal as one with a path holding
+null, the outcomes measured of two paths (`Service.TwoPathsCompareAsAPathAndALiteral`): a parameter bound to SQL's null
+is sent as JSON's, and before it every comparison with one was unmeasured.
 
 **Every fault is caught offline.** Of the gate's (`RenderingGateFaultTests`): G19, a parameter's place narrowed to one
 value of its kinds and null before a pair's cells are cut, makes a text equality over an undeclared path exact, which
@@ -12203,9 +12204,9 @@ is compared with, which line 35 finds (`RenderingGenerateMutationTests`).
 **The pairwise check** compares two exact candidates of a node comparing a parameter with each parameter bound to each
 of line 35's witnesses its place holds, every one but a lone surrogate and an integer outside its type, the others to
 null, and every parameter of one type bound to each witness together, as line 35 binds them past its limit
-(`RenderingPairwiseTests.EveryTwoExactCandidatesOverAParameterAgree`): every pair of the population's bundles, those over
-a parameter each at a node comparing one, keeps alike over every document, binding and target, and the pairs over no
-parameter as before.
+(`RenderingPairwiseTests.EveryTwoExactCandidatesOverAParameterAgree`): every pair of the population's bundles, those
+over a parameter each at a node comparing one, keeps alike over every document, binding and target, and the pairs over
+no parameter as before.
 
 **What it decides now.** Nothing sent changes, and the plan digests are byte-equal: the faults are switches no plan
 reads unplanted, and the rest is the tests'. No rule is added to S.
@@ -12265,9 +12266,9 @@ comparisons. The binding walk and the filter rule's `DISTINCT` question read it,
 `CosmosFilterStatement.MayRecheck`, of each statement the filter may send, the one choice `CosmosFilter.Sent` makes too
 (`CosmosFilterStatement.Sending`): the rendering form where it renders and fails on nothing, a conjunct its siblings
 imply left out of it, and the condition as it is beside it only where that form may not be sent; and answer a condition
-holding no parameter false building no statement. It is exact where the translator's walk answered yes for every ordering against a parameter the declaration
-did not prove, refused ones among them, so a grouping, a `DISTINCT`, a rank or a lookup above such a filter may now
-convert, one above a filter whose ordering a sibling implies among them
+holding no parameter false building no statement. It is exact where the translator's walk answered yes for every
+ordering against a parameter the declaration did not prove, refused ones among them, so a grouping, a `DISTINCT`, a rank
+or a lookup above such a filter may now convert, one above a filter whose ordering a sibling implies among them
 (`CosmosParameterSwitchPlanningTests.AClauseAboveAFilterIsDecidedByTheStatementItSends`).
 
 **A function compared with a parameter on Azure.** Since the switch S proves a function of a path compared with a
@@ -12291,13 +12292,13 @@ translator, and `FactsOf` read no facts for one; both constructors throw on a nu
 statements with parameters in a run of their own (`RenderingCheckRun.WithParameters`): lines 1 and 2 judge a form by the
 service's model, which reads no parameter's place, and line 35 judges a parameter's forms through the reader.
 `CosmosSqlFormReader` reads each run-time slot as its parameter's place, a value slot compared with a path as the pair's
-comparison and a presence slot under `IS_NULL` as the place's null test. A record holding an anchored comparison, one the
-printer recorded with bands left out, is claimed against the anchored copy its admission stands on, that comparison read
-over the anchor place, under the set its statement was planned under, whose admission wrote the copy, an anchor place
-being written under a bounded set alone; its plain root is claimed beside it in the one bundle, since the twin rule
-copies a plain leaf's agreement to its copy and a plain leaf meets a form only through a claim of its root. A comparison
-beside it exact for every value, the keyset seek's equality, is read over its parameter's own place, as it is sent. Of
-the 33 statements' records 31 hold a run-time slot, 15 of them anchored, and each is proven
+comparison and a presence slot under `IS_NULL` as the place's null test. A record holding an anchored comparison, one
+the printer recorded with bands left out, is claimed against the anchored copy its admission stands on, that comparison
+read over the anchor place, under the set its statement was planned under, whose admission wrote the copy, an anchor
+place being written under a bounded set alone; its plain root is claimed beside it in the one bundle, since the twin
+rule copies a plain leaf's agreement to its copy and a plain leaf meets a form only through a claim of its root. A
+comparison beside it exact for every value, the keyset seek's equality, is read over its parameter's own place, as it is
+sent. Of the 33 statements' records 31 hold a run-time slot, 15 of them anchored, and each is proven
 (`RenderingCheckTests.LineTwelveJudgesWhatTheRenderingGraphWritesOfAParameter`). A translator's record holding a
 parameter is still skipped.
 
@@ -12379,44 +12380,45 @@ Check mode adds no rule to S.
 ### The string branch against a parameter
 
 **What moved.** A text inequality or ordering with a parameter at `Pos` is asked a template of its own,
-`ParameterStringBranch`: the literal's string branch C1 with the parameter for its literal, `IS_DEFINED(l) AND (NOT
-IS_STRING(l) OR (l op ?n))`, fitted over the text against each parameter's reading; the raw value cast to `VARCHAR`, which
-no plan compares with a parameter, is fitted none until one does. The Rex grammar writes a comparison with a parameter
-through the text alone, and only beside `NOT IS_STRING` of
-its path in an `OR` (`RenderingRexGrammar.ParameterReaders`, `StringGuardsOf`): never bare, beside `IS_STRING` in an
-`AND`, against an anchor, nor a test of a parameter, none of which the builder writes. The builder writes it as the
-number's guarded pair is written, `CASE WHEN IS_STRING(raw) THEN acc op ? ELSE TRUE END` with the guard left to the
-`CASE`, through the conjunct's own reading of the path as text and against the conjunct's own `RexDynamicParam`
+`ParameterStringBranch`: the literal's string branch C1 with the parameter for its literal,
+`IS_DEFINED(l) AND (NOT IS_STRING(l) OR (l op ?n))`, fitted over the text against each parameter's reading; the raw
+value cast to `VARCHAR`, which no plan compares with a parameter, is fitted none until one does. The Rex grammar writes
+a comparison with a parameter through the text alone, and only beside `NOT IS_STRING` of its path in an `OR`
+(`RenderingRexGrammar.ParameterReaders`, `StringGuardsOf`): never bare, beside `IS_STRING` in an `AND`, against an
+anchor, nor a test of a parameter, none of which the builder writes. The builder writes it as the number's guarded pair
+is written, `CASE WHEN IS_STRING(raw) THEN acc op ? ELSE TRUE END` with the guard left to the `CASE`, through the
+conjunct's own reading of the path as text and against the conjunct's own `RexDynamicParam`
 (`CosmosFilterStatement.ParametersOf`, `CosmosParameterSlots.ParametersIn`). S gathers it beside the presence its strict
 reading gives, so a residual `JSON_VALUE(c."DOC", '$.type') <> ?` over a property no declaration types weakens to the
 branch, where it weakened to presence since the switch.
 
-**Why the literal's shape, with `TRUE` for the else.** The filter the weakening is pushed in proves its Rex again, atom by
-atom. Bare, `l != ?` is the conjunct it weakens, which the split rule never pushes beneath itself, and over the raw value
-it is a comparison of no kind, which pairs with nothing. Beside `IS_STRING(l)` in an `AND`, the spec's `(IS_STRING(l)
-AND (l op r)) OR IS_NUMBER(l) OR IS_BOOL(l)`, the guard's `CASE … ELSE FALSE END` is a junction again in the planning
-form, which takes such a `CASE` apart where its arm raises nowhere (`CosmosFactRewriter.Planned`), and the filter beneath
-then reads the comparison over every kind its path holds, where a stored 30 is unequal to a bound `'30'` at the service
-and equal in Calcite: it proves nothing, and only the presence went down. The disjunction's `CASE … ELSE TRUE END` is
-kept, and the filter beneath reads its comparison beneath the arm's licence, the path a string there, so it proves the
-arm, the parameter's null test beside it, as the gate chooses for an inequality over a path never null. What is sent is
-that form, `(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`; the spec's
-shape would have left out the objects, arrays and nulls the text reads as null, the request units of those documents
-alone (`CosmosParameterPlanningTests.OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused`,
-`RenderingSentTests.AParameterisedResidualWeakensToItsStringBranch`, `RenderingOracleTests.AParameterNeverReachesTheKey`).
-`RenderingRexBuilderTests.EveryWritableShapeRoundTrips` holds the round trip over a parameter pair: the text accessor and
-a text field compared with a parameter, the branch held implied, built, read back by the loader, proven beneath and
-printed as that form under both sets.
+**Why the literal's shape, with `TRUE` for the else.** The filter the weakening is pushed in proves its Rex again, atom
+by atom. Bare, `l != ?` is the conjunct it weakens, which the split rule never pushes beneath itself, and over the raw
+value it is a comparison of no kind, which pairs with nothing. Beside `IS_STRING(l)` in an `AND`, the spec's
+`(IS_STRING(l) AND (l op r)) OR IS_NUMBER(l) OR IS_BOOL(l)`, the guard's `CASE … ELSE FALSE END` is a junction again in
+the planning form, which takes such a `CASE` apart where its arm raises nowhere (`CosmosFactRewriter.Planned`), and the
+filter beneath then reads the comparison over every kind its path holds, where a stored 30 is unequal to a bound `'30'`
+at the service and equal in Calcite: it proves nothing, and only the presence went down. The disjunction's
+`CASE … ELSE TRUE END` is kept, and the filter beneath reads its comparison beneath the arm's licence, the path a string
+there, so it proves the arm, the parameter's null test beside it, as the gate chooses for an inequality over a path
+never null. What is sent is that form,
+`(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`; the spec's shape would
+have left out the objects, arrays and nulls the text reads as null, the request units of those documents alone
+(`CosmosParameterPlanningTests.OverAnUndeclaredPathTheComparisonIsWeakenedRatherThanRefused`,
+`RenderingSentTests.AParameterisedResidualWeakensToItsStringBranch`,
+`RenderingOracleTests.AParameterNeverReachesTheKey`). `RenderingRexBuilderTests.EveryWritableShapeRoundTrips` holds the
+round trip over a parameter pair: the text accessor and a text field compared with a parameter, the branch held implied,
+built, read back by the loader, proven beneath and printed as that form under both sets.
 
 **A value no target can be sent.** The filter beneath admits the branch as a conjunct of its own and prints it as it
 prints any, so its value slot carries that conjunct's entry with its recheck (*The reader and the bind*): bound to a
 lone surrogate, the branch is sent as `true` in the fallback statement, the reader rechecks it against the value as it
 was bound, and Calcite's filter above holds the inequality. The entry with no recheck the printer writes for a weakening
-is the one S's weakening carries where it is printed in the statement it weakens, as line 35 and the capture print it; the
-filter the weakening is pushed in cannot tell its conjunct is one, so the rows are rechecked twice where once would do,
-at a cost only when such a value is bound. Planned as a plan plans it and run through the real reader under both sets,
-bound to every witness of a character parameter, the statement keeps every document Calcite keeps, and a lone surrogate
-is answered (`RenderingSoundnessTests.AnInequalitysStringBranchAgainstAParameterAnswersAsCalciteDoes`). On the
+is the one S's weakening carries where it is printed in the statement it weakens, as line 35 and the capture print it;
+the filter the weakening is pushed in cannot tell its conjunct is one, so the rows are rechecked twice where once would
+do, at a cost only when such a value is bound. Planned as a plan plans it and run through the real reader under both
+sets, bound to every witness of a character parameter, the statement keeps every document Calcite keeps, and a lone
+surrogate is answered (`RenderingSoundnessTests.AnInequalitysStringBranchAgainstAParameterAnswersAsCalciteDoes`). On the
 emulator legs the differential sends the branch of `products`' `$.tags[0] <> ?`, bound to a string and to `'5'`, and
 holds it to Calcite (`CosmosDifferentialTests.EveryParameterisedStatementAgreesWithTheOracle`).
 
