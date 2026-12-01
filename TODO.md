@@ -648,11 +648,17 @@ is not offered, and one thing that cannot be fixed here at all.
   `JSON_QUERY` carries rather than bare — a scalar at the path being the one thing the two readings
   disagreed about. `CalciteGeographyReadingMeasurementTests` is the measurement.
 
-  **`CLR_ST_GEOG_ASGEOJSON` has the same divergence and still has it** — *small.* It projects the
-  bare path and reads it as JSON text, so over a *scalar* at the path it answers that scalar's text
-  where the in-process expression answers null, `JSON_QUERY` being null for a scalar. The same guard
-  closes it. Left out of #149 deliberately: it is a different column type and a different reading,
-  and folding it in would have made that fix two.
+  **`CLR_ST_GEOG_ASGEOJSON` has the same divergence and still has it** — *small.* It projects the bare path and reads it
+  as JSON text, so over a *scalar* at the path it answers that scalar's text where the in-process expression answers
+  null, `JSON_QUERY` being null for a scalar. The same guard closes it. Left out of #149 deliberately: it is a different
+  column type and a different reading, and folding it in would have made that fix two. Over a stored shape too the
+  column is the stored GeoJSON as the service sends it, not the text the function writes, which adds a `crs` member
+  naming EPSG:4326: measured on both emulators, a view projecting
+  `CLR_ST_GEOG_ASGEOJSON(CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.location')))` answers
+  `{"type":"Point","coordinates":[-111.5,38.3]}` where Calcite's plan answers it with the `crs` member, and a filter
+  above it, computed in process, reads the stored text, so `= ?` bound to Calcite's text keeps nothing where Calcite
+  keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps every shape. The fix is the column read as
+  the function writes it, or computed in process.
 
 - **`ORDER BY` over a distance now pushes** — *built; one shape left to verify.* A distance-ordered
   query used to read every matching document and sort in process. `CosmosSort` now writes the
