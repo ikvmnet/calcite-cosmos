@@ -3552,18 +3552,20 @@ down as its own column, the compact JSON arrives as Calcite would have computed 
 above over exactly that. The split does not weaken that refusal; it supplies the one thing the refusal
 said was missing.
 
-**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression written twice
-is one column, and what decides "the same" is the node's operator, operands and type. It was the
-digest, `ToString`, which prints no type: the text accessor, `RETURNING INTEGER` and
-`RETURNING DECIMAL` over one path all print `JSON_VALUE($0, '$.price')`, so the second reading the walk
-found was rebased onto the first one's column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2`
-beside the same path `RETURNING INTEGER` answered 12 for a price of 25, where Calcite answers 12.5,
-with no error; the text accessor beside the integer one failed to implement, its column handed to an
-expression typed for the other. `CosmosProjectResidualRule` shares the index and the rebase, and
-matched a residual filter's path to a projected column the same way. Both now key a fragment by the
-node itself, as the predicate loader numbers its opaque terms and the filter split counts what it has
-applied — IKVM maps Java's `equals` and `hashCode` onto the dictionary's — and a reading of a path as
-another type is a column of its own (`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
+**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression found twice by
+the walk is one column (a column pushed whole is sent again as another's fragment: `TODO.md`, *The
+projection split sends a column it pushes whole again as another column's fragment*), and what decides
+"the same" is the node's operator, operands and type. It was the digest, `ToString`, which prints no
+type: the text accessor, `RETURNING INTEGER` and `RETURNING DECIMAL` over one path all print
+`JSON_VALUE($0, '$.price')`, so the second reading the walk found was rebased onto the first one's
+column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2` beside the same path `RETURNING INTEGER`
+answered 12 for a price of 25, where Calcite answers 12.5, with no error; the text accessor beside the
+integer one failed to implement, its column handed to an expression typed for the other.
+`CosmosProjectResidualRule` shares the index and the rebase, and matched a residual filter's path to a
+projected column the same way. Both now key a fragment by the node itself, as the predicate loader
+numbers its opaque terms and the filter split counts what it has applied — IKVM maps Java's `equals` and
+`hashCode` onto the dictionary's — and a reading of a path as another type is a column of its own
+(`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
 `CosmosDifferentialTests.TwoReadingsOfOnePathAnswerWhatCalciteAnswers`).
 
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
@@ -4448,8 +4450,8 @@ as before.
   unit — at the first unit two strings differ in, a unit below U+D800 is below every surrogate and every unit from
   U+E000 under both rules;
 - a number strictly within ±2^53, which is read back as itself, and past which every value — an int64 the service
-  orders exactly, or a double printed as another integer — reads back on the same side. Strictly, because a service
-  comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
+  orders exactly, or a double, however a release prints it projected — reads back on the same side. Strictly, because
+  a service comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
 - a value the key reads as null, which R3 has already placed alike in both orders: exactly before the last key, where
   R3 makes the null class one tie class at the service, and as a refinement on the last, where a tie of Calcite's is
   free and the service may order undefined below null.
@@ -12315,15 +12317,22 @@ a property compared with a parameter (*A function compared with a parameter on A
 matched by `LIKE` (*The document column*), arithmetic or a numeric function of a number, a `DOUBLE` or `REAL`
 comparison, and a `TINYINT` comparison and, on Azure, a type test of a parameter, each answering where Calcite fails.
 That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
-`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
-refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
-into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
-anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the translator's recheck
-(*The deletions*), and a conjunct it would have anchored is computed in process. No input of the census holds one; it
-costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are correctness fixes.
-A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose bind failed by name
-where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the translator keeps it, so
-it fails as Calcite's plan does, only the message changing.
+`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A parameter's own null test
+is such a term, read as nothing: the optional filter `? IS NULL OR x = ?` writes one, and through a connection Calcite
+makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?`, and of `IS DISTINCT FROM ?`, `(x IS NOT
+NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so each is the translator's whole, and computed in process where it
+refuses a part, under `Emulator` the null test of a parameter that may hold text among them (`WriteDynamicParam`;
+`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterIsTheOlderWritersWhole`). Against a literal Calcite makes a
+comparison of either, which S reads. Older than 3B; the proper fix is S reading the null test, which Stage 3 brings with
+values known at bind (the re-plan's PR 3). A term the translator refuses, a parse compared with a parameter among them
+(*A fact says which relations it preserves*), takes its conjunct into process whole, and the translator refuses an
+anchored verdict there (`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the
+writer that did was unreached, and went with the translator's recheck (*The deletions*), and a conjunct it would have
+anchored is computed in process. No input of the census holds one; it costs request units alone, but for a `VARIANT`
+ordering and a collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter, which
+the anchored writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well, is
+declined where the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does, only
+the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's
@@ -12762,13 +12771,14 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
     all: the emulator returns a document whole as it was written, which Calcite's `BIGINT` cannot read,
     and, on EN20260907, prints a projection of it as another integer while ordering it by the double.
   - **A failure is narrowed and named.** It is narrowed through its page, its keys and its conjuncts, as
-    a predicate is, and named by its family. The family is read from what the failure holds. Strings
-    from both sides of U+D800, or an answer that would be allowable had Calcite compared text by code
-    point, are the string order's. A leading key that one document leaves absent and another holds null
-    is the null class's. An integer the container holds written in [2^63, 2^64), as written or as the
-    emulator prints it, is the read-back's. Where the service was handed no order and
-    the answer still fails, the CLR runtime's own order is to blame — two or more keys by culture — and
-    the failure is reported apart, as `calcite-dotnet`'s.
+    a predicate is, never into a smaller statement that is a finding of its own, and named by its
+    family. The family is read from what the failure holds. Strings from both sides of U+D800, or an
+    answer that would be allowable had Calcite compared text by code point, are the string order's. A
+    leading key that one document leaves absent and another holds null is the null class's. An integer
+    the container holds written in [2^63, 2^64), as written or as the emulator prints it, is the
+    read-back's. Where the service was handed no order and the answer still fails, the CLR runtime's own
+    order is to blame — two or more keys by culture — and the failure is reported apart, as
+    `calcite-dotnet`'s.
 
   **On main it failed.** Over the adapter at `4b2ccb3`, on
   the emulator, the gate's 1,000 items came to 1,092 statements, of which 115 were not judged because
@@ -12792,8 +12802,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   points, and the emulator printing a projected double past 2^53 to 17 digits where a document read
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
-  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is the
-  family and the page holds rows of that statement's answer, as many as its window. A third finding
+  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is
+  that finding of its own and the page holds rows of that statement's answer, as many as its window. A third finding
   came from an earlier draw of the generator and is in
   `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
   answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.

@@ -659,10 +659,10 @@ is not offered, and one thing that cannot be fixed here at all.
   column is the stored GeoJSON as the service sends it, not the text the function writes, which adds a `crs` member
   naming EPSG:4326: measured on both emulators, a view projecting
   `CLR_ST_GEOG_ASGEOJSON(CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.location')))` answers
-  `{"type":"Point","coordinates":[-111.5,38.3]}` where Calcite's plan answers it with the `crs` member, and a filter
-  above it, computed in process, reads the stored text, so `= ?` bound to Calcite's text keeps nothing where Calcite
-  keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps every shape. The fix is the column read as
-  the function writes it, or computed in process.
+  `{"type":"Point","coordinates":[-111.5,38.3]}` on EN20261019 and the same indented on EN20260907, where Calcite's plan
+  answers it with the `crs` member, and a filter above it, computed in process, reads the stored text, so `= ?` bound to
+  Calcite's text keeps nothing where Calcite keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps
+  every shape. The fix is the column read as the function writes it, or computed in process.
 
 - **`ORDER BY` over a distance now pushes** — *built; one shape left to verify.* A distance-ordered
   query used to read every matching document and sort in process. `CosmosSort` now writes the
@@ -1730,6 +1730,15 @@ old wording did not allow for.
   IS NOT TRUE FROM ordering AS c` sends `(IS_BOOL(c.b) ? c.b : null)` twice, with a filter kept in process or
   without. The answer is Calcite's. `CosmosProjectResidualRule` takes the whole column for a fragment equal to
   it, and the split would do the same.
+- **Over a view computing a column, the weakening derived over the view is sent beside the stronger one derived
+  beneath it** — *small, the request alone; since #272.* `CosmosFilterSplitRule` weakens a filter over a projection as
+  it weakens any other, and sends that weakening beside the one the transpose derives beneath the view, so `SELECT
+  t."id" FROM (SELECT c."id", c."DOC", LOWER(JSON_VALUE(c."DOC", '$.s')) AS "ls" FROM products AS c) AS t WHERE CASE
+  WHEN t."ls" = 'q' THEN JSON_VALUE(t."DOC", '$.k') = 'a' ELSE INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel' END`
+  sends `WHERE (((c.k = @p0) OR IS_DEFINED(c.name)) AND (IS_DEFINED(c.name) OR ((c.k = @p1) AND IS_DEFINED(c.s))))`
+  under both targets, where before #272 it sent the second conjunct alone, which implies the first. No answer changes;
+  the service evaluates a test its sibling implies. The proper fix is the facts graph's: relating the two weakenings,
+  so that one is found applied beneath the other or deleted beside it, a change of its own.
 
 ### A row's width is weighed at the wire and nowhere else — *medium*
 
@@ -2713,18 +2722,19 @@ across documents* and *A join of a container to itself* is the record.
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
   on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
-  the document. Nothing else prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each
-  read back one way. Azure stores every integer written outside int64 as a double and prints it one way,
-  whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree
-  (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly
-  this now: it is named only where reading each printing as the double it stands for leaves the rows
-  agreeing, the projected printing being the one the service answers when the yardstick asks it
-  (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row held any number past
-  2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed: what still gives
-  EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*, the statement of
-  `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and in the tests
-  `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and `CosmosKeyComparerTests`
-  hold to it, and remarks in `CosmosStoredValueMeasurementTests` and `CosmosDeclaredFactPlanningTests`.
+  the document. Nothing else printed two ways on EN20260907, where it was measured: 2^53 + 1, 2^63 - 1,
+  -2^63 - 1 and 2^64 each read back one way. Azure stores every integer written outside int64 as a double
+  and prints it one way, whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the
+  two plans agree (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two
+  ways* is exactly this now: it is named only where reading each printing as the double it stands for
+  leaves the rows agreeing, the projected printing being the one the service answers when the yardstick
+  asks it (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row held any
+  number past 2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed: what still
+  gives EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*, the
+  statement of `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and in
+  the tests `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and
+  `CosmosKeyComparerTests` hold to it, and remarks in `CosmosStoredValueMeasurementTests` and
+  `CosmosDeclaredFactPlanningTests`.
 
   The adapter's own wrong value beside it is fixed: `RETURNING BIGINT` over Azure's
   `9.223372036854776E+18` answered `9223372036854775807`, `CosmosJson.GetInteger` letting the double 2^63
@@ -2752,15 +2762,15 @@ across documents* and *A join of a container to itself* is the record.
   `CASE` branch only where its condition holds, so
   `CASE WHEN LOWER(JSON_VALUE(c."DOC", '$.e')) = 'x' THEN JSON_VALUE(c."DOC", '$.w' RETURNING BIGINT) END`
   sends `(IS_NUMBER(c.w) ? c.w : null)` as a column, planned on 2026-10-20, and a 1E+19 at `w` would fail
-  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands, and the
-  right side of an `AND` or `OR` Calcite short-circuits, are the same question. The fix is the one above:
-  such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering graph's switch
-  (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS` holds that it is
-  never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once value positions
-  are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the set-aside cells the
-  strata use, and nothing added in C#; its gates are the statement and a document in the differential, recorded as a
-  divergence the day value positions open, source A sampling a branch's false condition beside a refusing reading, and
-  C6 running projections.
+  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands are the same
+  question; an `AND` or `OR` is not, Calcite evaluating both operands (`Calcite.ConnectivesAreKleene`). The fix is the
+  one above: such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering
+  graph's switch (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS`
+  holds that it is never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once
+  value positions are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the
+  set-aside cells the strata use, and nothing added in C#; its gates are the statement and a document in the
+  differential, recorded as a divergence the day value positions open, source A sampling a branch's false condition
+  beside a refusing reading, and C6 running projections.
 - **A selected `JSON_QUERY … RETURNING VARIANT ARRAY` is read back with its elements boxed** — *small, soundness; on
   `main`.* Calcite's `JSON_QUERY` holds each element of a `VARIANT ARRAY` in no box, and the reader returns a selected
   column of one with each element in a `VARIANT` box (`CosmosJson`'s collection reading). So where a plan selects the
@@ -2830,6 +2840,16 @@ across documents* and *A join of a container to itself* is the record.
   translator addition is a candidate. Probed and in: filters, sorts, the aggregate forms, `LIKE`,
   and the array traversal — the guess that the oracle could not evaluate an in-process unnest was
   wrong, and the corpus says so.
+- **No soundness check plans a statement through a connection** — *small, a gap.* The differential's parameterised half
+  (`CosmosDifferentialTests.Run`), `RenderingInputs` and `RenderingCheckRun` plan through the harness, the adapter's
+  rules and Calcite's `Calc` rules alone, and so do the pins in `CosmosParameterSwitchPlanningTests`. A connection's
+  planner runs Calcite's standard rules too, which hand the adapter conditions the harness never builds: `IS [NOT]
+  DISTINCT FROM ?` rewritten into a disjunction holding the parameter's own null test (*A conjunct the translator keeps
+  still sends what the rendering graph declines elsewhere*), an equality's value substituted, a `HAVING` on a group key
+  moved beneath the aggregate, an `IN` list past 20 turned into a semi-join. Over 3,744 connection cases on each
+  emulator #276's last review found nothing else outside a recorded class. The fix is a connection leg for the
+  parameterised half: each statement run through a `CalciteDataSource` over the corpus's containers, the oracle the same
+  connection with the pushdown rules excluded through `Hook.PLANNER`.
 - **Emulator gaps, asserted — done for the two that were wrong; keep the shape.** A skip must be
   earned by detecting the gap, never by asking which endpoint answered: the flat request charge and
   the discarded composite index were both hard-coded to `IsEmulator`, so an emulator that fixed
@@ -2902,8 +2922,9 @@ across documents* and *A join of a container to itself* is the record.
     reader itself over the merge beside measuring it.
   - **A page sent with no order is judged as one done in process.** `OrderJudgement.Pushed` looks only for
     an `ORDER BY` or an extreme in what was sent, so a plan sending `OFFSET n LIMIT m` alone, a page, counts
-    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own,
-    or a finding of its own, wherever the same statement unpaged holds the right rows or is that finding.
+    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own, a
+    subquery's page always and another wherever the same statement unpaged holds the right rows, or a finding
+    of its own where the same statement unpaged is that finding.
     The gate's three pages are windows of tied rows, a `WHERE` pinning the key, so nothing is hidden today;
     the rule should count a page sent as pushed.
 
@@ -2912,6 +2933,16 @@ across documents* and *A join of a container to itself* is the record.
   multi-key text by culture, the count varying with the order the service returns ties in. The fix is
   `calcite-dotnet`'s: `JavaComparisons.Compare` should compare a string ordinally and route NaN through
   `Double.compare`.
+
+  The same comparator misjoins. The runtime's merge join over text keys sorts its inputs ordinally and
+  compares their keys by culture, so it misses a match where the two orders part, `A` beside `a`, and
+  `NOT EXISTS` and `NOT IN` answer wrongly wherever Volcano takes one: in Calcite's own plans, the
+  differential's reference among them, and in the adapter's, on `main` alike. Over four documents of
+  `products` whose `k` are `a`, `A`, `b` and `a`, the first and third holding `s` of `q`, `SELECT c."id"
+  FROM products AS c WHERE NOT EXISTS (SELECT 1 FROM products AS d WHERE JSON_VALUE(d."DOC", '$.k') =
+  JSON_VALUE(c."DOC", '$.k') AND JSON_VALUE(d."DOC", '$.s') = 'q')` answers the second, first and fourth
+  where SQL answers the second, a one-key sort of `k` ordering `A`, `a`, `a`, `b` and a two-key sort
+  `a`, `a`, `A`, `b`. It is the runtime's to fix, by the same `JavaComparisons.Compare`.
 - **The partition generator's vocabulary** — *small.* Its text expressions are an accessor, a
   column or a cast under `UPPER`, `LOWER`, `COALESCE` or `||`, and every one of those but the
   `COALESCE` is null for a null — which is why the run never met a function that answers a value
@@ -3484,18 +3515,25 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared)
-  or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
-  rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
-  translator refuses, a parse among them, takes its conjunct into process whole. The partition key's `VARIANT` ordered
-  against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's declaration proves its order — under
-  `Production` where it holds no string or only characters below U+D800, under `Emulator` where it holds no string —
-  though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=` is sent under both sets whatever the
-  key's declaration, and through Calcite's own driver, which hands the bind the value as it came, the service keeps the
-  documents holding it where Calcite keeps none. On Azure `REVERSE` of a property compared with a parameter is sent:
-  `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds a character beyond U+FFFF, where Calcite
-  keeps the document reversed to it, and no other comparison with such a value is vouched for
-  (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared, a
+  parameter's own null test) or a `UUID` cast compared with a parameter is the translator's whole
+  (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where the conjunct is its
+  own is written in it as before; a term the translator refuses, a parse among them, takes its conjunct into process
+  whole, and under `Emulator` the null test of a parameter that may hold text is one (`WriteDynamicParam`). A
+  parameter's null test is what the optional filter `? IS NULL OR x = ?` writes, and what Calcite makes, through a
+  connection, of `IS NOT DISTINCT FROM ?` and `IS DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?` and `(x IS NOT
+  NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, which are written whole or computed in process accordingly; a lone
+  surrogate bound there may fail by name where Calcite answers, and over `REAL` they answer where Calcite fails
+  (`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterIsTheOlderWritersWhole`; `docs/08`, 8.4). Older than 3B;
+  the proper fix is the rendering graph reading the null test, which Stage 3 brings with values known at bind (the
+  re-plan's PR 3). The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck,
+  where the key's declaration proves its order — under `Production` where it holds no string or only characters below
+  U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared with a
+  parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver, which hands
+  the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. On Azure `REVERSE`
+  of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value
+  holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison with such a
+  value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
@@ -3522,8 +3560,10 @@ across documents* and *A join of a container to itself* is the record.
   parameter, bound to a category, answers `'y'` for that category's documents where Calcite answers `'n'` for every row;
   `JSON_VALUE(… RETURNING INTEGER) + 2147483647 < ?` answers otherwise where Calcite's `INTEGER` sum wraps; and a `REAL`
   comparison, and a `DOUBLE` one over a path that may hold a whole number, with a parameter answer where Calcite fails
-  reading the number. A comparison of the document column projected alone, and a function of it, are computed in
-  process. Main sends the same texts (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
+  reading the number. A comparison of the document column projected alone is computed in process only against a
+  parameter: against a literal or another column it is sent as the document, `c."DOC" > 'a'` as `(c > @p0)`, and an
+  `IN` holding both sends the literal's equality and computes the parameter's in process. Main sends the same texts
+  (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
   The fix is the select list's condition read through the rendering graph, which reads the document column as its text
   (`SqlValue.Json`) and proves no form of the rest: 3D's.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and

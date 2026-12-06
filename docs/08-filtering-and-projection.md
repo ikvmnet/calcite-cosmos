@@ -380,9 +380,13 @@ condition, which selects an arm by its truth alone.
 at all, as SQL does. Selected rather than filtered on, `IS TRUE` is sent in the form that is false for a
 missing `offline`, since a column, unlike a `WHERE`, would read the service's *undefined* as null.
 Without the declaration the cast parses text — `"TRUE"` is true to Calcite and a string to Cosmos —
-and the test stays in process. Over a comparison, with a literal or a parameter, a truth test and
-`IS DISTINCT FROM` are sent where the plan proves a form of them, as any condition is (8.1);
-`IS NOT DISTINCT FROM` is evaluated in process.
+and the test stays in process. Over a comparison, with a literal or a parameter, a truth test is sent
+where the plan proves a form of it, as any condition is (8.1). Calcite rewrites `IS DISTINCT FROM` and
+`IS NOT DISTINCT FROM` before the plan is made: against a literal into a comparison, sent as one is;
+against a parameter into a condition holding the parameter's own null test, `? IS NULL`, which the plan
+does not read, so the condition is written whole by the adapter's older writer, as the optional filter
+`? IS NULL OR … = ?` is, and evaluated in process where that writer refuses a part of it, on the
+emulator the null test of a parameter that may hold text among them (Chapter 23).
 
 ## 8.5 Partition routing and point reads
 
@@ -580,7 +584,7 @@ value, and the rows are rechecked against the value as it was bound, unit by uni
 Where the conjunct holds the value elsewhere too, as the keyset seek's equality does, the conjunct is sent
 as `true` in a statement read for it alone, and rechecked whole; and a weaker form sent for a comparison
 kept in process that names such a value is sent as `true`, Calcite's filter above checking the rows.
-Beneath a `NOT`, in a `CASE`, beneath a truth test but `IS TRUE` or in `IS DISTINCT FROM`, beneath an
+Beneath a `NOT`, in a `CASE`, beneath a truth test but `IS TRUE` or in `IS [NOT] DISTINCT FROM`, beneath an
 aggregate such as `COUNT(*)`, a grouping, a `DISTINCT` or a ranking, in a join's looked-up side, or in a
 condition Chapter 23 names, which is written whole as before, such a value may still fail the statement by
 name (Chapter 22), and a parameter of a sized type, `VARCHAR(2)` say, holds its value cut to that length,
@@ -691,7 +695,8 @@ documents it has to read.
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
-| `IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of | null-versus-absent behaviour not measured |
+| `IS TRUE` and `IS FALSE` the plan proves no form of | null-versus-absent behaviour not measured |
+| `IS [NOT] DISTINCT FROM` a parameter, where the older writer refuses a part of it | the parameter's own null test, which Calcite's rewrite holds, is a term the plan does not read (8.4) |
 | a string function, `\|\|`, or a `CASE`/`COALESCE` arm over `JSON_VALUE`, where the path is not declared a string | the function reads the text, and the service the stored number or boolean (8.3) |
 | `UPPER`, `LOWER` and the case-insensitive `LIKE` rewrite over a string not proved ASCII, but `LOWER` over one holding no other character than ASCII and those from U+E000 up, and on Azure both over one holding no other character than ASCII and those beyond U+FFFF; `CHAR_LENGTH`, the library's `LENGTH`, `SUBSTRING`, `LEFT` and `RIGHT` over one that may hold a character beyond U+FFFF; `TRIM` over one that may hold a tab or other white space | Calcite's functions are Java's and the service's its own, and they part over those characters (Appendix B.2) |
 | `REPLACE`, and a `LIKE` of the `'%abc%'` shape, over a string that may hold U+0000 | Azure reads the string only up to its first U+0000 in those (Appendix B.2) |

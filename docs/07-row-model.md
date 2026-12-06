@@ -91,7 +91,7 @@ concrete type is learned per row. In practice:
   body over a column (Appendix B.5). Calcite fails either on every row, and a filter holding one fails
   as it fails in Calcite: the adapter does not send it for the service to answer instead. Compare or test
   the path: `JSON_VALUE(c."DOC", '$.category') > 'a'`, `IS_DEFINED(JSON_VALUE(c."DOC", '$.category'))`.
-  Only in a condition Chapter 23 names may such an ordering be sent, against a parameter.
+  Only in a condition Chapter 23 names may such an ordering be sent.
 - **It cannot be a lookup-join key** (Chapter 12) — there is no parameter type to bind a `VARIANT` as.
   Join on `JSON_VALUE(c."DOC", '$.category')` instead.
 - **A string function over it does not push.** `UPPER(CAST(c."$.category" AS VARCHAR))` reads the column
