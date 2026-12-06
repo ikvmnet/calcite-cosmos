@@ -10478,20 +10478,21 @@ weakening's Rex is read back by the loader and printed as the filter beneath pri
 best of what was read, which the conjunct implies. Every question it asks S is imported as the filter beneath's oracle
 imports it: each place the question reads, a path read only inside a call among them, and each computed place's
 characters, each as the weakening's bundle held it. Over the paths alone, with no computed place's characters, S proves
-nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S proves no
-implication, documents judge it: source A's, drawn from the weakening's bundle and for the form sent (`DrawnFor`), mixed
-and each value set alone beside the others at their first. IrEval judges each where it models every reading, and Calcite
-in process each drawn for the form wherever the conjunct compiles alone through its binding. A document counts only
-where every target the set serves answers the form, its computed places read as the service evaluates them, but a row
-Calcite keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails
-the weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no
-other; for a conjunct holding an opaque term that row must be Calcite's in process, since IrEval answers one only where
-the opaque term does not decide. Line 1c reads computed places and counts answered documents the same way. At the pull
-request's size the round trip reads 996 weakenings: 883 back as themselves, 82 sent as S's form, 20 declined beneath and
-11 testing a path over a field or a call, not pushed. At the gate's size it reads 3,275: 2,907, 337, the same 20 and 11.
-The four sent as S's form at either size that read back as themselves before S read a parameter are the check run's
-parameterised residual under each set, weakened to its string branch where it was weakened to presence (*The string
-branch against a parameter*).
+nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S leaves the
+implication unproven, documents judge it: source A's, drawn from the weakening's bundle and for the form sent
+(`DrawnFor`), mixed and each value set alone beside the others at their first. IrEval judges each where it models every
+reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those drawn from the
+weakening's bundle for witnesses alone, so that they can fail a weakening and pass none. A document counts only where
+every target the set serves answers the form, its computed places read as the service evaluates them, but a row Calcite
+keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails the
+weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no other;
+for a conjunct holding an opaque term that row must be Calcite's in process on a document drawn for the form, since
+IrEval answers one only where the opaque term does not decide. Line 1c reads computed places and counts answered
+documents the same way. At the pull request's size the round trip reads 996 weakenings: 883 back as themselves, 82 sent
+as S's form, 20 declined beneath and 11 testing a path over a field or a call, not pushed. At the gate's size it reads
+3,275: 2,907, 337, the same 20 and 11. The four sent as S's form at either size that read back as themselves before S
+read a parameter are the check run's parameterised residual under each set, weakened to its string branch where it was
+weakened to presence (*The string branch against a parameter*).
 At either size the witness is reached by two, partitions 328 under each set, which both evaluators judge without a
 witness; every other is decided before any document is drawn.
 
