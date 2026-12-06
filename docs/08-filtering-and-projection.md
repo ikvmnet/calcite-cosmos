@@ -382,11 +382,12 @@ missing `offline`, since a column, unlike a `WHERE`, would read the service's *u
 Without the declaration the cast parses text — `"TRUE"` is true to Calcite and a string to Cosmos —
 and the test stays in process. Over a comparison, with a literal or a parameter, a truth test is sent
 where the plan proves a form of it, as any condition is (8.1). Calcite rewrites `IS DISTINCT FROM` and
-`IS NOT DISTINCT FROM` before the plan is made: against a literal into a comparison, sent as one is;
-against a parameter into a condition holding the parameter's own null test, `? IS NULL`, which the plan
-does not read, so the condition is written whole by the adapter's older writer, as the optional filter
-`? IS NULL OR … = ?` is, and evaluated in process where that writer refuses a part of it, on the
-emulator the null test of a parameter that may hold text among them (Chapter 23).
+`IS NOT DISTINCT FROM` before the plan is made: against a literal into `(x = 'a') IS NOT TRUE` and
+`x = 'a'`, sent as any such condition is; against a parameter into a condition holding the parameter's
+own null test, `? IS NULL`, which the plan does not read, so the part holding it is written whole by the
+adapter's older writer, as the optional filter `? IS NULL OR … = ?` is, and evaluated in process where
+that writer refuses a part of it, on the emulator the null test of a parameter that may hold text among
+them (Chapter 23). Beside it `IS DISTINCT FROM` holds `(x = ?) IS NOT TRUE`, sent as any truth test is.
 
 ## 8.5 Partition routing and point reads
 
@@ -696,7 +697,7 @@ documents it has to read.
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
 | `IS TRUE` and `IS FALSE` the plan proves no form of | null-versus-absent behaviour not measured |
-| `IS [NOT] DISTINCT FROM` a parameter, where the older writer refuses a part of it | the parameter's own null test, which Calcite's rewrite holds, is a term the plan does not read (8.4) |
+| `IS NOT DISTINCT FROM` a parameter, and the null-test half of `IS DISTINCT FROM` one, where the older writer refuses a part of it | the parameter's own null test, which Calcite's rewrite holds, is a term the plan does not read (8.4) |
 | a string function, `\|\|`, or a `CASE`/`COALESCE` arm over `JSON_VALUE`, where the path is not declared a string | the function reads the text, and the service the stored number or boolean (8.3) |
 | `UPPER`, `LOWER` and the case-insensitive `LIKE` rewrite over a string not proved ASCII, but `LOWER` over one holding no other character than ASCII and those from U+E000 up, and on Azure both over one holding no other character than ASCII and those beyond U+FFFF; `CHAR_LENGTH`, the library's `LENGTH`, `SUBSTRING`, `LEFT` and `RIGHT` over one that may hold a character beyond U+FFFF; `TRIM` over one that may hold a tab or other white space | Calcite's functions are Java's and the service's its own, and they part over those characters (Appendix B.2) |
 | `REPLACE`, and a `LIKE` of the `'%abc%'` shape, over a string that may hold U+0000 | Azure reads the string only up to its first U+0000 in those (Appendix B.2) |

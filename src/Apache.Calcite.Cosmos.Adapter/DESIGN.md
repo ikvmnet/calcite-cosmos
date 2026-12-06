@@ -12318,21 +12318,22 @@ matched by `LIKE` (*The document column*), arithmetic or a numeric function of a
 comparison, and a `TINYINT` comparison and, on Azure, a type test of a parameter, each answering where Calcite fails.
 That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
 `SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A parameter's own null test
-is such a term, read as nothing: the optional filter `? IS NULL OR x = ?` writes one, and through a connection Calcite
-makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?`, and of `IS DISTINCT FROM ?`, `(x IS NOT
-NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so each is the translator's whole, and computed in process where it
-refuses a part, under `Emulator` the null test of a parameter that may hold text among them (`WriteDynamicParam`;
-`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterIsTheOlderWritersWhole`). Against a literal Calcite makes a
-comparison of either, which S reads. Older than 3B; the proper fix is S reading the null test, which Stage 3 brings with
-values known at bind (the re-plan's PR 3). A term the translator refuses, a parse compared with a parameter among them
-(*A fact says which relations it preserves*), takes its conjunct into process whole, and the translator refuses an
-anchored verdict there (`WriteComparand`): S writes every ordering an anchor makes exact, over its anchor place, so the
-writer that did was unreached, and went with the translator's recheck (*The deletions*), and a conjunct it would have
-anchored is computed in process. No input of the census holds one; it costs request units alone, but for a `VARIANT`
-ordering and a collection ordering, whose refusals are correctness fixes. A `ROW` ordering against a parameter, which
-the anchored writer gave slots of its type too and whose bind failed by name where Calcite's plan fails as well, is
-declined where the conjunct is S's and refused where the translator keeps it, so it fails as Calcite's plan does, only
-the message changing.
+is such a term, one the plan does not read: the optional filter `? IS NULL OR x = ?` writes one, and through a
+connection Calcite makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?`, and of `IS DISTINCT
+FROM ?`, `(x IS NOT NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so the conjunct holding it is the translator's
+whole, and computed in process where it refuses a part, under `Emulator` the null test of a parameter that may hold text
+among them, while the second's truth test is S's (`WriteDynamicParam`;
+`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Against a literal
+Calcite makes `x = 'a'` of the first and `(x = 'a') IS NOT TRUE` of the second, which S reads. Older than 3B; the proper
+fix is S reading the null test, which Stage 3 brings with values known at bind (the re-plan's PR 3). A term the
+translator refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its
+conjunct into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every
+ordering an anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the
+translator's recheck (*The deletions*), and a conjunct it would have anchored is computed in process. No input of the
+census holds one; it costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals
+are correctness fixes. A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and
+whose bind failed by name where Calcite's plan fails as well, is declined where the conjunct is S's and refused where
+the translator keeps it, so it fails as Calcite's plan does, only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's

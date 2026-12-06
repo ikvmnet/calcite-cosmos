@@ -593,7 +593,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// where the plan proves a form of them, as against a literal (Chapter 8.4); <c>IS NOT DISTINCT FROM</c> one is
         /// computed in process, as against a literal. That is each as it reaches this harness's plan; through a
         /// connection Calcite rewrites both distinctness tests first
-        /// (<c>CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterIsTheOlderWritersWhole</c>).
+        /// (<c>CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter</c>).
         /// </summary>
         [Fact]
         public void ATruthTestOfAComparisonWithAParameterIsSentWhereThePlanProvesAFormOfIt()

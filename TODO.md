@@ -2840,16 +2840,18 @@ across documents* and *A join of a container to itself* is the record.
   translator addition is a candidate. Probed and in: filters, sorts, the aggregate forms, `LIKE`,
   and the array traversal — the guess that the oracle could not evaluate an in-process unnest was
   wrong, and the corpus says so.
-- **No soundness check plans a statement through a connection** — *small, a gap.* The differential's parameterised half
-  (`CosmosDifferentialTests.Run`), `RenderingInputs` and `RenderingCheckRun` plan through the harness, the adapter's
-  rules and Calcite's `Calc` rules alone, and so do the pins in `CosmosParameterSwitchPlanningTests`. A connection's
-  planner runs Calcite's standard rules too, which hand the adapter conditions the harness never builds: `IS [NOT]
-  DISTINCT FROM ?` rewritten into a disjunction holding the parameter's own null test (*A conjunct the translator keeps
-  still sends what the rendering graph declines elsewhere*), an equality's value substituted, a `HAVING` on a group key
-  moved beneath the aggregate, an `IN` list past 20 turned into a semi-join. Over 3,744 connection cases on each
-  emulator #276's last review found nothing else outside a recorded class. The fix is a connection leg for the
-  parameterised half: each statement run through a `CalciteDataSource` over the corpus's containers, the oracle the same
-  connection with the pushdown rules excluded through `Hook.PLANNER`.
+- **No soundness check plans a statement through a connection** — *small, a gap.* The differential's
+  parameterised half (`CosmosDifferentialTests.Run`), `RenderingInputs` and `RenderingCheckRun` plan
+  through the harness, the adapter's rules and Calcite's `Calc` rules alone, and so do the pins in
+  `CosmosParameterSwitchPlanningTests`. A connection's planner runs Calcite's standard rules too,
+  which hand the adapter conditions the harness never builds: `IS [NOT] DISTINCT FROM ?` rewritten
+  into a condition holding the parameter's own null test (*A conjunct the translator keeps still
+  sends what the rendering graph declines elsewhere*), an equality's value substituted, a `HAVING`
+  on a group key moved beneath the aggregate, an `IN` list past 20 turned into a semi-join. Over
+  3,744 connection cases on each emulator #276's last review found nothing else outside a recorded
+  class. The fix is a connection leg for the parameterised half: each statement run through a
+  `CalciteDataSource` over the corpus's containers, the oracle the same connection with the pushdown
+  rules excluded through `Hook.PLANNER`.
 - **Emulator gaps, asserted — done for the two that were wrong; keep the shape.** A skip must be
   earned by detecting the gap, never by asking which endpoint answered: the flat request charge and
   the discarded composite index were both hard-coded to `IsEmulator`, so an emulator that fixed
@@ -3522,9 +3524,10 @@ across documents* and *A join of a container to itself* is the record.
   whole, and under `Emulator` the null test of a parameter that may hold text is one (`WriteDynamicParam`). A
   parameter's null test is what the optional filter `? IS NULL OR x = ?` writes, and what Calcite makes, through a
   connection, of `IS NOT DISTINCT FROM ?` and `IS DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?` and `(x IS NOT
-  NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, which are written whole or computed in process accordingly; a lone
-  surrogate bound there may fail by name where Calcite answers, and over `REAL` they answer where Calcite fails
-  (`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterIsTheOlderWritersWhole`; `docs/08`, 8.4). Older than 3B;
+  NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, the conjunct holding it written whole or computed in process
+  accordingly, and the second's truth test the rendering graph's; a lone surrogate bound there may fail by name where
+  Calcite answers, and over `REAL` the first answers where Calcite fails (`docs/08`, 8.4;
+  `CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Older than 3B;
   the proper fix is the rendering graph reading the null test, which Stage 3 brings with values known at bind (the
   re-plan's PR 3). The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck,
   where the key's declaration proves its order — under `Production` where it holds no string or only characters below
