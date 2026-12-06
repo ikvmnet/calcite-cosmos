@@ -12804,10 +12804,10 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
   as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is
-  that finding of its own and the page holds rows of that statement's answer, as many as its window. A third finding
-  came from an earlier draw of the generator and is in
-  `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
-  answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.
+  that finding of its own and the page holds rows of that statement's answer, as many as its window. A
+  third finding came from an earlier draw of the generator and is in `TODO.md` too: a comparison of two
+  nullable declared strings keeps the rows where both are null. 94 answers were the CLR runtime's own,
+  every one of them a sort of two keys or more done in process.
 
   **Asked once, no order it pushes fails** (*The service's order, asked once*). Over the same 1,000
   items, 1,092 statements, 116 not judged: 64 sent the service an `ORDER BY`, 14 an extreme and 2 a page

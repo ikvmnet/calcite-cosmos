@@ -1583,7 +1583,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// measured to count so, and where the rows that differ hold a character it counts otherwise — and an integer written in
         /// [2^63, 2^64), which it prints one way in a projection and another in a document read whole (section 7). Each leaves a statement
         /// that orders nothing at the service answering another value, which the yardstick meets because
-        /// its keys are drawn from every reading; one that sent an order is judged as any other.
+        /// its keys are drawn from every reading; one that sent an order is judged as any other, and a page
+        /// is one only where its unpaged statement is.
         /// </summary>
         static readonly HashSet<string> Findings = new(StringComparer.Ordinal)
         {

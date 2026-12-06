@@ -1729,15 +1729,16 @@ old wording did not allow for.
   IS NOT TRUE FROM ordering AS c` sends `(IS_BOOL(c.b) ? c.b : null)` twice, with a filter kept in process or
   without. The answer is Calcite's. `CosmosProjectResidualRule` takes the whole column for a fragment equal to
   it, and the split would do the same.
-- **Over a view computing a column, the weakening derived over the view is sent beside the stronger one derived
-  beneath it** — *small, the request alone; since #272.* `CosmosFilterSplitRule` weakens a filter over a projection as
-  it weakens any other, and sends that weakening beside the one the transpose derives beneath the view, so `SELECT
-  t."id" FROM (SELECT c."id", c."DOC", LOWER(JSON_VALUE(c."DOC", '$.s')) AS "ls" FROM products AS c) AS t WHERE CASE
-  WHEN t."ls" = 'q' THEN JSON_VALUE(t."DOC", '$.k') = 'a' ELSE INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel' END`
-  sends `WHERE (((c.k = @p0) OR IS_DEFINED(c.name)) AND (IS_DEFINED(c.name) OR ((c.k = @p1) AND IS_DEFINED(c.s))))`
-  under both targets, where before #272 it sent the second conjunct alone, which implies the first. No answer changes;
-  the service evaluates a test its sibling implies. The proper fix is the facts graph's: relating the two weakenings,
-  so that one is found applied beneath the other or deleted beside it, a change of its own.
+- **Over a view computing a column, the weakening derived over the view is sent beside the stronger one
+  derived beneath it** — *small, the request alone; since #272.* `CosmosFilterSplitRule` weakens a filter over
+  a projection as it weakens any other, and sends that weakening beside the one the transpose derives beneath
+  the view, so `SELECT t."id" FROM (SELECT c."id", c."DOC", LOWER(JSON_VALUE(c."DOC", '$.s')) AS "ls" FROM
+  products AS c) AS t WHERE CASE WHEN t."ls" = 'q' THEN JSON_VALUE(t."DOC", '$.k') = 'a' ELSE
+  INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel' END` sends `WHERE (((c.k = @p0) OR IS_DEFINED(c.name)) AND
+  (IS_DEFINED(c.name) OR ((c.k = @p1) AND IS_DEFINED(c.s))))` under both targets, where before #272 it sent
+  the second conjunct alone, which implies the first. No answer changes; the service evaluates a test its
+  sibling implies. The proper fix is the facts graph's: relating the two weakenings, so that one is found
+  applied beneath the other or deleted beside it, a change of its own.
 
 ### A row's width is weighed at the wire and nowhere else — *medium*
 
