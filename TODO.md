@@ -771,10 +771,9 @@ is not offered, and one thing that cannot be fixed here at all.
   it); `LIKE` with `ESCAPE`, and a bracket-escaping rewrite that would lift the bracket-pattern
   decline (Cosmos `LIKE` reads `[…]` as a character range where SQL does not — measured, and why
   bracket and computed patterns are refused); `TRIM` of a non-space character and `TRUNCATE` to
-  decimal places, both needing Cosmos's two-argument arity **verified** first; `IS DISTINCT FROM`,
-  expressible with the `??` operator once the null-versus-undefined semantics are measured. `IS TRUE`
-  and its family are written over a stored boolean since #181 — `DESIGN.md` under *A cast to a boolean
-  is the stored boolean* — and remain declined over anything else, an arbitrary expression's undefined
+  decimal places, both needing Cosmos's two-argument arity **verified** first. `IS TRUE` and its
+  family are written over a stored boolean since #181 — `DESIGN.md` under *A cast to a boolean is the
+  stored boolean* — and remain declined over anything else, an arbitrary expression's undefined
   arising where a test written at the path cannot see it. `JSON_VALUE(…, RETURNING BOOLEAN)` is the
   nearest candidate to take next: it asserts a boolean rather than parsing one, so it needs no
   declaration to be the stored value, and nothing has asked.

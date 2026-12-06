@@ -3450,10 +3450,10 @@ the row model rather than a pending item.
 `COALESCE` and `NULLIF` need no entry — the validator expands both to `CASE` before a `RexCall`
 exists. Several plausible additions are deliberately absent: `LOG(x, base)` and `SQUARE` are not in
 Calcite's standard table, so nothing can produce them; `CBRT` is, and Cosmos has no counterpart.
-`IS DISTINCT FROM` is declined because reproducing its null semantics over a property that may be
-*undefined* needs a Cosmos behaviour that has not been measured, and a wrong answer is worse than a
-refused pushdown. The `IS TRUE` / `IS FALSE` family was declined for the same reason, and now has
-that behaviour measured over the one operand it is written for — the next section.
+The `IS TRUE` / `IS FALSE` family was declined because reproducing its null semantics over a property
+that may be *undefined* needed a Cosmos behaviour not then measured, and a wrong answer is worse than
+a refused pushdown; it now has that behaviour measured over the one operand it is written for — the
+next section.
 
 #### A cast to a boolean is the stored boolean, where the schema says so
 
