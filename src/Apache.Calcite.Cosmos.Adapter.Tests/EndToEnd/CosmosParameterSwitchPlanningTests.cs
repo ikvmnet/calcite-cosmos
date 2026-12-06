@@ -281,7 +281,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// sent there under both targets, the document column compared as the document, in an <c>IN</c> or in a
         /// <c>NULLIF</c>, the partition key's <c>VARIANT</c> compared with a parameter, an integer sum compared with one,
         /// and a <c>REAL</c> or <c>DOUBLE</c> comparison with one. Wrong answers left, older than the switch
-        /// (<c>TODO.md</c>). A comparison of the document column projected alone is computed in process.
+        /// (<c>TODO.md</c>). A comparison of the document column projected alone is computed in process only against a
+        /// parameter: against a literal or another column it is sent as the document, and an <c>IN</c> holding both sends
+        /// the literal's equality and computes the parameter's in process.
         /// </summary>
         [Fact]
         public void ASelectListsConditionIsWrittenWholeAsBefore()
@@ -304,6 +306,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     (Case("products", "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 2147483647 < ?"), "((((IS_NUMBER(c.n) ? c.n : null) + @p0) < @p1) ? @p2 : @p3)"),
                     (Case("products", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING REAL) < ?"), "(((IS_NUMBER(c.x) ? c.x : null) < @p0) ? @p1 : @p2)"),
                     (Case("products", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING DOUBLE) = ?"), "((NOT IS_NULL(@p1) AND ((IS_NUMBER(c.x) ? c.x : null) = @p0)) ? @p2 : @p3)"),
+                    ($"SELECT c.\"id\", {Doc} > 'a' FROM ordering AS c", "\"EXPR$1\": (c > @p0)"),
+                    ($"SELECT c.\"id\", {Doc} = c.\"id\" FROM ordering AS c", "\"EXPR$1\": (c = c.id)"),
                 })
                 {
                     var (plan, queries) = Plan(sql, containers);
@@ -313,6 +317,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
                 var (alone, _) = Plan($"SELECT c.\"id\", {Doc} = ? FROM ordering AS c", containers);
                 ReadsInProcess(alone).Should().BeTrue($"{target}: the comparison projected alone is Calcite's: {alone}");
+
+                var (mixed, split) = Plan($"SELECT c.\"id\", {Doc} IN (?, 'x') FROM ordering AS c", containers);
+                ReadsInProcess(mixed).Should().BeTrue($"{target}: the parameter's equality is Calcite's: {mixed}");
+                split.Single().Sql.Should().Contain(": (c = @p0)", $"{target}: the literal's equality is sent as the document");
             }
         }
 
@@ -583,7 +591,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A truth test of a comparison with a parameter, and <c>IS DISTINCT FROM</c> a parameter, are sent under Production
         /// where the plan proves a form of them, as against a literal (Chapter 8.4); <c>IS NOT DISTINCT FROM</c> one is
-        /// computed in process, as against a literal.
+        /// computed in process, as against a literal. That is each as it reaches this harness's plan; through a
+        /// connection Calcite rewrites both distinctness tests first
+        /// (<c>CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterIsTheOlderWritersWhole</c>).
         /// </summary>
         [Fact]
         public void ATruthTestOfAComparisonWithAParameterIsSentWhereThePlanProvesAFormOfIt()
