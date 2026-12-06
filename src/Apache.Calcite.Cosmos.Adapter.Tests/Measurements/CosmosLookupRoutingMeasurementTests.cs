@@ -89,11 +89,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 async Task Seed(string key, string json)
                 {
                     using var stream = new System.IO.MemoryStream(Encoding.UTF8.GetBytes(json));
-                    using var response = await container.CreateItemStreamAsync(stream, new PartitionKey(key), cancellationToken: cts.Token);
-
-                    // A conflict is a rerun against a surviving database, and the document is there.
-                    if (response.StatusCode != System.Net.HttpStatusCode.Conflict)
-                        response.EnsureSuccessStatusCode();
+                    using var response = await container.UpsertItemStreamAsync(stream, new PartitionKey(key), cancellationToken: cts.Token);
+                    response.EnsureSuccessStatusCode();
                 }
 
                 var seed = new List<Task>();
