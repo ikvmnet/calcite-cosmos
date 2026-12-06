@@ -274,15 +274,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             broken.Available.Should().BeFalse("a generation whose every run fails would decline every question at a bundle's cost");
 
             using var gate = new ManualResetEventSlim(false);
+            var wait = TimeSpan.FromMilliseconds(200);
             var waiting = new RenderingOracle(new RenderingGraph(() =>
             {
                 gate.Wait();
                 return Measured;
-            }), wait: TimeSpan.FromMilliseconds(200));
-            var plan = Stopwatch.StartNew();
-            foreach (var label in new[] { "a", "b", "c", "d", "e", "f", "g", "h" })
-                Ask(waiting, [Ne(Text(LabelPath), label)]).Declined.Should().Be(RenderingOracle.Unavailable, "a question waits for the build no longer than it is told");
-            plan.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1), "eight questions wait one wait, not eight");
+            }), wait: wait);
+
+            // Each question is timed beside the same question answered from memory, which imports it as a decline does and
+            // neither waits nor declines, so that slowness the two share cancels: what it takes beyond that is its wait.
+            var labels = new[] { "a", "b", "c", "d", "e", "f", "g", "h" };
+            var ready = Oracle();
+            await ready.Ready;
+            foreach (var label in labels)
+                Ask(ready, [Ne(Text(LabelPath), label)]).Declined.Should().BeNull();
+
+            var waits = new List<(string Label, TimeSpan Beyond)>();
+            foreach (var label in labels)
+            {
+                var question = Ne(Text(LabelPath), label);
+                var asked = Stopwatch.GetTimestamp();
+                var answer = Ask(waiting, [question]);
+                var declined = Stopwatch.GetTimestamp();
+                Ask(ready, [question]).Cost.Hits.Should().Be(1);
+                waits.Add((label, Stopwatch.GetElapsedTime(asked, declined) - Stopwatch.GetElapsedTime(declined)));
+                (answer.Declined, answer.Of(question).Reason).Should().Be((RenderingOracle.Unavailable, "declined: unavailable: no generation within " + wait), "the oracle waits the wait it is told");
+            }
+
+            waits.Where(w => w.Beyond >= wait / 2).Select(w => w.Label).Should().Equal(["a"], "eight questions wait one wait, not eight");
+            waits[0].Beyond.Should().BeLessThan(wait * 5, "a question waits for the build no longer than it is told");
             gate.Set();
             await waiting.Ready;
             (Ask(waiting, [NotBikes]).Of(NotBikes).Kind, waiting.Available, waiting.Counts).Should().Be((RenderingVerdictKind.Proven, true, (0L, 1L, 8L)));
