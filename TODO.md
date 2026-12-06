@@ -3564,8 +3564,9 @@ across documents* and *A join of a container to itself* is the record.
   `JSON_VALUE(… RETURNING INTEGER) + 2147483647 < ?` answers otherwise where Calcite's `INTEGER` sum wraps; and a `REAL`
   comparison, and a `DOUBLE` one over a path that may hold a whole number, with a parameter answer where Calcite fails
   reading the number. A comparison of the document column projected alone is computed in process only against a
-  parameter: against a literal or another column it is sent as the document, `c."DOC" > 'a'` as `(c > @p0)`, and an
-  `IN` holding both sends the literal's equality and computes the parameter's in process. Main sends the same texts
+  parameter: against a literal or another column it is sent as the document, `c."DOC" > 'a'` as `(c > @p0)`, and an `IN`
+  holding both sends the literal's equality and computes the parameter's in process. A `LIKE` of it with a literal
+  pattern may be sent too, `c."DOC" LIKE '{%'` as `STARTSWITH(c, @p0)`. Main sends the same texts
   (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
   The fix is the select list's condition read through the rendering graph, which reads the document column as its text
   (`SqlValue.Json`) and proves no form of the rest: 3D's.

@@ -283,7 +283,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// and a <c>REAL</c> or <c>DOUBLE</c> comparison with one. Wrong answers left, older than the switch
         /// (<c>TODO.md</c>). A comparison of the document column projected alone is computed in process only against a
         /// parameter: against a literal or another column it is sent as the document, and an <c>IN</c> holding both sends
-        /// the literal's equality and computes the parameter's in process.
+        /// the literal's equality and computes the parameter's in process. A <c>LIKE</c> of it with a literal pattern may
+        /// be sent too.
         /// </summary>
         [Fact]
         public void ASelectListsConditionIsWrittenWholeAsBefore()
@@ -308,6 +309,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     (Case("products", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING DOUBLE) = ?"), "((NOT IS_NULL(@p1) AND ((IS_NUMBER(c.x) ? c.x : null) = @p0)) ? @p2 : @p3)"),
                     ($"SELECT c.\"id\", {Doc} > 'a' FROM ordering AS c", "\"EXPR$1\": (c > @p0)"),
                     ($"SELECT c.\"id\", {Doc} = c.\"id\" FROM ordering AS c", "\"EXPR$1\": (c = c.id)"),
+                    ($"SELECT c.\"id\", {Doc} LIKE '{{%' FROM ordering AS c", "\"EXPR$1\": STARTSWITH(c, @p0)"),
                 })
                 {
                     var (plan, queries) = Plan(sql, containers);
