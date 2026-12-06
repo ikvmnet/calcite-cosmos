@@ -4978,8 +4978,8 @@ across documents* and *A join of a container to itself* is the record.
 - **The in-process judge of an opaque weakening fills typed fields alone** — *done at h15.* `CalciteInProcess` fills a
   field read as text or JSON, a view's column among them, as the reader renders it, so line 1c judges those conjuncts
   too: none is left out at the pull request's size.
-- **Past source A's cap no judge draws two places set together beside the others absent but by chance, and lines 1, 2
-  and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
+- **Past source A's cap no judge draws two or more places set together beside the others absent but by chance, and lines
+  1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
   places where there are no more than its cap, and otherwise the *i*-th value of each place beside the *i*-th of every
   other, then draws at random. Line 13 adds each value set alone beside the others at their first
   (`RenderingDocumentSampler.Apart`); lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart. So a
@@ -4988,8 +4988,8 @@ across documents* and *A join of a container to itself* is the record.
   finds such a row, partition 147's `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}` and 267's
   `{"metadata":true,"price":"30"}`. Nor does line 13's in-process claim set a binding field a conjunct reads only
   through an opaque term (`c.id` in partition 416), so such a conjunct is judged in process on no document, and one
-  reaching line 13's witness fails. Drawing pairs, or apart in lines 1, 2 and 1c, multiplies their documents by the
-  places a bundle reads, which wants measuring.
+  reaching line 13's witness fails. Drawing two or three places set together, or apart in lines 1, 2 and 1c, multiplies
+  their documents, which wants measuring.
 - **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
   `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
   first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,
