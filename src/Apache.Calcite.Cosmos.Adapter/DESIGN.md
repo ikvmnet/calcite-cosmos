@@ -8081,10 +8081,14 @@ conflates as much. So a name one operator of the universe carries is its key, an
 carries is keyed by the name and the static field that declares it, whatever their kinds: `+#PLUS`, `+#CHECKED_PLUS`,
 `POWER#POWER_PG`. No list chooses which of them keeps the bare name, and so no judgment of meaning enters: a row measured
 for one of them names that one's key. An operator no field declares is a wrapping of a function, Calcite's spatial
-functions one a method, and is keyed by the method behind it, so each overload of `ST_POINT` is its own. A host's own function is keyed `udf|name|signature` by the method behind it,
-computed each time it is met and held nowhere, so a host function named `REVERSE` never borrows the built-in's rows, and
-nothing a schema declares reaches a process-wide table. The universe and the key table are static because Calcite's
-operator tables are fixed for the process: a raw fact, the same for every schema.
+functions one a method, and where its name is shared it is keyed by the method behind it, so each overload of `ST_POINT`
+is its own. A host's own function is keyed `udf|name|` and what backs it: a reflective function's method; an aggregate
+class's class with its `init`, `add`, `merge` and `result` methods; and for any other, `object:` with the function's
+class, parameters and result type. Nothing but the object tells two objects of one class apart, and nothing may hold the
+object, so two alike in all of these share a key, as Calcite's own equality takes their wrappings and the calls over them
+to be one. The key is computed each time it is met and held nowhere, so a host function named `REVERSE` never borrows the
+built-in's rows, and nothing a schema declares reaches a process-wide table. The universe and the key table are static
+because Calcite's operator tables are fixed for the process: a raw fact, the same for every schema.
 
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
 `OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every key

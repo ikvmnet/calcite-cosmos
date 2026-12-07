@@ -202,6 +202,98 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A host's function is keyed by what backs it: aggregates of one name over three classes apart and two made over
+        /// one class alike; functions of one name over two methods apart; and a function no method backs by its class, its
+        /// parameters and its result, which two objects of one class share, as Calcite's own equality takes their
+        /// wrappings, and calls over them, to be one. Two wrappings of one function object are alike.
+        /// </summary>
+        [Fact]
+        public void AHostFunctionIsKeyedByWhatBacksIt()
+        {
+            static string Aggregate(Type type) => CosmosOperatorKey.Of(Wrap("MY_AGG", AggregateFunctionImpl.create((java.lang.Class)type)));
+            var aggregates = new[] { typeof(SumOfIntegers), typeof(GreatestOfIntegers), typeof(SumOfDoubles) }.Select(Aggregate).ToList();
+            aggregates.Should().OnlyHaveUniqueItems().And.OnlyContain(key => CosmosOperatorKey.IsHost(key) && CosmosOperatorKey.NameOf(key) == "MY_AGG");
+            Aggregate(typeof(SumOfIntegers)).Should().Be(aggregates[0], "two aggregates made over one class are one aggregate");
+
+            var functions = java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions");
+            string Reflective(string method) => CosmosOperatorKey.Of(Wrap("F", ScalarFunctionImpl.create(functions.getMethod(method, java.lang.Class.forName("java.lang.String")))));
+            Reflective("upper").Should().NotBe(Reflective("lower")).And.Be(Reflective("upper"));
+
+            var upper = new Tagged("upper", org.apache.calcite.sql.type.SqlTypeName.VARCHAR);
+            var first = Wrap("F", upper);
+            var second = Wrap("F", new Tagged("lower", org.apache.calcite.sql.type.SqlTypeName.VARCHAR));
+            CosmosOperatorKey.Of(first).Should().StartWith(CosmosOperatorKey.HostPrefix + "F|" + CosmosOperatorKey.ObjectPart).And.Be(CosmosOperatorKey.Of(second));
+            CosmosOperatorKey.Of(Wrap("F", upper)).Should().Be(CosmosOperatorKey.Of(first), "two wrappings of one function are one");
+            CosmosOperatorKey.Of(Wrap("F", new Tagged("upper", org.apache.calcite.sql.type.SqlTypeName.INTEGER))).Should().NotBe(CosmosOperatorKey.Of(first), "a result Calcite types apart is keyed apart");
+
+            var rex = new RexBuilder(new JavaTypeFactoryImpl());
+            var text = rex.makeInputRef(rex.getTypeFactory().createSqlType(org.apache.calcite.sql.type.SqlTypeName.VARCHAR), 0);
+            first.equals(second).Should().BeTrue("Calcite's own equality takes two wrappings of one class's objects to be one operator");
+            rex.makeCall(first, text).equals(rex.makeCall(second, text)).Should().BeTrue("and a call over each to be one call");
+        }
+
+        /// <summary>An aggregate a host declares, summing integers.</summary>
+        public class SumOfIntegers
+        {
+
+            public static int init() => 0;
+
+            public static int add(int accumulator, int value) => accumulator + value;
+
+            public static int result(int accumulator) => accumulator;
+
+        }
+
+        /// <summary>An aggregate a host declares, the greatest of integers.</summary>
+        public class GreatestOfIntegers
+        {
+
+            public static int init() => int.MinValue;
+
+            public static int add(int accumulator, int value) => Math.Max(accumulator, value);
+
+            public static int result(int accumulator) => accumulator;
+
+        }
+
+        /// <summary>An aggregate a host declares, summing doubles.</summary>
+        public class SumOfDoubles
+        {
+
+            public static double init() => 0;
+
+            public static double add(double accumulator, double value) => accumulator + value;
+
+            public static double result(double accumulator) => accumulator;
+
+        }
+
+        /// <summary>A function a host implements itself, no method behind it, each object told by its tag alone.</summary>
+        sealed class Tagged(string tag, org.apache.calcite.sql.type.SqlTypeName result) : org.apache.calcite.schema.ScalarFunction
+        {
+
+            public string Tag => tag;
+
+            public org.apache.calcite.rel.type.RelDataType getReturnType(org.apache.calcite.rel.type.RelDataTypeFactory types) => types.createSqlType(result);
+
+            public java.util.List getParameters() => java.util.Arrays.asList(new Text());
+
+            sealed class Text : org.apache.calcite.schema.FunctionParameter
+            {
+
+                public int getOrdinal() => 0;
+
+                public string getName() => "s";
+
+                public org.apache.calcite.rel.type.RelDataType getType(org.apache.calcite.rel.type.RelDataTypeFactory types) => types.createSqlType(org.apache.calcite.sql.type.SqlTypeName.VARCHAR);
+
+                public bool isOptional() => false;
+
+            }
+
+        }
+
+        /// <summary>
         /// <c>ITEM</c>, <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> carry the base and the
         /// safety the key and the path reader rely on, at the running build, and each is keyed apart.
         /// </summary>

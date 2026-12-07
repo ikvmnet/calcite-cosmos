@@ -31,13 +31,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <see cref="CosmosOperators"/>, the geography table and the full-text table. An operator two fields hold takes the
     /// first table's, in that order, and that table's first field by name. An operator no field holds is a wrapping of a
     /// function, Calcite's spatial functions as the spatial library wraps them, one a method. Where its name is shared it
-    /// is keyed by its function's identity, the method that backs it, so each overload of <c>ST_POINT</c> is its own.
+    /// is keyed by the method that backs it, so each overload of <c>ST_POINT</c> is its own.
     /// </para>
     /// <para>
-    /// <b>An operator the universe does not hold</b> is a host's own function, keyed <c>udf|name|signature</c> by the method
-    /// that backs it. That key is computed from the operator each time one is met and held nowhere, so nothing a schema
-    /// declares reaches a process-wide table, and no row or spelling names one: a host's function named <c>REVERSE</c>
-    /// never borrows the built-in's rows.
+    /// <b>An operator the universe does not hold</b> is a host's own function, keyed <c>udf|name|</c> and what backs it: a
+    /// reflective function's method; an aggregate class's class, with its <c>init</c>, <c>add</c>, <c>merge</c> and
+    /// <c>result</c> methods; and for any other, <see cref="ObjectPart"/> with the function's class, its parameters and its
+    /// result type. Nothing but the object tells two objects of one class apart, and nothing holds the object, so two
+    /// alike in all of these share a key, as Calcite's own equality takes their wrappings, and calls over them, to be one.
+    /// The key is computed from the operator each time one is met and held nowhere, so nothing a schema declares reaches a
+    /// process-wide table, and no row or spelling names one: a host's function named <c>REVERSE</c> never borrows the
+    /// built-in's rows.
     /// </para>
     /// </remarks>
     internal static class CosmosOperatorKey
@@ -48,6 +52,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
         /// <summary>What separates a shared name from the declaring field that tells its operators apart.</summary>
         public const char FieldSeparator = '#';
+
+        /// <summary>What the part of a host's key after its name begins with where no method backs the function.</summary>
+        public const string ObjectPart = "object:";
 
         static readonly Keyed Table = Build();
 
@@ -161,29 +168,41 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         }
 
         /// <summary>
-        /// What backs a host's operator: the method of a function Calcite reflects over, and otherwise the function's
-        /// class with its parameters' names, or the operator's own class where it wraps no function.
+        /// What backs an operator no field declares: a reflective function's method; an aggregate class's class and its
+        /// methods; and otherwise <see cref="ObjectPart"/> with the function's class, parameters and result type, or the
+        /// operator's own class where it wraps no function.
         /// </summary>
         static string Signature(SqlOperator op)
         {
-            var function = op switch
+            switch (op switch { SqlUserDefinedFunction scalar => scalar.getFunction(), SqlUserDefinedAggFunction aggregate => aggregate.function, _ => null })
             {
-                SqlUserDefinedFunction scalar => scalar.getFunction(),
-                SqlUserDefinedAggFunction aggregate => aggregate.function,
-                _ => null,
-            };
+                case ReflectiveFunctionBase reflected:
+                    return Method(reflected.method);
 
-            if (function is ReflectiveFunctionBase reflected)
-                return reflected.method.getDeclaringClass().getName() + "." + reflected.method.getName()
-                    + "(" + string.Join(",", reflected.method.getParameterTypes().Select(t => t.getName())) + ")";
-            if (function is not null)
-            {
-                var parameters = function.getParameters();
-                return function.GetType().FullName + "(" + string.Join(",", Enumerable.Range(0, parameters.size()).Select(i => ((org.apache.calcite.schema.FunctionParameter)parameters.get(i)).getName())) + ")";
+                case AggregateFunctionImpl aggregate:
+                    return aggregate.declaringClass.getName() + ":" + string.Join(";", new[] { aggregate.initMethod, aggregate.addMethod, aggregate.mergeMethod, aggregate.resultMethod }.Where(m => m is not null).Select(m => Method(m!)));
+
+                case org.apache.calcite.schema.Function function:
+                    var types = new org.apache.calcite.jdbc.JavaTypeFactoryImpl();
+                    var parameters = function.getParameters();
+                    var result = function switch
+                    {
+                        org.apache.calcite.schema.ScalarFunction scalar => " " + scalar.getReturnType(types).getFullTypeString(),
+                        org.apache.calcite.schema.AggregateFunction aggregate => " " + aggregate.getReturnType(types).getFullTypeString(),
+                        _ => "",
+                    };
+                    return ObjectPart + function.GetType().FullName + "("
+                        + string.Join(", ", Enumerable.Range(0, parameters.size()).Select(i => (org.apache.calcite.schema.FunctionParameter)parameters.get(i)).Select(p => p.getName() + " " + p.getType(types).getFullTypeString()))
+                        + ")" + result;
+
+                default:
+                    return ObjectPart + op.getClass().getName();
             }
-
-            return op.getClass().getName();
         }
+
+        /// <summary>A Java method as its declaring class, its name and its parameters' types.</summary>
+        static string Method(java.lang.reflect.Method method) =>
+            method.getDeclaringClass().getName() + "." + method.getName() + "(" + string.Join(",", method.getParameterTypes().Select(t => t.getName())) + ")";
 
     }
 
