@@ -28,9 +28,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <para>
     /// <b>A schema function is held through its function.</b> Calcite wraps each function a schema declares in a
     /// <c>SqlUserDefinedFunction</c> of its own every time it validates a call, so the wrapping is never the same object
-    /// twice. The universe holds the function object instead: the adapter's own declarations, each the operator it
-    /// presents, and the full-text package's functions, wrapped here as Calcite would wrap them, one operator a name
-    /// whatever its arities, so that <see cref="All"/> is a list of operators and any later wrapping of one of those
+    /// twice. The universe holds the function object instead: the one each of its operators wraps, so that a geography
+    /// function a host declares on its schema is the geography table's operator; the adapter's own declarations, each the
+    /// operator it presents; and the full-text package's functions, wrapped here as Calcite would wrap them, one operator a
+    /// name whatever its arities, so that <see cref="All"/> is a list of operators and any later wrapping of one of those
     /// functions is the operator of its name.
     /// </para>
     /// </remarks>
@@ -84,11 +85,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 return null;
             if (Read.Sources.ContainsKey(op))
                 return op;
-            if (op is SqlUserDefinedFunction wrapping && wrapping.getFunction() is { } function && Read.Functions.TryGetValue(function, out var held))
+            if (FunctionOf(op) is { } function && Read.Functions.TryGetValue(function, out var held))
                 return held;
 
             return null;
         }
+
+        /// <summary>The function an operator wraps, as Calcite wraps a schema's scalar or aggregate function; none for any other.</summary>
+        static object? FunctionOf(SqlOperator op) => op switch
+        {
+            SqlUserDefinedFunction scalar => scalar.getFunction(),
+            SqlUserDefinedAggFunction aggregate => aggregate.function,
+            _ => null,
+        };
 
         /// <summary>What the walk found: the operators in order, each one's sources, and the operator each held function is.</summary>
         sealed record Enumerated(IReadOnlyList<SqlOperator> Operators, IReadOnlyDictionary<SqlOperator, IReadOnlyList<string>> Sources, IReadOnlyDictionary<object, SqlOperator> Functions);
@@ -123,14 +132,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             foreach (var op in InternalOperators())
                 Add(op, Internal);
 
-            // The schema functions: the adapter's own declarations are the operators they present, already walked; the
-            // full-text package's are wrapped once here, as Calcite wraps a schema's function, and held through it. The
+            // The functions held: each a walked operator wraps is that operator, the geography table's and the spatial
+            // library's among them, so Calcite's own wrapping of the same function, made when a schema declares it, is the
+            // operator the table holds; and the adapter's own declarations are the operators they present.
+            var functions = new Dictionary<object, SqlOperator>(ReferenceEqualityComparer.Instance);
+            foreach (var op in operators)
+                if (FunctionOf(op) is { } wrapped)
+                    functions.TryAdd(wrapped, op);
+            foreach (var (_, declared) in SchemaFunctions().Where(f => f.Function is CosmosSchemaFunction))
+                functions.TryAdd(declared, ((CosmosSchemaFunction)declared).Operator);
+
+            // The full-text package's are wrapped once here, as Calcite wraps a schema's function, and held through it. The
             // package declares a function object for each arity of a name, so a name is one operator, the wrapping of its
             // first function, and each of its functions is that operator, as each of the adapter's declarations of one
             // name is the one operator it presents.
-            var functions = new Dictionary<object, SqlOperator>(ReferenceEqualityComparer.Instance);
-            foreach (var (_, declared) in SchemaFunctions().Where(f => f.Function is CosmosSchemaFunction))
-                functions.TryAdd(declared, ((CosmosSchemaFunction)declared).Operator);
             foreach (var named in Wrapped(SchemaFunctions().Where(f => f.Function is not CosmosSchemaFunction)).GroupBy(w => w.getName(), StringComparer.Ordinal))
             {
                 var held = named.First();

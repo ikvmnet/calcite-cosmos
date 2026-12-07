@@ -4904,7 +4904,8 @@ array.
 
 **A schema function is held through its function.** Calcite wraps a function a schema declares in a
 `SqlUserDefinedFunction` of its own each time it validates a call naming it, so no wrapping is the same object twice. The
-universe holds the function object, and a wrapping of a function it holds is that function's operator, whoever made it.
+universe holds the function object each of its operators wraps, and a wrapping of a function it holds is that function's
+operator, whoever made it: a geography function a host declares on its schema is the geography table's operator.
 The full-text package declares a function for each arity of a name, and the universe holds one operator a name, which
 each of them is. Any other schema function is the host's.
 

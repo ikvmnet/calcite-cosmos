@@ -11,6 +11,9 @@ using FluentAssertions;
 
 using org.apache.calcite.jdbc;
 using org.apache.calcite.prepare;
+using org.apache.calcite.rel;
+using org.apache.calcite.rel.core;
+using org.apache.calcite.rex;
 using org.apache.calcite.schema.impl;
 using org.apache.calcite.sql;
 using org.apache.calcite.sql.fun;
@@ -112,6 +115,42 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosOperatorKey.Of(SqlStdOperatorTable.DATETIME_PLUS).Should().Be("+#DATETIME_PLUS");
             CosmosOperatorKey.Of(SqlLibraryOperators.POWER_PG).Should().Be("POWER#POWER_PG");
             CosmosOperatorKey.Of(SqlLibraryOperators.ILIKE).Should().NotBe(CosmosOperatorKey.Of(SqlStdOperatorTable.LIKE));
+        }
+
+        /// <summary>
+        /// Calcite's own wrapping of a function an operator of the universe wraps is that operator, whoever declared the
+        /// function: each of the geography table's functions a host declares on its schema, overloads included, keys as the
+        /// table's operator, through a catalog reader and through a connection's conversion of a statement; and every
+        /// function the universe's operators wrap, the spatial library's among them, wrapped anew, is the operator it was.
+        /// </summary>
+        [Fact]
+        public void ACalciteWrappingOfAHeldFunctionIsItsOperator()
+        {
+            var wrapped = CosmosOperatorUniverse.All.Select(op => (Operator: op, Function: FunctionOf(op))).Where(p => p.Function is not null).ToList();
+            wrapped.Should().NotBeEmpty();
+            foreach (var (op, function) in wrapped)
+                CosmosOperatorUniverse.HeldAs(Wrap(op.getName(), (org.apache.calcite.schema.Function)function!)).Should().BeSameAs(op, "a wrapping of {0}'s function is {0}", CosmosOperatorKey.Of(op));
+
+            var table = CosmosOperatorUniverse.All.Where(op => CosmosOperatorUniverse.SourcesOf(op)[0] == CosmosOperatorUniverse.Geography).ToDictionary(op => FunctionOf(op)!, op => op, ReferenceEqualityComparer.Instance);
+            var root = CalciteSchema.createRootSchema(false, false);
+            Apache.Calcite.Geography.Schema.GeographySchema.AddTo(root.plus());
+            var reader = new CalciteCatalogReader(root, java.util.Collections.emptyList(), new JavaTypeFactoryImpl(), new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties()));
+            var declared = reader.getOperatorList().toArray().OfType<SqlUserDefinedFunction>().ToList();
+            declared.Should().HaveCount(AtBuild355[CosmosOperatorUniverse.Geography]);
+            foreach (var wrapping in declared)
+            {
+                CosmosOperatorUniverse.Holds(wrapping).Should().BeTrue("{0} is the geography table's", wrapping.getName());
+                CosmosOperatorKey.Of(wrapping).Should().Be(CosmosOperatorKey.Of(table[wrapping.getFunction()]));
+            }
+
+            declared.Where(w => w.getName() == "CLR_ST_GEOG_ADDPOINT").Select(CosmosOperatorKey.Of)
+                .Should().BeEquivalentTo("CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint", "CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPointAtIndex");
+
+            var converted = Converted(root => Apache.Calcite.Geography.Schema.GeographySchema.AddTo(root),
+                "SELECT CLR_ST_GEOG_DISTANCE(CLR_ST_GEOG_GEOMFROMTEXT('POINT(1 2)'), CLR_ST_GEOG_GEOMFROMTEXT('POINT(3 4)')) FROM (VALUES (1)) AS t(x)");
+            converted.Select(call => call.getOperator()).Should().OnlyContain(op => op is SqlUserDefinedFunction && CosmosOperatorUniverse.Holds(op));
+            converted.Select(call => CosmosOperatorKey.Of(call.getOperator()))
+                .Should().Equal("CLR_ST_GEOG_DISTANCE", "CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText", "CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText");
         }
 
         /// <summary>
@@ -281,7 +320,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>A function wrapped as Calcite wraps a schema's function when a call names it: the catalog reader's operator for it.</summary>
-        static SqlUserDefinedFunction Wrap(string name, org.apache.calcite.schema.Function function)
+        static SqlOperator Wrap(string name, org.apache.calcite.schema.Function function)
         {
             var root = CalciteSchema.createRootSchema(false, false);
             root.plus().add(name, function);
@@ -289,10 +328,77 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var reader = new CalciteCatalogReader(root, java.util.Collections.emptyList(), new JavaTypeFactoryImpl(), new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties()));
             var list = reader.getOperatorList();
             for (var i = 0; i < list.size(); i++)
-                if (list.get(i) is SqlUserDefinedFunction wrapping && ReferenceEquals(wrapping.getFunction(), function))
+                if (list.get(i) is SqlOperator wrapping && ReferenceEquals(FunctionOf(wrapping), function))
                     return wrapping;
 
             throw new InvalidOperationException($"The catalog reader wraps no function {name}.");
+        }
+
+        /// <summary>The function an operator wraps, as Calcite wraps a schema's scalar or aggregate function; none for any other.</summary>
+        static object? FunctionOf(SqlOperator op) => op switch
+        {
+            SqlUserDefinedFunction scalar => scalar.getFunction(),
+            SqlUserDefinedAggFunction aggregate => aggregate.function,
+            _ => null,
+        };
+
+        /// <summary>
+        /// The calls of a statement as a connection converts it, over a root the given action declares functions on: every
+        /// call of every expression of the converted plan, outermost first.
+        /// </summary>
+        static List<RexCall> Converted(Action<org.apache.calcite.schema.SchemaPlus> declare, string sql)
+        {
+            var connectionString = new Apache.Calcite.Data.CalciteConnectionStringBuilder { CaseSensitive = true }.ConnectionString;
+            using var connection = new Apache.Calcite.Data.CalciteDataSourceBuilder(connectionString).ConfigureRootSchema(declare).Build().CreateConnection();
+            connection.Open();
+
+            var plans = new List<RelNode>();
+            using (org.apache.calcite.runtime.Hook.CONVERTED.addThread(new Capture(plans)))
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = "EXPLAIN PLAN FOR " + sql;
+                command.ExecuteScalar();
+            }
+
+            var calls = new List<RexCall>();
+            void Walk(RexNode node)
+            {
+                if (node is not RexCall call)
+                    return;
+
+                calls.Add(call);
+                foreach (var operand in call.getOperands().toArray().Cast<RexNode>())
+                    Walk(operand);
+            }
+
+            void Visit(RelNode rel)
+            {
+                if (rel is Project project)
+                    foreach (var expression in project.getProjects().toArray().Cast<RexNode>())
+                        Walk(expression);
+                if (rel is Filter filter)
+                    Walk(filter.getCondition());
+                foreach (var input in rel.getInputs().toArray().Cast<RelNode>())
+                    Visit(input);
+            }
+
+            plans.Should().NotBeEmpty("the connection converted the statement");
+            Visit(plans[0]);
+            return calls;
+        }
+
+        /// <summary>Keeps each plan Calcite's conversion hook hands it.</summary>
+        sealed class Capture(List<RelNode> plans) : java.util.function.Consumer
+        {
+
+            public void accept(object o)
+            {
+                if (o is RelNode rel)
+                    plans.Add(rel);
+            }
+
+            public java.util.function.Consumer andThen(java.util.function.Consumer after) => throw new NotSupportedException();
+
         }
 
     }
