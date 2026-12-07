@@ -95,8 +95,10 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **Variadic full text functions through a schema** | Up to 16 arguments. Chain the operator table for more. |
 | **Vector search over undeclared paths** | Declined. *Cosmos requires a vector policy.* |
 | **No `GEOGRAPHY` type** | Mixed planar/geodesic expressions are not refused. *Calcite's type system.* |
-| **Spatial predicates are never weakened and rechecked** | Ellipsoid vs sphere disagree near boundaries. *Measured.* |
-| **`ST_ISVALIDDETAILED`, geodesic `ST_AREA`** | Not offered. *Not done.* |
+| **Spatial predicates are never weakened and rechecked** | The package agrees with the service closely, not exactly — as measured on the emulator, about a centimetre apart 1,100 km from a line, and 4.75 m apart 1,850 km from a polygon whose ring both read alike — so a recheck could drop a row that close to a threshold. *Measured.* |
+| **A polygon's outer ring with more than half the earth on its left** — wound clockwise around a smaller region, or counter-clockwise around a larger one | Pushed, the service reads the region on the ring's left; in process the package reads the smaller region, so a query over points keeps opposite rows (Chapter 18.9). Wind each outer ring counter-clockwise, around less than half the earth. How the two read a polygon with a hole was not measured. *Measured; this adapter's to close, not done yet.* |
+| **`CLR_ST_GEOG_ISVALID` on a line between antipodes, or a ring that is not closed** | The service says invalid; in process the package says valid for most such lines, or cannot read the ring and the query fails. Over a stored shape the call is pushed and gets the service's answer; a query that also selects a stored ring that is not closed as a geometry fails either way. *The line is the geography package's ([calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200)); the ring is this adapter's trade, sending a stored shape to the service rather than reading it.* |
+| **`ST_ISVALIDDETAILED`; `ST_AREA` at the service** | Not offered; the package's `CLR_ST_GEOG_AREA` runs in process. *Not done.* |
 
 ## Writing
 

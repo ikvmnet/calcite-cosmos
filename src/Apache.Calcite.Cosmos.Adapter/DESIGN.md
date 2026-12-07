@@ -5293,7 +5293,9 @@ so no scalar conversion reorders the rows.
 
 None of that changed. What changed is that
 [`Apache.Calcite.Geography`](https://github.com/ikvmnet/calcite-dotnet) supplies a family of
-`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, over S2.
+`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, as the service does:
+distances on the ellipsoid, and, measured on the emulator, the edge between two vertices drawn as a
+great-circle arc. Which side of a polygon's ring is inside, the two decide by different rules (below).
 
 **There is still no `GEOGRAPHY` type, and that is a decision rather than an omission.** A geography
 and a geometry are the same type carried by the same class, and the operator's name is the whole of
@@ -5467,11 +5469,50 @@ parameter as it does a literal.
 
 **What is still out is the loose bound with a recheck above.** `CosmosFilterSplitRule` pushes a
 weakened predicate and rechecks the original in process, which needs an in-process answer that agrees
-with the service. The geography package computes one over S2, and nothing has measured whether it
-agrees with Cosmos at a polygon edge, across the antimeridian, at the poles, or on a distance sitting
-exactly on a threshold — a sphere and an ellipsoid differ by tenths of a percent, far more than enough
-to disagree about a threshold, and a recheck that disagrees discards rows the service returned. Until
-that measurement exists these push exactly or they do not push at all.
+with the service. Measured, the package's comes close: between two points its distances agree with the
+service's to eight significant digits or better, across the antimeridian and near the pole as well,
+from a point to a line to seven, and from a point to a polygon whose ring both read alike to six.
+Both draw an edge as a great-circle arc, and in every case measured on the emulator they put an edge
+in the same place to within a micrometre. (The point-to-point distances were measured against an
+account first, and the emulator reproduces them to every printed digit; the rest was measured on the
+emulator alone.) Close is not equal. A distance from a point 1,850 km outside a polygon differed by
+4.75 m, and a recheck that disagrees discards a row the service returned, so these push exactly or
+they do not push at all. A recheck would also read a ring as the package does, which is not always the
+region the service chose its rows by (below).
+
+**A polygon's ring is read two ways, and the calls still push.** The service reads a ring by its
+winding, the region on its left being inside. The package's `S2Geographies.ToLoop` calls
+`loop.normalize()`, which reads every ring as the smaller region it encloses, however it is wound. The
+two agree on a polygon of one ring only when it is wound counter-clockwise around less than half the
+earth; how the two read a polygon with a hole was not measured, and the package finds a hole by
+nesting, not by its winding. Measured on the emulator, a box wound clockwise is everything outside the
+box to the service and the box to the package, a single ring with more than half the earth on its left
+is that larger region to the service and the smaller to the package, and 48 of 100 true-false answers
+over four rings disagree, every one at a point 963 km or more from the ring. Neither side calls any of
+the four invalid. So a predicate over such a polygon keeps one region's rows pushed and the other's in
+process. This adapter sends a ring as it was written and rewrites none. No ring, however it is
+written, makes the package read a region larger than half the earth, so no ring around such a region
+is read alike by both. The package's reading is the common one: MySQL, Snowflake, Sedona, s2geography
+and MongoDB read the smaller region by default, as BigQuery's WKT and WKB functions do, and PostGIS
+does in practice, while SQL Server reads the winding, as the service does, and so does BigQuery in
+what it loads. So the bridge is this adapter's: a ring it writes into a statement can be written so
+the service reads the package's region, and a predicate over a stored polygon, or a distance to one,
+can push only where the service's reading is shown to be the smaller region. Neither is built.
+`TODO.md` records it, and the manual's 18.9 tells a user the form both read alike.
+
+**`CLR_ST_GEOG_ISVALID` and the service's `ST_ISVALID` differ on two shapes, and the call still
+pushes.** Measured on the emulator, across twelve shapes. The service calls a line between two
+antipodal points invalid, and the package calls most such lines valid. That is the package's defect,
+filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200): no single
+shortest path joins two antipodal points, so the line is not one shape, and S2's
+`S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+rounding decides pair by pair; a vertex built from 180° carries `sin(π)` = 1.2e-16, so
+`LINESTRING(0 0, 180 0)` passes, while `LINESTRING(30 0, -150 0)` fails. The service also calls a
+polygon whose ring is not closed invalid, where the package's reader refuses the GeoJSON. That
+refusal is right, GeoJSON requiring a ring to be closed, and the difference is this adapter's own
+trade: over a stored shape the call is sent to the service rather than the shape read, so the service
+answers where reading it in process would fail. A query that also selects the shape as a geometry
+still fails, the column being read back through the package's reader. `TODO.md` records both.
 
 ### What a table tells the planner
 
