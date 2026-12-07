@@ -342,6 +342,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A candidate of Calcite's planar <c>ST_*</c> surface, whose names the service's geodesic functions share, carries
+        /// <c>TODO.md</c>'s verdict, a different geometry under one name, as its reason and the line as its source.
+        /// </summary>
+        [Fact]
+        public void APlanarSpatialCandidateCarriesTodosVerdict()
+        {
+            var planar = CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && CosmosOperatorKey.NameOf(row.Key).StartsWith("ST_", StringComparison.Ordinal)).ToList();
+
+            planar.Select(row => row.Key).Should().BeEquivalentTo("ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN");
+            planar.Should().OnlyContain(row => row.Reason.Contains("different geometry") && row.Source.Contains("TODO.md:906"));
+        }
+
+        /// <summary>
         /// <c>UNNEST</c> has a row for each form <c>CosmosUnnestRule</c> reads: the inner traversal's candidate, the left
         /// traversal's, and the traversal with ordinality's "none" with its reason; and none names the membership keyword.
         /// </summary>

@@ -261,7 +261,7 @@ ST_ACCUM	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.C
 ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ADDPOINT'.			generated
 ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ADDPOINT'.			generated
 ST_ADDZ	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ADDZ'.			generated
-ST_AREA	rename	ST_AREA			refuses: Unsupported function 'ST_AREA'.		PR 6	name
+ST_AREA	rename	ST_AREA		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_AREA'.		PR 6	name; TODO.md:887; TODO.md:906
 ST_ASBINARY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASBINARY'.			generated
 ST_ASEWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASEWKB'.			generated
 ST_ASEWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASEWKT'.			generated
@@ -295,7 +295,7 @@ ST_DENSIFY	none			not in the published list, 2025-11-10	refuses: Unsupported fun
 ST_DIFFERENCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DIFFERENCE'.			generated
 ST_DIMENSION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DIMENSION'.			generated
 ST_DISJOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DISJOINT'.			generated
-ST_DISTANCE	rename	ST_DISTANCE			refuses: Unsupported function 'ST_DISTANCE'.		PR 6	name
+ST_DISTANCE	rename	ST_DISTANCE		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_DISTANCE'.		PR 6	name; TODO.md:906
 ST_DWITHIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DWITHIN'.			generated
 ST_ENDPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ENDPOINT'.			generated
 ST_ENVELOPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ENVELOPE'.			generated
@@ -327,14 +327,14 @@ ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT
 ST_HOLES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_HOLES'.			generated
 ST_INTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_INTERIORRING'.			generated
 ST_INTERSECTION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_INTERSECTION'.			generated
-ST_INTERSECTS	rename	ST_INTERSECTS			refuses: Unsupported function 'ST_INTERSECTS'.		PR 6	name
+ST_INTERSECTS	rename	ST_INTERSECTS		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_INTERSECTS'.		PR 6	name; TODO.md:906
 ST_IS3D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_IS3D'.			generated
 ST_ISCLOSED	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISCLOSED'.			generated
 ST_ISEMPTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISEMPTY'.			generated
 ST_ISRECTANGLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISRECTANGLE'.			generated
 ST_ISRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISRING'.			generated
 ST_ISSIMPLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISSIMPLE'.			generated
-ST_ISVALID	rename	ST_ISVALID			refuses: Unsupported function 'ST_ISVALID'.		PR 6	name
+ST_ISVALID	rename	ST_ISVALID		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_ISVALID'.		PR 6	name; TODO.md:906
 ST_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LENGTH'.			generated
 ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEFROMTEXT'.			generated
 ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEFROMTEXT'.			generated
@@ -431,7 +431,7 @@ ST_TRANSLATE	none			not in the published list, 2025-11-10	refuses: Unsupported f
 ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_UNARYUNION'.			generated
 ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_UNARYUNION'.			generated
 ST_UNION	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-ST_WITHIN	rename	ST_WITHIN			refuses: Unsupported function 'ST_WITHIN'.		PR 6	name
+ST_WITHIN	rename	ST_WITHIN		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_WITHIN'.		PR 6	name; TODO.md:906
 ST_X	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_X'.			generated
 ST_XMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_XMAX'.			generated
 ST_XMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_XMIN'.			generated

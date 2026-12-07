@@ -72,8 +72,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>What a review of the published list adds is sourced as.</summary>
         const string Review = "review of the published list";
 
-        /// <summary>A transcribed or reviewed row: the operators it applies to, by name or as <c>@Class.FIELD</c>, and what it says.</summary>
-        sealed record Transcribed(string[] Operators, string Candidate, string Functions, string Template, string Closer, string Source);
+        /// <summary>A transcribed or reviewed row: the operators it applies to, by name or as <c>@Class.FIELD</c>, and what it says, a caveat in its reason.</summary>
+        sealed record Transcribed(string[] Operators, string Candidate, string Functions, string Template, string Closer, string Source, string Reason = "");
+
+        /// <summary>The caveat of a planar spatial function's rename to the service's function of its name.</summary>
+        const string Planar = "TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name";
 
         /// <summary><c>TODO.md</c>'s crossing (lines 782 to 907), transcribed, and the rows a review of the published list adds.</summary>
         static readonly Transcribed[] Transcriptions =
@@ -121,6 +124,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["SOME", "BOOL_OR", "LOGICAL_OR"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", "TODO.md:870"),
             new(["VAR_POP", "VAR_SAMP", "STDDEV_POP", "STDDEV_SAMP"], Rewrite, "SUM, COUNT, *", "SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan", "PR 12", "TODO.md:871"),
             new(["ANY_VALUE"], Rewrite, "MIN, MAX", "MIN($0)", "PR 12", "TODO.md:872"),
+
+            // The planar ST_* surface, whose names the service's geodesic functions share, TODO.md:887 and :906.
+            new(["ST_AREA"], Rename, "ST_AREA", "", "PR 6", "TODO.md:887", Planar),
+            new(["ST_AREA"], Rename, "ST_AREA", "", "PR 6", "TODO.md:906", Planar),
+            new(["ST_DISTANCE"], Rename, "ST_DISTANCE", "", "PR 6", "TODO.md:906", Planar),
+            new(["ST_INTERSECTS"], Rename, "ST_INTERSECTS", "", "PR 6", "TODO.md:906", Planar),
+            new(["ST_ISVALID"], Rename, "ST_ISVALID", "", "PR 6", "TODO.md:906", Planar),
+            new(["ST_WITHIN"], Rename, "ST_WITHIN", "", "PR 6", "TODO.md:906", Planar),
 
             // An array literal, written as JSON, TODO.md:877-881.
             new(["@SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR"], Shape, "[array]", "[$0, $1]", "PR 7", "TODO.md:877"),
@@ -232,14 +243,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             // Cosmos functions, the later rule's kind, template and closer stand, a transcription's over a generated row's,
             // and the sources are joined.
             var own = universe.ToDictionary(op => op, _ => new List<Row>(), byReference);
-            void Add(SqlOperator op, string candidate, IReadOnlyList<string> functions, string template, string closer, string source)
+            void Add(SqlOperator op, string candidate, IReadOnlyList<string> functions, string template, string closer, string source, string reason = "")
             {
                 var rows = own[op];
                 var same = rows.FindIndex(r => r.Functions.SequenceEqual(functions, StringComparer.Ordinal));
                 if (same >= 0)
-                    rows[same] = rows[same] with { Candidate = candidate, Template = template, Closer = closer, Source = rows[same].Source + "; " + source };
+                    rows[same] = rows[same] with { Candidate = candidate, Template = template, Closer = closer, Reason = reason.Length > 0 ? reason : rows[same].Reason, Source = rows[same].Source + "; " + source };
                 else
-                    rows.Add(new Row(keys[op], candidate, functions, template, "", today[op], "", closer, source));
+                    rows.Add(new Row(keys[op], candidate, functions, template, reason, today[op], "", closer, source));
             }
 
             foreach (var op in universe.Where(op => op != SqlStdOperatorTable.UNNEST))
@@ -262,7 +273,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                         report.Add($"transcribed name no operator carries: {name} ({transcribed.Source})");
 
                     foreach (var op in matched)
-                        Add(op, transcribed.Candidate, transcribed.Functions.Split(", "), transcribed.Template, transcribed.Closer, transcribed.Source);
+                        Add(op, transcribed.Candidate, transcribed.Functions.Split(", "), transcribed.Template, transcribed.Closer, transcribed.Source, transcribed.Reason);
                 }
 
             // By meaning, to a fixed point: a key with a body and no candidate takes those of each key it shares a bound
