@@ -17,8 +17,7 @@ GROUPING_ID	none			not in the published list, 2025-11-10	refuses: CosmosAggregat
 %	rename	%			writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
 RAND_INTEGER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'RAND_INTEGER'.			generated
 RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
-/INT#DIVIDE_INTEGER	rename	/			writes (value): (c.d0 / @p0)		PR 6	today's spelling
-/INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		writes (value): (c.d0 / @p0)		PR 7	review of the published list
+/INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
 /INT#CHECKED_DIVIDE_INTEGER	rename	/			refuses: Unsupported function '/INT'.		PR 6	meaning: shares kind CHECKED_DIVIDE with /#CHECKED_DIVIDE
 DOT	shape	.property	$0.$1		no sample: no profile builds a call and its checker states no families		PR 6	review of the published list
 =	rename	=			writes (filter): (c.t0 = @p0)		PR 6	name; today's spelling
@@ -47,7 +46,7 @@ SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @
 -#CHECKED_MINUS	rename	-			refuses: Unsupported function '-'.		PR 6	name
 -#UNARY_MINUS	rename	-			writes (value): (-c.t0)		PR 6	name; today's spelling
 -#CHECKED_UNARY_MINUS	rename	-			refuses: Unsupported function '-'.		PR 6	name
--#MINUS_DATE	rename	-			refuses: Operator '-' expects 2 operand(s), found 3.		PR 6	name
+-#MINUS_DATE	rename	-			writes (value): (c.ts0 - c.ts0)		PR 6	name
 *#MULTIPLY	rename	*			writes (value): (c.n0 * @p0)		PR 6	name; today's spelling
 *#MULTIPLY	shape	INTMUL	INTMUL($0, $1)		writes (value): (c.n0 * @p0)		PR 7	review of the published list
 *#CHECKED_MULTIPLY	rename	*			refuses: Unsupported function '*'.		PR 6	name
@@ -856,7 +855,7 @@ CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none			not in the published list, 2
 CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
 $CYCLE_PATH_CONTAINS	none			not in the published list, 2025-11-10	refuses: Unsupported function '$CYCLE_PATH_CONTAINS'.			generated
 LITERAL_AGG	none			not in the published list, 2025-11-10	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
--#MINUS_DATE2	rename	-			refuses: Operator '-' expects 2 operand(s), found 3.		PR 6	name
+-#MINUS_DATE2	rename	-			refuses: Unsupported literal type 'INTERVAL_DAY'.		PR 6	name
 $RECURSIVE_PATH_APPEND	none			not in the published list, 2025-11-10	refuses: Unsupported function '$RECURSIVE_PATH_APPEND'.			generated
 $THROW_UNLESS	none			not in the published list, 2025-11-10	refuses: Unsupported function '$THROW_UNLESS'.			generated
 CLR_FT_CONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0, @p0)		PR 6	today's spelling

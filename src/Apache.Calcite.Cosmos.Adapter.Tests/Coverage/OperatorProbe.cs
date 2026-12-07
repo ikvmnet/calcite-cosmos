@@ -323,9 +323,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The fields an aggregate's arguments are drawn from, in the order they are tried.</summary>
         static readonly int[] AggregateFields = [Integer, Double, 0, Boolean, Timestamp, Date, Array, Geometry];
 
-        /// <summary>The arities from 0 to 10 an operator's count accepts.</summary>
+        /// <summary>
+        /// The arities from 0 to 10 an operator's count accepts; a datetime subtraction's two, since its count is the
+        /// parse tree's, which holds the interval qualifier the Rex call carries as its type.
+        /// </summary>
         static IEnumerable<int> Arities(SqlOperator op)
         {
+            if (op is SqlDatetimeSubtractionOperator)
+            {
+                yield return 2;
+                yield break;
+            }
+
             SqlOperandCountRange range;
             try
             {
@@ -369,11 +378,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             return null;
         }
 
-        /// <summary>A call written by the Rex builder's own form where it has one, its operands as the profile gives them.</summary>
+        /// <summary>
+        /// A call written by the Rex builder's own form where it has one, its operands as the profile gives them: a search
+        /// as <c>makeIn</c> writes it, and a subtraction of two datetimes typed as the interval of days its qualifier names,
+        /// as Calcite's convertlet types it.
+        /// </summary>
         RexNode? Special(SqlOperator op, IReadOnlyList<RexNode> operands)
         {
             if (op == SqlStdOperatorTable.SEARCH && operands.Count == 2)
                 return _rex.makeIn(Ref(0), java.util.Arrays.asList(Text("x"), Text("y"), Text("z")));
+            if (op == SqlStdOperatorTable.MINUS_DATE && operands.Count == 2)
+                return _rex.makeCall(_types.createTypeWithNullability(_types.createSqlIntervalType(Days), true), op, java.util.Arrays.asList(operands[0], operands[1]));
 
             return null;
         }
@@ -393,6 +408,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             foreach (var special in Specials(op, arity, read))
                 yield return special;
+            if (OnlySpecials(op))
+                yield break;
 
             var families = Families(op.getOperandTypeChecker(), arity);
             if (families is not null)
@@ -416,9 +433,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             SqlTypeFamily.DATE, SqlTypeFamily.TIMESTAMP, SqlTypeFamily.ARRAY, SqlTypeFamily.GEO, SqlTypeFamily.ANY,
         ];
 
-        /// <summary>The operand lists an operator's kind needs, which no family states: a flag, a path, a pattern.</summary>
+        /// <summary>
+        /// Whether an operator's calls are its specials alone: a datetime subtraction and an integer quotient, which Calcite
+        /// builds over datetimes and integers only, though their checkers admit more.
+        /// </summary>
+        static bool OnlySpecials(SqlOperator op) =>
+            op is SqlDatetimeSubtractionOperator || op == SqlStdOperatorTable.DIVIDE_INTEGER || op == SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER;
+
+        /// <summary>The qualifier of an interval of days.</summary>
+        static SqlIntervalQualifier Days { get; } = new(org.apache.calcite.avatica.util.TimeUnit.DAY, null, org.apache.calcite.sql.parser.SqlParserPos.ZERO);
+
+        /// <summary>
+        /// The operand lists an operator's kind needs, which no family states: a flag, a path, a pattern; two datetimes of a
+        /// type, or a datetime and a day, for a datetime subtraction; two integers for an integer quotient.
+        /// </summary>
         IEnumerable<IReadOnlyList<RexNode>> Specials(SqlOperator op, int arity, Func<int, RexNode> read)
         {
+            if (op is SqlDatetimeSubtractionOperator && arity == 2)
+                foreach (var datetime in new[] { Timestamp, Date })
+                    yield return [read(datetime), op == SqlInternalOperators.MINUS_DATE2 ? _rex.makeIntervalLiteral(new java.math.BigDecimal(86400000), Days) : read(datetime)];
+            if ((op == SqlStdOperatorTable.DIVIDE_INTEGER || op == SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER) && arity == 2)
+            {
+                yield return [read(Integer), Number(2)];
+                yield return [read(Integer), read(Integer + 1)];
+            }
+
             if (op.getName() is "JSON_VALUE" or "JSON_EXISTS" && arity >= 2)
                 yield return [Ref(Document), Text("$.r0"), .. Enumerable.Range(0, arity - 2).Select(_ => _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL))];
             if (op.getName() == "JSON_QUERY" && arity == 5)

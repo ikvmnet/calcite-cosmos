@@ -512,6 +512,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 .Should().NotBeEmpty().And.OnlyContain(row => row.Functions.Contains("NOT"));
         }
 
+        /// <summary>
+        /// The probe builds a datetime subtraction and an integer quotient as Calcite does, so that their frozen cells say
+        /// what the translator writes for a call a plan carries: two datetimes typed as an interval, or a datetime and an
+        /// interval, never the parse tree's three operands; and a quotient of two integers, never of doubles.
+        /// </summary>
+        [Fact]
+        public void TheProbeBuildsADatetimeSubtractionAndAnIntegerQuotientAsCalciteDoes()
+        {
+            var probe = new OperatorProbe();
+            static List<RexNode> Operands(RexNode call) => [.. Enumerable.Range(0, ((RexCall)call).getOperands().size()).Select(i => (RexNode)((RexCall)call).getOperands().get(i))];
+            static bool Datetime(RexNode node) => org.apache.calcite.sql.type.SqlTypeUtil.isDatetime(node.getType());
+            static bool Interval(RexNode node) => org.apache.calcite.sql.type.SqlTypeUtil.isInterval(node.getType());
+
+            var minus = probe.Calls(SqlStdOperatorTable.MINUS_DATE);
+            var minus2 = probe.Calls(SqlInternalOperators.MINUS_DATE2);
+            var quotients = new SqlOperator[] { SqlStdOperatorTable.DIVIDE_INTEGER, SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER }.SelectMany(probe.Calls).ToList();
+
+            new[] { minus, minus2, quotients }.Should().OnlyContain(calls => calls.Count > 0);
+            minus.Where(call => (Interval(call) && Operands(call).Count == 2 && Operands(call).All(Datetime)) == false).Should().BeEmpty();
+            minus2.Where(call => (Operands(call).Count == 2 && Datetime(Operands(call)[0]) && Interval(Operands(call)[1])) == false).Should().BeEmpty();
+            quotients.Where(call => Operands(call).All(operand => org.apache.calcite.sql.type.SqlTypeUtil.isIntType(operand.getType())) == false).Should().BeEmpty();
+
+            CosmosFunctionCrossing.Rows.Where(row => row.Today.Contains("operand(s), found")).Should().BeEmpty("no frozen cell is of a call whose arity its operator refuses");
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.DIVIDE_INTEGER)).Should().OnlyContain(row => row.Today.StartsWith("refuses: A division typed 'INTEGER'"));
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.MINUS_DATE)).Should().ContainSingle().Which.Source.Should().Be(OperatorCrossingWriter.ByName);
+        }
+
         /// <summary>A key's Cosmos form has one row, so that one form is measured by one pull request under one kind.</summary>
         [Fact]
         public void EachCosmosFormOfAKeyHasOneRow()
