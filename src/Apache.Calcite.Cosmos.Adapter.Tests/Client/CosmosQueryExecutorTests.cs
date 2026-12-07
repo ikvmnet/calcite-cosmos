@@ -67,7 +67,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         /// <summary>
-        /// The database these tests build, named per target framework.
+        /// The database these tests build, named by <see cref="CosmosEmulator.DatabaseName"/>.
         /// </summary>
         /// <remarks>
         /// Per framework because the fixture deletes and recreates its container, and a plain
@@ -76,10 +76,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// under another host's query — which fails as a wrong answer somewhere unrelated rather than
         /// as a collision. The container keeps its name, since statements are written against it.
         /// </remarks>
-        static readonly string DatabaseName = "calcite_cosmos_tests_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("tests");
 
         static CosmosClient? _client;
+        static Database? _made;
         static Container? _container;
 
         static async Task ClassInitialize()
@@ -108,6 +108,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 var client = new CosmosClient(Endpoint, Key, options);
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 var properties = new ContainerProperties("products", "/category");
                 properties.IndexingPolicy.CompositeIndexes.Add(new System.Collections.ObjectModel.Collection<CompositePath>
@@ -157,13 +158,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         static void ClassCleanup()
         {
-            // Dropped rather than left behind: the name carries the framework version, so leaving them
-            // accumulates a database per SDK the suite was ever run under — on a real account that is
-            // billed storage nobody remembers creating.
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // Dropped rather than left behind, half made among them: the name carries the framework
+            // version, and on an emulator the run, so leaving them accumulates a database per SDK and
+            // per run — on a real account that is billed storage nobody remembers creating.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
             _container = null;
         }
 

@@ -62,8 +62,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
-        static readonly string DatabaseName = "calcite_cosmos_selfjoin_" +
-            Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("selfjoin");
 
         const string G1 = "11111111-1111-4111-8111-111111111111";
         const string G2 = "22222222-2222-4222-8222-222222222222";
@@ -125,6 +124,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             .Replace("@Park", Park).Replace("@MapA", MapA).Replace("@MapB", MapB);
 
         static CosmosClient? _client;
+        static Database? _made;
         static string? _initializationFailure;
 
         static async Task ClassInitialize()
@@ -149,6 +149,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(IsEmulator ? 10 : 120));
                 var client = new CosmosClient(Endpoint, Key, options);
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 foreach (var name in new[] { "links", "undeclared" })
                 {
@@ -186,10 +187,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
         }
 
         static void RequireService()
