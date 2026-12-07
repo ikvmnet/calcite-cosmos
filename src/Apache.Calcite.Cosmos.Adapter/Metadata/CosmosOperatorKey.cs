@@ -28,11 +28,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <para>
     /// <b>Declaring fields</b> are read once, by Java reflection over <c>SqlStdOperatorTable</c>,
     /// <c>SqlLibraryOperators</c> and <c>SqlInternalOperators</c>, and by .NET reflection over
-    /// <see cref="CosmosOperators"/> and the geography table. An operator two fields hold takes the first table's, in that
-    /// order, and that table's first field by name. An operator no field holds is a wrapping of a function: Calcite's
-    /// spatial functions as the spatial library wraps them, one a method, and the universe's own wrapping of a full-text
-    /// function. Where its name is shared it is keyed by its function's identity, the method that backs it, so each
-    /// overload of <c>ST_POINT</c> is its own.
+    /// <see cref="CosmosOperators"/>, the geography table and the full-text table. An operator two fields hold takes the
+    /// first table's, in that order, and that table's first field by name. An operator no field holds is a wrapping of a
+    /// function, Calcite's spatial functions as the spatial library wraps them, one a method. Where its name is shared it
+    /// is keyed by its function's identity, the method that backs it, so each overload of <c>ST_POINT</c> is its own.
     /// </para>
     /// <para>
     /// <b>An operator the universe does not hold</b> is a host's own function, keyed <c>udf|name|signature</c> by the method
@@ -138,8 +137,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         }
 
         /// <summary>
-        /// Each operator's declaring field: Java's tables first, then the adapter's and the geography package's, an
-        /// operator two fields hold taking the first table's and its first field by name.
+        /// Each operator's declaring field: Java's tables first, then the adapter's, the geography package's and the
+        /// full-text package's, an operator two fields hold taking the first table's and its first field by name.
         /// </summary>
         static Dictionary<SqlOperator, (string Class, string Field)> DeclaringFields()
         {
@@ -153,7 +152,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                         found.TryAdd(op, (type.getSimpleName(), field.getName()));
             }
 
-            foreach (var type in new[] { typeof(CosmosOperators), typeof(Apache.Calcite.Geography.Sql.GeographyOperatorTable) })
+            foreach (var type in new[] { typeof(CosmosOperators), typeof(Apache.Calcite.Geography.Sql.GeographyOperatorTable), typeof(Apache.Calcite.FullText.Sql.FullTextOperatorTable) })
                 foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static).OrderBy(f => f.Name, StringComparer.Ordinal))
                     if (field.GetValue(null) is SqlOperator op)
                         found.TryAdd(op, (type.Name, field.Name));

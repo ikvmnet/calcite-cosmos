@@ -4,8 +4,6 @@ using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Sql;
 
-using org.apache.calcite.jdbc;
-using org.apache.calcite.prepare;
 using org.apache.calcite.sql;
 using org.apache.calcite.sql.fun;
 using org.apache.calcite.sql.validate;
@@ -16,8 +14,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <summary>
     /// Every operator Calcite can hand the adapter, enumerated from Calcite's own tables when the process first asks: the
     /// standard table, every library's, the adapter's own, the geography package's, Calcite's internal operators that no
-    /// table holds, and the full-text package's schema functions as Calcite wraps them (<c>DESIGN.md</c>, <i>An operator is
-    /// known by what it is, and what Cosmos offers for it</i>).
+    /// table holds, and the full-text package's operator table (<c>DESIGN.md</c>, <i>An operator is known by what it is,
+    /// and what Cosmos offers for it</i>).
     /// </summary>
     /// <remarks>
     /// <para>
@@ -29,10 +27,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <b>A schema function is held through its function.</b> Calcite wraps each function a schema declares in a
     /// <c>SqlUserDefinedFunction</c> of its own every time it validates a call, so the wrapping is never the same object
     /// twice. The universe holds the function object instead: the one each of its operators wraps, so that a geography
-    /// function a host declares on its schema is the geography table's operator; the adapter's own declarations, each the
-    /// operator it presents; and the full-text package's functions, wrapped here as Calcite would wrap them, one operator a
-    /// name whatever its arities, so that <see cref="All"/> is a list of operators and any later wrapping of one of those
-    /// functions is the operator of its name.
+    /// function a host declares on its schema is the geography table's operator; and each function a Cosmos schema
+    /// declares, the adapter's own and the full-text package's, as the operator it declares. The full-text package
+    /// declares a function for each arity of a name around the one operator its table holds, so a call is that operator
+    /// whether a host chains the table or a schema declares the functions, and keeps the operator's own operand range.
     /// </para>
     /// </remarks>
     internal static class CosmosOperatorUniverse
@@ -53,7 +51,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <summary>Calcite's internal operators, read from <c>SqlInternalOperators</c>' public static fields.</summary>
         public const string Internal = "internal";
 
-        /// <summary>The full-text package's schema functions, as Calcite wraps them.</summary>
+        /// <summary>The full-text package's operator table, whose operators its schema functions declare.</summary>
         public const string FullText = "full-text";
 
         /// <summary>The sources, in the order the universe walks them.</summary>
@@ -131,29 +129,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 Add(op, Geography);
             foreach (var op in InternalOperators())
                 Add(op, Internal);
+            foreach (var op in Listed(Apache.Calcite.FullText.Sql.FullTextOperatorTable.Instance()))
+                Add(op, FullText);
 
             // The functions held: each a walked operator wraps is that operator, the geography table's and the spatial
             // library's among them, so Calcite's own wrapping of the same function, made when a schema declares it, is the
-            // operator the table holds; and the adapter's own declarations are the operators they present.
+            // operator the table holds; and each function a Cosmos schema declares is the operator it declares, the
+            // adapter's own and the full-text package's, one function an arity of a name and one operator a name.
             var functions = new Dictionary<object, SqlOperator>(ReferenceEqualityComparer.Instance);
             foreach (var op in operators)
                 if (FunctionOf(op) is { } wrapped)
                     functions.TryAdd(wrapped, op);
-            foreach (var (_, declared) in SchemaFunctions().Where(f => f.Function is CosmosSchemaFunction))
-                functions.TryAdd(declared, ((CosmosSchemaFunction)declared).Operator);
-
-            // The full-text package's are wrapped once here, as Calcite wraps a schema's function, and held through it. The
-            // package declares a function object for each arity of a name, so a name is one operator, the wrapping of its
-            // first function, and each of its functions is that operator, as each of the adapter's declarations of one
-            // name is the one operator it presents.
-            foreach (var named in Wrapped(SchemaFunctions().Where(f => f.Function is not CosmosSchemaFunction)).GroupBy(w => w.getName(), StringComparer.Ordinal))
-            {
-                var held = named.First();
-                foreach (var wrapping in named)
-                    functions.TryAdd(wrapping.getFunction(), held);
-
-                Add(held, FullText);
-            }
+            foreach (var (_, declared) in SchemaFunctions())
+                if (Declares(declared) is { } presented && sources.ContainsKey(presented))
+                    functions.TryAdd(declared, presented);
 
             return new Enumerated(operators, sources.ToDictionary(p => p.Key, p => (IReadOnlyList<string>)p.Value, sources.Comparer), functions);
         }
@@ -184,24 +173,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
         }
 
-        /// <summary>
-        /// Wraps each function as Calcite wraps a schema's function when a call names it: the catalog reader's own operator
-        /// for a function in its root schema, once a function, the reader's search path naming the root more than once.
-        /// </summary>
-        static IEnumerable<SqlUserDefinedFunction> Wrapped(IEnumerable<(string Name, org.apache.calcite.schema.Function Function)> functions)
+        /// <summary>The operator a schema function declares: the adapter's own and the full-text package's each name theirs; none for any other.</summary>
+        static SqlOperator? Declares(org.apache.calcite.schema.Function function) => function switch
         {
-            var root = CalciteSchema.createRootSchema(false, false);
-            var added = new HashSet<object>(ReferenceEqualityComparer.Instance);
-            foreach (var (name, function) in functions)
-                if (added.Add(function))
-                    root.plus().add(name, function);
-
-            var reader = new CalciteCatalogReader(root, java.util.Collections.emptyList(), new JavaTypeFactoryImpl(), new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties()));
-            var list = reader.getOperatorList();
-            for (var i = 0; i < list.size(); i++)
-                if (list.get(i) is SqlUserDefinedFunction wrapping)
-                    yield return wrapping;
-        }
+            CosmosSchemaFunction cosmos => cosmos.Operator,
+            Apache.Calcite.FullText.Schema.FullTextSchemaFunction fullText => fullText.Operator,
+            _ => null,
+        };
 
     }
 

@@ -78,8 +78,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// Every operator has a key, the universe's own wrappings of the full-text functions included, and no two
-        /// operators share one; a wrapping Calcite makes anew of a function the universe holds keys as the universe's.
+        /// Every operator has a key and no two operators share one; a wrapping Calcite makes anew of a function the universe
+        /// holds keys as the universe's.
         /// </summary>
         [Fact]
         public void EveryOperatorHasOneKey()
@@ -90,24 +90,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             keys.Should().NotContain(key => CosmosOperatorKey.IsHost(key) || key.Length == 0);
             CosmosOperatorUniverse.All.Should().OnlyContain(op => ReferenceEquals(CosmosOperatorKey.OperatorOf(CosmosOperatorKey.Of(op)), op));
             CosmosOperatorKey.Keys.Should().Equal(keys);
-
-            // Calcite wraps a schema's function anew each time it validates a call naming it, and the full-text package
-            // declares a function for each arity of a name: each wrapping of each is the one operator of its name.
-            var fullText = CosmosOperatorUniverse.All.Where(op => CosmosOperatorUniverse.SourcesOf(op)[0] == CosmosOperatorUniverse.FullText).Cast<SqlUserDefinedFunction>().ToDictionary(op => op.getName(), StringComparer.Ordinal);
-            fullText.Should().HaveCount(AtBuild355[CosmosOperatorUniverse.FullText]);
-            var functions = CosmosSchemaFunctions.Instance.entries().toArray().Cast<java.util.Map.Entry>()
-                .Where(entry => entry.getValue() is not CosmosSchemaFunction)
-                .Select(entry => ((string)entry.getKey(), (org.apache.calcite.schema.Function)entry.getValue()))
-                .ToList();
-            functions.Should().HaveCountGreaterThan(fullText.Count);
-            foreach (var (name, function) in functions)
-            {
-                var anew = Wrap(name, function);
-                var held = fullText[anew.getName()];
-                anew.Should().NotBeSameAs(held);
-                CosmosOperatorUniverse.HeldAs(anew).Should().BeSameAs(held, "every function of {0} is its one operator", name);
-                CosmosOperatorKey.Of(anew).Should().Be(CosmosOperatorKey.Of(held)).And.Be(held.getName());
-            }
 
             // A name more than one operator carries is keyed by its declaring field for every one of them.
             CosmosOperatorKey.Of(SqlStdOperatorTable.PLUS).Should().Be("+#PLUS");
@@ -151,6 +133,42 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             converted.Select(call => call.getOperator()).Should().OnlyContain(op => op is SqlUserDefinedFunction && CosmosOperatorUniverse.Holds(op));
             converted.Select(call => CosmosOperatorKey.Of(call.getOperator()))
                 .Should().Equal("CLR_ST_GEOG_DISTANCE", "CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText", "CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText");
+        }
+
+        /// <summary>
+        /// A full-text call is the package's own operator whichever route reaches it: the universe holds the operators of
+        /// the package's table, with their own operand ranges, and Calcite's wrapping of each function the package declares
+        /// on a schema, one an arity of a name, is its name's operator; a call through a chained table and the same call
+        /// through a connection whose schema declares the functions carry one key.
+        /// </summary>
+        [Fact]
+        public void AFullTextCallIsThePackagesOperatorWhicheverRouteReachesIt()
+        {
+            var table = Apache.Calcite.FullText.Sql.FullTextOperatorTable.Instance().getOperatorList().toArray().Cast<SqlOperator>().ToList();
+            var fullText = CosmosOperatorUniverse.All.Where(op => CosmosOperatorUniverse.SourcesOf(op)[0] == CosmosOperatorUniverse.FullText).ToList();
+            fullText.Should().HaveCount(AtBuild355[CosmosOperatorUniverse.FullText]).And.OnlyContain(op => table.Any(t => ReferenceEquals(t, op)));
+            fullText.Select(CosmosOperatorKey.Of).Should().Equal(fullText.Select(op => op.getName()));
+            Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContainsAll.getOperandCountRange().getMax().Should().Be(-1, "the package's operator takes any number of keywords");
+
+            var functions = Apache.Calcite.FullText.Schema.FullTextSchema.Functions().entries().toArray().Cast<java.util.Map.Entry>()
+                .Select(entry => ((string)entry.getKey(), (org.apache.calcite.schema.Function)entry.getValue()))
+                .ToList();
+            functions.Should().HaveCountGreaterThan(fullText.Count);
+            foreach (var (name, function) in functions)
+            {
+                var anew = Wrap(name, function);
+                var held = fullText.Single(op => op.getName() == name);
+                anew.Should().NotBeSameAs(held);
+                CosmosOperatorUniverse.HeldAs(anew).Should().BeSameAs(held, "every function of {0} is its one operator", name);
+                CosmosOperatorKey.Of(anew).Should().Be(name);
+            }
+
+            const string Sql = "SELECT x FROM (VALUES ('a b')) AS t(x) WHERE CLR_FT_CONTAINS_ALL(x, 'a', 'b', 'c')";
+            var chained = Validated(Apache.Calcite.FullText.Sql.FullTextOperatorTable.Instance(), Sql).Single(call => call.getOperator().getName() == "CLR_FT_CONTAINS_ALL");
+            var declared = Converted(root => Apache.Calcite.FullText.Schema.FullTextSchema.AddTo(root), Sql).Single(call => call.getOperator().getName() == "CLR_FT_CONTAINS_ALL");
+            chained.getOperator().Should().BeSameAs(Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContainsAll);
+            declared.getOperator().Should().BeAssignableTo<SqlUserDefinedFunction>();
+            CosmosOperatorKey.Of(chained.getOperator()).Should().Be("CLR_FT_CONTAINS_ALL").And.Be(CosmosOperatorKey.Of(declared.getOperator()));
         }
 
         /// <summary>
@@ -360,6 +378,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 command.ExecuteScalar();
             }
 
+            plans.Should().NotBeEmpty("the connection converted the statement");
+            return CallsOf(plans[0]);
+        }
+
+        /// <summary>Every call of every expression of a plan's projections and filters, outermost first.</summary>
+        static List<RexCall> CallsOf(RelNode plan)
+        {
             var calls = new List<RexCall>();
             void Walk(RexNode node)
             {
@@ -382,9 +407,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     Visit(input);
             }
 
-            plans.Should().NotBeEmpty("the connection converted the statement");
-            Visit(plans[0]);
+            Visit(plan);
             return calls;
+        }
+
+        /// <summary>
+        /// The calls of a statement as a planner a host builds converts it, its validator chaining the standard table with
+        /// another, over an empty root.
+        /// </summary>
+        static List<RexCall> Validated(SqlOperatorTable chained, string sql)
+        {
+            var types = new JavaTypeFactoryImpl();
+            var reader = new CalciteCatalogReader(CalciteSchema.createRootSchema(false, false), java.util.Collections.emptyList(), types, new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties()));
+            var validator = SqlValidatorUtil.newValidator(org.apache.calcite.sql.util.SqlOperatorTables.chain(SqlStdOperatorTable.instance(), chained), reader, types, SqlValidator.Config.DEFAULT);
+            var validated = validator.validate(org.apache.calcite.sql.parser.SqlParser.create(sql).parseQuery());
+            var planner = new org.apache.calcite.plan.volcano.VolcanoPlanner();
+            planner.addRelTraitDef(org.apache.calcite.plan.ConventionTraitDef.INSTANCE);
+            var cluster = org.apache.calcite.plan.RelOptCluster.create(planner, new RexBuilder(types));
+            var rel = new org.apache.calcite.sql2rel.SqlToRelConverter(null, validator, reader, cluster, org.apache.calcite.sql2rel.StandardConvertletTable.INSTANCE, org.apache.calcite.sql2rel.SqlToRelConverter.config()).convertQuery(validated, false, true).rel;
+            return CallsOf(rel);
         }
 
         /// <summary>Keeps each plan Calcite's conversion hook hands it.</summary>

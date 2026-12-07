@@ -862,12 +862,12 @@ LITERAL_AGG	none			not in the published list, 2025-11-10	no sample: Calcite's in
 -#MINUS_DATE2	rename	-			refuses: Operator '-' expects 2 operand(s), found 3.		PR 6	name
 $RECURSIVE_PATH_APPEND	none			not in the published list, 2025-11-10	refuses: Unsupported function '$RECURSIVE_PATH_APPEND'.			generated
 $THROW_UNLESS	none			not in the published list, 2025-11-10	refuses: Unsupported function '$THROW_UNLESS'.			generated
-CLR_FT_CONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0, c.t0)		PR 6	today's spelling
-CLR_FT_CONTAINS_ALL	rename	FULLTEXTCONTAINSALL			writes (filter): FULLTEXTCONTAINSALL(c.t0, c.t0)		PR 6	today's spelling
-CLR_FT_CONTAINS_ANY	rename	FULLTEXTCONTAINSANY			writes (filter): FULLTEXTCONTAINSANY(c.t0, c.t0)		PR 6	today's spelling
+CLR_FT_CONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0, @p0)		PR 6	today's spelling
+CLR_FT_CONTAINS_ALL	rename	FULLTEXTCONTAINSALL			writes (filter): FULLTEXTCONTAINSALL(c.t0, @p0)		PR 6	today's spelling
+CLR_FT_CONTAINS_ANY	rename	FULLTEXTCONTAINSANY			writes (filter): FULLTEXTCONTAINSANY(c.t0, @p0)		PR 6	today's spelling
+CLR_FT_SCORE	rename	FULLTEXTSCORE			writes (rank): FULLTEXTSCORE(c.t0, @p0)		PR 6	today's spelling
+CLR_FT_RRF	rename	RRF			writes (rank): RRF(c.t0, @p0)		PR 6	today's spelling
 CLR_FT_PHRASE	rename	.property			writes (value): c.t0		PR 6	today's spelling
-CLR_FT_RRF	rename	RRF			writes (rank): RRF(c.n0, @p0)		PR 6	today's spelling
-CLR_FT_SCORE	rename	FULLTEXTSCORE			writes (rank): FULLTEXTSCORE(c.t0, c.t0)		PR 6	today's spelling
 	composition	STRINGEQUALS	=(LOWER($0), LOWER($1)) -> STRINGEQUALS($0, $1, true)				PR 7	TODO.md:885
 	composition	ARRAY_CONTAINS_ALL	AND(ARRAY_CONTAINS($0, $1), ARRAY_CONTAINS($0, $2)) -> ARRAY_CONTAINS_ALL($0, $1, $2)				PR 7	TODO.md:886
 	composition	NUMBERBIN	*(FLOOR(/($0, $1)), $1) -> NUMBERBIN($0, $1)				PR 7	TODO.md:886

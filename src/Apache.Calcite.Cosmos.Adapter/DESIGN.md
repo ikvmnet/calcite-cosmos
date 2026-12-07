@@ -4896,7 +4896,7 @@ asked of a double's precision rather than its range, and is answered the same wa
 **Scope is set by enumeration, on both sides.** Calcite's half is every operator it can hand the adapter, read at run
 time from its own tables by `Metadata/CosmosOperatorUniverse.cs`: the standard table, every library's, the adapter's own
 operators, the geography package's, the internal operators `SqlInternalOperators` declares and no table lists, and the
-full-text package's schema functions. 986 at Calcite's snapshot build 355, and
+full-text package's. 986 at Calcite's snapshot build 355, and
 `CosmosOperatorUniverseTests.TheUniverseHoldsWhatTheRunningCalciteHolds` fails, listing each one, when a snapshot adds or
 removes any. Cosmos's half is the published query language, transcribed into `Sql/cosmos-functions.tsv` with each page's
 revision date: its functions, the operators and keywords that stand in an expression, and the clause forms that read an
@@ -4906,8 +4906,9 @@ array.
 `SqlUserDefinedFunction` of its own each time it validates a call naming it, so no wrapping is the same object twice. The
 universe holds the function object each of its operators wraps, and a wrapping of a function it holds is that function's
 operator, whoever made it: a geography function a host declares on its schema is the geography table's operator.
-The full-text package declares a function for each arity of a name, and the universe holds one operator a name, which
-each of them is. Any other schema function is the host's.
+The full-text package declares a function for each arity of a name around the one operator its table holds, and each of
+them is that operator, so a call is the package's operator whether a host chains the table or a schema declares the
+functions. Any other schema function is the host's.
 
 **The key is identity, never a name alone** (`Metadata/CosmosOperatorKey.cs`). 26 names cover operators of different
 meaning, `ILIKE` beside `LIKE`, `OFFSET` beside `ITEM`, `CHECKED_PLUS` and the datetime `+` beside `+`, and a kind

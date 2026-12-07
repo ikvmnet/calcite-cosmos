@@ -976,12 +976,12 @@ SAME_PARTITION	internal	SqlInternalOperators.SAME_PARTITION	org.apache.calcite.s
 SEPARATOR	internal	SqlInternalOperators.SEPARATOR	org.apache.calcite.sql.SqlInternalOperator
 $THROW_UNLESS	internal	SqlInternalOperators.THROW_UNLESS	org.apache.calcite.sql.SqlInternalOperator
 V2M	internal	SqlInternalOperators.V2M	org.apache.calcite.sql.SqlInternalOperator
-CLR_FT_CONTAINS	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_CONTAINS_ALL	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_CONTAINS_ANY	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_FUZZY	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_PHRASE	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_PREFIX	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_RRF	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_SCORE	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-CLR_FT_WEIGHT	full-text		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+CLR_FT_CONTAINS	full-text	FullTextOperatorTable.ClrFtContains	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_CONTAINS_ALL	full-text	FullTextOperatorTable.ClrFtContainsAll	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_CONTAINS_ANY	full-text	FullTextOperatorTable.ClrFtContainsAny	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_SCORE	full-text	FullTextOperatorTable.ClrFtScore	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_RRF	full-text	FullTextOperatorTable.ClrFtRrf	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_WEIGHT	full-text	FullTextOperatorTable.ClrFtWeight	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_PHRASE	full-text	FullTextOperatorTable.ClrFtPhrase	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_PREFIX	full-text	FullTextOperatorTable.ClrFtPrefix	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_FUZZY	full-text	FullTextOperatorTable.ClrFtFuzzy	org.apache.calcite.sql.SqlBasicFunction
