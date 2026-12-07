@@ -456,8 +456,8 @@ LTRIM	rename	LTRIM			refuses: Unsupported function 'LTRIM'.		PR 6	name
 RTRIM	rename	RTRIM			refuses: Unsupported function 'RTRIM'.		PR 6	name
 SPLIT	shape	STRINGSPLIT			refuses: Unsupported function 'SPLIT'.		PR 7	TODO.md:830
 SPLIT_PART	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SPLIT_PART'.			TODO.md:892
-STRPOS	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'STRPOS'.		PR 7	review of the published list
-INSTR	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'INSTR'.		PR 7	review of the published list
+STRPOS	shape	INDEX_OF, +	+(INDEX_OF($0, $1), 1)	two operands only, the string first: Calcite converts a call to POSITION, its operands swapped, before Rex	refuses: Unsupported function 'STRPOS'.		PR 7	review of the published list
+INSTR	shape	INDEX_OF, +	+(INDEX_OF($0, $1), 1)	two operands only, the string first: Calcite converts a call to POSITION, its operands swapped, before Rex	refuses: Unsupported function 'INSTR'.		PR 7	review of the published list
 STRING_TO_ARRAY	shape	STRINGSPLIT			refuses: Unsupported function 'STRING_TO_ARRAY'.		PR 7	TODO.md:830
 ENDS_WITH	rename	ENDSWITH			refuses: Unsupported function 'ENDS_WITH'.		PR 6	TODO.md:820
 ENDSWITH	rename	ENDSWITH			refuses: Unsupported function 'ENDSWITH'.		PR 6	name; TODO.md:820

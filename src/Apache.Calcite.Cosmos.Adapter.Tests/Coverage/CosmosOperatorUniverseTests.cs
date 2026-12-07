@@ -450,6 +450,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// <c>STRPOS</c> and <c>INSTR</c> take the string first, where <c>POSITION</c> takes the substring first, and a
+        /// connection converts either to <c>POSITION</c> with its operands swapped, so each template reads its own operator's
+        /// operands: the two forms of one call are one form.
+        /// </summary>
+        [Fact]
+        public void AStringFirstPositionReadsTheStringFirst()
+        {
+            static string Applied(string template, params string[] operands) => System.Text.RegularExpressions.Regex.Replace(template, @"\$(\d)", m => operands[int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)]);
+            var position = CosmosFunctionCrossing.CandidatesOf("POSITION").Single(row => row.Functions.Contains("INDEX_OF")).Template;
+
+            foreach (var name in new[] { "STRPOS", "INSTR" })
+            {
+                var template = CosmosFunctionCrossing.CandidatesOf(name).Should().ContainSingle().Which.Template;
+                var converted = Converted(_ => { }, $"SELECT {name}(x, 'b') FROM (VALUES ('abc')) AS t(x)", "bigquery").Single();
+                converted.getOperator().Should().BeSameAs(SqlStdOperatorTable.POSITION);
+                var operands = converted.getOperands().toArray().Cast<RexNode>().Select(operand => operand is RexInputRef ? "x" : "'b'").ToArray();
+                operands.Should().Equal(["'b'", "x"], "{0}(x, 'b') is converted to POSITION('b' IN x)", name);
+                Applied(template, "x", "'b'").Should().Be(Applied(position, operands), "{0}'s template over its own operands is POSITION's over the converted call's", name);
+            }
+        }
+
+        /// <summary>
         /// The eight boolean aggregates, whose checker admits a boolean alone, are sampled and frozen over the row's boolean,
         /// and each carries the rewrite of its twin of one kind: <c>BOOLAND_AGG</c> as <c>EVERY</c>, <c>BOOLOR_AGG</c> as
         /// <c>SOME</c>.
@@ -855,12 +877,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         };
 
         /// <summary>
-        /// The calls of a statement as a connection converts it, over a root the given action declares functions on: every
-        /// call of every expression of the converted plan, outermost first.
+        /// The calls of a statement as a connection converts it, over a root the given action declares functions on and with
+        /// the function libraries <paramref name="fun"/> names: every call of every expression of the converted plan,
+        /// outermost first.
         /// </summary>
-        static List<RexCall> Converted(Action<org.apache.calcite.schema.SchemaPlus> declare, string sql)
+        static List<RexCall> Converted(Action<org.apache.calcite.schema.SchemaPlus> declare, string sql, string? fun = null)
         {
-            var connectionString = new Apache.Calcite.Data.CalciteConnectionStringBuilder { CaseSensitive = true }.ConnectionString;
+            var builder = new Apache.Calcite.Data.CalciteConnectionStringBuilder { CaseSensitive = true };
+            if (fun is not null)
+                builder.Fun = fun;
+
+            var connectionString = builder.ConnectionString;
             using var connection = new Apache.Calcite.Data.CalciteDataSourceBuilder(connectionString).ConfigureRootSchema(declare).Build().CreateConnection();
             connection.Open();
 
