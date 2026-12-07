@@ -9120,14 +9120,14 @@ key worse than the row, never one that answers better.
 `CosmosAxiomRows.ReadColumns`, beside the measured rows rather than among them, since a measured key has no column and
 S's licence reads every `Calcite` row. h12 moved the union over them into S and deleted the host table.
 
-**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by
-line with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and
-EN20261123's 24, each of letters its `UPPER` or `LOWER` leaves as Azure does and the two before it map); a row measured on
-the emulator since 2026-11-02 has lines there, and no function outcome claims Azure until a run record holds it. CI
-reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness probe logs it in place of the
-endpoint; a release a record names must answer each line as its own line holds it, or, where it has none, as
-EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the pinning tests ask, and
-a new release that parts is named where it does. A release no record names is held to none.
+**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by line
+with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and the 24
+of EN20261123 and of EN20261202, each of letters its `UPPER` or `LOWER` leaves as Azure does and EN20261019 and
+EN20260907 map); a row measured on the emulator since 2026-11-02 has lines there, and no function outcome claims Azure
+until a run record holds it. CI reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness
+probe logs it in place of the endpoint; a release a record names must answer each line as its own line holds it, or,
+where it has none, as EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the
+pinning tests ask, and a new release that parts is named where it does. A release no record names is held to none.
 `CosmosEvalServiceTests.EveryStageThreeFormIsKeptAsCosmosEvalSays` holds `CosmosEval`'s ternary, element and
 two-path forms to the service (line 4b), as the reader's forms are held beside them.
 
