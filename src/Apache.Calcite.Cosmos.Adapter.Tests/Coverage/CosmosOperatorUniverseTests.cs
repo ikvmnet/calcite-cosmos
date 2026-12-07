@@ -173,10 +173,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// A schema function of the host's own named <c>REVERSE</c> is keyed apart from the built-in, the universe does not
-        /// hold it, no crossing row names its key, and the key is computed from the operator each time, held nowhere.
+        /// hold it, no crossing row names its key, and the key is computed from the operator each time, held nowhere. The
+        /// older translator still writes it by its name, the defect the graph's decision on the key ends.
         /// </summary>
         [Fact]
-        public void AHostFunctionNamedLikeABuiltInIsNeverSent()
+        public void AHostFunctionNamedLikeABuiltInIsKeyedApart()
         {
             var method = java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("reverse", java.lang.Class.forName("java.lang.String"));
             var host = Wrap("REVERSE", ScalarFunctionImpl.create(method));
@@ -194,6 +195,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosFunctionCrossing.CandidatesOf(key).Should().BeEmpty();
             CosmosFunctionCrossing.Rows.Should().NotContain(row => CosmosOperatorKey.IsHost(row.Key));
             CosmosOperatorKey.Of(Wrap("REVERSE", ScalarFunctionImpl.create(method))).Should().Be(key);
+
+            var probe = new OperatorProbe();
+            var call = probe.Rex.makeCall(probe.TypeOf(0), host, java.util.Arrays.asList(probe.Ref(0)));
+            OperatorCrossingWriter.Ask(probe, translator => translator.TranslateValue(call)).Text.Should().Be("REVERSE(c.t0)", "the older translator writes a host's function by its name");
         }
 
         /// <summary>
