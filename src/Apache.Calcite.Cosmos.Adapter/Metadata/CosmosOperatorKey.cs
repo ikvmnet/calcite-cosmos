@@ -34,7 +34,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// is keyed by the method that backs it, so each overload of <c>ST_POINT</c> is its own.
     /// </para>
     /// <para>
-    /// <b>An operator the universe does not hold</b> is a host's own function, keyed <c>udf|name|</c> and what backs it: a
+    /// <b>An operator the universe does not hold</b> is a host's own function, or Calcite's <c>UNNEST_WITH_ORDINALITY</c>,
+    /// which no Rex call carries (<see cref="CosmosOperatorUniverse"/>), keyed <c>udf|name|</c> and what backs it: a
     /// reflective function's method; an aggregate class's class, with its <c>init</c>, <c>add</c>, <c>merge</c> and
     /// <c>result</c> methods; and for any other, <see cref="ObjectPart"/> with the function's class, its parameters and its
     /// result type. Nothing but the object tells two objects of one class apart, and nothing holds the object, so two

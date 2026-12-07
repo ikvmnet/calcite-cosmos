@@ -32,6 +32,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// declares a function for each arity of a name around the one operator its table holds, so a call is that operator
     /// whether a host chains the table or a schema declares the functions, and keeps the operator's own operand range.
     /// </para>
+    /// <para>
+    /// <b>One field of Calcite's is not here.</b> <c>SqlStdOperatorTable.UNNEST_WITH_ORDINALITY</c> is <c>UNNEST</c> by
+    /// Calcite's own equality, its class, name and kind, so the standard table lists the two once, as <c>UNNEST</c>. No Rex
+    /// call carries either, since a plan's traversal and its ordinality are the <c>Uncollect</c>'s, so it is left out
+    /// rather than held, and <c>UNNEST</c>'s key and the count stay those of the operator the table lists.
+    /// </para>
     /// </remarks>
     internal static class CosmosOperatorUniverse
     {

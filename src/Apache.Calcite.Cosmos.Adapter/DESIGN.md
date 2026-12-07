@@ -8063,7 +8063,8 @@ time from its own tables by `Metadata/CosmosOperatorUniverse.cs`: the standard t
 operators, the geography package's, the internal operators `SqlInternalOperators` declares and no table lists, and the
 full-text package's. 986 at Calcite's snapshot build 355, and
 `CosmosOperatorUniverseTests.TheUniverseHoldsWhatTheRunningCalciteHolds` fails, listing each one, when a snapshot adds or
-removes any. Cosmos's half is the published query language, transcribed into `Sql/cosmos-functions.tsv` with each page's
+removes any. One field is left out, `UNNEST_WITH_ORDINALITY`, which Calcite's own equality takes to be `UNNEST` and no Rex
+call carries. Cosmos's half is the published query language, transcribed into `Sql/cosmos-functions.tsv` with each page's
 revision date: its functions, the operators and keywords that stand in an expression, and the clause forms that read an
 array.
 

@@ -495,6 +495,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// Every operator a public static field of Calcite's standard, library and internal tables holds is in the universe
+        /// but <c>UNNEST_WITH_ORDINALITY</c>, which Calcite's own equality takes to be <c>UNNEST</c> and no Rex call carries,
+        /// so that a field a later Calcite adds and the walk misses is named here.
+        /// </summary>
+        [Fact]
+        public void EveryOperatorFieldOfCalcitesTablesIsHeldButUnnestWithOrdinality()
+        {
+            var unheld = new[] { "org.apache.calcite.sql.fun.SqlStdOperatorTable", "org.apache.calcite.sql.fun.SqlLibraryOperators", "org.apache.calcite.sql.fun.SqlInternalOperators" }
+                .SelectMany(name => java.lang.Class.forName(name).getFields())
+                .Where(field => java.lang.reflect.Modifier.isStatic(field.getModifiers()))
+                .Select(field => field.get(null))
+                .OfType<SqlOperator>()
+                .Where(op => CosmosOperatorUniverse.Holds(op) == false)
+                .ToList();
+
+            unheld.Should().ContainSingle().Which.Should().BeSameAs(SqlStdOperatorTable.UNNEST_WITH_ORDINALITY);
+            SqlStdOperatorTable.UNNEST_WITH_ORDINALITY.equals(SqlStdOperatorTable.UNNEST).Should().BeTrue();
+        }
+
+        /// <summary>
         /// Today's write is a rename only where it applies one name to the call's own operands in order: a pattern match
         /// written as a prefix test and a membership written with its operands swapped are shapes, and the negated and
         /// case-blind matches, which today write the same prefix test, take no candidate from it.
