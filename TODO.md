@@ -3526,7 +3526,7 @@ across documents* and *A join of a container to itself* is the record.
   connection, of `IS NOT DISTINCT FROM ?` and `IS DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?` and `(x IS NOT
   NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, the conjunct holding it written whole or computed in process
   accordingly, and the second's truth test the rendering graph's; a lone surrogate bound there may fail by name where
-  Calcite answers, and over `REAL` the first answers where Calcite fails (`docs/08`, 8.4;
+  Calcite answers, and over `REAL` the first answers where Calcite fails (`docs/08`, 8.4 and 8.7; `docs/23`;
   `CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Older than 3B;
   the proper fix is the rendering graph reading the null test, which Stage 3 brings with values known at bind (the
   re-plan's PR 3). The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck,
