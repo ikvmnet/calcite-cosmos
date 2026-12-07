@@ -2224,7 +2224,7 @@ join emits, at the batch size it emits, and the measurement is what says the fea
 improvement rather than a scan with a large predicate bolted on.
 
 Also measured: the index metrics header carries **JSON**, not the prose the documentation shows. The
-prose is what the portal renders. The emulator's EN20261123 answers every statement that asks by the
+prose is what the portal renders. From EN20261123 the emulator answers every statement that asks by the
 header the SDK sends (`x-ms-cosmos-populateindexmetrics-V2`) with
 `{"Utilized":{"SingleIndexes":[],"CompositeIndexes":[]},"Potential":{…}}`, naming no index for any; its
 releases before answer that header with nothing.
@@ -2236,8 +2236,7 @@ container is served. So `CosmosContainerMetadata.IsSortSupported` is refusing ex
 service refuses, and the guard costs no pushdown that was ever available.
 
 This is the third case where the emulator's answer was the wrong one, and it is why it could not be
-settled until now: the emulator discards composite indexes on create, reporting none on the create
-response and none on a subsequent read, and then accepts the multi-key form regardless.
+settled until now: the emulator accepts the multi-key form without a composite index.
 
 **The document count lags, and by more than a moment.** A container read reports `documentsCount` in
 its `x-ms-resource-usage` header — on Azure only when the read asks for it, with
@@ -2253,8 +2252,8 @@ contents.
 
 **And the emulator reports none before EN20261123.** On those releases `documentsCount` is zero for every
 container — zero for `links` holding 200 documents that had been there for days. So every plan measured on
-them is planned at zero rows, unless something stops it. EN20261123 reports the count exactly and at once,
-and `documentsSize` in whole kilobytes, rounded down. So a plan there is
+them is planned at zero rows, unless something stops it. From EN20261123 it reports the count exactly and
+at once, and `documentsSize` in whole kilobytes, rounded down. So a plan there is
 made at the few rows a test container holds, and a test of a plan's shape has to hold enough of them
 (`CosmosConnectionEmptySideTests` holds Calcite's hundred).
 
@@ -2455,16 +2454,11 @@ This is also why only `id`, `_ts` and `_etag` are declared non-nullable. A parti
 declared but a document may still omit it, and typing such a column non-nullable licences the
 planner to rewrite `COUNT(x)` into `COUNT(*)` on a guarantee the data does not provide.
 
-**The emulator does not implement composite indexes at all.** A container created with one
-composite index reports zero on both the create response and a subsequent read, while excluded
-paths in the same policy survive — so the definition is silently discarded rather than rejected.
-Consistently, multi-key `ORDER BY` was accepted on containers with no composite index,
-cross-partition, with mixed directions, and even on a path explicitly excluded from the index.
+**The emulator does not enforce composite indexes.** Multi-key `ORDER BY` was accepted on
+containers with no composite index, cross-partition, with mixed directions, and even on a path
+explicitly excluded from the index.
 
-This contradicts the documented service behaviour. The composite index guard is retained on the
-strength of the documentation; **the emulator can verify neither the guard nor the metadata
-round-trip**, and both should be re-checked against a real account before the adapter is relied
-on.
+This contradicts the documented service behaviour, so **the emulator cannot verify the guard**.
 
 ---
 
@@ -9120,14 +9114,14 @@ key worse than the row, never one that answers better.
 `CosmosAxiomRows.ReadColumns`, beside the measured rows rather than among them, since a measured key has no column and
 S's licence reads every `Calcite` row. h12 moved the union over them into S and deleted the host table.
 
-**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by
-line with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and
-EN20261123's 24, each of letters its `UPPER` or `LOWER` leaves as Azure does and the two before it map); a row measured on
-the emulator since 2026-11-02 has lines there, and no function outcome claims Azure until a run record holds it. CI
-reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness probe logs it in place of the
-endpoint; a release a record names must answer each line as its own line holds it, or, where it has none, as
-EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the pinning tests ask, and
-a new release that parts is named where it does. A release no record names is held to none.
+**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by line
+with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and the 24
+of EN20261123 and of EN20261202, each of letters its `UPPER` or `LOWER` leaves as Azure does and EN20261019 and
+EN20260907 map); a row measured on the emulator since 2026-11-02 has lines there, and no function outcome claims Azure
+until a run record holds it. CI reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness
+probe logs it in place of the endpoint; a release a record names must answer each line as its own line holds it, or,
+where it has none, as EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the
+pinning tests ask, and a new release that parts is named where it does. A release no record names is held to none.
 `CosmosEvalServiceTests.EveryStageThreeFormIsKeptAsCosmosEvalSays` holds `CosmosEval`'s ternary, element and
 two-path forms to the service (line 4b), as the reader's forms are held beside them.
 
@@ -12831,7 +12825,7 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   `LENGTH`, which no longer pushes over text of any character, and is narrowed to `INDEX_OF`, which Azure counts as
   Calcite does; the gate meets none of it, and the five left are the integers printed two ways. How a service prints
   such an integer projected is asked of it, of every document and property holding one, since releases differ:
-  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and EN20261019 and EN20261123 as Azure prints the
+  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and from EN20261019 as Azure prints the
   double, `9.223372036854776E+18`. A printing that stands for another double fails the test, and so does one that is
   another number the documents hold as written, which no reading could tell from that number. The default's 200 items
   push 31 sorts, 5 extremes and 5 comparisons, and the floors are raised to all of it, per container, the comparisons

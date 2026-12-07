@@ -2,12 +2,12 @@
 
 ## E.1 Running the emulator
 
-The Linux Cosmos DB emulator runs in Docker. The test suite and CI run one release of it, EN20261123,
+The Linux Cosmos DB emulator runs in Docker. The test suite and CI run one release of it, EN20261202,
 pinned by digest in the test project's `Infrastructure/CosmosEmulator.cs` (`Image`), which CI's workflow
 reads:
 
 ```sh
-docker run -d --name cosmos-emu -p 8081:8081 mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:c274ac17c19a5f74dbadbc99f259bc49a8640a03f6789f54d7f76cbfc33ff6b6
+docker run -d --name cosmos-emu -p 8081:8081 mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:84c17aaea89478e4bad9a6136ef3980952c4e19d482d82306c8d756127082c37
 ```
 
 The tag `vnext-preview` in place of the digest runs Microsoft's newest release, which may answer otherwise
@@ -32,13 +32,12 @@ statements Azure rejects and to reject features Azure implements:
 | `ORDER BY t` over `JOIN t IN c.tags` | accepted | rejected (400) |
 | full text functions and `ORDER BY RANK` | rejected | accepted |
 | full text policies and indexes | accepted on create, then reported absent | kept |
-| composite indexes | discarded on create | kept |
 | multi-key `ORDER BY` without a composite index, a key repeated included | accepted | rejected (400) |
 | `ORDER BY` over a path the indexing policy excludes, `_etag` included | accepted | rejected (400) |
 | `ORDER BY` over a computed property no included path names | computed properties dropped on create | rejected (400) |
 | `ORDER BY RANK … ASC` or `DESC` | rejected | rejected — no direction is taken |
 | two string constants compared, `'\uE000' < '\uD83D\uDE00'` | by code point | by UTF-16 code unit |
-| an integer written in [2^63, 2^64) | kept as written, and printed projected as its double: 2^63 as `9223372036854775800` on EN20260907, and on EN20261019 and EN20261123 as Azure prints it | stored as a double, printed one way: `9.223372036854776E+18` |
+| an integer written in [2^63, 2^64) | kept as written, and printed projected as its double: 2^63 as `9223372036854775800` on EN20260907, and from EN20261019 as Azure prints it | stored as a double, printed one way: `9.223372036854776E+18` |
 | a document holding bytes that are not UTF-8 | rejected (403, or 400) | stored and returned as written |
 | a lone surrogate written as a JSON escape | rejected (403, or 400) | stored as U+FFFD |
 | `SUBSTRING`, `LEFT`, `RIGHT` and `INDEX_OF` over a character beyond U+FFFF | count code points | count UTF-16 units, as Calcite does, and send half of a split pair as U+FFFD |

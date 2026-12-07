@@ -966,7 +966,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// value and by the service's printing of it projected, to the double both stand for. Asked once a
             /// container, before anything is judged, of every document and property holding one, in the shape the
             /// adapter projects a path in, since releases print it otherwise: EN20260907 prints 2^63 as another
-            /// integer, 9223372036854775800, and EN20261019 and EN20261123 as Azure prints the double,
+            /// integer, 9223372036854775800, and from EN20261019 as Azure prints the double,
             /// 9.223372036854776E+18. A printing that stands for another double, or that is another number the
             /// documents hold as written, cannot be read as the integer's, and fails the yardstick; so do two
             /// integers that stand for one double.

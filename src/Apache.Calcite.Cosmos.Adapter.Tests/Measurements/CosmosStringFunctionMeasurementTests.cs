@@ -813,7 +813,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// A function that makes U+0000 from a path fails the whole statement with a 500 on the emulator: <c>CONCAT</c> of a
         /// path and U+0000, as a literal or a parameter, and <c>REPLACE</c> whose replacement holds one, wherever the search
-        /// is found. Returned, <c>CONCAT</c> of <c>"a"</c> and U+0000, both constants, fails it too on EN20261123, where
+        /// is found. Returned, <c>CONCAT</c> of <c>"a"</c> and U+0000, both constants, fails it too from EN20261123, where
         /// EN20260907 and EN20261019 answer <c>"a"</c>, what precedes the U+0000: either is asserted, and no third answer.
         /// Azure answers the replacement written as it is, and there the test skips. Measured on both images on 2026-10-31, and on EN20261123 on 2026-11-25.
         /// </summary>
