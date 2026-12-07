@@ -298,6 +298,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// No key reads "none" where a rule finds it a candidate: by its name in the published list; by the older
         /// translator's answer frozen in the crossing's own column; or, for a key with a body, by meaning, sharing the
         /// method Calcite's implementor binds, or a kind but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, with a key that has one.
+        /// A "none" that names a form in its template is that form's, beside the key's candidates for its other forms.
         /// </summary>
         [Fact]
         public void NoKeyWithACandidateIsListedAsNone()
@@ -311,7 +312,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var row in CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None))
             {
                 var op = CosmosOperatorKey.OperatorOf(row.Key);
-                if (withCandidate.Contains(row.Key))
+                if (withCandidate.Contains(row.Key) && (row.Template.Length == 0 || CosmosFunctionCrossing.CandidatesOf(row.Key).Any(other => other.Candidate != CosmosFunctionCrossing.None && other.Template == row.Template)))
                     wrong.Add($"{row.Key}: a candidate beside its none");
                 if (published.Contains(CosmosOperatorKey.NameOf(row.Key)))
                     wrong.Add($"{row.Key}: by name");
@@ -320,13 +321,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (op is not null && OperatorImplementors.HasBody(op))
                 {
                     var kind = OperatorImplementors.MeaningKind(op);
-                    foreach (var other in candidates)
+                    foreach (var other in candidates.Where(other => ReferenceEquals(other, op) == false))
                         if (kind is not null && OperatorImplementors.MeaningKind(other) == kind || methods[op].Overlaps(methods[other]))
                             wrong.Add($"{row.Key}: by meaning, with {CosmosOperatorKey.Of(other)}");
                 }
             }
 
             wrong.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// <c>UNNEST</c> has a row for each form <c>CosmosUnnestRule</c> reads: the inner traversal's candidate, the left
+        /// traversal's, and the traversal with ordinality's "none" with its reason; and none names the membership keyword.
+        /// </summary>
+        [Fact]
+        public void UnnestHasARowForEachFormTheTraversalReads()
+        {
+            var rows = CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.UNNEST));
+
+            rows.Select(row => (row.Template.Split(':')[0], row.Candidate, row.Closer)).Should().Equal(
+                ("inner", CosmosFunctionCrossing.Shape, "PR 6"),
+                ("left", CosmosFunctionCrossing.Shape, "PR 7"),
+                ("with ordinality", CosmosFunctionCrossing.None, ""));
+            rows[2].Reason.Should().Be("Cosmos has no way to surface an element's position");
+            rows.Should().NotContain(row => row.Functions.Contains("IN"));
         }
 
         /// <summary>

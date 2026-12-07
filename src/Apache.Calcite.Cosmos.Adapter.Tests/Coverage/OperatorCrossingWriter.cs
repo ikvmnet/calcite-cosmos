@@ -146,8 +146,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.ARRAY_QUERY"], Shape, "ARRAY, FROM ... IN", "", "PR 7", Review),
             new(["@SqlStdOperatorTable.SCALAR_QUERY"], Shape, "(SELECT VALUE ...)", "", "PR 7", Review),
             new(["@SqlLibraryOperators.EXISTS"], Shape, "EXISTS, FROM ... IN", "EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))", "PR 17", Review),
-            new(["@SqlStdOperatorTable.UNNEST"], Shape, "JOIN ... IN, FROM ... IN", "inner: JOIN x IN $0", "PR 6", "Rel/Convert/CosmosUnnestRule.cs"),
-            new(["@SqlStdOperatorTable.UNNEST"], Shape, "JOIN ... IN (subquery)", "left: JOIN x IN (a subquery that keeps a document whose array is empty)", "PR 7", Review),
+        ];
+
+        /// <summary>
+        /// <c>UNNEST</c>'s rows, one a form <c>CosmosUnnestRule</c> reads, set by hand: a traversal is a relational operator
+        /// the translator is never asked to write, so no rule of the generator reads it.
+        /// </summary>
+        static readonly Row[] TraversalRows =
+        [
+            new("UNNEST", Shape, ["JOIN ... IN", "FROM ... IN"], "inner: JOIN x IN $0", "", "writes (traversal): JOIN x IN $0, an inner traversal without ordinality, by CosmosUnnestRule", "", "PR 6", "Rel/Convert/CosmosUnnestRule.cs:138"),
+            new("UNNEST", Shape, ["JOIN ... IN (subquery)"], "left: JOIN x IN (a subquery that keeps a document whose array is empty)", "", "refuses (traversal): a left traversal, by CosmosUnnestRule", "", "PR 7", Review),
+            new("UNNEST", None, [], "with ordinality", "Cosmos has no way to surface an element's position", "refuses (traversal): a traversal with ordinality, by CosmosUnnestRule", "", "", "Rel/Convert/CosmosUnnestRule.cs:92"),
         ];
 
         /// <summary>The rows that name a shape of several operators rather than one key.</summary>
@@ -231,7 +240,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     rows.Add(new Row(keys[op], candidate, functions, template, "", today[op], "", closer, source));
             }
 
-            foreach (var op in universe)
+            foreach (var op in universe.Where(op => op != SqlStdOperatorTable.UNNEST))
             {
                 if (published.TryGetValue(op.getName(), out var function))
                     Add(op, Rename, [function.Name], "", op is SqlAggFunction ? "PR 12" : "PR 6", ByName);
@@ -288,7 +297,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var crossing = new List<Row>();
             foreach (var op in universe)
             {
-                var rows = own[op].Count > 0 ? own[op] : adopted[op];
+                List<Row> rows = op == SqlStdOperatorTable.UNNEST ? [.. TraversalRows] : own[op].Count > 0 ? own[op] : adopted[op];
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
@@ -331,9 +340,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         internal static Answer Today(OperatorProbe probe, SqlOperator op)
         {
             if (op == SqlStdOperatorTable.UNNEST)
-                return new("writes (traversal): JOIN ... IN, an inner traversal without ordinality, by CosmosUnnestRule; a left traversal it refuses");
-            if (op == SqlStdOperatorTable.UNNEST_WITH_ORDINALITY)
-                return new("refuses (traversal): a traversal with ordinality, by CosmosUnnestRule");
+                return new("set by hand: a traversal, which the translator is never asked to write");
             if (op is SqlAggFunction aggregate)
                 return new(AggregateToday(probe, aggregate));
 

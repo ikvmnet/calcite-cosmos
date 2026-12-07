@@ -137,9 +137,9 @@ ARRAY#ARRAY_QUERY	shape	ARRAY, FROM ... IN			no sample: no profile builds a call
 ARRAY#ARRAY_VALUE_CONSTRUCTOR	rename	ARRAY			refuses: Unsupported function 'ARRAY'.		PR 6	name
 ARRAY#ARRAY_VALUE_CONSTRUCTOR	shape	[array]	[$0, $1]		refuses: Unsupported function 'ARRAY'.		PR 7	TODO.md:877
 MAP#MAP_VALUE_CONSTRUCTOR	shape	{object}	{$0: $1}		refuses: Unsupported function 'MAP'.		PR 7	review of the published list
-UNNEST	rename	IN			writes (traversal): JOIN ... IN, an inner traversal without ordinality, by CosmosUnnestRule; a left traversal it refuses		PR 6	today's spelling
-UNNEST	shape	JOIN ... IN, FROM ... IN	inner: JOIN x IN $0		writes (traversal): JOIN ... IN, an inner traversal without ordinality, by CosmosUnnestRule; a left traversal it refuses		PR 6	Rel/Convert/CosmosUnnestRule.cs
-UNNEST	shape	JOIN ... IN (subquery)	left: JOIN x IN (a subquery that keeps a document whose array is empty)		writes (traversal): JOIN ... IN, an inner traversal without ordinality, by CosmosUnnestRule; a left traversal it refuses		PR 7	review of the published list
+UNNEST	shape	JOIN ... IN, FROM ... IN	inner: JOIN x IN $0		writes (traversal): JOIN x IN $0, an inner traversal without ordinality, by CosmosUnnestRule		PR 6	Rel/Convert/CosmosUnnestRule.cs:138
+UNNEST	shape	JOIN ... IN (subquery)	left: JOIN x IN (a subquery that keeps a document whose array is empty)		refuses (traversal): a left traversal, by CosmosUnnestRule		PR 7	review of the published list
+UNNEST	none		with ordinality	Cosmos has no way to surface an element's position	refuses (traversal): a traversal with ordinality, by CosmosUnnestRule			Rel/Convert/CosmosUnnestRule.cs:92
 CONTAINS	rename	CONTAINS			refuses: Unsupported function 'CONTAINS'.		PR 6	name
 JSON_EXISTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_EXISTS'.			generated
 JSON_VALUE	shape	.property			writes (value): c.r0		PR 6	today's spelling
