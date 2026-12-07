@@ -12323,7 +12323,7 @@ connection Calcite makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS
 FROM ?`, `(x IS NOT NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so the conjunct holding it is the translator's
 whole, and computed in process where it refuses a part, under `Emulator` the null test of a parameter that may hold text
 among them, while the second's truth test is S's (`WriteDynamicParam`;
-`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Against a literal
+`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Against a value
 Calcite makes `x = 'a'` of the first and `(x = 'a') IS NOT TRUE` of the second, which S reads. Older than 3B; the proper
 fix is S reading the null test, which Stage 3 brings with values known at bind (the re-plan's PR 3). A term the
 translator refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its

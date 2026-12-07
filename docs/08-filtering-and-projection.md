@@ -382,7 +382,7 @@ missing `offline`, since a column, unlike a `WHERE`, would read the service's *u
 Without the declaration the cast parses text — `"TRUE"` is true to Calcite and a string to Cosmos —
 and the test stays in process. Over a comparison, with a literal or a parameter, a truth test is sent
 where the plan proves a form of it, as any condition is (8.1). In a filter Calcite rewrites
-`IS DISTINCT FROM` and `IS NOT DISTINCT FROM` before the plan is made: against a literal into
+`IS DISTINCT FROM` and `IS NOT DISTINCT FROM` before the plan is made: against a value into
 `(x = 'a') IS NOT TRUE` and `x = 'a'`, sent as any such condition is; against a parameter into a
 condition holding the parameter's own null test, which the plan does not read, so the part holding it is
 written whole by the adapter's older writer, as the optional filter `? IS NULL OR … = ?` is, and
