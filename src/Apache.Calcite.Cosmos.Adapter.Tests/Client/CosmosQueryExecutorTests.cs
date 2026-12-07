@@ -994,7 +994,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             // the service does not make.
             statistics.DocumentCount.Should().BeGreaterThanOrEqualTo(0);
 
-            // And a count need not come with a size: the emulator's EN20261123 reports it in whole kilobytes,
+            // And a count need not come with a size: the emulator from EN20261123 reports it in whole kilobytes,
             // rounded down, and four documents this small come to none.
             statistics.DocumentSizeInBytes.Should().BeGreaterThanOrEqualTo(0);
         }
@@ -1291,8 +1291,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// Asked, the span carries what the service sends the statement asked by the SDK alone, a report or
         /// none: a report the adapter rewrote or made up fails on every release, and one it did not ask for
         /// or did not carry wherever the service sends one. Inconclusive after that where the service sends
-        /// none, as the emulator's releases before EN20261123 do. EN20261123 returns a report for every
-        /// statement, naming no index in any.
+        /// none, as the emulator's releases before EN20261123 do. From EN20261123 it returns a report for
+        /// every statement, naming no index in any.
         /// </para>
         /// </remarks>
         [Fact]
@@ -1408,7 +1408,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         /// <summary>
         /// A section of an index metrics report, named as Azure was measured to name it, <c>UtilizedIndexes</c> or
-        /// <c>PotentialIndexes</c>, or as the emulator's EN20261123 does, <c>Utilized</c> or <c>Potential</c>. A report
+        /// <c>PotentialIndexes</c>, or as the emulator does from EN20261123, <c>Utilized</c> or <c>Potential</c>. A report
         /// that has it under neither fails.
         /// </summary>
         static JsonElement Section(JsonDocument report, string name) =>

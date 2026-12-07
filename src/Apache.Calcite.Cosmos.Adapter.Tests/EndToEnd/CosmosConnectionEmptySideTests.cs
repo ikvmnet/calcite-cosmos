@@ -47,13 +47,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// </para>
     /// <para>
     /// The container holds a hundred documents, the number Calcite plans a container of no known count as, so a plan is the
-    /// one these tests mean whether the service counts them at once (the emulator's EN20261123), reports zero (its releases
-    /// before) or reports zero for a while (Azure). At the three documents the statements are about it is not: planned at
-    /// 3 or 4 rows <c>sj2</c> and <c>j6</c> keep the filter by <c>kind</c> above their lookup join, and at 3 to 11
-    /// <c>sj1</c>'s undeclared twin keeps the cast there. Measured on EN20261123, each statement plans alike in each schema
-    /// from 12 documents to 2,000, and as it does on EN20261019 and EN20260907 with no count. The other ninety-seven are as
-    /// small, a document's size moving a plan as a count does, and hold nothing a statement raises on or keeps: their
-    /// <c>kind</c> is declared, and their <c>body</c> is a number other than 1.
+    /// one these tests mean whether the service counts them at once (the emulator from EN20261123), reports zero (its
+    /// releases before) or reports zero for a while (Azure). At the three documents the statements are about it is not:
+    /// planned at 3 or 4 rows <c>sj2</c> and <c>j6</c> keep the filter by <c>kind</c> above their lookup join, and at
+    /// 3 to 11 <c>sj1</c>'s undeclared twin keeps the cast there. Measured on EN20261123, each statement plans alike in
+    /// each schema from 12 documents to 2,000, and as it does on EN20261019 and EN20260907 with no count. The other
+    /// ninety-seven are as small, a document's size moving a plan as a count does, and hold nothing a statement raises on
+    /// or keeps: their <c>kind</c> is declared, and their <c>body</c> is a number other than 1.
     /// </para>
     /// </remarks>
     public class CosmosConnectionEmptySideTests : IClassFixture<CosmosConnectionEmptySideTests.Fixture>

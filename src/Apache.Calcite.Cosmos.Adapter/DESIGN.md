@@ -2224,7 +2224,7 @@ join emits, at the batch size it emits, and the measurement is what says the fea
 improvement rather than a scan with a large predicate bolted on.
 
 Also measured: the index metrics header carries **JSON**, not the prose the documentation shows. The
-prose is what the portal renders. The emulator's EN20261123 answers every statement that asks by the
+prose is what the portal renders. From EN20261123 the emulator answers every statement that asks by the
 header the SDK sends (`x-ms-cosmos-populateindexmetrics-V2`) with
 `{"Utilized":{"SingleIndexes":[],"CompositeIndexes":[]},"Potential":{…}}`, naming no index for any; its
 releases before answer that header with nothing.
@@ -2253,8 +2253,8 @@ contents.
 
 **And the emulator reports none before EN20261123.** On those releases `documentsCount` is zero for every
 container — zero for `links` holding 200 documents that had been there for days. So every plan measured on
-them is planned at zero rows, unless something stops it. EN20261123 reports the count exactly and at once,
-and `documentsSize` in whole kilobytes, rounded down. So a plan there is
+them is planned at zero rows, unless something stops it. From EN20261123 it reports the count exactly and
+at once, and `documentsSize` in whole kilobytes, rounded down. So a plan there is
 made at the few rows a test container holds, and a test of a plan's shape has to hold enough of them
 (`CosmosConnectionEmptySideTests` holds Calcite's hundred).
 
@@ -12831,7 +12831,7 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   `LENGTH`, which no longer pushes over text of any character, and is narrowed to `INDEX_OF`, which Azure counts as
   Calcite does; the gate meets none of it, and the five left are the integers printed two ways. How a service prints
   such an integer projected is asked of it, of every document and property holding one, since releases differ:
-  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and EN20261019 and EN20261123 as Azure prints the
+  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and from EN20261019 as Azure prints the
   double, `9.223372036854776E+18`. A printing that stands for another double fails the test, and so does one that is
   another number the documents hold as written, which no reading could tell from that number. The default's 200 items
   push 31 sorts, 5 extremes and 5 comparisons, and the floors are raised to all of it, per container, the comparisons

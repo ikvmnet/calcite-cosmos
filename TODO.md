@@ -2712,7 +2712,7 @@ across documents* and *A join of a container to itself* is the record.
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
-  on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
+  from EN20261019. So a pushed projection answers another number than the plan that reads
   the document. Nothing else prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each
   read back one way. Azure stores every integer written outside int64 as a double and prints it one way,
   whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree
