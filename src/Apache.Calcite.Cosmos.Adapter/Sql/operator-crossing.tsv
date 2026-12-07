@@ -23,8 +23,8 @@ RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
 DOT	shape	.property	$0.$1		no sample: no profile builds a call and its checker states no families		PR 6	review of the published list
 =	rename	=			writes (filter): (c.t0 = @p0)		PR 6	name; today's spelling
 >	rename	>			writes (filter): (c.t0 > @p0)		PR 6	name; today's spelling
-IS DISTINCT FROM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS DISTINCT FROM'.			generated
-IS NOT DISTINCT FROM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT DISTINCT FROM'.			generated
+IS DISTINCT FROM	shape	NOT, =	NOT(=($0, $1))	the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined	refuses: Unsupported function 'IS DISTINCT FROM'.		PR 7	review of the published list
+IS NOT DISTINCT FROM	shape	=	=($0, $1)	the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined	refuses: Unsupported function 'IS NOT DISTINCT FROM'.		PR 7	review of the published list
 >=	rename	>=			writes (filter): (c.t0 >= @p0)		PR 6	name; today's spelling
 IN	rename	IN			no sample: no arity from 0 to 10 its count accepts		PR 6	name
 SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @p2))		PR 6	today's spelling
@@ -139,7 +139,7 @@ UNNEST	shape	JOIN ... IN, FROM ... IN	inner: JOIN x IN $0		writes (traversal): J
 UNNEST	shape	JOIN ... IN (subquery)	left: JOIN x IN (a subquery that keeps a document whose array is empty)		refuses (traversal): a left traversal, by CosmosUnnestRule		PR 7	review of the published list
 UNNEST	none		with ordinality	Cosmos has no way to surface an element's position	refuses (traversal): a traversal with ordinality, by CosmosUnnestRule			Rel/Convert/CosmosUnnestRule.cs:92
 CONTAINS	rename	CONTAINS			refuses: Unsupported function 'CONTAINS'.		PR 6	name
-JSON_EXISTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_EXISTS'.			generated
+JSON_EXISTS	shape	IS_DEFINED	JSON_EXISTS($0, 'strict $.p') -> IS_DEFINED($0.p)	in strict mode only: a lax path unwraps an array on its way, which IS_DEFINED does not	refuses: Unsupported function 'JSON_EXISTS'.		PR 7	review of the published list
 JSON_VALUE	shape	.property			writes (value): c.r0		PR 6	today's spelling
 JSON_QUERY	shape	.property			writes (value): c.q		PR 6	today's spelling
 JSON_OBJECT	shape	{object}	{$0: $1}		refuses: Unsupported function 'JSON_OBJECT'.		PR 7	review of the published list

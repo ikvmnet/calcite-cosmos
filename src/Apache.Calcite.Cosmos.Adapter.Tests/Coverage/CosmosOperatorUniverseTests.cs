@@ -374,6 +374,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A write that is one of the call's own operands is the value itself, and one that binds the call's value a bound
+        /// value, never a property access or "none"; and the plain forms the review finds carry their caveats as reasons.
+        /// </summary>
+        [Fact]
+        public void AWriteOfAnOperandOrABoundValueIsAKindOfItsOwn()
+        {
+            foreach (var key in new[] { "CAST", "SAFE_CAST", "TRY_CAST", "CLR_FT_PHRASE", "CLR_ST_GEOG_GEOMFROMGEOJSON", "CLR_ST_GEOG_ASGEOJSON" })
+                CosmosFunctionCrossing.CandidatesOf(key).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                    row => row.Candidate == CosmosFunctionCrossing.ValueItself && row.Functions.Count == 0 && row.Template == "$0", "{0} is written as its operand", key);
+            CosmosFunctionCrossing.CandidatesOf("CLR_FT_FUZZY").Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                row => row.Candidate == CosmosFunctionCrossing.BoundValue && row.Functions.SequenceEqual(new[] { "{object}" }));
+            CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.Rename).Should().NotContain(row => row.Functions.Contains(".property"));
+
+            foreach (var (key, functions) in new[] { ("JSON_EXISTS", "IS_DEFINED"), ("IS NOT DISTINCT FROM", "="), ("IS DISTINCT FROM", "NOT, =") })
+                CosmosFunctionCrossing.CandidatesOf(key).Should().Contain(row => row.Candidate == CosmosFunctionCrossing.Shape && string.Join(", ", row.Functions) == functions && row.Reason.Length > 0 && row.Closer == "PR 7");
+        }
+
+        /// <summary>
         /// <c>UNNEST</c> has a row for each form <c>CosmosUnnestRule</c> reads: the inner traversal's candidate, the left
         /// traversal's, and the traversal with ordinality's "none" with its reason; and none names the membership keyword.
         /// </summary>
