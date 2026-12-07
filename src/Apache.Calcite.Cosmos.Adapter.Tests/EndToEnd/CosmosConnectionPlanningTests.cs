@@ -953,10 +953,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// Through a connection Calcite rewrites <c>IS DISTINCT FROM</c> and <c>IS NOT DISTINCT FROM</c> before the plan is
-        /// made (Chapter 8.4): against a literal into <c>(x = 'a') IS NOT TRUE</c> and <c>x = 'a'</c>, sent as any such
-        /// condition is; against a parameter into a condition holding the parameter's own null test, a term the plan does
-        /// not read, so the conjunct holding it is the older writer's whole, as the optional filter
+        /// Through a connection, in a filter, Calcite rewrites <c>IS DISTINCT FROM</c> and <c>IS NOT DISTINCT FROM</c>
+        /// before the plan is made (Chapter 8.4): against a literal into <c>(x = 'a') IS NOT TRUE</c> and <c>x = 'a'</c>,
+        /// sent as any such condition is; against a parameter into a condition holding the parameter's own null test, a
+        /// term the plan does not read, so the conjunct holding it is the older writer's whole, as the optional filter
         /// <c>? IS NULL OR … = ?</c> is (Chapter 23), and <c>IS DISTINCT FROM</c>'s other conjunct,
         /// <c>(x = ?) IS NOT TRUE</c>, is the plan's, sent here under both targets. Over a path declared a string the
         /// null test's conjunct is written whole on Azure, and computed in process under the emulator, where that writer

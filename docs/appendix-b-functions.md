@@ -28,7 +28,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `arr[n]` | `arr[n-1]` | SQL is one-based |
 | `x MEMBER OF arr` | `ARRAY_CONTAINS(arr, x)` | |
 | `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, `IS NOT FALSE` | `c.x = true`, … | over a boolean cast where the schema declares a boolean, and over a comparison where the plan proves a form of it; in process otherwise. Selected, `IS TRUE` is sent as `IS_DEFINED(x) AND x = true`, false where `x` is missing |
-| `IS DISTINCT FROM` | via `? :` | against a literal, Calcite rewrites it into a truth test of `=` (`IS NOT DISTINCT FROM` one into `=` itself), sent where the plan proves a form of it; against a parameter, into that truth test beside a part holding the parameter's null test, written whole by the older writer, or in process where it refuses a part of it (Chapter 8.4) |
+| `IS DISTINCT FROM` | via `? :` | Calcite rewrites it and `IS NOT DISTINCT FROM` before the plan is made: against a literal into `=` or a truth test of `=`, sent where the plan proves a form of it; against a parameter into a condition holding the parameter's null test, the part holding it written whole by the older writer, or in process where that writer refuses a part of it (Chapter 8.4) |
 | `SIMILAR TO`, `REGEXP_LIKE` | — | in process; use `REGEXMATCH` for Cosmos regular expressions |
 
 ## B.2 String functions
