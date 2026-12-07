@@ -119,10 +119,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["CURRENT_TIMESTAMP", "LOCALTIMESTAMP", "CURRENT_DATE", "CURRENT_DATETIME"], StoredFormRewrite, "GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC", "", "PR 8", "TODO.md:855"),
             new(["DATETIME"], StoredFormRewrite, "DATETIMEFROMPARTS", "", "PR 8", "TODO.md:856"),
 
-            // Aggregates written in the service's five, TODO.md:862-872.
+            // Aggregates written in the service's five, TODO.md:862-872, and BOOLAND_AGG and BOOLOR_AGG, which it predates, by the review.
             new(["COUNTIF"], Rewrite, "SUM, IIF", "SUM(IIF($0, 1, 0))", "PR 12", "TODO.md:868"),
             new(["EVERY", "BOOL_AND", "LOGICAL_AND"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", "TODO.md:869"),
             new(["SOME", "BOOL_OR", "LOGICAL_OR"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", "TODO.md:870"),
+            new(["BOOLAND_AGG"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Review),
+            new(["BOOLOR_AGG"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Review),
             new(["VAR_POP", "VAR_SAMP", "STDDEV_POP", "STDDEV_SAMP"], Rewrite, "SUM, COUNT, *", "SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan", "PR 12", "TODO.md:871"),
             new(["ANY_VALUE"], Rewrite, "MIN, MAX", "MIN($0)", "PR 12", "TODO.md:872"),
 

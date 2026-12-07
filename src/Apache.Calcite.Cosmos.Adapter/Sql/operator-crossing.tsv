@@ -92,10 +92,10 @@ ARG_MAX	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.Ca
 ARG_MIN	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 MIN	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	name; today's spelling
 MAX	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	name; today's spelling
-EVERY	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
-EVERY	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.n0)		PR 12	TODO.md:869
-SOME	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
-SOME	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.n0)		PR 12	TODO.md:870
+EVERY	rename	MIN			writes (grouped aggregate): MIN(c.b0)		PR 12	today's spelling
+EVERY	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.b0)		PR 12	TODO.md:869
+SOME	rename	MAX			writes (grouped aggregate): MAX(c.b0)		PR 12	today's spelling
+SOME	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.b0)		PR 12	TODO.md:870
 LAST_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ANY_VALUE	rewrite	MIN, MAX	MIN($0)		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:872
 FIRST_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
@@ -501,16 +501,18 @@ EXTRACTVALUE	none			not in the published list, 2026-04-16	refuses: Unsupported f
 XMLTRANSFORM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'XMLTRANSFORM'.			generated
 EXTRACT#EXTRACT_XML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'EXTRACT'.			generated
 EXISTSNODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'EXISTSNODE'.			generated
-BOOL_AND	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
-BOOL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.n0)		PR 12	TODO.md:869
-BOOL_OR	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
-BOOL_OR	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.n0)		PR 12	TODO.md:870
-BOOLAND_AGG	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
-BOOLOR_AGG	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
-LOGICAL_AND	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
-LOGICAL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.n0)		PR 12	TODO.md:869
-LOGICAL_OR	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
-LOGICAL_OR	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.n0)		PR 12	TODO.md:870
+BOOL_AND	rename	MIN			writes (grouped aggregate): MIN(c.b0)		PR 12	today's spelling
+BOOL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.b0)		PR 12	TODO.md:869
+BOOL_OR	rename	MAX			writes (grouped aggregate): MAX(c.b0)		PR 12	today's spelling
+BOOL_OR	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.b0)		PR 12	TODO.md:870
+BOOLAND_AGG	rename	MIN			writes (grouped aggregate): MIN(c.b0)		PR 12	today's spelling
+BOOLAND_AGG	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.b0)		PR 12	review of the published list
+BOOLOR_AGG	rename	MAX			writes (grouped aggregate): MAX(c.b0)		PR 12	today's spelling
+BOOLOR_AGG	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.b0)		PR 12	review of the published list
+LOGICAL_AND	rename	MIN			writes (grouped aggregate): MIN(c.b0)		PR 12	today's spelling
+LOGICAL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.b0)		PR 12	TODO.md:869
+LOGICAL_OR	rename	MAX			writes (grouped aggregate): MAX(c.b0)		PR 12	today's spelling
+LOGICAL_OR	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.b0)		PR 12	TODO.md:870
 COUNTIF	rewrite	SUM, IIF	SUM(IIF($0, 1, 0))		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:868
 ARRAY_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
 ARRAY_CONCAT_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated

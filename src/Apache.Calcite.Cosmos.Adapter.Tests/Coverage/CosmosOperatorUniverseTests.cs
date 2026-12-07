@@ -450,6 +450,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// The eight boolean aggregates, whose checker admits a boolean alone, are sampled and frozen over the row's boolean,
+        /// and each carries the rewrite of its twin of one kind: <c>BOOLAND_AGG</c> as <c>EVERY</c>, <c>BOOLOR_AGG</c> as
+        /// <c>SOME</c>.
+        /// </summary>
+        [Fact]
+        public void ABooleanAggregateIsSampledOverABooleanAndRewrittenAsItsTwins()
+        {
+            var probe = new OperatorProbe();
+            var booleans = new[]
+            {
+                SqlStdOperatorTable.EVERY, SqlLibraryOperators.BOOL_AND, SqlLibraryOperators.BOOLAND_AGG, SqlLibraryOperators.LOGICAL_AND,
+                SqlStdOperatorTable.SOME, SqlLibraryOperators.BOOL_OR, SqlLibraryOperators.BOOLOR_AGG, SqlLibraryOperators.LOGICAL_OR,
+            };
+
+            foreach (var aggregate in booleans)
+            {
+                var name = aggregate.getKind().name() == nameof(SqlKind.__Enum.MIN) ? "MIN" : "MAX";
+                ((java.lang.Integer)probe.AggregateSamples(aggregate)[0].getArgList().get(0)).intValue().Should().Be(OperatorProbe.Boolean, "{0} admits a boolean alone", aggregate.getName());
+                var rows = CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(aggregate));
+                rows.Should().OnlyContain(row => row.Today == $"writes (grouped aggregate): {name}(c.b0)", "{0} is frozen over the boolean", aggregate.getName());
+                rows.Should().Contain(row => row.Candidate == CosmosFunctionCrossing.Rewrite && row.Template == $"=({name}(IIF($0, 1, 0)), 1)", "{0} is rewritten as its twins are", aggregate.getName());
+            }
+        }
+
+        /// <summary>
         /// A key the older translator writes is frozen as written. Each call here is built by hand as a provider's statement
         /// reaches Rex, a cast of the accessor's text over a declared boolean and a fuzzy term inside its keyword; the
         /// translator writes each, so its key's rows read a write and a candidate, never "none", and <c>IS TRUE</c>'s

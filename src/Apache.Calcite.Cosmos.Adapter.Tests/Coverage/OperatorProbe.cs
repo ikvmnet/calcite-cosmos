@@ -289,8 +289,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// An aggregate's sample calls over <see cref="InputRowType"/>: at each arity its count accepts, one argument list a
-        /// field the row holds, the integers first, each the call Calcite's own inference types; an argument list it does
-        /// not type has none. <c>COUNT</c> also has the call of no argument, which is how a plan carries <c>COUNT(*)</c>.
+        /// field the row holds, the field of the family its checker states first and then the integers, each the call
+        /// Calcite's own inference types; an argument list it does not type has none. Inference checks no operand, so the
+        /// family is what puts first a call the validator admits. <c>COUNT</c> also has the call of no argument, which is
+        /// how a plan carries <c>COUNT(*)</c>.
         /// </summary>
         /// <param name="aggregate">The aggregate.</param>
         public IReadOnlyList<AggregateCall> AggregateSamples(SqlAggFunction aggregate)
@@ -298,7 +300,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var input = InputRowType();
             var samples = new List<AggregateCall>();
             foreach (var arity in (aggregate == SqlStdOperatorTable.COUNT ? Arities(aggregate).Prepend(0) : Arities(aggregate)).Distinct())
-                foreach (var ordinal in AggregateFields)
+                foreach (var ordinal in StatedField(aggregate, arity) is { } stated ? AggregateFields.Where(f => f != stated).Prepend(stated) : AggregateFields)
                 {
                     var arguments = Enumerable.Range(0, arity).Select(i => ordinal == Integer ? ordinal + Math.Min(i, 1) : ordinal).ToList();
                     try
@@ -322,6 +324,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The fields an aggregate's arguments are drawn from, in the order they are tried.</summary>
         static readonly int[] AggregateFields = [Integer, Double, 0, Boolean, Timestamp, Date, Array, Geometry];
+
+        /// <summary>The field of the family an operator's checker states for its first operand at an arity; none where it states none, or any type, or one the row holds no field of.</summary>
+        int? StatedField(SqlOperator op, int arity) =>
+            arity > 0 && Families(op.getOperandTypeChecker(), arity) is [{ } family, ..] && family.name() is not ("ANY" or "IGNORE" or "NULL")
+                && Operand(family, 0, true, Ref) is RexInputRef field
+                ? field.getIndex()
+                : null;
 
         /// <summary>
         /// The arities from 0 to 10 an operator's count accepts; a datetime subtraction's two, since its count is the
