@@ -639,10 +639,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Reports inconclusive rather than failing. The emulator rejects every form even with a full
-        /// text policy and a full text index on the searched path — and it discards both on create
-        /// (<see cref="SchemaFactoryTableCarriesTheFullTextDeclaration"/>). So the rejection is evidence
-        /// about the emulator and not about the syntax, which is the reference's verbatim.
+        /// Inconclusive only where the service rejects every form and its own read of the container
+        /// reports no full text policy or index, as the emulator's does: it discards both on create.
+        /// The rejection is then evidence about the emulator and not about the syntax, which is the
+        /// reference's verbatim. Anywhere else a rejected form fails.
         /// </para>
         /// <para>
         /// The day the emulator implements it, this starts passing and the forms are verified. Until
@@ -701,10 +701,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 }
             }
 
-            if (rejected.Count == cases.Length)
-                Assert.Skip("This emulator does not implement full text search; none of " + string.Join(", ", rejected) + " was accepted.");
+            if (rejected.Count == cases.Length && await ReadReportsFullText() == false)
+                Assert.Skip("This service accepted none of " + string.Join(", ", rejected) + ", over a container whose own read reports no full text policy or index.");
 
-            string.Join(", ", rejected).Should().BeEmpty("the emulator accepted some full text forms, so the rest are genuine failures");
+            string.Join(", ", rejected).Should().BeEmpty("the service accepted some full text forms or reports the container's full text declaration, so the rest are genuine failures");
         }
 
         /// <summary>
@@ -1125,25 +1125,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         /// <remarks>
         /// The fixture declares <c>/name</c> in both the full text policy and the full text index, and
-        /// the read has to bring that back: it is what the full text functions are gated on, so a
-        /// container whose declaration failed to read would decline every predicate over it. Checked
-        /// against a service rather than a hand-built <c>ContainerProperties</c>, which is the point —
-        /// the emulator discards a full text policy and index on create, so a run that reports this
-        /// empty on the emulator and populated on Azure has told us which.
+        /// the read has to bring that back. Checked against a service rather than a hand-built
+        /// <c>ContainerProperties</c>, and inconclusive only where the container's own read by the SDK
+        /// reports neither, as the emulator's does: it discards both on create.
         /// </remarks>
         [Fact]
-        public void SchemaFactoryTableCarriesTheFullTextDeclaration()
+        public async Task SchemaFactoryTableCarriesTheFullTextDeclaration()
         {
-            Container();
-
+            var declared = await ReadReportsFullText();
             var table = Products(listContainers: true)!;
 
-            if (table.Container.FullTextPaths.Count == 0)
-                Assert.Skip("This account did not return a full text policy or index for the fixture's container.");
+            if (declared == false)
+            {
+                table.Container.FullTextPaths.Should().BeEmpty("the container's own read reports no full text policy or index");
+                Assert.Skip("This service's read of the fixture's container reports no full text policy or index.");
+            }
 
             table.Container.FullTextPaths.Should().Contain("/name");
             table.Container.IsPathFullTextSearchable("/name").Should().BeTrue();
             table.Container.IsPathFullTextSearchable("/price").Should().BeFalse();
+        }
+
+        /// <summary>
+        /// Whether the fixture's container, read by the SDK alone, reports a full text policy or index.
+        /// </summary>
+        static async Task<bool> ReadReportsFullText()
+        {
+            var read = (await Container().ReadContainerAsync(cancellationToken: TestContext.Current.CancellationToken)).Resource;
+            return read.FullTextPolicy?.FullTextPaths?.Count > 0 || read.IndexingPolicy?.FullTextIndexes?.Count > 0;
         }
 
         // ── What the adapter reports about what it did ────────────────────────────
