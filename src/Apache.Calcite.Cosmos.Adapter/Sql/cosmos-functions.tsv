@@ -144,10 +144,9 @@ NOT	operator	Logical	query/operators, 2025-11-21
 ??	operator	Ternary and coalesce	query/operators, 2025-11-21					
 +	operator	Arithmetic	query/scalar, 2025-11-21					
 -	operator	Arithmetic	query/scalar, 2025-11-21					
-*	operator	Arithmetic	query/scalar, 2025-11-21					
+*	operator	Arithmetic	query/operators, 2025-11-21					
 /	operator	Arithmetic	query/scalar, 2025-11-21					
 %	operator	Arithmetic	query/scalar, 2025-11-21					
-||	operator	String	query/scalar, 2025-11-21					
 .property	operator	Property and element access	query/scalar, 2025-11-21					
 [index]	operator	Property and element access	query/scalar, 2025-11-21					
 [array]	operator	Construction	query/scalar, 2025-11-21					

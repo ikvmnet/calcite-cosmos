@@ -10,7 +10,6 @@ DEFAULT	none			not in the published list, 2025-11-10	refuses: Unsupported functi
 FILTER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FILTER'.			generated
 GROUPING	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 GROUPING_ID	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-||	rename	||			writes (value): CONCAT(c.t0, @p0)		PR 6	name
 ||	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	today's spelling
 /#DIVIDE	rename	/			writes (value): (c.d0 / @p0)		PR 6	name; today's spelling
 /#DIVIDE	shape	INTDIV	INTDIV($0, $1)		writes (value): (c.d0 / @p0)		PR 7	review of the published list
