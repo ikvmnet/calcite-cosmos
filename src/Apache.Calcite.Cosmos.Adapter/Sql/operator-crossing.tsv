@@ -17,8 +17,7 @@ GROUPING_ID	none			not in the published list, 2025-11-10	refuses: CosmosAggregat
 /#CHECKED_DIVIDE	rename	/			refuses: Unsupported function '/'.		PR 6	name
 %	rename	%			writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
 RAND_INTEGER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'RAND_INTEGER'.			generated
-RAND	rename	RAND			refuses: Unsupported function 'RAND'.		PR 6	name
-RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	TODO.md:839
+RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
 /INT#DIVIDE_INTEGER	rename	/			writes (value): (c.d0 / @p0)		PR 6	today's spelling
 /INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		writes (value): (c.d0 / @p0)		PR 7	review of the published list
 /INT#CHECKED_DIVIDE_INTEGER	rename	/			refuses: Unsupported function '/INT'.		PR 6	meaning: shares kind CHECKED_DIVIDE with /#CHECKED_DIVIDE
@@ -175,11 +174,9 @@ REPLACE	rename	REPLACE			writes (value): REPLACE(c.t0, @p0, @p1)		PR 6	name; tod
 CONVERT#CONVERT	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			generated
 TRANSLATE	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			generated
 OVERLAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'OVERLAY'.			generated
-TRIM	rename	TRIM			writes (value): TRIM(c.t0)		PR 6	name
-TRIM	shape	TRIM			writes (value): TRIM(c.t0)		PR 6	today's spelling
+TRIM	shape	TRIM			writes (value): TRIM(c.t0)		PR 6	name; today's spelling
 TRIM	shape	LTRIM, RTRIM	TRIM(LEADING ' ' FROM $0) -> LTRIM($0); TRIM(TRAILING ' ' FROM $0) -> RTRIM($0)		writes (value): TRIM(c.t0)		PR 7	review of the published list
-POSITION	shape	INDEX_OF, +			writes (value): (INDEX_OF(@p0, @p1) + 1)		PR 6	today's spelling
-POSITION	shape	INDEX_OF	+(INDEX_OF($1, $0), 1)		writes (value): (INDEX_OF(@p0, @p1) + 1)		PR 7	review of the published list
+POSITION	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		writes (value): (INDEX_OF(@p0, @p1) + 1)		PR 7	today's spelling; review of the published list
 CHAR_LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	today's spelling
 CHARACTER_LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	today's spelling
 OCTET_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'OCTET_LENGTH'.			generated
@@ -189,8 +186,7 @@ INITCAP	none			not in the published list, 2025-11-10	refuses: Unsupported functi
 ASCII	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ASCII'.			TODO.md:892
 POWER#POWER	rename	POWER			writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
 SQRT	rename	SQRT			writes (value): SQRT(c.n0)		PR 6	name; today's spelling
-MOD	rename	%			writes (value): (c.n0 % @p0)		PR 6	today's spelling
-MOD	shape	%	%($0, $1)		writes (value): (c.n0 % @p0)		PR 6	review of the published list
+MOD	shape	%	%($0, $1)		writes (value): (c.n0 % @p0)		PR 6	today's spelling; review of the published list
 MOD	shape	INTMOD	INTMOD($0, $1)		writes (value): (c.n0 % @p0)		PR 7	review of the published list
 LN	rename	LOG			writes (value): LOG(c.n0)		PR 6	today's spelling
 LOG10	rename	LOG10			writes (value): LOG10(c.n0)		PR 6	name; today's spelling
@@ -462,8 +458,8 @@ LTRIM	rename	LTRIM			refuses: Unsupported function 'LTRIM'.		PR 6	name
 RTRIM	rename	RTRIM			refuses: Unsupported function 'RTRIM'.		PR 6	name
 SPLIT	shape	STRINGSPLIT			refuses: Unsupported function 'SPLIT'.		PR 7	TODO.md:830
 SPLIT_PART	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SPLIT_PART'.			TODO.md:892
-STRPOS	shape	INDEX_OF	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'STRPOS'.		PR 7	review of the published list
-INSTR	shape	INDEX_OF	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'INSTR'.		PR 7	review of the published list
+STRPOS	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'STRPOS'.		PR 7	review of the published list
+INSTR	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'INSTR'.		PR 7	review of the published list
 STRING_TO_ARRAY	shape	STRINGSPLIT			refuses: Unsupported function 'STRING_TO_ARRAY'.		PR 7	TODO.md:830
 ENDS_WITH	rename	ENDSWITH			refuses: Unsupported function 'ENDS_WITH'.		PR 6	TODO.md:820
 ENDSWITH	rename	ENDSWITH			refuses: Unsupported function 'ENDSWITH'.		PR 6	name; TODO.md:820

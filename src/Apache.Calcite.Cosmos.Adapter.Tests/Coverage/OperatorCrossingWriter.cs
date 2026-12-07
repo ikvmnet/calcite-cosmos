@@ -136,7 +136,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review),
             new(["@SqlStdOperatorTable.CASE"], Shape, "?:, IIF", "?:($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[$1]", "PR 6", Review),
-            new(["POSITION", "STRPOS", "INSTR"], Shape, "INDEX_OF", "+(INDEX_OF($1, $0), 1)", "PR 7", Review),
+            new(["POSITION", "STRPOS", "INSTR"], Shape, "INDEX_OF, +", "+(INDEX_OF($1, $0), 1)", "PR 7", Review),
             new(["REPEAT"], Rename, "REPLICATE", "", "PR 6", Review),
             new(["@SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR", "JSON_OBJECT"], Shape, "{object}", "{$0: $1}", "PR 7", Review),
             new(["@SqlStdOperatorTable.BETWEEN"], Shape, "BETWEEN", "BETWEEN($0, $1, $2)", "PR 7", "TODO.md:1327"),
@@ -228,14 +228,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var answers = universe.ToDictionary(op => op, op => Today(probe, op), byReference);
             var today = answers.ToDictionary(p => p.Key, p => p.Value.Text, byReference);
 
-            // A key's own candidates, in the order the rules give them, merged where two rules give one form.
+            // A key's own candidates, in the order the rules give them, one row a form: where two rules give the same
+            // Cosmos functions, the later rule's kind, template and closer stand, a transcription's over a generated row's,
+            // and the sources are joined.
             var own = universe.ToDictionary(op => op, _ => new List<Row>(), byReference);
             void Add(SqlOperator op, string candidate, IReadOnlyList<string> functions, string template, string closer, string source)
             {
                 var rows = own[op];
-                var same = rows.FindIndex(r => r.Candidate == candidate && r.Functions.SequenceEqual(functions, StringComparer.Ordinal) && r.Template == template);
+                var same = rows.FindIndex(r => r.Functions.SequenceEqual(functions, StringComparer.Ordinal));
                 if (same >= 0)
-                    rows[same] = rows[same] with { Source = rows[same].Source + "; " + source };
+                    rows[same] = rows[same] with { Candidate = candidate, Template = template, Closer = closer, Source = rows[same].Source + "; " + source };
                 else
                     rows.Add(new Row(keys[op], candidate, functions, template, "", today[op], "", closer, source));
             }

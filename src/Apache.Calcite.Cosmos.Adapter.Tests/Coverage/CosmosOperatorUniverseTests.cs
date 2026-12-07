@@ -330,6 +330,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             wrong.Should().BeEmpty();
         }
 
+        /// <summary>A key's Cosmos form has one row, so that one form is measured by one pull request under one kind.</summary>
+        [Fact]
+        public void EachCosmosFormOfAKeyHasOneRow()
+        {
+            CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && row.Candidate != CosmosFunctionCrossing.None)
+                .GroupBy(row => row.Key + " " + string.Join(", ", row.Functions), StringComparer.Ordinal)
+                .Where(form => form.Count() > 1)
+                .Select(form => $"{form.Key}: {string.Join("; ", form.Select(row => $"{row.Candidate} {row.Closer} ({row.Source})"))}")
+                .Should().BeEmpty();
+        }
+
         /// <summary>
         /// <c>UNNEST</c> has a row for each form <c>CosmosUnnestRule</c> reads: the inner traversal's candidate, the left
         /// traversal's, and the traversal with ordinality's "none" with its reason; and none names the membership keyword.
