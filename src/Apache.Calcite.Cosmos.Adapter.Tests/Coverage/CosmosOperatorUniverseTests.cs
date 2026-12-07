@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+using Apache.Calcite.Cosmos.Adapter.Metadata;
+using Apache.Calcite.Cosmos.Adapter.Sql;
+
+using FluentAssertions;
+
+using org.apache.calcite.jdbc;
+using org.apache.calcite.prepare;
+using org.apache.calcite.schema.impl;
+using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
+using org.apache.calcite.sql.validate;
+
+using Xunit;
+
+namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
+{
+
+    /// <summary>
+    /// The operators Calcite can hand the adapter, each known by one key, and both sides' functions crossed: every operator
+    /// with a body has a crossing row, every published Cosmos function is a candidate or says why none stands for it, and
+    /// no key a rule finds a candidate for is listed as having none (<c>DESIGN.md</c>, <i>An operator is known by what it
+    /// is, and what Cosmos offers for it</i>).
+    /// </summary>
+    public class CosmosOperatorUniverseTests
+    {
+
+        /// <summary>What each source holds at Calcite's snapshot build 355, counted under the first source an operator came from.</summary>
+        static readonly Dictionary<string, int> AtBuild355 = new(StringComparer.Ordinal)
+        {
+            [CosmosOperatorUniverse.Standard] = 332,
+            [CosmosOperatorUniverse.Library] = 456,
+            [CosmosOperatorUniverse.Cosmos] = 21,
+            [CosmosOperatorUniverse.Geography] = 144,
+            [CosmosOperatorUniverse.Internal] = 24,
+            [CosmosOperatorUniverse.FullText] = 9,
+        };
+
+        /// <summary>
+        /// The universe is what the running Calcite holds, operator by operator: the keys and their sources equal
+        /// <c>operator-universe.tsv</c>, and the counts by source those at build 355. A snapshot that adds or removes an
+        /// operator fails here first, listing it.
+        /// </summary>
+        [Fact]
+        public void TheUniverseHoldsWhatTheRunningCalciteHolds()
+        {
+            var running = Listing();
+            var recorded = Recorded();
+
+            running.Except(recorded).Select(line => "added: " + line)
+                .Concat(recorded.Except(running).Select(line => "removed: " + line))
+                .Should().BeEmpty("the universe is read from the running Calcite, and operator-universe.tsv records it at build 355");
+
+            CosmosOperatorUniverse.All.GroupBy(op => CosmosOperatorUniverse.SourcesOf(op)[0])
+                .ToDictionary(g => g.Key, g => g.Count())
+                .Should().Equal(AtBuild355);
+            CosmosOperatorUniverse.All.Should().HaveCount(986);
+        }
+
+        /// <summary>
+        /// Writes the universe as it stands to the file <c>COSMOS_OPERATOR_UNIVERSE</c> names, or
+        /// <c>TestResults/coverage/operator-universe.tsv</c>, for <c>Tests/Coverage/operator-universe.tsv</c>.
+        /// </summary>
+        [Fact(Explicit = true)]
+        public void WriteOperatorUniverse()
+        {
+            var path = Path.GetFullPath(Environment.GetEnvironmentVariable("COSMOS_OPERATOR_UNIVERSE") ?? Path.Combine("TestResults", "coverage", "operator-universe.tsv"));
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, string.Concat(new[] { Header }.Concat(Listing()).Select(line => line + "\n")), new UTF8Encoding(false));
+        }
+
+        /// <summary>
+        /// Every operator has a key, the universe's own wrappings of the full-text functions included, and no two
+        /// operators share one; a wrapping Calcite makes anew of a function the universe holds keys as the universe's.
+        /// </summary>
+        [Fact]
+        public void EveryOperatorHasOneKey()
+        {
+            var keys = CosmosOperatorUniverse.All.Select(CosmosOperatorKey.Of).ToList();
+
+            keys.Should().OnlyHaveUniqueItems();
+            keys.Should().NotContain(key => CosmosOperatorKey.IsHost(key) || key.Length == 0);
+            CosmosOperatorUniverse.All.Should().OnlyContain(op => ReferenceEquals(CosmosOperatorKey.OperatorOf(CosmosOperatorKey.Of(op)), op));
+            CosmosOperatorKey.Keys.Should().Equal(keys);
+
+            // Calcite wraps a schema's function anew each time it validates a call naming it, and the full-text package
+            // declares a function for each arity of a name: each wrapping of each is the one operator of its name.
+            var fullText = CosmosOperatorUniverse.All.Where(op => CosmosOperatorUniverse.SourcesOf(op)[0] == CosmosOperatorUniverse.FullText).Cast<SqlUserDefinedFunction>().ToDictionary(op => op.getName(), StringComparer.Ordinal);
+            fullText.Should().HaveCount(AtBuild355[CosmosOperatorUniverse.FullText]);
+            var functions = CosmosSchemaFunctions.Instance.entries().toArray().Cast<java.util.Map.Entry>()
+                .Where(entry => entry.getValue() is not CosmosSchemaFunction)
+                .Select(entry => ((string)entry.getKey(), (org.apache.calcite.schema.Function)entry.getValue()))
+                .ToList();
+            functions.Should().HaveCountGreaterThan(fullText.Count);
+            foreach (var (name, function) in functions)
+            {
+                var anew = Wrap(name, function);
+                var held = fullText[anew.getName()];
+                anew.Should().NotBeSameAs(held);
+                CosmosOperatorUniverse.HeldAs(anew).Should().BeSameAs(held, "every function of {0} is its one operator", name);
+                CosmosOperatorKey.Of(anew).Should().Be(CosmosOperatorKey.Of(held)).And.Be(held.getName());
+            }
+
+            // A name more than one operator carries is keyed by its declaring field for every one of them.
+            CosmosOperatorKey.Of(SqlStdOperatorTable.PLUS).Should().Be("+#PLUS");
+            CosmosOperatorKey.Of(SqlStdOperatorTable.CHECKED_PLUS).Should().Be("+#CHECKED_PLUS");
+            CosmosOperatorKey.Of(SqlStdOperatorTable.DATETIME_PLUS).Should().Be("+#DATETIME_PLUS");
+            CosmosOperatorKey.Of(SqlLibraryOperators.POWER_PG).Should().Be("POWER#POWER_PG");
+            CosmosOperatorKey.Of(SqlLibraryOperators.ILIKE).Should().NotBe(CosmosOperatorKey.Of(SqlStdOperatorTable.LIKE));
+        }
+
+        /// <summary>
+        /// A schema function of the host's own named <c>REVERSE</c> is keyed apart from the built-in, the universe does not
+        /// hold it, no crossing row names its key, and the key is computed from the operator each time, held nowhere.
+        /// </summary>
+        [Fact]
+        public void AHostFunctionNamedLikeABuiltInIsNeverSent()
+        {
+            var method = java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("reverse", java.lang.Class.forName("java.lang.String"));
+            var host = Wrap("REVERSE", ScalarFunctionImpl.create(method));
+            var key = CosmosOperatorKey.Of(host);
+
+            CosmosOperatorUniverse.Holds(host).Should().BeFalse();
+            key.Should().StartWith(CosmosOperatorKey.HostPrefix + "REVERSE|");
+            key.Should().Contain("org.apache.calcite.runtime.SqlFunctions.reverse(java.lang.String)");
+            CosmosOperatorKey.IsHost(key).Should().BeTrue();
+            CosmosOperatorKey.NameOf(key).Should().Be("REVERSE");
+            CosmosOperatorKey.OperatorOf(key).Should().BeNull();
+            CosmosOperatorKey.Keys.Should().NotContain(key);
+            CosmosOperatorUniverse.All.Where(op => op.getName() == "REVERSE").Select(CosmosOperatorKey.Of).Should().NotBeEmpty().And.NotContain(key);
+
+            CosmosFunctionCrossing.CandidatesOf(key).Should().BeEmpty();
+            CosmosFunctionCrossing.Rows.Should().NotContain(row => CosmosOperatorKey.IsHost(row.Key));
+            CosmosOperatorKey.Of(Wrap("REVERSE", ScalarFunctionImpl.create(method))).Should().Be(key);
+        }
+
+        /// <summary>
+        /// <c>ITEM</c>, <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> carry the base and the
+        /// safety the key and the path reader rely on, at the running build, and each is keyed apart.
+        /// </summary>
+        [Fact]
+        public void AnItemOperatorsBaseAndSafetyAreItsOwn()
+        {
+            var items = new (SqlOperator Operator, int Offset, bool Safe)[]
+            {
+                (SqlStdOperatorTable.ITEM, 1, true),
+                (SqlLibraryOperators.OFFSET, 0, false),
+                (SqlLibraryOperators.ORDINAL, 1, false),
+                (SqlLibraryOperators.SAFE_OFFSET, 0, true),
+                (SqlLibraryOperators.SAFE_ORDINAL, 1, true),
+            };
+
+            foreach (var (op, offset, safe) in items)
+            {
+                var item = op.Should().BeOfType<SqlItemOperator>().Subject;
+                (item.offset, item.safe).Should().Be((offset, safe), "{0} is read at its own base and safety", op.getName());
+                CosmosOperatorUniverse.Holds(op).Should().BeTrue();
+            }
+
+            items.Select(i => CosmosOperatorKey.Of(i.Operator)).Should().OnlyHaveUniqueItems();
+        }
+
+        /// <summary>The crossing names every operator key Calcite can compute in process, and names no key the universe does not hold.</summary>
+        [Fact]
+        public void EveryOperatorWithABodyHasACrossingRow()
+        {
+            var bodies = CosmosOperatorUniverse.All.Where(OperatorImplementors.HasBody).Select(CosmosOperatorKey.Of).ToList();
+
+            bodies.Should().NotBeEmpty();
+            bodies.Where(key => CosmosFunctionCrossing.CandidatesOf(key).Count == 0).Should().BeEmpty("every key with a body has a candidate or a reason it has none");
+            CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && CosmosOperatorKey.OperatorOf(row.Key) is null).Select(row => row.Key)
+                .Should().BeEmpty("a crossing row names a key of the running universe");
+        }
+
+        /// <summary>
+        /// Every published function, operator, keyword and clause form is named by some crossing row, a composition's
+        /// included, or says why no Calcite expression stands for it; and every name a crossing row gives is published.
+        /// </summary>
+        [Fact]
+        public void EveryCosmosFunctionIsACandidateOrListed()
+        {
+            var published = CosmosFunctionCrossing.Published.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            CosmosFunctionCrossing.Published
+                .Where(f => CosmosFunctionCrossing.NamedBy(f.Name).Count == 0 && f.NoCalciteExpression.Length == 0)
+                .Select(f => f.Name)
+                .Should().BeEmpty("a published form is a candidate, or the list says why none stands for it");
+            CosmosFunctionCrossing.Published.Where(f => f.NoCalciteExpression.Length > 0 && CosmosFunctionCrossing.NamedBy(f.Name).Count > 0).Select(f => f.Name)
+                .Should().BeEmpty("a form a row names has a Calcite expression");
+            CosmosFunctionCrossing.Rows.SelectMany(row => row.Functions).Where(name => published.Contains(name) == false).Distinct()
+                .Should().BeEmpty("a row names forms of the published list");
+            CosmosFunctionCrossing.Published.Should().OnlyContain(f => f.Kind == "function" || f.Kind == "operator" || f.Kind == "keyword" || f.Kind == "clause");
+        }
+
+        /// <summary>
+        /// No key reads "none" where a rule finds it a candidate: by its name in the published list; by the older
+        /// translator's answer frozen in the crossing's own column; or, for a key with a body, by meaning, sharing the
+        /// method Calcite's implementor binds, or a kind but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, with a key that has one.
+        /// </summary>
+        [Fact]
+        public void NoKeyWithACandidateIsListedAsNone()
+        {
+            var published = CosmosFunctionCrossing.Published.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var withCandidate = CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && row.Candidate != CosmosFunctionCrossing.None).Select(row => row.Key).ToHashSet(StringComparer.Ordinal);
+            var candidates = CosmosOperatorUniverse.All.Where(op => withCandidate.Contains(CosmosOperatorKey.Of(op))).ToList();
+            var methods = CosmosOperatorUniverse.All.ToDictionary(op => op, OperatorImplementors.MethodsOf, (IEqualityComparer<SqlOperator>)ReferenceEqualityComparer.Instance);
+
+            var wrong = new List<string>();
+            foreach (var row in CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None))
+            {
+                var op = CosmosOperatorKey.OperatorOf(row.Key);
+                if (withCandidate.Contains(row.Key))
+                    wrong.Add($"{row.Key}: a candidate beside its none");
+                if (published.Contains(CosmosOperatorKey.NameOf(row.Key)))
+                    wrong.Add($"{row.Key}: by name");
+                if (row.Today.StartsWith("writes", StringComparison.Ordinal))
+                    wrong.Add($"{row.Key}: by today's spelling, {row.Today}");
+                if (op is not null && OperatorImplementors.HasBody(op))
+                {
+                    var kind = OperatorImplementors.MeaningKind(op);
+                    foreach (var other in candidates)
+                        if (kind is not null && OperatorImplementors.MeaningKind(other) == kind || methods[op].Overlaps(methods[other]))
+                            wrong.Add($"{row.Key}: by meaning, with {CosmosOperatorKey.Of(other)}");
+                }
+            }
+
+            wrong.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Each candidate row names exactly one of the pull requests that measure candidates, and each "none" row none,
+        /// with its reason; every row's candidate is one of the kinds the crossing gives.
+        /// </summary>
+        [Fact]
+        public void EveryCandidateRowNamesAClosingPullRequest()
+        {
+            var kinds = new[] { CosmosFunctionCrossing.Rename, CosmosFunctionCrossing.Shape, CosmosFunctionCrossing.Rewrite, CosmosFunctionCrossing.StoredFormRewrite, CosmosFunctionCrossing.Composition, CosmosFunctionCrossing.None };
+
+            CosmosFunctionCrossing.Rows.Should().NotBeEmpty();
+            CosmosFunctionCrossing.Rows.Where(row => kinds.Contains(row.Candidate) == false).Should().BeEmpty();
+            CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && CosmosFunctionCrossing.Closers.Contains(CosmosFunctionCrossing.ClosedBy(row)) == false)
+                .Select(row => $"{row.Key} {row.Candidate} {string.Join(", ", row.Functions)}: '{row.Closer}'")
+                .Should().BeEmpty("a candidate is measured by one of the pull requests that close candidates");
+            CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None && (row.Closer.Length > 0 || row.Reason.Length == 0))
+                .Select(row => row.Key)
+                .Should().BeEmpty("a key with no candidate gives its reason and is closed by none");
+            CosmosFunctionCrossing.Compositions.Should().OnlyContain(row => row.Key.Length == 0 && row.Template.Length > 0);
+        }
+
+        const string Header = "key\tsources\tdeclaring_field\tclass";
+
+        /// <summary>The universe as lines: each operator's key, its sources, its declaring field and its class.</summary>
+        static List<string> Listing() =>
+        [
+            .. CosmosOperatorUniverse.All.Select(op => string.Join('\t',
+                CosmosOperatorKey.Of(op),
+                string.Join(",", CosmosOperatorUniverse.SourcesOf(op)),
+                CosmosOperatorKey.DeclaringFieldOf(op) ?? "",
+                op.getClass().getName()))
+        ];
+
+        /// <summary>The universe recorded in <c>operator-universe.tsv</c>, past its header.</summary>
+        static List<string> Recorded()
+        {
+            using var stream = typeof(CosmosOperatorUniverseTests).Assembly.GetManifestResourceStream("Coverage/operator-universe.tsv")
+                ?? throw new InvalidOperationException("The tests carry no Coverage/operator-universe.tsv.");
+            using var reader = new StreamReader(stream);
+            reader.ReadLine().Should().Be(Header);
+
+            var lines = new List<string>();
+            for (var line = reader.ReadLine(); line is not null; line = reader.ReadLine())
+                if (line.Length > 0)
+                    lines.Add(line);
+
+            return lines;
+        }
+
+        /// <summary>A function wrapped as Calcite wraps a schema's function when a call names it: the catalog reader's operator for it.</summary>
+        static SqlUserDefinedFunction Wrap(string name, org.apache.calcite.schema.Function function)
+        {
+            var root = CalciteSchema.createRootSchema(false, false);
+            root.plus().add(name, function);
+
+            var reader = new CalciteCatalogReader(root, java.util.Collections.emptyList(), new JavaTypeFactoryImpl(), new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties()));
+            var list = reader.getOperatorList();
+            for (var i = 0; i < list.size(); i++)
+                if (list.get(i) is SqlUserDefinedFunction wrapping && ReferenceEquals(wrapping.getFunction(), function))
+                    return wrapping;
+
+            throw new InvalidOperationException($"The catalog reader wraps no function {name}.");
+        }
+
+    }
+
+}

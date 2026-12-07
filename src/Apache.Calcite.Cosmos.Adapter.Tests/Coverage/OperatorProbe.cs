@@ -1,0 +1,453 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Facts;
+
+using org.apache.calcite.jdbc;
+using org.apache.calcite.rel;
+using org.apache.calcite.rel.core;
+using org.apache.calcite.rel.type;
+using org.apache.calcite.rex;
+using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
+using org.apache.calcite.sql.type;
+
+namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
+{
+
+    /// <summary>
+    /// The completeness probe's call builder: for an operator, a call at each arity from 0 to 10 its operand count accepts,
+    /// built with <c>RexBuilder.makeCall</c> over the probe's row, its operands drawn from the operator's own operand
+    /// families where its checker states them (<c>DESIGN.md</c>, <i>An operator is known by what it is, and what Cosmos
+    /// offers for it</i>).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>The row.</b> Each field is a document path read as its type: text read as text, the numbers and the boolean
+    /// typed, a date, a timestamp, an array of strings, a geometry, and the document itself. The first operand of each
+    /// family is a field and the later ones literals of the family, so that a call reads a row; a second profile reads a
+    /// field for every operand, and where the checker states no families, profiles of one type each are tried in a fixed
+    /// order. The first profile <c>makeCall</c> accepts is the arity's sample.
+    /// </para>
+    /// <para>
+    /// <b>What it cannot build</b> it says, with the reason: an operand of a family the row holds no value of (an interval,
+    /// a map, a multiset, a cursor, a time unit no special form supplies). Those operators are "probe owed".
+    /// </para>
+    /// </remarks>
+    internal sealed class OperatorProbe
+    {
+
+        /// <summary>A field of the probe's row: its path, its SQL type, how it is read, and what the declaration says of it.</summary>
+        public sealed record Field(string Path, SqlTypeName Type, CosmosReading Reading, JsonClaim[] Claims);
+
+        /// <summary>The probe's row, by ordinal.</summary>
+        public static IReadOnlyList<Field> Row { get; } =
+        [
+            new("t0", SqlTypeName.VARCHAR, CosmosReading.Text, [new JsonClaim.OfType(JsonType.String), new JsonClaim.Characters(JsonCharacterBand.None)]),
+            new("t1", SqlTypeName.VARCHAR, CosmosReading.Text, [new JsonClaim.OfType(JsonType.String), new JsonClaim.Characters(JsonCharacterBand.None)]),
+            new("t2", SqlTypeName.VARCHAR, CosmosReading.Text, [new JsonClaim.OfType(JsonType.String), new JsonClaim.Characters(JsonCharacterBand.None)]),
+            new("n0", SqlTypeName.INTEGER, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Integer)]),
+            new("n1", SqlTypeName.INTEGER, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Integer)]),
+            new("d0", SqlTypeName.DOUBLE, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Number)]),
+            new("b0", SqlTypeName.BOOLEAN, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Boolean)]),
+            new("dt0", SqlTypeName.DATE, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("ts0", SqlTypeName.TIMESTAMP, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("a0", SqlTypeName.ARRAY, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Array)]),
+            new("g0", SqlTypeName.GEOMETRY, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Object)]),
+            new("", SqlTypeName.VARCHAR, CosmosReading.Json, []),
+        ];
+
+        /// <summary>The ordinal of the first integer field.</summary>
+        public const int Integer = 3;
+
+        /// <summary>The ordinal of the double field.</summary>
+        public const int Double = 5;
+
+        /// <summary>The ordinal of the boolean field.</summary>
+        public const int Boolean = 6;
+
+        /// <summary>The ordinal of the date field.</summary>
+        public const int Date = 7;
+
+        /// <summary>The ordinal of the timestamp field.</summary>
+        public const int Timestamp = 8;
+
+        /// <summary>The ordinal of the array field.</summary>
+        public const int Array = 9;
+
+        /// <summary>The ordinal of the geometry field.</summary>
+        public const int Geometry = 10;
+
+        /// <summary>The ordinal of the document itself.</summary>
+        public const int Document = 11;
+
+        /// <summary>The most operands a sample is built with.</summary>
+        public const int MaxArity = 10;
+
+        readonly JavaTypeFactoryImpl _types = new();
+        readonly RexBuilder _rex;
+
+        /// <summary>Initializes a builder over a type factory and a Rex builder of its own.</summary>
+        public OperatorProbe()
+        {
+            _rex = new RexBuilder(_types);
+        }
+
+        /// <summary>Gets the builder's Rex builder.</summary>
+        public RexBuilder Rex => _rex;
+
+        /// <summary>Gets the builder's type factory.</summary>
+        public JavaTypeFactoryImpl Types => _types;
+
+        /// <summary>The paths the row's fields address, by ordinal, the document's the root.</summary>
+        public static IReadOnlyList<CosmosPath?> Paths { get; } = [.. Row.Select(f => f.Path.Length == 0 ? CosmosPath.Root("c") : CosmosPath.Root("c").Property(f.Path))];
+
+        /// <summary>What the declaration says of each field's path.</summary>
+        public static JsonFactSet Facts { get; } = new JsonFactTheory(
+            [.. Row.Where(f => f.Path.Length > 0).SelectMany(f => f.Claims.Select(claim => JsonFactRule.Unconditional(new JsonFact(JsonDocumentPath.Root.Property(f.Path), claim))))]).Derive(null);
+
+        /// <summary>The type of a field of the row.</summary>
+        public RelDataType TypeOf(int ordinal)
+        {
+            var type = Row[ordinal].Type switch
+            {
+                var name when name == SqlTypeName.ARRAY => _types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1),
+                var name => _types.createSqlType(name),
+            };
+
+            return _types.createTypeWithNullability(type, true);
+        }
+
+        /// <summary>A reference to a field of the row.</summary>
+        public RexNode Ref(int ordinal) => _rex.makeInputRef(TypeOf(ordinal), ordinal);
+
+        /// <summary>
+        /// A sample call of an operator at each arity its count accepts, the smallest first, each the first profile
+        /// <c>makeCall</c> accepts; an arity no profile builds has none.
+        /// </summary>
+        /// <param name="op">The operator.</param>
+        public IReadOnlyList<RexNode> Samples(SqlOperator op)
+        {
+            var samples = new List<RexNode>();
+            foreach (var arity in Arities(op))
+                if (Build(op, arity) is { } call)
+                    samples.Add(call);
+
+            return samples;
+        }
+
+        /// <summary>
+        /// Every call the profiles build for an operator, at each arity its count accepts, the smallest first: over the row's
+        /// fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve an arity, each once.
+        /// </summary>
+        /// <param name="op">The operator.</param>
+        public IReadOnlyList<RexNode> Calls(SqlOperator op)
+        {
+            var calls = new List<RexNode>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var arity in Arities(op))
+            {
+                var built = 0;
+                foreach (var read in new Func<int, RexNode>[] { Ref, Accessor })
+                    foreach (var operands in Profiles(op, arity, read))
+                    {
+                        if (operands is null || built == 12)
+                            continue;
+
+                        try
+                        {
+                            if ((Special(op, operands) ?? _rex.makeCall(op, operands.ToArray())) is RexCall call && seen.Add(call.toString()))
+                            {
+                                calls.Add(call);
+                                built++;
+                            }
+                        }
+                        catch (Exception)
+                        {
+                            // The profile is not one the operator's return type inference accepts.
+                        }
+                    }
+            }
+
+            return calls;
+        }
+
+        /// <summary>A field of the row read through the document's accessor, <c>JSON_VALUE</c> typed as the field, where one reads it; the field itself otherwise.</summary>
+        public RexNode Accessor(int ordinal) => ordinal < Array
+            ? _rex.makeCall(TypeOf(ordinal), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + Row[ordinal].Path)))
+            : Ref(ordinal);
+
+        /// <summary>The operator's sample call: its smallest arity that builds; none where no arity builds.</summary>
+        /// <param name="op">The operator.</param>
+        public RexNode? Sample(SqlOperator op) => Arities(op).Select(arity => Build(op, arity)).FirstOrDefault(call => call is not null);
+
+        /// <summary>Why no sample of an operator builds, for the "probe owed" list; none where one does.</summary>
+        /// <param name="op">The operator.</param>
+        public string? Unbuilt(SqlOperator op)
+        {
+            if (Sample(op) is not null)
+                return null;
+
+            var arities = Arities(op).ToList();
+            if (arities.Count == 0)
+                return "no arity from 0 to 10 its count accepts";
+
+            var families = arities.Select(arity => Families(op.getOperandTypeChecker(), arity)).FirstOrDefault(f => f is not null);
+            return families is null
+                ? "no profile builds a call and its checker states no families"
+                : "an operand of a family the probe holds no value of: " + string.Join(", ", families.Where(f => Operand(f, 0, true, Ref) is null).Select(f => f?.name() ?? "unstated").Distinct());
+        }
+
+        /// <summary>The probe's row as an aggregate's input reads it: every field typed as the row types it, and none nullable.</summary>
+        public RelDataType InputRowType()
+        {
+            var builder = _types.builder();
+            for (var ordinal = 0; ordinal < Row.Count; ordinal++)
+                builder.add(Row[ordinal].Path.Length == 0 ? "doc" : Row[ordinal].Path, _types.createTypeWithNullability(TypeOf(ordinal), false));
+
+            return builder.build();
+        }
+
+        /// <summary>
+        /// An aggregate's sample calls over <see cref="InputRowType"/>: at each arity its count accepts, one argument list a
+        /// field the row holds, the integers first, each the call Calcite's own inference types; an argument list it does
+        /// not type has none. <c>COUNT</c> also has the call of no argument, which is how a plan carries <c>COUNT(*)</c>.
+        /// </summary>
+        /// <param name="aggregate">The aggregate.</param>
+        public IReadOnlyList<AggregateCall> AggregateSamples(SqlAggFunction aggregate)
+        {
+            var input = InputRowType();
+            var samples = new List<AggregateCall>();
+            foreach (var arity in (aggregate == SqlStdOperatorTable.COUNT ? Arities(aggregate).Prepend(0) : Arities(aggregate)).Distinct())
+                foreach (var ordinal in AggregateFields)
+                {
+                    var arguments = Enumerable.Range(0, arity).Select(i => ordinal == Integer ? ordinal + Math.Min(i, 1) : ordinal).ToList();
+                    try
+                    {
+                        var types = java.util.Arrays.asList([.. arguments.Select(i => (object)((RelDataTypeField)input.getFieldList().get(i)).getType())]);
+                        var type = aggregate.inferReturnType(new Aggregate.AggCallBinding(_types, aggregate, java.util.Collections.emptyList(), types, false, false));
+                        var list = java.util.Arrays.asList([.. arguments.Select(i => (object)java.lang.Integer.valueOf(i))]);
+                        samples.Add(AggregateCall.create(aggregate, false, false, false, com.google.common.collect.ImmutableList.of(), list, -1, null, RelCollations.EMPTY, type, "a"));
+                    }
+                    catch (Exception)
+                    {
+                        // Calcite's inference does not type the aggregate over these fields; the next are tried.
+                    }
+
+                    if (arity == 0)
+                        break;
+                }
+
+            return samples;
+        }
+
+        /// <summary>The fields an aggregate's arguments are drawn from, in the order they are tried.</summary>
+        static readonly int[] AggregateFields = [Integer, Double, 0, Boolean, Timestamp, Date, Array, Geometry];
+
+        /// <summary>The arities from 0 to 10 an operator's count accepts.</summary>
+        static IEnumerable<int> Arities(SqlOperator op)
+        {
+            SqlOperandCountRange range;
+            try
+            {
+                range = op.getOperandCountRange();
+            }
+            catch (Exception)
+            {
+                yield break;
+            }
+
+            var least = Math.Max(0, range.getMin());
+            var most = range.getMax() < 0 ? MaxArity : Math.Min(range.getMax(), MaxArity);
+            for (var arity = least; arity <= Math.Min(most, MaxArity); arity++)
+                if (range.isValidCount(arity))
+                    yield return arity;
+        }
+
+        /// <summary>The first profile of an arity <c>makeCall</c> accepts.</summary>
+        RexNode? Build(SqlOperator op, int arity)
+        {
+            foreach (var operands in Profiles(op, arity, Ref))
+            {
+                if (operands is null)
+                    continue;
+
+                try
+                {
+                    var call = Special(op, operands) ?? _rex.makeCall(op, operands.ToArray());
+                    if (call is RexCall)
+                        return call;
+                }
+                catch (Exception)
+                {
+                    // The profile is not one the operator's return type inference accepts; the next is tried.
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>A call written by the Rex builder's own form where it has one, its operands as the profile gives them.</summary>
+        RexNode? Special(SqlOperator op, IReadOnlyList<RexNode> operands)
+        {
+            if (op == SqlStdOperatorTable.CAST && operands.Count == 1)
+                return _rex.makeAbstractCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), operands[0], false);
+            if (op == SqlLibraryOperators.SAFE_CAST && operands.Count == 1)
+                return _rex.makeAbstractCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), operands[0], true);
+            if (op == SqlStdOperatorTable.SEARCH && operands.Count == 2)
+                return _rex.makeIn(Ref(0), java.util.Arrays.asList(Text("x"), Text("y"), Text("z")));
+
+            return null;
+        }
+
+        /// <summary>
+        /// The operand lists tried at an arity, in order: the special forms an operator's kind needs, then its families
+        /// (a field for each family's first operand and literals after it, then a field for every operand), then one type
+        /// each.
+        /// </summary>
+        IEnumerable<IReadOnlyList<RexNode>?> Profiles(SqlOperator op, int arity, Func<int, RexNode> read)
+        {
+            if (arity == 0)
+            {
+                yield return [];
+                yield break;
+            }
+
+            foreach (var special in Specials(op, arity, read))
+                yield return special;
+
+            var families = Families(op.getOperandTypeChecker(), arity);
+            if (families is not null)
+            {
+                yield return Of(families, fieldsOnly: false, read);
+                yield return Of(families, fieldsOnly: true, read);
+            }
+
+            foreach (var family in Fallbacks)
+                yield return Of([.. Enumerable.Repeat(family, arity)], fieldsOnly: false, read);
+
+            yield return [read(0), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
+            yield return [read(Array), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
+            yield return [Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(_ => Text("k"))];
+        }
+
+        /// <summary>The families tried, one type a profile, where the checker states none.</summary>
+        static readonly SqlTypeFamily[] Fallbacks =
+        [
+            SqlTypeFamily.CHARACTER, SqlTypeFamily.INTEGER, SqlTypeFamily.APPROXIMATE_NUMERIC, SqlTypeFamily.BOOLEAN,
+            SqlTypeFamily.DATE, SqlTypeFamily.TIMESTAMP, SqlTypeFamily.ARRAY, SqlTypeFamily.GEO, SqlTypeFamily.ANY,
+        ];
+
+        /// <summary>The operand lists an operator's kind needs, which no family states: a flag, a path, a pattern.</summary>
+        IEnumerable<IReadOnlyList<RexNode>> Specials(SqlOperator op, int arity, Func<int, RexNode> read)
+        {
+            if (op.getName() is "JSON_VALUE" or "JSON_EXISTS" && arity >= 2)
+                yield return [Ref(Document), Text("$.r0"), .. Enumerable.Range(0, arity - 2).Select(_ => _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL))];
+            if (op.getName() == "JSON_QUERY" && arity == 5)
+                yield return [Ref(Document), Text("$.q"), _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY), _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL), _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)];
+
+            switch (op.getKind().name())
+            {
+                case nameof(SqlKind.__Enum.TRIM) when arity == 3:
+                    yield return [_rex.makeFlag(SqlTrimFunction.Flag.BOTH), Text(" "), read(0)];
+                    break;
+                case nameof(SqlKind.__Enum.EXTRACT) when arity == 2:
+                    yield return [_rex.makeFlag(org.apache.calcite.avatica.util.TimeUnitRange.YEAR), read(Date)];
+                    yield return [_rex.makeFlag(org.apache.calcite.avatica.util.TimeUnitRange.YEAR), read(Timestamp)];
+                    break;
+                case nameof(SqlKind.__Enum.LIKE) or nameof(SqlKind.__Enum.SIMILAR) or nameof(SqlKind.__Enum.RLIKE) when arity >= 2:
+                    yield return [read(0), Text("a%"), .. Enumerable.Range(0, arity - 2).Select(_ => Text("\\"))];
+                    break;
+                case nameof(SqlKind.__Enum.ITEM) when arity == 2:
+                    yield return [read(Array), Number(1)];
+                    yield return [Raw("r0"), Text("k")];
+                    break;
+                case nameof(SqlKind.__Enum.CASE) when arity % 2 == 1:
+                    yield return [.. Enumerable.Range(0, arity / 2).SelectMany(i => new[] { _rex.makeCall(SqlStdOperatorTable.EQUALS, read(0), Text("x" + i)), read(1) }), read(2)];
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// The families an operator's checker states for an arity: a family checker's own, or the first rule of a
+        /// composite that states them at that arity; none where it states none.
+        /// </summary>
+        public static IReadOnlyList<SqlTypeFamily?>? Families(SqlOperandTypeChecker? checker, int arity)
+        {
+            switch (checker)
+            {
+                case FamilyOperandTypeChecker family:
+                    if (family.getOperandCountRange().isValidCount(arity) == false)
+                        return null;
+
+                    return [.. Enumerable.Range(0, arity).Select(i =>
+                    {
+                        try
+                        {
+                            return family.getOperandSqlTypeFamily(i);
+                        }
+                        catch (Exception)
+                        {
+                            return null;
+                        }
+                    })];
+
+                case CompositeOperandTypeChecker composite:
+                    foreach (var rule in composite.getRules().toArray().Cast<SqlOperandTypeChecker>())
+                        if (Families(rule, arity) is { } found)
+                            return found;
+
+                    return null;
+
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The operands of a profile: a field for each family's first operand and literals after it, or a field for every one; none where a family has no operand here.</summary>
+        IReadOnlyList<RexNode>? Of(IReadOnlyList<SqlTypeFamily?> families, bool fieldsOnly, Func<int, RexNode> read)
+        {
+            var seen = new Dictionary<string, int>(StringComparer.Ordinal);
+            var operands = new List<RexNode>();
+            foreach (var family in families)
+            {
+                var name = family?.name() ?? "ANY";
+                var index = seen.TryGetValue(name, out var n) ? n : 0;
+                seen[name] = index + 1;
+
+                if (Operand(family, index, fieldsOnly || index == 0, read) is not { } operand)
+                    return null;
+
+                operands.Add(operand);
+            }
+
+            return operands;
+        }
+
+        /// <summary>An operand of a family: a field where asked and the row holds one, else a literal; none where the row holds no value of it.</summary>
+        RexNode? Operand(SqlTypeFamily? family, int index, bool field, Func<int, RexNode> read) => (family?.name() ?? "ANY") switch
+        {
+            "CHARACTER" or "STRING" or "ANY" or "IGNORE" or "NULL" => field ? read(Math.Min(index, 2)) : Text("x"),
+            "NUMERIC" or "INTEGER" or "EXACT_NUMERIC" or "DECIMAL" => field ? read(Integer + Math.Min(index, 1)) : Number(index + 1),
+            "APPROXIMATE_NUMERIC" => field ? read(Double) : _rex.makeApproxLiteral(new java.math.BigDecimal("2.5")),
+            "BOOLEAN" => field ? read(Boolean) : _rex.makeLiteral(true),
+            "DATE" => field ? read(Date) : _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, 2)),
+            "TIMESTAMP" or "DATETIME" => field ? read(Timestamp) : _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, 2, 3, 4, 5), 0),
+            "ARRAY" => field ? read(Array) : _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text("x")),
+            "GEO" => read(Geometry),
+            "BINARY" => _rex.makeBinaryLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { 1 })),
+            _ => null,
+        };
+
+        RexNode Text(string value) => _rex.makeLiteral(value);
+
+        RexNode Number(int value) => _rex.makeExactLiteral(new java.math.BigDecimal(value));
+
+        /// <summary>The raw value at a path, as the accessor over the document reads it.</summary>
+        RexNode Raw(string path) => _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.ANY), true), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + path)));
+
+    }
+
+}

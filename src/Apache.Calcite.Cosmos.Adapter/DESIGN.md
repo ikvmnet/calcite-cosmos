@@ -4891,6 +4891,49 @@ for that yet. So it is recorded beside out-of-domain arithmetic under *Verified 
 and kept out of the differential corpus by name, as that is. A `BIGINT` past 2^53 is the same question
 asked of a double's precision rather than its range, and is answered the same way.
 
+### An operator is known by what it is, and what Cosmos offers for it
+
+**Scope is set by enumeration, on both sides.** Calcite's half is every operator it can hand the adapter, read at run
+time from its own tables by `Metadata/CosmosOperatorUniverse.cs`: the standard table, every library's, the adapter's own
+operators, the geography package's, the internal operators `SqlInternalOperators` declares and no table lists, and the
+full-text package's schema functions. 986 at Calcite's snapshot build 355, and
+`CosmosOperatorUniverseTests.TheUniverseHoldsWhatTheRunningCalciteHolds` fails, listing each one, when a snapshot adds or
+removes any. Cosmos's half is the published query language, transcribed into `Sql/cosmos-functions.tsv` with each page's
+revision date: its functions, the operators and keywords that stand in an expression, and the clause forms that read an
+array.
+
+**A schema function is held through its function.** Calcite wraps a function a schema declares in a
+`SqlUserDefinedFunction` of its own each time it validates a call naming it, so no wrapping is the same object twice. The
+universe holds the function object, and a wrapping of a function it holds is that function's operator, whoever made it.
+The full-text package declares a function for each arity of a name, and the universe holds one operator a name, which
+each of them is. Any other schema function is the host's.
+
+**The key is identity, never a name alone** (`Metadata/CosmosOperatorKey.cs`). 26 names cover operators of different
+meaning, `ILIKE` beside `LIKE`, `OFFSET` beside `ITEM`, `CHECKED_PLUS` and the datetime `+` beside `+`, and a kind
+conflates as much. So a name one operator of the universe carries is its key, and every operator of a name more than one
+carries is keyed by the name and the static field that declares it, whatever their kinds: `+#PLUS`, `+#CHECKED_PLUS`,
+`POWER#POWER_PG`. No list chooses which of them keeps the bare name, and so no judgment of meaning enters: a row measured
+for one of them names that one's key. An operator no field declares is a wrapping of a function, Calcite's spatial
+functions one a method, and is keyed by the method behind it, so each overload of `ST_POINT` is its own. A host's own function is keyed `udf|name|signature` by the method behind it,
+computed each time it is met and held nowhere, so a host function named `REVERSE` never borrows the built-in's rows, and
+nothing a schema declares reaches a process-wide table. The universe and the key table are static because Calcite's
+operator tables are fixed for the process: a raw fact, the same for every schema.
+
+**The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
+`OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every key
+any rule finds a candidate Cosmos form for: the published function, operator or keyword its name is; what the
+translator writes for it, asked of the translator through the completeness probe's sample calls and frozen into the
+`today` column, so the crossing never reads a record of later decisions; `TODO.md`'s crossing of the published list,
+transcribed; and, for a key with no candidate of its own, the candidates of a key that shares the method Calcite's
+implementor binds, or a kind more telling than `OTHER_FUNCTION`. A key none of these reaches reads "none", not in the
+published list, with its date. Rows that name a combination of operators rather than one, `STRINGEQUALS` for two
+`LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form is named by a row or
+says why no Calcite expression stands for it.
+
+**A candidate is only a candidate.** Nothing is sent on the crossing. Each candidate row names the pull request whose
+measurements decide it, and until a measured row says a form answers as Calcite does, the spelling table and the
+rendering graph decide as they did.
+
 ### A projection that cannot be pushed is not a wall
 
 A view is how a caller gives a container a relational shape, and a view has to cast: the row model
