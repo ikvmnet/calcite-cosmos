@@ -347,8 +347,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// <c>ITEM</c>, <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> carry the base and the
-        /// safety the key and the path reader rely on, at the running build, and each is keyed apart.
+        /// <c>ITEM</c>, <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> carry their own base and
+        /// flag, each keyed apart, and compute in process what is pinned here, at the running build, over a value of type
+        /// <c>ANY</c> under BigQuery's library. Each reads the element at its own base. Past the end, <c>ITEM</c> and
+        /// <c>SAFE_ORDINAL</c> answer null, <c>OFFSET</c> and <c>ORDINAL</c> raise, and <c>SAFE_OFFSET</c> raises at the
+        /// length and one past it. Over a value that is not an array the four library operators raise, and so does
+        /// <c>ITEM</c> over a string or a number. A flag named safe is no promise that an item never raises; a Calcite that
+        /// changes any of these fails here first.
         /// </summary>
         [Fact]
         public void AnItemOperatorsBaseAndSafetyAreItsOwn()
@@ -365,11 +370,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var (op, offset, safe) in items)
             {
                 var item = op.Should().BeOfType<SqlItemOperator>().Subject;
-                (item.offset, item.safe).Should().Be((offset, safe), "{0} is read at its own base and safety", op.getName());
+                (item.offset, item.safe).Should().Be((offset, safe), "{0} carries its own base and flag", op.getName());
                 CosmosOperatorUniverse.Holds(op).Should().BeTrue();
             }
 
             items.Select(i => CosmosOperatorKey.Of(i.Operator)).Should().OnlyHaveUniqueItems();
+
+            // Over an array of three, a string, a number and an object, in that order.
+            const string Raises = "raises";
+            var computed = new (string Expression, string[] Answers)[]
+            {
+                ("\"v\"[1]", ["a", Raises, Raises, "null"]),
+                ("\"v\"[4]", ["null", Raises, Raises, "null"]),
+                ("\"v\"[OFFSET(0)]", ["a", Raises, Raises, Raises]),
+                ("\"v\"[OFFSET(3)]", [Raises, Raises, Raises, Raises]),
+                ("\"v\"[ORDINAL(1)]", ["a", Raises, Raises, Raises]),
+                ("\"v\"[ORDINAL(4)]", [Raises, Raises, Raises, Raises]),
+                ("\"v\"[SAFE_OFFSET(0)]", ["a", Raises, Raises, Raises]),
+                ("\"v\"[SAFE_OFFSET(3)]", [Raises, Raises, Raises, Raises]),
+                ("\"v\"[SAFE_OFFSET(4)]", [Raises, Raises, Raises, Raises]),
+                ("\"v\"[SAFE_OFFSET(5)]", ["null", Raises, Raises, Raises]),
+                ("\"v\"[SAFE_ORDINAL(1)]", ["a", Raises, Raises, Raises]),
+                ("\"v\"[SAFE_ORDINAL(4)]", ["null", Raises, Raises, Raises]),
+            };
+
+            using var connection = Measurements.MaterialisedTable.Open("bigquery");
+            foreach (var (expression, answers) in computed)
+                Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.ANY, ["[\"a\",\"b\",\"c\"]", "\"abc\"", "5", "{\"k\":\"m\"}"])
+                    .Values(connection, $"CAST({expression} AS VARCHAR)")
+                    .Select(value => value switch { null => "null", Exception => Raises, _ => value.ToString() })
+                    .Should().Equal(answers, "Calcite computes {0} so at the running build", expression);
         }
 
         /// <summary>
