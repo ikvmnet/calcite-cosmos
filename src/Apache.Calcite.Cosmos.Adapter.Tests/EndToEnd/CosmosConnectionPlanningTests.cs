@@ -953,6 +953,51 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// Through a connection, in a filter, Calcite rewrites <c>IS DISTINCT FROM</c> and <c>IS NOT DISTINCT FROM</c>
+        /// before the plan is made (Chapter 8.4): against a value into <c>(x = 'a') IS NOT TRUE</c> and <c>x = 'a'</c>,
+        /// sent as any such condition is; against a parameter into a condition holding the parameter's own null test, a
+        /// term the plan does not read, so the conjunct holding it is the older writer's whole, as the optional filter
+        /// <c>? IS NULL OR … = ?</c> is (Chapter 23), and <c>IS DISTINCT FROM</c>'s other conjunct,
+        /// <c>(x = ?) IS NOT TRUE</c>, is the plan's, sent here under both targets. Over a path declared a string the
+        /// null test's conjunct is written whole on Azure, and computed in process under the emulator, where that writer
+        /// refuses the null test of a parameter that may hold text; over a number it is written whole under both targets.
+        /// Until the plan reads a parameter's null test (<c>TODO.md</c>).
+        /// </summary>
+        [Fact]
+        public void ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter()
+        {
+            const string Declared = """{ "type": "object", "properties": { "s": { "type": "string" } } }""";
+            const string S = "JSON_VALUE(c.\"DOC\", '$.s')", N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)";
+            const string IsNull = "(NOT IS_DEFINED(@p0) OR IS_NULL(@p0))", IsNotNull = "(IS_DEFINED(@p0) AND NOT IS_NULL(@p0))";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var azure = target == CosmosServiceTarget.Azure;
+                foreach (var (predicate, values, written, computed) in new (string, object?[], string?, bool)[]
+                {
+                    ($"{S} IS NOT DISTINCT FROM 'ab'", [], "WHERE (c.s = @p0)", false),
+                    ($"{S} IS DISTINCT FROM 'ab'", [], "WHERE ((c.s = @p0) ? false : true)", false),
+                    ($"{S} IS NOT DISTINCT FROM ?", ["ab"], azure ? $"AND {IsNull}) OR (NOT IS_NULL(@p2) AND (c.s = @p1)))" : null, !azure),
+                    ($"{S} IS DISTINCT FROM ?", ["ab"], azure ? $"OR {IsNotNull}) AND ((c.s = @p1) ? false : true))" : "WHERE ((c.s = @p0) ? false : true)", !azure),
+                    ($"? IS NULL OR {S} = ?", ["ab", "ab"], azure ? $"WHERE ({IsNull} OR (NOT IS_NULL(@p2) AND (c.s = @p1)))" : null, !azure),
+                    ($"{N} IS NOT DISTINCT FROM ?", [5], IsNull, false),
+                    ($"{N} IS DISTINCT FROM ?", [5], $"OR {IsNotNull}) AND ((NOT IS_NULL(@p2) AND (c.n = @p1)) ? false : true))", false),
+                })
+                {
+                    var sent = new System.Collections.Generic.List<string>();
+                    using var source = Open(Declared, new RecordingExecutor(sent), target);
+                    using var connection = source.OpenConnection();
+                    Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", values);
+                    var text = sent.Should().ContainSingle($"{target}: {predicate}").Which;
+                    if (written is not null)
+                        text.Should().Contain(written, $"{target}: what {predicate} sends");
+                    if (computed)
+                        text.Should().Contain("\"DOC\": c", $"{target}: the null test {predicate} holds is computed in process")
+                            .And.NotContain("IS_NULL(@p", $"{target}: {predicate} sends no null test of its parameter");
+                }
+            }
+        }
+
+        /// <summary>
         /// <see cref="CosmosDeclaredFactPlanningTests.APartLeftAboveACorrelateIsReadBesideWhatItMoves"/> through this
         /// connection: u18a, u18d, u18f, l18a and their <c>COUNT</c>s plan with no cast, declared and not.
         /// </summary>

@@ -63,11 +63,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// </para>
     /// <para>
     /// <b>A failure names its smallest form and its family.</b> It is narrowed by dropping the page,
-    /// then each key, then each conjunct, as the ternary logic gate narrows a predicate, and its family
-    /// is read from the two rows it holds out of order: text either side of U+D800, the two nulls of
-    /// a leading key, a double the service printed as another integer, a null placed where Calcite
-    /// does not place it. An answer the CLR runtime itself gets wrong, where no order was pushed, is
-    /// reported apart: that is <c>calcite-dotnet</c>'s, not the adapter's.
+    /// then each key, then each conjunct, as the ternary logic gate narrows a predicate, but never into
+    /// a smaller statement that is a finding of its own, and its family is read from the two rows it
+    /// holds out of order: text either side of U+D800, the two nulls of a leading key, an integer
+    /// written in [2^63, 2^64), as written or as the service prints it projected, a null placed where
+    /// Calcite does not place it. An answer the CLR runtime itself gets wrong, where no order was
+    /// pushed, is reported apart: that is <c>calcite-dotnet</c>'s, not the adapter's.
     /// </para>
     /// </remarks>
     public partial class CosmosDifferentialTests
@@ -365,9 +366,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// with the double it stands for: the one number that reads back two ways, and only on the emulator
             /// (<c>TODO.md</c>, section 7). The emulator keeps such an integer as written, and returns it so in a
             /// document read whole, but prints it projected as its double. Azure stores it as that double and prints it
-            /// one way, and nothing else on either target prints a number two ways: 2^53 + 1, 2^63 - 1, -2^63 - 1 and
-            /// 2^64 each read back one way on both (<c>reports/verify-bytes.md</c> 1.1). How the service prints each
-            /// projected is asked of it (<see cref="OrderJudge.Printings"/>).
+            /// one way. Nothing else printed a number two ways where it was measured, Azure and the emulator's
+            /// EN20260907: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way on both
+            /// (<c>reports/verify-bytes.md</c> 1.1). How the service prints each projected is asked of it
+            /// (<see cref="OrderJudge.Printings"/>).
             /// </summary>
             public IReadOnlyList<(string Category, string Id, string Property, decimal Value, double Stands)> Wide { get; } = Documents
                 .Concat(Planted)
@@ -1114,10 +1116,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             /// <summary>
             /// The double a value stands for where it is one of a container's integers printed two ways, as written
-            /// or as the service prints it projected (<see cref="Printings"/>); <c>null</c> for any other value.
+            /// or as the service prints it projected (<see cref="Printings"/>), with no white space or sign about it,
+            /// which neither printing has; <c>null</c> for any other value.
             /// </summary>
             static double? PrintedTwoWays(IReadOnlyDictionary<decimal, double> printings, object? value) => value is not null
-                && decimal.TryParse(value is string s ? s : CalciteOrder.Canonical(value).Split(':')[^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var n)
+                && decimal.TryParse(value is string s ? s : CalciteOrder.Canonical(value).Split(':')[^1], NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture, out var n)
                 && printings.TryGetValue(n, out var stands) ? stands : null;
 
             static OrderAllowability.Verdict Verdict(OrderDraft draft, List<object?[]> input, List<object?[]> answer) => draft.Form switch
@@ -1148,9 +1151,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             /// allowable had Calcite compared text by code point, as a partition does, is the string
             /// order's. Otherwise the keys say: a key before the last whose path one document leaves
             /// absent and another holds null, which Calcite ties and the service does not; a path
-            /// holding an integer the emulator prints as another; a null where Calcite does not put
-            /// it. A window that holds the wrong rows for none of those reasons is classified by the same
-            /// statement unpaged, where a filter beneath the page lost them.
+            /// holding an integer the service prints projected otherwise than it holds it
+            /// (<see cref="Printings"/>); a null where Calcite does not put it. A window that holds the
+            /// wrong rows for none of those reasons is classified by the same statement unpaged, where a
+            /// filter beneath the page lost them.
             /// </para>
             /// <para>
             /// <b>A page is a finding of its own only by its unpaged statement.</b> Where the same statement
@@ -1167,7 +1171,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 // many as its window holds; otherwise null.
                 async Task<string?> FindingUnpaged() =>
                     unpaged == false && draft.Form != OrderForm.Inner
-                    && await Judge(draft with { Offset = 0, Fetch = null }) is { Failed: true, Family: string family, Answer: { } whole } && Findings.Contains(family)
+                    && await Judge(draft with { Offset = 0, Fetch = null }) is { Finding: true, Family: string family, Answer: { } whole }
                     && OrderAllowability.Judge(whole, answer, draft.Width, [], draft.Offset, draft.Fetch, ordered: false) is { Judged: true, Failed: false } ? family : null;
 
                 if (draft.Form == OrderForm.Rows || IsOrderOnly(verdict) == false && (unpaged || verdict.Failure!.StartsWith("(A0)", StringComparison.Ordinal)))
@@ -1194,9 +1198,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
                     // INDEX_OF's count, the emulator's alone: only on a service that counts code points, and only where
                     // a character beyond U+FFFF is among what differs — or, where the statement shows no document, among
-                    // what the container holds. On Azure, or over rows that hold none, a difference is a failure.
+                    // what the container holds. On Azure, or over rows that hold none, a difference is a failure; and a
+                    // page is this only where its unpaged statement is.
                     if (sent.Any(s => CodePointFunctions.IsMatch(s)) && await IndexOfCountsCodePoints
-                        && (HasSupplementary(values) || draft.Identified == false && HasSupplementary(draft.Container.Strings)))
+                        && (HasSupplementary(values) || draft.Identified == false && HasSupplementary(draft.Container.Strings))
+                        && (unpaged || await FindingUnpaged() == "INDEX_OF counts code points on the emulator"))
                         return "INDEX_OF counts code points on the emulator";
 
                     if (HasBothBands(values) || draft.Parameters.OfType<string>().Any() && HasBothBands(draft.Parameters.Concat(draft.Container.Strings)))
@@ -1577,7 +1583,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// measured to count so, and where the rows that differ hold a character it counts otherwise — and an integer written in
         /// [2^63, 2^64), which it prints one way in a projection and another in a document read whole (section 7). Each leaves a statement
         /// that orders nothing at the service answering another value, which the yardstick meets because
-        /// its keys are drawn from every reading; one that sent an order is judged as any other.
+        /// its keys are drawn from every reading; one that sent an order is judged as any other, and a page
+        /// is one only where its unpaged statement is.
         /// </summary>
         static readonly HashSet<string> Findings = new(StringComparer.Ordinal)
         {
