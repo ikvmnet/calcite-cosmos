@@ -20,7 +20,9 @@ Connect to `http://localhost:8081/` with the emulator's well-known key, `"connec
 An emulator that has run for hours can start answering with a 500 from the Postgres beneath it where it
 used to answer otherwise (E.2). One that answered every repeated insert so kept doing it after a restart,
 and answered 409 once it was made afresh from its image: `docker rm -f cosmos-emu`, then the command
-above.
+above. Such an emulator also keeps what it is asked to delete. The test suite seeds an emulator under
+names fresh to each run (E.5), so a run there meets no document an earlier one left, but each run leaves
+its databases there, as a run killed part-way does on any emulator; remaking the container clears them.
 
 ## E.2 How the emulator differs from Azure
 
@@ -90,6 +92,12 @@ on one.
 
 To use an emulator you started — which is what CI does — start it before the run and the suite finds
 it.
+
+Most classes that seed an emulator do so in a database named for the target framework and the run,
+which they delete as they end, so a run there meets no document an earlier one left, on an emulator that
+kept what it was asked to delete (E.1) too. On an account the name is the framework's alone, which a run
+killed part-way leaves for the next to reuse. The rest seed a container they are given, or a database of
+one name, and upsert what they seed or tag it with their run.
 
 To run the same suite against a **real account**, set:
 
@@ -192,9 +200,7 @@ also plants documents holding both, in values, an `id`, a partition key and a me
 **`EveryPlantedPredicatePartitionsTheRows`** partitions the generated predicates over them, the
 yardstick asks its orders over them too, and **`APlantedWriteStopsAtAnIdItCannotAddress`** holds a write
 reaching such an `id` to raising. The floors are read per target, an Emulator floor lower by exactly the
-pushes the emulator's spelling refuses, each named in `TODO.md`. On an emulator the database is named
-per run and deleted at its end, so two runs on one emulator never share it; on an account it is one
-name, which a run killed part-way leaves for the next to reuse.
+pushes the emulator's spelling refuses, each named in `TODO.md`.
 
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,
