@@ -50,19 +50,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// fixed point.</item>
     /// </list>
     /// <para>
-    /// A key with a body and none of these has the row "none", "not in the published list" with the list's date. The
-    /// <c>delivered</c> column is left empty: the completeness probe fills it with the shape a connection delivers each
-    /// key as.
+    /// A key with a body and none of these has the row "none", "not in the published list" with the list's latest
+    /// revision. The <c>delivered</c> column is left empty: the completeness probe fills it with the shape a connection
+    /// delivers each key as.
     /// </para>
     /// </remarks>
     public class OperatorCrossingWriter
     {
 
-        /// <summary>The date of the published function list the crossing was generated against.</summary>
-        public const string ListDate = "2025-11-10";
+        /// <summary>The published list's latest revision, the latest date a row's reference cites, which a key found in none of its pages was checked against.</summary>
+        public static string ListDate => Published.Select(f => Regex.Match(f.Reference, @"\d{4}-\d{2}-\d{2}$").Value).Max(StringComparer.Ordinal)!;
 
         /// <summary>The reason a key with no candidate is given.</summary>
-        public const string NotPublished = "not in the published list, " + ListDate;
+        public static string NotPublished => "not in the published list, " + ListDate;
 
         /// <summary>The source a row the by-name rule gives names.</summary>
         public const string ByName = "name";

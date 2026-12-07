@@ -495,6 +495,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A key no rule reaches cites the published list's latest revision, the latest date a row of the list cites, since
+        /// it was looked for in every page of it.
+        /// </summary>
+        [Fact]
+        public void ANoneRowCitesTheListsLatestRevision()
+        {
+            var latest = CosmosFunctionCrossing.Published.Select(f => f.Reference[^"yyyy-mm-dd".Length..]).Max(StringComparer.Ordinal);
+
+            CosmosFunctionCrossing.Rows.Where(row => row.Reason.StartsWith("not in the published list", StringComparison.Ordinal) && row.Reason != "not in the published list, " + latest)
+                .Select(row => row.Key + ": " + row.Reason)
+                .Should().BeEmpty();
+        }
+
+        /// <summary>
         /// Every operator a public static field of Calcite's standard, library and internal tables holds is in the universe
         /// but <c>UNNEST_WITH_ORDINALITY</c>, which Calcite's own equality takes to be <c>UNNEST</c> and no Rex call carries,
         /// so that a field a later Calcite adds and the walk misses is named here.

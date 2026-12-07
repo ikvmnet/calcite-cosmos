@@ -1,21 +1,21 @@
 key	candidate	functions	template	reason	today	delivered	closer	source
-MULTISET UNION DISTINCT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MULTISET UNION DISTINCT'.			generated
-MULTISET UNION ALL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MULTISET UNION ALL'.			generated
-MULTISET EXCEPT DISTINCT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MULTISET EXCEPT DISTINCT'.			generated
-MULTISET EXCEPT ALL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MULTISET EXCEPT ALL'.			generated
-MULTISET INTERSECT DISTINCT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MULTISET INTERSECT DISTINCT'.			generated
-MULTISET INTERSECT ALL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MULTISET INTERSECT ALL'.			generated
+MULTISET UNION DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET UNION DISTINCT'.			generated
+MULTISET UNION ALL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET UNION ALL'.			generated
+MULTISET EXCEPT DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET EXCEPT DISTINCT'.			generated
+MULTISET EXCEPT ALL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET EXCEPT ALL'.			generated
+MULTISET INTERSECT DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET INTERSECT DISTINCT'.			generated
+MULTISET INTERSECT ALL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET INTERSECT ALL'.			generated
 AND	rename	AND			writes (filter): (c.b0 AND @p0)		PR 6	name; today's spelling
-DEFAULT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'DEFAULT'.			generated
-FILTER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FILTER'.			generated
-GROUPING	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-GROUPING_ID	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+DEFAULT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DEFAULT'.			generated
+FILTER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FILTER'.			generated
+GROUPING	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+GROUPING_ID	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ||	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	today's spelling
 /#DIVIDE	rename	/			writes (value): (c.d0 / @p0)		PR 6	name; today's spelling
 /#DIVIDE	shape	INTDIV	INTDIV($0, $1)		writes (value): (c.d0 / @p0)		PR 7	review of the published list
 /#CHECKED_DIVIDE	rename	/			refuses: Unsupported function '/'.		PR 6	name
 %	rename	%			writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
-RAND_INTEGER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'RAND_INTEGER'.			generated
+RAND_INTEGER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'RAND_INTEGER'.			generated
 RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
 /INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
 /INT#CHECKED_DIVIDE_INTEGER	rename	/			refuses: Unsupported function '/INT'.		PR 6	meaning: shares kind CHECKED_DIVIDE with /#CHECKED_DIVIDE
@@ -27,18 +27,18 @@ IS NOT DISTINCT FROM	shape	=	=($0, $1)	the service's = answers true for null = n
 >=	rename	>=			writes (filter): (c.t0 >= @p0)		PR 6	name; today's spelling
 IN	rename	IN			no sample: no arity from 0 to 10 its count accepts		PR 6	name
 SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @p2))		PR 6	today's spelling
-< SOME	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-<= SOME	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-> SOME	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
->= SOME	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-= SOME	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-<> SOME	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-< ALL	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-<= ALL	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-> ALL	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
->= ALL	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-= ALL	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-<> ALL	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
+< SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+<= SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+> SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+>= SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+= SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+<> SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+< ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+<= ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+> ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+>= ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+= ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+<> ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 <	rename	<			writes (filter): (c.t0 < @p0)		PR 6	name; today's spelling
 <=	rename	<=			writes (filter): (c.t0 <= @p0)		PR 6	name; today's spelling
 -#MINUS	rename	-			writes (value): (c.n0 - @p0)		PR 6	name; today's spelling
@@ -58,8 +58,8 @@ OR	rename	OR			writes (filter): (c.b0 OR @p0)		PR 6	name; today's spelling
 +#DATETIME_PLUS	rename	+			no sample: an operand of a family the probe holds no value of: DATETIME_INTERVAL		PR 6	name
 +#UNARY_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
 MEMBER OF	shape	ARRAY_CONTAINS	ARRAY_CONTAINS($1, $0)		writes (filter): ARRAY_CONTAINS(@p0, c.t0)		PR 6	today's spelling
-SUBMULTISET OF	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SUBMULTISET OF'.			generated
-NOT SUBMULTISET OF	none			not in the published list, 2025-11-10	refuses: Unsupported function 'NOT SUBMULTISET OF'.			generated
+SUBMULTISET OF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SUBMULTISET OF'.			generated
+NOT SUBMULTISET OF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NOT SUBMULTISET OF'.			generated
 IS NOT NULL	shape	IS_DEFINED, AND, NOT, IS_NULL, IS_PRIMITIVE			writes (filter): (IS_DEFINED(c.t0) AND NOT IS_NULL(c.t0) AND IS_PRIMITIVE(c.t0))		PR 6	today's spelling
 IS NULL	shape	NOT, IS_DEFINED, OR, IS_NULL, IS_PRIMITIVE			writes (filter): (NOT IS_DEFINED(c.t0) OR IS_NULL(c.t0) OR NOT IS_PRIMITIVE(c.t0))		PR 6	today's spelling
 IS NOT TRUE	shape	NOT, IS_DEFINED, OR, =			writes (filter): (NOT IS_DEFINED(c.b0) OR (NOT (c.b0 = @p0)))		PR 6	today's spelling
@@ -68,67 +68,67 @@ IS NOT FALSE	shape	NOT, IS_DEFINED, OR, =			writes (filter): (NOT IS_DEFINED(c.b
 IS FALSE	shape	=			writes (filter): (c.b0 = @p0)		PR 6	today's spelling
 IS NOT UNKNOWN	shape	IS_DEFINED, AND, NOT, IS_NULL, IS_BOOL			writes (filter): (IS_DEFINED(c.b0) AND NOT IS_NULL(c.b0) AND IS_BOOL(c.b0))		PR 6	today's spelling
 IS UNKNOWN	shape	NOT, IS_DEFINED, OR, IS_NULL, IS_BOOL			writes (filter): (NOT IS_DEFINED(c.b0) OR IS_NULL(c.b0) OR NOT IS_BOOL(c.b0))		PR 6	today's spelling
-IS A SET	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS A SET'.			generated
-IS NOT A SET	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT A SET'.			generated
-IS EMPTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS EMPTY'.			generated
-IS NOT EMPTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT EMPTY'.			generated
-IS JSON VALUE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS JSON VALUE'.			generated
-IS NOT JSON VALUE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT JSON VALUE'.			generated
-IS JSON OBJECT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS JSON OBJECT'.			generated
-IS NOT JSON OBJECT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT JSON OBJECT'.			generated
-IS JSON ARRAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS JSON ARRAY'.			generated
-IS NOT JSON ARRAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT JSON ARRAY'.			generated
-IS JSON SCALAR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS JSON SCALAR'.			generated
-IS NOT JSON SCALAR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'IS NOT JSON SCALAR'.			generated
-FORMAT JSON	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FORMAT JSON'.			generated
-JSON_TYPE#JSON_TYPE_OPERATOR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
-JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
+IS A SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS A SET'.			generated
+IS NOT A SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS NOT A SET'.			generated
+IS EMPTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS EMPTY'.			generated
+IS NOT EMPTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS NOT EMPTY'.			generated
+IS JSON VALUE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS JSON VALUE'.			generated
+IS NOT JSON VALUE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS NOT JSON VALUE'.			generated
+IS JSON OBJECT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS JSON OBJECT'.			generated
+IS NOT JSON OBJECT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS NOT JSON OBJECT'.			generated
+IS JSON ARRAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS JSON ARRAY'.			generated
+IS NOT JSON ARRAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS NOT JSON ARRAY'.			generated
+IS JSON SCALAR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS JSON SCALAR'.			generated
+IS NOT JSON SCALAR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'IS NOT JSON SCALAR'.			generated
+FORMAT JSON	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT JSON'.			generated
+JSON_TYPE#JSON_TYPE_OPERATOR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
+JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
 EXISTS#SqlStdOperatorTable.EXISTS	rename	EXISTS			refuses: Unsupported function 'EXISTS'.		PR 6	name
 NOT	rename	NOT			writes (filter): (NOT c.b0)		PR 6	name; today's spelling
 SUM	rename	SUM			writes (grouped aggregate): SUM(c.n0)		PR 12	name; today's spelling
 COUNT	rename	COUNT			writes (grouped aggregate): COUNT(1)		PR 12	name; today's spelling
-MODE	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-ARG_MAX	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-ARG_MIN	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+MODE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+ARG_MAX	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+ARG_MIN	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 MIN	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	name; today's spelling
 MAX	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	name; today's spelling
 EVERY	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
 EVERY	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.n0)		PR 12	TODO.md:869
 SOME	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
 SOME	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.n0)		PR 12	TODO.md:870
-LAST_VALUE	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+LAST_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ANY_VALUE	rewrite	MIN, MAX	MIN($0)		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:872
-FIRST_VALUE	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-NTH_VALUE	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-LEAD	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-LAG	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-NTILE	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-SINGLE_VALUE	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+FIRST_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+NTH_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+LEAD	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+LAG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+NTILE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+SINGLE_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 AVG	rename	AVG			writes (grouped aggregate): AVG(c.d0)		PR 12	name; today's spelling
 STDDEV_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 REGR_COUNT	rename	COUNT			refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	meaning: shares kind COUNT with COUNT
 STDDEV_SAMP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 VAR_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 VAR_SAMP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
-BITCOUNT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BITCOUNT'.			generated
+BITCOUNT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BITCOUNT'.			generated
 BITAND	shape	INTBITAND, &			refuses: Unsupported function 'BITAND'.		PR 7	TODO.md:838
 BITOR	shape	INTBITOR, |			refuses: Unsupported function 'BITOR'.		PR 7	TODO.md:838
 BITXOR	shape	INTBITXOR, ^			refuses: Unsupported function 'BITXOR'.		PR 7	TODO.md:838
 ^	rename	^			refuses: Unsupported function '^'.		PR 6	name
 &	rename	&			refuses: Unsupported function '&'.		PR 6	name
 BITNOT	shape	INTBITNOT			refuses: Unsupported function 'BITNOT'.		PR 7	TODO.md:838
-BIT_AND	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-BIT_OR	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-BIT_XOR	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+BIT_AND	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+BIT_OR	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+BIT_XOR	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 <<	rename	<<			refuses: Unsupported function '<<'.		PR 6	name
 LEFTSHIFT	shape	INTBITLEFTSHIFT, <<			refuses: Unsupported function 'LEFTSHIFT'.		PR 7	TODO.md:838
 >>	rename	>>			refuses: Unsupported function '>>'.		PR 6	name
 RIGHTSHIFT	shape	INTBITRIGHTSHIFT, >>, >>>			refuses: Unsupported function 'RIGHTSHIFT'.		PR 7	TODO.md:838
 $SUM0	rename	SUM			writes (ungrouped aggregate): SUM(c.n0)		PR 12	today's spelling
-DENSE_RANK	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-RANK	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-ROW_NUMBER	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-ROW	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ROW'.			generated
+DENSE_RANK	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+RANK	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+ROW_NUMBER	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+ROW	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ROW'.			generated
 ARRAY#ARRAY_QUERY	rename	ARRAY			no sample: no profile builds a call and its checker states no families		PR 6	name
 ARRAY#ARRAY_QUERY	shape	ARRAY, FROM ... IN			no sample: no profile builds a call and its checker states no families		PR 7	review of the published list
 ARRAY#ARRAY_VALUE_CONSTRUCTOR	rename	ARRAY			refuses: Unsupported function 'ARRAY'.		PR 6	name
@@ -142,46 +142,46 @@ JSON_EXISTS	shape	IS_DEFINED	JSON_EXISTS($0, 'strict $.p') -> IS_DEFINED($0.p)	i
 JSON_VALUE	shape	.property			writes (value): c.r0		PR 6	today's spelling
 JSON_QUERY	shape	.property			writes (value): c.q		PR 6	today's spelling
 JSON_OBJECT	shape	{object}	{$0: $1}		refuses: Unsupported function 'JSON_OBJECT'.		PR 7	review of the published list
-JSON_OBJECTAGG_NULL_ON_NULL	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-JSON_ARRAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_ARRAY'.			generated
-JSON_DEPTH#SqlStdOperatorTable.JSON_DEPTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_DEPTH'.			TODO.md:892
-JSON_LENGTH#SqlStdOperatorTable.JSON_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_LENGTH'.			TODO.md:892
-JSON_KEYS#SqlStdOperatorTable.JSON_KEYS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_KEYS'.			TODO.md:892
-JSON_PRETTY#SqlStdOperatorTable.JSON_PRETTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_PRETTY'.			TODO.md:892
-JSON_REMOVE#SqlStdOperatorTable.JSON_REMOVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_REMOVE'.			TODO.md:892
-JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_STORAGE_SIZE'.			TODO.md:892
-JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_INSERT'.			TODO.md:892
-JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_REPLACE'.			TODO.md:892
-JSON_SET#SqlStdOperatorTable.JSON_SET	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_SET'.			TODO.md:892
-JSON_ARRAYAGG_ABSENT_ON_NULL	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+JSON_OBJECTAGG_NULL_ON_NULL	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+JSON_ARRAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_ARRAY'.			generated
+JSON_DEPTH#SqlStdOperatorTable.JSON_DEPTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_DEPTH'.			TODO.md:892
+JSON_LENGTH#SqlStdOperatorTable.JSON_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_LENGTH'.			TODO.md:892
+JSON_KEYS#SqlStdOperatorTable.JSON_KEYS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_KEYS'.			TODO.md:892
+JSON_PRETTY#SqlStdOperatorTable.JSON_PRETTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_PRETTY'.			TODO.md:892
+JSON_REMOVE#SqlStdOperatorTable.JSON_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_REMOVE'.			TODO.md:892
+JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_STORAGE_SIZE'.			TODO.md:892
+JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_INSERT'.			TODO.md:892
+JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_REPLACE'.			TODO.md:892
+JSON_SET#SqlStdOperatorTable.JSON_SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_SET'.			TODO.md:892
+JSON_ARRAYAGG_ABSENT_ON_NULL	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 BETWEEN ASYMMETRIC	shape	BETWEEN	BETWEEN($0, $1, $2)		refuses: Unsupported function 'BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
 NOT BETWEEN ASYMMETRIC	shape	NOT, BETWEEN	NOT(BETWEEN($0, $1, $2))		refuses: Unsupported function 'NOT BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
 NOT LIKE	shape	NOT, STARTSWITH	NOT LIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p'))	only over a literal pattern with no escape whose one wildcard is a trailing %	writes (filter): STARTSWITH(c.t0, @p0)		PR 7	review of the published list
 LIKE	rename	LIKE			writes (filter): STARTSWITH(c.t0, @p0)		PR 6	name
 LIKE	shape	STARTSWITH	LIKE($0, 'p%') -> STARTSWITH($0, 'p')	only over a literal pattern with no escape whose one wildcard is a trailing %	writes (filter): STARTSWITH(c.t0, @p0)		PR 6	today's spelling; review of the published list
-SIMILAR TO	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SIMILAR TO'.			generated
-POSIX REGEX CASE SENSITIVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'POSIX REGEX CASE SENSITIVE'.			generated
-POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'POSIX REGEX CASE INSENSITIVE'.			generated
-NEGATED POSIX REGEX CASE SENSITIVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'NEGATED POSIX REGEX CASE SENSITIVE'.			generated
-NEGATED POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'NEGATED POSIX REGEX CASE INSENSITIVE'.			generated
+SIMILAR TO	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SIMILAR TO'.			generated
+POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'POSIX REGEX CASE SENSITIVE'.			generated
+POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'POSIX REGEX CASE INSENSITIVE'.			generated
+NEGATED POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NEGATED POSIX REGEX CASE SENSITIVE'.			generated
+NEGATED POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NEGATED POSIX REGEX CASE INSENSITIVE'.			generated
 CASE	shape	=, ?:			writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	today's spelling
 CASE	shape	?:, IIF	?:($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	review of the published list
 SUBSTRING	rename	SUBSTRING			writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	name
 SUBSTRING	shape	SUBSTRING, -			writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	today's spelling
 REPLACE	rename	REPLACE			writes (value): REPLACE(c.t0, @p0, @p1)		PR 6	name; today's spelling
-CONVERT#CONVERT	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			generated
-TRANSLATE	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			generated
-OVERLAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'OVERLAY'.			generated
+CONVERT#CONVERT	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
+TRANSLATE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
+OVERLAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'OVERLAY'.			generated
 TRIM	shape	TRIM			writes (value): TRIM(c.t0)		PR 6	name; today's spelling
 TRIM	shape	LTRIM, RTRIM	TRIM(LEADING ' ' FROM $0) -> LTRIM($0); TRIM(TRAILING ' ' FROM $0) -> RTRIM($0)		writes (value): TRIM(c.t0)		PR 7	review of the published list
 POSITION	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		writes (value): (INDEX_OF(@p0, @p1) + 1)		PR 7	today's spelling; review of the published list
 CHAR_LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	today's spelling
 CHARACTER_LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	today's spelling
-OCTET_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'OCTET_LENGTH'.			generated
+OCTET_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'OCTET_LENGTH'.			generated
 UPPER	rename	UPPER			writes (value): UPPER(c.t0)		PR 6	name; today's spelling
 LOWER	rename	LOWER			writes (value): LOWER(c.t0)		PR 6	name; today's spelling
-INITCAP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'INITCAP'.			TODO.md:892
-ASCII	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ASCII'.			TODO.md:892
+INITCAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'INITCAP'.			TODO.md:892
+ASCII	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ASCII'.			TODO.md:892
 POWER#POWER	rename	POWER			writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
 SQRT	rename	SQRT			writes (value): SQRT(c.n0)		PR 6	name; today's spelling
 MOD	shape	%	%($0, $1)		writes (value): (c.n0 % @p0)		PR 6	today's spelling; review of the published list
@@ -193,7 +193,7 @@ ACOS	rename	ACOS			writes (value): ACOS(c.n0)		PR 6	name; today's spelling
 ASIN	rename	ASIN			writes (value): ASIN(c.n0)		PR 6	name; today's spelling
 ATAN	rename	ATAN			writes (value): ATAN(c.n0)		PR 6	name; today's spelling
 ATAN2	rename	ATN2			writes (value): ATN2(c.n0, @p0)		PR 6	today's spelling
-CBRT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CBRT'.			TODO.md:892
+CBRT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CBRT'.			TODO.md:892
 COS	rename	COS			writes (value): COS(c.n0)		PR 6	name; today's spelling
 COT	rename	COT			writes (value): COT(c.n0)		PR 6	name; today's spelling
 DEGREES	rename	DEGREES			writes (value): DEGREES(c.n0)		PR 6	name; today's spelling
@@ -205,22 +205,22 @@ SIN	rename	SIN			writes (value): SIN(c.n0)		PR 6	name; today's spelling
 TAN	rename	TAN			writes (value): TAN(c.n0)		PR 6	name; today's spelling
 TRUNCATE	rename	TRUNC			writes (value): TRUNC(c.n0)		PR 6	today's spelling
 PI	rename	PI			writes (value): PI()		PR 6	name; today's spelling
-TYPEOF	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TYPEOF'.			generated
-VARIANTNULL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'VARIANTNULL'.			generated
+TYPEOF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TYPEOF'.			generated
+VARIANTNULL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'VARIANTNULL'.			generated
 COALESCE	shape	??	??($0, $1)		refuses: Unsupported function 'COALESCE'.		PR 10	review of the published list
 FLOOR#FLOOR	rename	FLOOR			writes (value): FLOOR(c.n0)		PR 6	name; today's spelling
 FLOOR#FLOOR	stored-form rewrite	DATETIMEBIN			writes (value): FLOOR(c.n0)		PR 8	TODO.md:852
 CEIL#CEIL	rename	CEILING			writes (value): CEILING(c.n0)		PR 6	today's spelling
-USER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'USER'.			generated
-CURRENT_USER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CURRENT_USER'.			generated
-SESSION_USER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SESSION_USER'.			generated
-SYSTEM_USER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SYSTEM_USER'.			generated
-CURRENT_PATH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CURRENT_PATH'.			generated
-CURRENT_ROLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CURRENT_ROLE'.			generated
-CURRENT_CATALOG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CURRENT_CATALOG'.			generated
-LOCALTIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'LOCALTIME'.			generated
+USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'USER'.			generated
+CURRENT_USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_USER'.			generated
+SESSION_USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SESSION_USER'.			generated
+SYSTEM_USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SYSTEM_USER'.			generated
+CURRENT_PATH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_PATH'.			generated
+CURRENT_ROLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_ROLE'.			generated
+CURRENT_CATALOG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_CATALOG'.			generated
+LOCALTIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOCALTIME'.			generated
 LOCALTIMESTAMP	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'LOCALTIMESTAMP'.		PR 8	TODO.md:855
-CURRENT_TIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CURRENT_TIME'.			generated
+CURRENT_TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_TIME'.			generated
 CURRENT_TIMESTAMP	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'CURRENT_TIMESTAMP'.		PR 8	TODO.md:855
 CURRENT_DATE	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'CURRENT_DATE'.		PR 8	TODO.md:855
 TIMESTAMPADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMPADD'.		PR 8	TODO.md:850
@@ -236,209 +236,209 @@ DAYOFMONTH	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DAY
 HOUR	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'HOUR'.		PR 8	TODO.md:849
 MINUTE	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'MINUTE'.		PR 8	TODO.md:849
 SECOND	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'SECOND'.		PR 8	TODO.md:849
-LAST_DAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'LAST_DAY'.			TODO.md:892
-ELEMENT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ELEMENT'.			generated
+LAST_DAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LAST_DAY'.			TODO.md:892
+ELEMENT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ELEMENT'.			generated
 ITEM	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
 ITEM	shape	[index]	$0[$1]		writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	review of the published list
-$SLICE	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			generated
+$SLICE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 $SCALAR_QUERY	shape	(SELECT VALUE ...)			no sample: no profile builds a call and its checker states no families		PR 7	review of the published list
-$STRUCT_ACCESS	none			not in the published list, 2025-11-10	refuses: Unsupported function '$STRUCT_ACCESS'.			generated
+$STRUCT_ACCESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$STRUCT_ACCESS'.			generated
 CARDINALITY	rename	ARRAY_LENGTH			writes (value): ARRAY_LENGTH(c.a0)		PR 6	today's spelling
-COLLECT	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
-PERCENTILE_CONT#PERCENTILE_CONT	none			not in the published list, 2025-11-10	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
-PERCENTILE_DISC#PERCENTILE_DISC	none			not in the published list, 2025-11-10	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
-LISTAGG	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
-FUSION	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-INTERSECTION	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-NEXT_VALUE	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-CURRENT_VALUE	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
+COLLECT	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
+PERCENTILE_CONT#PERCENTILE_CONT	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
+PERCENTILE_DISC#PERCENTILE_DISC	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
+LISTAGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
+FUSION	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+INTERSECTION	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+NEXT_VALUE	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+CURRENT_VALUE	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 |	rename	|			no sample: no arity from 0 to 10 its count accepts		PR 6	name
-HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'HILBERT'.			generated
-HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'HILBERT'.			generated
-ST_ACCUM	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:906
-ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ADDPOINT'.			TODO.md:906
-ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ADDPOINT'.			TODO.md:906
-ST_ADDZ	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ADDZ'.			TODO.md:906
+HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'HILBERT'.			generated
+HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'HILBERT'.			generated
+ST_ACCUM	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:906
+ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ADDPOINT'.			TODO.md:906
+ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ADDPOINT'.			TODO.md:906
+ST_ADDZ	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ADDZ'.			TODO.md:906
 ST_AREA	rename	ST_AREA		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_AREA'.		PR 6	name; TODO.md:887; TODO.md:906
-ST_ASBINARY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASBINARY'.			TODO.md:906
-ST_ASEWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASEWKB'.			TODO.md:906
-ST_ASEWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASEWKT'.			TODO.md:906
-ST_ASGEOJSON	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASGEOJSON'.			TODO.md:906
-ST_ASGML	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASGML'.			TODO.md:906
-ST_ASTEXT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASTEXT'.			TODO.md:906
-ST_ASWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASWKB'.			TODO.md:906
-ST_ASWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ASWKT'.			TODO.md:906
-ST_BOUNDARY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_BOUNDARY'.			TODO.md:906
-ST_BOUNDINGCIRCLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_BOUNDINGCIRCLE'.			TODO.md:906
-ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
-ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
-ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
-ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
-ST_CENTROID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CENTROID'.			TODO.md:906
-ST_CLOSESTCOORDINATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CLOSESTCOORDINATE'.			TODO.md:906
-ST_CLOSESTPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CLOSESTPOINT'.			TODO.md:906
-ST_COLLECT	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:906
-ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.			TODO.md:906
-ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.			TODO.md:906
-ST_CONTAINS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CONTAINS'.			TODO.md:906
-ST_CONTAINSPROPERLY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CONTAINSPROPERLY'.			TODO.md:906
-ST_CONVEXHULL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CONVEXHULL'.			TODO.md:906
-ST_COORDDIM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_COORDDIM'.			TODO.md:906
-ST_COVEREDBY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_COVEREDBY'.			TODO.md:906
-ST_COVERS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_COVERS'.			TODO.md:906
-ST_CROSSES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_CROSSES'.			TODO.md:906
-ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DELAUNAY'.			TODO.md:906
-ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DELAUNAY'.			TODO.md:906
-ST_DENSIFY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DENSIFY'.			TODO.md:906
-ST_DIFFERENCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DIFFERENCE'.			TODO.md:906
-ST_DIMENSION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DIMENSION'.			TODO.md:906
-ST_DISJOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DISJOINT'.			TODO.md:906
+ST_ASBINARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASBINARY'.			TODO.md:906
+ST_ASEWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASEWKB'.			TODO.md:906
+ST_ASEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASEWKT'.			TODO.md:906
+ST_ASGEOJSON	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASGEOJSON'.			TODO.md:906
+ST_ASGML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASGML'.			TODO.md:906
+ST_ASTEXT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASTEXT'.			TODO.md:906
+ST_ASWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASWKB'.			TODO.md:906
+ST_ASWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ASWKT'.			TODO.md:906
+ST_BOUNDARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_BOUNDARY'.			TODO.md:906
+ST_BOUNDINGCIRCLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_BOUNDINGCIRCLE'.			TODO.md:906
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_BUFFER'.			TODO.md:906
+ST_CENTROID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CENTROID'.			TODO.md:906
+ST_CLOSESTCOORDINATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CLOSESTCOORDINATE'.			TODO.md:906
+ST_CLOSESTPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CLOSESTPOINT'.			TODO.md:906
+ST_COLLECT	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:906
+ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.			TODO.md:906
+ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.			TODO.md:906
+ST_CONTAINS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CONTAINS'.			TODO.md:906
+ST_CONTAINSPROPERLY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CONTAINSPROPERLY'.			TODO.md:906
+ST_CONVEXHULL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CONVEXHULL'.			TODO.md:906
+ST_COORDDIM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_COORDDIM'.			TODO.md:906
+ST_COVEREDBY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_COVEREDBY'.			TODO.md:906
+ST_COVERS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_COVERS'.			TODO.md:906
+ST_CROSSES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_CROSSES'.			TODO.md:906
+ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DELAUNAY'.			TODO.md:906
+ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DELAUNAY'.			TODO.md:906
+ST_DENSIFY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DENSIFY'.			TODO.md:906
+ST_DIFFERENCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DIFFERENCE'.			TODO.md:906
+ST_DIMENSION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DIMENSION'.			TODO.md:906
+ST_DISJOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DISJOINT'.			TODO.md:906
 ST_DISTANCE	rename	ST_DISTANCE		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_DISTANCE'.		PR 6	name; TODO.md:906
-ST_DWITHIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_DWITHIN'.			TODO.md:906
-ST_ENDPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ENDPOINT'.			TODO.md:906
-ST_ENVELOPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ENVELOPE'.			TODO.md:906
-ST_ENVELOPESINTERSECT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ENVELOPESINTERSECT'.			TODO.md:906
-ST_EQUALS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_EQUALS'.			TODO.md:906
-ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_EXPAND'.			TODO.md:906
-ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_EXPAND'.			TODO.md:906
-ST_EXPLODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_EXPLODE'.			TODO.md:906
-ST_EXTENT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_EXTENT'.			TODO.md:906
-ST_EXTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_EXTERIORRING'.			TODO.md:906
-ST_FLIPCOORDINATES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_FLIPCOORDINATES'.			TODO.md:906
-ST_FORCE2D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_FORCE2D'.			TODO.md:906
-ST_FORCE3D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_FORCE3D'.			TODO.md:906
-ST_FURTHESTCOORDINATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_FURTHESTCOORDINATE'.			TODO.md:906
-ST_GEOMETRYN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMETRYN'.			TODO.md:906
-ST_GEOMETRYTYPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMETRYTYPE'.			TODO.md:906
-ST_GEOMETRYTYPECODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMETRYTYPECODE'.			TODO.md:906
-ST_GEOMFROMEWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMEWKB'.			TODO.md:906
-ST_GEOMFROMEWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMEWKT'.			TODO.md:906
-ST_GEOMFROMGEOJSON	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMGEOJSON'.			TODO.md:906
-ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMGML'.			TODO.md:906
-ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMGML'.			TODO.md:906
-ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMTEXT'.			TODO.md:906
-ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMTEXT'.			TODO.md:906
-ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMWKB'.			TODO.md:906
-ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMWKB'.			TODO.md:906
-ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMWKT'.			TODO.md:906
-ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_GEOMFROMWKT'.			TODO.md:906
-ST_HOLES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_HOLES'.			TODO.md:906
-ST_INTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_INTERIORRING'.			TODO.md:906
-ST_INTERSECTION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_INTERSECTION'.			TODO.md:906
+ST_DWITHIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_DWITHIN'.			TODO.md:906
+ST_ENDPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ENDPOINT'.			TODO.md:906
+ST_ENVELOPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ENVELOPE'.			TODO.md:906
+ST_ENVELOPESINTERSECT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ENVELOPESINTERSECT'.			TODO.md:906
+ST_EQUALS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_EQUALS'.			TODO.md:906
+ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_EXPAND'.			TODO.md:906
+ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_EXPAND'.			TODO.md:906
+ST_EXPLODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_EXPLODE'.			TODO.md:906
+ST_EXTENT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_EXTENT'.			TODO.md:906
+ST_EXTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_EXTERIORRING'.			TODO.md:906
+ST_FLIPCOORDINATES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_FLIPCOORDINATES'.			TODO.md:906
+ST_FORCE2D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_FORCE2D'.			TODO.md:906
+ST_FORCE3D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_FORCE3D'.			TODO.md:906
+ST_FURTHESTCOORDINATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_FURTHESTCOORDINATE'.			TODO.md:906
+ST_GEOMETRYN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYN'.			TODO.md:906
+ST_GEOMETRYTYPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYTYPE'.			TODO.md:906
+ST_GEOMETRYTYPECODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYTYPECODE'.			TODO.md:906
+ST_GEOMFROMEWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMEWKB'.			TODO.md:906
+ST_GEOMFROMEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMEWKT'.			TODO.md:906
+ST_GEOMFROMGEOJSON	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMGEOJSON'.			TODO.md:906
+ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMGML'.			TODO.md:906
+ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMGML'.			TODO.md:906
+ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMTEXT'.			TODO.md:906
+ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMTEXT'.			TODO.md:906
+ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMWKB'.			TODO.md:906
+ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMWKB'.			TODO.md:906
+ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMWKT'.			TODO.md:906
+ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMWKT'.			TODO.md:906
+ST_HOLES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_HOLES'.			TODO.md:906
+ST_INTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_INTERIORRING'.			TODO.md:906
+ST_INTERSECTION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_INTERSECTION'.			TODO.md:906
 ST_INTERSECTS	rename	ST_INTERSECTS		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_INTERSECTS'.		PR 6	name; TODO.md:906
-ST_IS3D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_IS3D'.			TODO.md:906
-ST_ISCLOSED	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISCLOSED'.			TODO.md:906
-ST_ISEMPTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISEMPTY'.			TODO.md:906
-ST_ISRECTANGLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISRECTANGLE'.			TODO.md:906
-ST_ISRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISRING'.			TODO.md:906
-ST_ISSIMPLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ISSIMPLE'.			TODO.md:906
+ST_IS3D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_IS3D'.			TODO.md:906
+ST_ISCLOSED	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISCLOSED'.			TODO.md:906
+ST_ISEMPTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISEMPTY'.			TODO.md:906
+ST_ISRECTANGLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISRECTANGLE'.			TODO.md:906
+ST_ISRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISRING'.			TODO.md:906
+ST_ISSIMPLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISSIMPLE'.			TODO.md:906
 ST_ISVALID	rename	ST_ISVALID		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_ISVALID'.		PR 6	name; TODO.md:906
-ST_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LENGTH'.			TODO.md:906
-ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEFROMTEXT'.			TODO.md:906
-ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEFROMTEXT'.			TODO.md:906
-ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEFROMWKB'.			TODO.md:906
-ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEFROMWKB'.			TODO.md:906
-ST_LINEMERGE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LINEMERGE'.			TODO.md:906
-ST_LOCATEALONG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LOCATEALONG'.			TODO.md:906
-ST_LONGESTLINE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_LONGESTLINE'.			TODO.md:906
-ST_MAKEELLIPSE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEELLIPSE'.			TODO.md:906
-ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEENVELOPE'.			TODO.md:906
-ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEENVELOPE'.			TODO.md:906
-ST_MAKEGRID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEGRID'.			TODO.md:906
-ST_MAKEGRIDPOINTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEGRIDPOINTS'.			TODO.md:906
-ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
-ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
-ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
-ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
-ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
-ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOINT'.			TODO.md:906
-ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOINT'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
-ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			TODO.md:906
-ST_MAKEVALID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAKEVALID'.			TODO.md:906
-ST_MAXDISTANCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MAXDISTANCE'.			TODO.md:906
-ST_MINIMUMDIAMETER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MINIMUMDIAMETER'.			TODO.md:906
-ST_MINIMUMRECTANGLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MINIMUMRECTANGLE'.			TODO.md:906
-ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MLINEFROMTEXT'.			TODO.md:906
-ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MLINEFROMTEXT'.			TODO.md:906
-ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MPOINTFROMTEXT'.			TODO.md:906
-ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MPOINTFROMTEXT'.			TODO.md:906
-ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MPOLYFROMTEXT'.			TODO.md:906
-ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_MPOLYFROMTEXT'.			TODO.md:906
-ST_NORMALIZE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_NORMALIZE'.			TODO.md:906
-ST_NPOINTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_NPOINTS'.			TODO.md:906
-ST_NUMGEOMETRIES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_NUMGEOMETRIES'.			TODO.md:906
-ST_NUMINTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_NUMINTERIORRING'.			TODO.md:906
-ST_NUMINTERIORRINGS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_NUMINTERIORRINGS'.			TODO.md:906
-ST_NUMPOINTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_NUMPOINTS'.			TODO.md:906
-ST_OCTAGONALENVELOPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_OCTAGONALENVELOPE'.			TODO.md:906
-ST_OFFSETCURVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_OFFSETCURVE'.			TODO.md:906
-ST_ORDERINGEQUALS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ORDERINGEQUALS'.			TODO.md:906
-ST_OVERLAPS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_OVERLAPS'.			TODO.md:906
-ST_PERIMETER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_PERIMETER'.			TODO.md:906
-ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINT'.			TODO.md:906
-ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINT'.			TODO.md:906
-ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINTFROMTEXT'.			TODO.md:906
-ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINTFROMTEXT'.			TODO.md:906
-ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINTFROMWKB'.			TODO.md:906
-ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINTFROMWKB'.			TODO.md:906
-ST_POINTN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINTN'.			TODO.md:906
-ST_POINTONSURFACE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POINTONSURFACE'.			TODO.md:906
-ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POLYFROMTEXT'.			TODO.md:906
-ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POLYFROMTEXT'.			TODO.md:906
-ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POLYFROMWKB'.			TODO.md:906
-ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POLYFROMWKB'.			TODO.md:906
-ST_POLYGONIZE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_POLYGONIZE'.			TODO.md:906
-ST_PRECISIONREDUCER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_PRECISIONREDUCER'.			TODO.md:906
-ST_PROJECTPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_PROJECTPOINT'.			TODO.md:906
-ST_REDUCEPRECISION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_REDUCEPRECISION'.			TODO.md:906
-ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_RELATE'.			TODO.md:906
-ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,java.lang.String)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_RELATE'.			TODO.md:906
-ST_REMOVEHOLES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_REMOVEHOLES'.			TODO.md:906
-ST_REMOVEPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_REMOVEPOINT'.			TODO.md:906
-ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_REMOVEREPEATEDPOINTS'.			TODO.md:906
-ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_REMOVEREPEATEDPOINTS'.			TODO.md:906
-ST_REVERSE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_REVERSE'.			TODO.md:906
-ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ROTATE'.			TODO.md:906
-ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ROTATE'.			TODO.md:906
-ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ROTATE'.			TODO.md:906
-ST_SCALE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SCALE'.			TODO.md:906
-ST_SETSRID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SETSRID'.			TODO.md:906
-ST_SIMPLIFY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SIMPLIFY'.			TODO.md:906
-ST_SIMPLIFYPRESERVETOPOLOGY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SIMPLIFYPRESERVETOPOLOGY'.			TODO.md:906
-ST_SNAP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SNAP'.			TODO.md:906
-ST_SPLIT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SPLIT'.			TODO.md:906
-ST_SRID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SRID'.			TODO.md:906
-ST_STARTPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_STARTPOINT'.			TODO.md:906
-ST_SYMDIFFERENCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_SYMDIFFERENCE'.			TODO.md:906
-ST_TOMULTILINE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_TOMULTILINE'.			TODO.md:906
-ST_TOMULTIPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_TOMULTIPOINT'.			TODO.md:906
-ST_TOMULTISEGMENTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_TOMULTISEGMENTS'.			TODO.md:906
-ST_TOUCHES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_TOUCHES'.			TODO.md:906
-ST_TRANSFORM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_TRANSFORM'.			TODO.md:906
-ST_TRANSLATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_TRANSLATE'.			TODO.md:906
-ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_UNARYUNION'.			TODO.md:906
-ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_UNARYUNION'.			TODO.md:906
-ST_UNION	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:906
+ST_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LENGTH'.			TODO.md:906
+ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LINEFROMTEXT'.			TODO.md:906
+ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LINEFROMTEXT'.			TODO.md:906
+ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LINEFROMWKB'.			TODO.md:906
+ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LINEFROMWKB'.			TODO.md:906
+ST_LINEMERGE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LINEMERGE'.			TODO.md:906
+ST_LOCATEALONG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LOCATEALONG'.			TODO.md:906
+ST_LONGESTLINE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_LONGESTLINE'.			TODO.md:906
+ST_MAKEELLIPSE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEELLIPSE'.			TODO.md:906
+ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEENVELOPE'.			TODO.md:906
+ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEENVELOPE'.			TODO.md:906
+ST_MAKEGRID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEGRID'.			TODO.md:906
+ST_MAKEGRIDPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEGRIDPOINTS'.			TODO.md:906
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKELINE'.			TODO.md:906
+ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOINT'.			TODO.md:906
+ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOINT'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEPOLYGON'.			TODO.md:906
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			TODO.md:906
+ST_MAKEVALID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAKEVALID'.			TODO.md:906
+ST_MAXDISTANCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MAXDISTANCE'.			TODO.md:906
+ST_MINIMUMDIAMETER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MINIMUMDIAMETER'.			TODO.md:906
+ST_MINIMUMRECTANGLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MINIMUMRECTANGLE'.			TODO.md:906
+ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MLINEFROMTEXT'.			TODO.md:906
+ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MLINEFROMTEXT'.			TODO.md:906
+ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MPOINTFROMTEXT'.			TODO.md:906
+ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MPOINTFROMTEXT'.			TODO.md:906
+ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MPOLYFROMTEXT'.			TODO.md:906
+ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_MPOLYFROMTEXT'.			TODO.md:906
+ST_NORMALIZE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_NORMALIZE'.			TODO.md:906
+ST_NPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_NPOINTS'.			TODO.md:906
+ST_NUMGEOMETRIES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_NUMGEOMETRIES'.			TODO.md:906
+ST_NUMINTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_NUMINTERIORRING'.			TODO.md:906
+ST_NUMINTERIORRINGS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_NUMINTERIORRINGS'.			TODO.md:906
+ST_NUMPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_NUMPOINTS'.			TODO.md:906
+ST_OCTAGONALENVELOPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_OCTAGONALENVELOPE'.			TODO.md:906
+ST_OFFSETCURVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_OFFSETCURVE'.			TODO.md:906
+ST_ORDERINGEQUALS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ORDERINGEQUALS'.			TODO.md:906
+ST_OVERLAPS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_OVERLAPS'.			TODO.md:906
+ST_PERIMETER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_PERIMETER'.			TODO.md:906
+ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINT'.			TODO.md:906
+ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINT'.			TODO.md:906
+ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINTFROMTEXT'.			TODO.md:906
+ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINTFROMTEXT'.			TODO.md:906
+ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINTFROMWKB'.			TODO.md:906
+ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINTFROMWKB'.			TODO.md:906
+ST_POINTN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINTN'.			TODO.md:906
+ST_POINTONSURFACE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POINTONSURFACE'.			TODO.md:906
+ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POLYFROMTEXT'.			TODO.md:906
+ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POLYFROMTEXT'.			TODO.md:906
+ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POLYFROMWKB'.			TODO.md:906
+ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POLYFROMWKB'.			TODO.md:906
+ST_POLYGONIZE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_POLYGONIZE'.			TODO.md:906
+ST_PRECISIONREDUCER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_PRECISIONREDUCER'.			TODO.md:906
+ST_PROJECTPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_PROJECTPOINT'.			TODO.md:906
+ST_REDUCEPRECISION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_REDUCEPRECISION'.			TODO.md:906
+ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_RELATE'.			TODO.md:906
+ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,java.lang.String)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_RELATE'.			TODO.md:906
+ST_REMOVEHOLES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_REMOVEHOLES'.			TODO.md:906
+ST_REMOVEPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_REMOVEPOINT'.			TODO.md:906
+ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_REMOVEREPEATEDPOINTS'.			TODO.md:906
+ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_REMOVEREPEATEDPOINTS'.			TODO.md:906
+ST_REVERSE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_REVERSE'.			TODO.md:906
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ROTATE'.			TODO.md:906
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ROTATE'.			TODO.md:906
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ROTATE'.			TODO.md:906
+ST_SCALE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SCALE'.			TODO.md:906
+ST_SETSRID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SETSRID'.			TODO.md:906
+ST_SIMPLIFY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SIMPLIFY'.			TODO.md:906
+ST_SIMPLIFYPRESERVETOPOLOGY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SIMPLIFYPRESERVETOPOLOGY'.			TODO.md:906
+ST_SNAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SNAP'.			TODO.md:906
+ST_SPLIT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SPLIT'.			TODO.md:906
+ST_SRID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SRID'.			TODO.md:906
+ST_STARTPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_STARTPOINT'.			TODO.md:906
+ST_SYMDIFFERENCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_SYMDIFFERENCE'.			TODO.md:906
+ST_TOMULTILINE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_TOMULTILINE'.			TODO.md:906
+ST_TOMULTIPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_TOMULTIPOINT'.			TODO.md:906
+ST_TOMULTISEGMENTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_TOMULTISEGMENTS'.			TODO.md:906
+ST_TOUCHES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_TOUCHES'.			TODO.md:906
+ST_TRANSFORM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_TRANSFORM'.			TODO.md:906
+ST_TRANSLATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_TRANSLATE'.			TODO.md:906
+ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_UNARYUNION'.			TODO.md:906
+ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_UNARYUNION'.			TODO.md:906
+ST_UNION	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:906
 ST_WITHIN	rename	ST_WITHIN		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_WITHIN'.		PR 6	name; TODO.md:906
-ST_X	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_X'.			TODO.md:906
-ST_XMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_XMAX'.			TODO.md:906
-ST_XMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_XMIN'.			TODO.md:906
-ST_Y	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_Y'.			TODO.md:906
-ST_YMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_YMAX'.			TODO.md:906
-ST_YMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_YMIN'.			TODO.md:906
-ST_Z	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_Z'.			TODO.md:906
-ST_ZMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ZMAX'.			TODO.md:906
-ST_ZMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ST_ZMIN'.			TODO.md:906
+ST_X	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_X'.			TODO.md:906
+ST_XMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_XMAX'.			TODO.md:906
+ST_XMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_XMIN'.			TODO.md:906
+ST_Y	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_Y'.			TODO.md:906
+ST_YMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_YMAX'.			TODO.md:906
+ST_YMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_YMIN'.			TODO.md:906
+ST_Z	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_Z'.			TODO.md:906
+ST_ZMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ZMAX'.			TODO.md:906
+ST_ZMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ZMIN'.			TODO.md:906
 DATE_ADD#DATE_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_ADD'.		PR 8	TODO.md:850
 DATE_ADD#DATE_ADD_SPARK	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_ADD'.		PR 8	TODO.md:850
 DATE_DIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'DATE_DIFF'.		PR 8	TODO.md:851
@@ -446,16 +446,16 @@ DATEADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATEADD
 DATE_SUB#DATE_SUB_SPARK	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_SUB'.		PR 8	TODO.md:850
 DATE_SUB#DATE_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_SUB'.		PR 8	TODO.md:850
 DATEDIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'DATEDIFF'.		PR 8	TODO.md:851
-CONVERT#CONVERT_ORACLE	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			generated
+CONVERT#CONVERT_ORACLE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 DATE_PART	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DATE_PART'.		PR 8	TODO.md:849
 DATEPART	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DATEPART'.		PR 8	TODO.md:849
 LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	name; today's spelling
-LPAD	none			not in the published list, 2025-11-10	refuses: Unsupported function 'LPAD'.			TODO.md:892
-RPAD	none			not in the published list, 2025-11-10	refuses: Unsupported function 'RPAD'.			TODO.md:892
+LPAD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LPAD'.			TODO.md:892
+RPAD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'RPAD'.			TODO.md:892
 LTRIM	rename	LTRIM			refuses: Unsupported function 'LTRIM'.		PR 6	name
 RTRIM	rename	RTRIM			refuses: Unsupported function 'RTRIM'.		PR 6	name
 SPLIT	shape	STRINGSPLIT			refuses: Unsupported function 'SPLIT'.		PR 7	TODO.md:830
-SPLIT_PART	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SPLIT_PART'.			TODO.md:892
+SPLIT_PART	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SPLIT_PART'.			TODO.md:892
 STRPOS	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'STRPOS'.		PR 7	review of the published list
 INSTR	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		refuses: Unsupported function 'INSTR'.		PR 7	review of the published list
 STRING_TO_ARRAY	shape	STRINGSPLIT			refuses: Unsupported function 'STRING_TO_ARRAY'.		PR 7	TODO.md:830
@@ -463,26 +463,26 @@ ENDS_WITH	rename	ENDSWITH			refuses: Unsupported function 'ENDS_WITH'.		PR 6	TOD
 ENDSWITH	rename	ENDSWITH			refuses: Unsupported function 'ENDSWITH'.		PR 6	name; TODO.md:820
 STARTS_WITH	rename	STARTSWITH			refuses: Unsupported function 'STARTS_WITH'.		PR 6	TODO.md:819
 STARTSWITH	rename	STARTSWITH			refuses: Unsupported function 'STARTSWITH'.		PR 6	name; TODO.md:819
-PARSE_URL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'PARSE_URL'.			TODO.md:892
-FIND_IN_SET	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FIND_IN_SET'.			TODO.md:892
+PARSE_URL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_URL'.			TODO.md:892
+FIND_IN_SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FIND_IN_SET'.			TODO.md:892
 CEIL#CEIL_BIG_QUERY	rename	CEILING			writes (value): CEILING(c.n0)		PR 6	today's spelling
 FLOOR#FLOOR_BIG_QUERY	rename	FLOOR			writes (value): FLOOR(c.n0)		PR 6	name; today's spelling
 FLOOR#FLOOR_BIG_QUERY	stored-form rewrite	DATETIMEBIN			writes (value): FLOOR(c.n0)		PR 8	TODO.md:852
-TRANSLATE3	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TRANSLATE3'.			TODO.md:892
-JSON_TYPE#SqlLibraryOperators.JSON_TYPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
-JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_DEPTH'.			TODO.md:892
-JSON_LENGTH#SqlLibraryOperators.JSON_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_LENGTH'.			TODO.md:892
-JSON_KEYS#SqlLibraryOperators.JSON_KEYS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_KEYS'.			TODO.md:892
-JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_PRETTY'.			TODO.md:892
-JSON_REMOVE#SqlLibraryOperators.JSON_REMOVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_REMOVE'.			TODO.md:892
-JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_STORAGE_SIZE'.			TODO.md:892
-JSON_INSERT#SqlLibraryOperators.JSON_INSERT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_INSERT'.			TODO.md:892
-JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_REPLACE'.			TODO.md:892
-JSON_SET#SqlLibraryOperators.JSON_SET	none			not in the published list, 2025-11-10	refuses: Unsupported function 'JSON_SET'.			TODO.md:892
+TRANSLATE3	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TRANSLATE3'.			TODO.md:892
+JSON_TYPE#SqlLibraryOperators.JSON_TYPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
+JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_DEPTH'.			TODO.md:892
+JSON_LENGTH#SqlLibraryOperators.JSON_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_LENGTH'.			TODO.md:892
+JSON_KEYS#SqlLibraryOperators.JSON_KEYS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_KEYS'.			TODO.md:892
+JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_PRETTY'.			TODO.md:892
+JSON_REMOVE#SqlLibraryOperators.JSON_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_REMOVE'.			TODO.md:892
+JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_STORAGE_SIZE'.			TODO.md:892
+JSON_INSERT#SqlLibraryOperators.JSON_INSERT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_INSERT'.			TODO.md:892
+JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_REPLACE'.			TODO.md:892
+JSON_SET#SqlLibraryOperators.JSON_SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_SET'.			TODO.md:892
 REGEXP_CONTAINS	shape	REGEXMATCH			refuses: Unsupported function 'REGEXP_CONTAINS'.		PR 7	TODO.md:832
 REGEXP_EXTRACT	shape	REGEXEXTRACT			refuses: Unsupported function 'REGEXP_EXTRACT'.		PR 7	TODO.md:833
 REGEXP_EXTRACT_ALL	shape	REGEXEXTRACTALL			refuses: Unsupported function 'REGEXP_EXTRACT_ALL'.		PR 7	TODO.md:833
-REGEXP_INSTR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'REGEXP_INSTR'.			generated
+REGEXP_INSTR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'REGEXP_INSTR'.			generated
 REGEXP_REPLACE#REGEXP_REPLACE_2	shape	REGEXREPLACE, REGEXREPLACEALL			refuses: Unsupported function 'REGEXP_REPLACE'.		PR 7	TODO.md:834
 REGEXP_REPLACE#REGEXP_REPLACE_3	shape	REGEXREPLACE, REGEXREPLACEALL			refuses: Unsupported function 'REGEXP_REPLACE'.		PR 7	TODO.md:834
 REGEXP_REPLACE#REGEXP_REPLACE_4	shape	REGEXREPLACE, REGEXREPLACEALL			refuses: Unsupported function 'REGEXP_REPLACE'.		PR 7	TODO.md:834
@@ -494,13 +494,13 @@ REGEXP_REPLACE#REGEXP_REPLACE_PG_3	shape	REGEXREPLACE, REGEXREPLACEALL			refuses
 REGEXP_REPLACE#REGEXP_REPLACE_PG_4	shape	REGEXREPLACE, REGEXREPLACEALL			refuses: Unsupported function 'REGEXP_REPLACE'.		PR 7	TODO.md:834
 REGEXP	shape	REGEXMATCH			refuses: Unsupported function 'REGEXP'.		PR 7	review of the published list
 REGEXP_LIKE	shape	REGEXMATCH			refuses: Unsupported function 'REGEXP_LIKE'.		PR 7	review of the published list
-COMPRESS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'COMPRESS'.			TODO.md:892
-URL_DECODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'URL_DECODE'.			TODO.md:892
-URL_ENCODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'URL_ENCODE'.			TODO.md:892
-EXTRACTVALUE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'EXTRACTVALUE'.			generated
-XMLTRANSFORM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'XMLTRANSFORM'.			generated
-EXTRACT#EXTRACT_XML	none			not in the published list, 2025-11-10	refuses: Unsupported function 'EXTRACT'.			generated
-EXISTSNODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'EXISTSNODE'.			generated
+COMPRESS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'COMPRESS'.			TODO.md:892
+URL_DECODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'URL_DECODE'.			TODO.md:892
+URL_ENCODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'URL_ENCODE'.			TODO.md:892
+EXTRACTVALUE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'EXTRACTVALUE'.			generated
+XMLTRANSFORM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'XMLTRANSFORM'.			generated
+EXTRACT#EXTRACT_XML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'EXTRACT'.			generated
+EXISTSNODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'EXISTSNODE'.			generated
 BOOL_AND	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
 BOOL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.n0)		PR 12	TODO.md:869
 BOOL_OR	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
@@ -512,108 +512,108 @@ LOGICAL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate
 LOGICAL_OR	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	today's spelling
 LOGICAL_OR	rewrite	MAX, IIF	=(MAX(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MAX(c.n0)		PR 12	TODO.md:870
 COUNTIF	rewrite	SUM, IIF	SUM(IIF($0, 1, 0))		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:868
-ARRAY_AGG	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
-ARRAY_CONCAT_AGG	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-MAX_BY	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-MIN_BY	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-PERCENTILE_CONT#PERCENTILE_CONT2	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-PERCENTILE_DISC#PERCENTILE_DISC2	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-DATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'DATE'.			generated
+ARRAY_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
+ARRAY_CONCAT_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+MAX_BY	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+MIN_BY	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+PERCENTILE_CONT#PERCENTILE_CONT2	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+PERCENTILE_DISC#PERCENTILE_DISC2	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DATE'.			generated
 DATETIME	stored-form rewrite	DATETIMEFROMPARTS			refuses: Unsupported function 'DATETIME'.		PR 8	TODO.md:856
-TIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TIME'.			generated
-TIMESTAMP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TIMESTAMP'.			generated
+TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TIME'.			generated
+TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TIMESTAMP'.			generated
 CURRENT_DATETIME	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'CURRENT_DATETIME'.		PR 8	TODO.md:855
-SYSDATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SYSDATE'.			generated
-SYSTIMESTAMP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SYSTIMESTAMP'.			generated
-DATE_FROM_UNIX_DATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'DATE_FROM_UNIX_DATE'.			generated
-UNIX_DATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'UNIX_DATE'.			generated
+SYSDATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SYSDATE'.			generated
+SYSTIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SYSTIMESTAMP'.			generated
+DATE_FROM_UNIX_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DATE_FROM_UNIX_DATE'.			generated
+UNIX_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'UNIX_DATE'.			generated
 CONTAINS_SUBSTR	shape	CONTAINS			refuses: Unsupported function 'CONTAINS_SUBSTR'.		PR 7	TODO.md:829
-MONTHNAME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MONTHNAME'.			TODO.md:892
-DAYNAME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'DAYNAME'.			TODO.md:892
+MONTHNAME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MONTHNAME'.			TODO.md:892
+DAYNAME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DAYNAME'.			TODO.md:892
 LEFT	rename	LEFT			writes (value): LEFT(c.t0, @p0)		PR 6	name; today's spelling
 REPEAT	rename	REPLICATE			refuses: REPEAT is computed in process: S gives it no image over what the facts hold of its operands.		PR 6	review of the published list
 RIGHT	rename	RIGHT			writes (value): RIGHT(c.t0, @p0)		PR 6	name; today's spelling
-SPACE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SPACE'.			TODO.md:892
-STRCMP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'STRCMP'.			TODO.md:892
-SOUNDEX#SOUNDEX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SOUNDEX'.			TODO.md:892
-SOUNDEX#SOUNDEX_SPARK	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SOUNDEX'.			TODO.md:892
-DIFFERENCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'DIFFERENCE'.			TODO.md:892
+SPACE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SPACE'.			TODO.md:892
+STRCMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'STRCMP'.			TODO.md:892
+SOUNDEX#SOUNDEX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SOUNDEX'.			TODO.md:892
+SOUNDEX#SOUNDEX_SPARK	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SOUNDEX'.			TODO.md:892
+DIFFERENCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DIFFERENCE'.			TODO.md:892
 ILIKE	shape	STARTSWITH	ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)	only over a literal pattern with no escape whose one wildcard is a trailing %; and where the service's case folding agrees with Calcite's, which the run measures	writes (filter): STARTSWITH(c.t0, @p0)		PR 7	review of the published list
 NOT ILIKE	shape	NOT, STARTSWITH	NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))	only over a literal pattern with no escape whose one wildcard is a trailing %; and where the service's case folding agrees with Calcite's, which the run measures	writes (filter): STARTSWITH(c.t0, @p0)		PR 7	review of the published list
 RLIKE	shape	REGEXMATCH			refuses: Unsupported function 'RLIKE'.		PR 7	review of the published list
-BIT_COUNT#BIT_COUNT_BIG_QUERY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BIT_COUNT'.			TODO.md:892
-BIT_COUNT#BIT_COUNT_MYSQL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BIT_COUNT'.			TODO.md:892
+BIT_COUNT#BIT_COUNT_BIG_QUERY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_COUNT'.			TODO.md:892
+BIT_COUNT#BIT_COUNT_MYSQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_COUNT'.			TODO.md:892
 CONCAT#CONCAT_FUNCTION	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	name; today's spelling
 CONCAT#CONCAT_FUNCTION_WITH_NULL	rename	CONCAT			writes (value): CONCAT(@p0, @p1)		PR 6	name; today's spelling
 CONCAT#CONCAT2	rename	CONCAT			writes (value): CONCAT(@p0, @p1)		PR 6	name; today's spelling
-CONCAT_WS#CONCAT_WS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CONCAT_WS'.			generated
-CONCAT_WS#CONCAT_WS_POSTGRESQL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CONCAT_WS'.			generated
-CONCAT_WS#CONCAT_WS_MSSQL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CONCAT_WS'.			generated
-CONCAT_WS#CONCAT_WS_SPARK	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CONCAT_WS'.			generated
+CONCAT_WS#CONCAT_WS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
+CONCAT_WS#CONCAT_WS_POSTGRESQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
+CONCAT_WS#CONCAT_WS_MSSQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
+CONCAT_WS#CONCAT_WS_SPARK	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
 ARRAY#ARRAY	rename	ARRAY			refuses: Unsupported function 'ARRAY'.		PR 6	name
-MAP#MAP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MAP'.			generated
-ARRAY_APPEND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_APPEND'.			TODO.md:892
+MAP#MAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP'.			generated
+ARRAY_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_APPEND'.			TODO.md:892
 EXISTS#SqlLibraryOperators.EXISTS	rename	EXISTS			refuses: Unsupported function 'EXISTS'.		PR 6	name
 EXISTS#SqlLibraryOperators.EXISTS	shape	EXISTS, FROM ... IN	EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))		refuses: Unsupported function 'EXISTS'.		PR 17	review of the published list
-ARRAY_COMPACT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_COMPACT'.			TODO.md:892
+ARRAY_COMPACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_COMPACT'.			TODO.md:892
 ARRAY_CONCAT	rename	ARRAY_CONCAT			writes (value): ARRAY_CONCAT(c.t0, @p0)		PR 6	name; today's spelling
 ARRAY_CONTAINS	rename	ARRAY_CONTAINS			refuses: Unsupported function 'ARRAY_CONTAINS'.		PR 6	name; TODO.md:822
-ARRAY_DISTINCT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_DISTINCT'.			TODO.md:892
-ARRAY_EXCEPT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_EXCEPT'.			TODO.md:892
-ARRAY_INSERT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_INSERT'.			TODO.md:892
+ARRAY_DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_DISTINCT'.			TODO.md:892
+ARRAY_EXCEPT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_EXCEPT'.			TODO.md:892
+ARRAY_INSERT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_INSERT'.			TODO.md:892
 ARRAY_INTERSECT	rename	SETINTERSECT			writes (value): SETINTERSECT(c.a0, c.a0)		PR 6	today's spelling
 ARRAY_JOIN	shape	STRINGJOIN			refuses: Unsupported function 'ARRAY_JOIN'.		PR 7	TODO.md:831
 ARRAY_LENGTH	rename	ARRAY_LENGTH			refuses: Unsupported function 'ARRAY_LENGTH'.		PR 6	name; TODO.md:821
-ARRAY_MAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_MAX'.			TODO.md:892
-ARRAY_MIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_MIN'.			TODO.md:892
-ARRAY_POSITION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_POSITION'.			TODO.md:892
-ARRAY_PREPEND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_PREPEND'.			TODO.md:892
-ARRAY_REMOVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_REMOVE'.			TODO.md:892
-ARRAY_REPEAT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAY_REPEAT'.			TODO.md:892
+ARRAY_MAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_MAX'.			TODO.md:892
+ARRAY_MIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_MIN'.			TODO.md:892
+ARRAY_POSITION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_POSITION'.			TODO.md:892
+ARRAY_PREPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_PREPEND'.			TODO.md:892
+ARRAY_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REMOVE'.			TODO.md:892
+ARRAY_REPEAT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REPEAT'.			TODO.md:892
 ARRAY_REVERSE	rename	REVERSE			refuses: Unsupported function 'ARRAY_REVERSE'.		PR 6	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
 ARRAY_SIZE	rename	ARRAY_LENGTH			refuses: Unsupported function 'ARRAY_SIZE'.		PR 6	TODO.md:821
 ARRAY_SLICE	rename	ARRAY_SLICE			writes (value): ARRAY_SLICE(c.t0, @p0, @p1)		PR 6	name; today's spelling
 ARRAY_UNION	rename	SETUNION			writes (value): SETUNION(c.a0, c.a0)		PR 6	today's spelling
 ARRAY_TO_STRING	shape	STRINGJOIN			refuses: Unsupported function 'ARRAY_TO_STRING'.		PR 7	TODO.md:831
 ARRAYS_OVERLAP	shape	ARRAY_CONTAINS_ANY			refuses: Unsupported function 'ARRAYS_OVERLAP'.		PR 7	TODO.md:837
-ARRAYS_ZIP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ARRAYS_ZIP'.			TODO.md:892
-SORT_ARRAY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SORT_ARRAY'.			TODO.md:892
-MAP_CONCAT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MAP_CONCAT'.			TODO.md:902
-MAP_ENTRIES	none			not in the published list, 2025-11-10	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
-MAP_KEYS	none			not in the published list, 2025-11-10	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
-MAP_VALUES	none			not in the published list, 2025-11-10	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
-MAP_CONTAINS_KEY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MAP_CONTAINS_KEY'.			TODO.md:902
-MAP_FROM_ARRAYS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MAP_FROM_ARRAYS'.			TODO.md:902
-MAP_FROM_ENTRIES	none			not in the published list, 2025-11-10	no sample: no profile builds a call and its checker states no families			TODO.md:902
-STR_TO_MAP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'STR_TO_MAP'.			generated
+ARRAYS_ZIP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAYS_ZIP'.			TODO.md:892
+SORT_ARRAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SORT_ARRAY'.			TODO.md:892
+MAP_CONCAT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP_CONCAT'.			TODO.md:902
+MAP_ENTRIES	none			not in the published list, 2026-04-16	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
+MAP_KEYS	none			not in the published list, 2026-04-16	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
+MAP_VALUES	none			not in the published list, 2026-04-16	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
+MAP_CONTAINS_KEY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP_CONTAINS_KEY'.			TODO.md:902
+MAP_FROM_ARRAYS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP_FROM_ARRAYS'.			TODO.md:902
+MAP_FROM_ENTRIES	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			TODO.md:902
+STR_TO_MAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'STR_TO_MAP'.			generated
 SUBSTRING_INDEX	shape	SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER			refuses: Unsupported function 'SUBSTRING_INDEX'.		PR 7	TODO.md:835
 REVERSE#REVERSE	rename	REVERSE			writes (value): REVERSE(c.t0)		PR 6	name; today's spelling
 REVERSE#REVERSE_SPARK	rename	REVERSE			writes (value): REVERSE(c.t0)		PR 6	name; today's spelling
-LEVENSHTEIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'LEVENSHTEIN'.			TODO.md:892
-FROM_BASE64	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FROM_BASE64'.			TODO.md:892
-TO_BASE64	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_BASE64'.			TODO.md:892
-BASE64	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BASE64'.			TODO.md:892
-UNBASE64	none			not in the published list, 2025-11-10	refuses: Unsupported function 'UNBASE64'.			generated
-FROM_BASE32	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FROM_BASE32'.			TODO.md:892
-TO_BASE32	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_BASE32'.			TODO.md:892
-FROM_HEX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FROM_HEX'.			TODO.md:892
-TO_HEX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_HEX'.			TODO.md:892
-HEX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'HEX'.			TODO.md:892
-FORMAT_NUMBER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FORMAT_NUMBER'.			TODO.md:892
-TO_CHAR#TO_CHAR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_CHAR'.			TODO.md:892
-TO_CHAR#TO_CHAR_PG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_CHAR'.			TODO.md:892
-TO_DATE#TO_DATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_DATE'.			generated
-TO_DATE#TO_DATE_PG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_DATE'.			generated
-TO_TIMESTAMP#TO_TIMESTAMP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_TIMESTAMP'.			generated
-TO_TIMESTAMP#TO_TIMESTAMP_PG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_TIMESTAMP'.			generated
-PARSE_TIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'PARSE_TIME'.			generated
-PARSE_DATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'PARSE_DATE'.			generated
-PARSE_TIMESTAMP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'PARSE_TIMESTAMP'.			generated
-PARSE_DATETIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'PARSE_DATETIME'.			generated
-FORMAT_TIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FORMAT_TIME'.			generated
-FORMAT_DATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FORMAT_DATE'.			generated
-FORMAT_TIMESTAMP	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FORMAT_TIMESTAMP'.			generated
-FORMAT_DATETIME	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FORMAT_DATETIME'.			generated
+LEVENSHTEIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LEVENSHTEIN'.			TODO.md:892
+FROM_BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FROM_BASE64'.			TODO.md:892
+TO_BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_BASE64'.			TODO.md:892
+BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BASE64'.			TODO.md:892
+UNBASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'UNBASE64'.			generated
+FROM_BASE32	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FROM_BASE32'.			TODO.md:892
+TO_BASE32	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_BASE32'.			TODO.md:892
+FROM_HEX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FROM_HEX'.			TODO.md:892
+TO_HEX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_HEX'.			TODO.md:892
+HEX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'HEX'.			TODO.md:892
+FORMAT_NUMBER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_NUMBER'.			TODO.md:892
+TO_CHAR#TO_CHAR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_CHAR'.			TODO.md:892
+TO_CHAR#TO_CHAR_PG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_CHAR'.			TODO.md:892
+TO_DATE#TO_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_DATE'.			generated
+TO_DATE#TO_DATE_PG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_DATE'.			generated
+TO_TIMESTAMP#TO_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_TIMESTAMP'.			generated
+TO_TIMESTAMP#TO_TIMESTAMP_PG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_TIMESTAMP'.			generated
+PARSE_TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_TIME'.			generated
+PARSE_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_DATE'.			generated
+PARSE_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_TIMESTAMP'.			generated
+PARSE_DATETIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_DATETIME'.			generated
+FORMAT_TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_TIME'.			generated
+FORMAT_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_DATE'.			generated
+FORMAT_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_TIMESTAMP'.			generated
+FORMAT_DATETIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_DATETIME'.			generated
 TIMESTAMP_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_ADD'.		PR 8	TODO.md:850
 DATE_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'DATE_TRUNC'.		PR 8	TODO.md:852
 TIME_TRUNC	rename	FLOOR			refuses: Unsupported function 'TIME_TRUNC'.		PR 6	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
@@ -624,54 +624,54 @@ TIMESTAMP_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 
 DATETIME_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'DATETIME_TRUNC'.		PR 8	TODO.md:852
 TIMESTAMP_SECONDS	stored-form rewrite	TIMESTAMPTODATETIME			refuses: Unsupported function 'TIMESTAMP_SECONDS'.		PR 8	TODO.md:854
 TIMESTAMP_MILLIS	stored-form rewrite	TIMESTAMPTODATETIME			refuses: Unsupported function 'TIMESTAMP_MILLIS'.		PR 8	TODO.md:854
-TIMESTAMP_MICROS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TIMESTAMP_MICROS'.			generated
+TIMESTAMP_MICROS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TIMESTAMP_MICROS'.			generated
 UNIX_SECONDS	stored-form rewrite	DATETIMETOTIMESTAMP			refuses: Unsupported function 'UNIX_SECONDS'.		PR 8	TODO.md:853
 UNIX_MILLIS	stored-form rewrite	DATETIMETOTIMESTAMP			refuses: Unsupported function 'UNIX_MILLIS'.		PR 8	TODO.md:853
-UNIX_MICROS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'UNIX_MICROS'.			generated
+UNIX_MICROS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'UNIX_MICROS'.			generated
 DATETIME_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATETIME_ADD'.		PR 8	TODO.md:850
 DATETIME_DIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'DATETIME_DIFF'.		PR 8	TODO.md:851
-SAFE_ADD	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SAFE_ADD'.			TODO.md:905
-SAFE_DIVIDE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SAFE_DIVIDE'.			TODO.md:905
-SAFE_MULTIPLY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SAFE_MULTIPLY'.			TODO.md:905
-SAFE_NEGATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SAFE_NEGATE'.			TODO.md:905
-SAFE_SUBTRACT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SAFE_SUBTRACT'.			TODO.md:905
-CHAR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CHAR'.			generated
-CHR	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CHR'.			TODO.md:892
-CODE_POINTS_TO_BYTES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CODE_POINTS_TO_BYTES'.			generated
-CODE_POINTS_TO_STRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CODE_POINTS_TO_STRING'.			TODO.md:892
-TO_CODE_POINTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TO_CODE_POINTS'.			TODO.md:892
-TANH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TANH'.			TODO.md:892
-COTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'COTH'.			TODO.md:892
-COSH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'COSH'.			TODO.md:892
-ACOSH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ACOSH'.			TODO.md:892
-ASINH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ASINH'.			TODO.md:892
-ATANH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ATANH'.			TODO.md:892
-COSD	none			not in the published list, 2025-11-10	refuses: Unsupported function 'COSD'.			TODO.md:892
-SIND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SIND'.			TODO.md:892
-TAND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'TAND'.			TODO.md:892
-ACOSD	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ACOSD'.			TODO.md:892
-ASIND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ASIND'.			TODO.md:892
-ATAND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'ATAND'.			TODO.md:892
-SECH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SECH'.			TODO.md:892
-CSCH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CSCH'.			TODO.md:892
-SINH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SINH'.			TODO.md:892
-CSC	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CSC'.			TODO.md:892
-SEC	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SEC'.			TODO.md:892
-FACTORIAL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'FACTORIAL'.			TODO.md:892
-BIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BIN'.			generated
-HYPOT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'HYPOT'.			TODO.md:892
-MD5	none			not in the published list, 2025-11-10	refuses: Unsupported function 'MD5'.			TODO.md:892
-CRC32	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CRC32'.			TODO.md:892
-SHA1	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SHA1'.			TODO.md:892
-SHA256	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SHA256'.			TODO.md:892
-SHA512	none			not in the published list, 2025-11-10	refuses: Unsupported function 'SHA512'.			TODO.md:892
+SAFE_ADD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_ADD'.			TODO.md:905
+SAFE_DIVIDE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_DIVIDE'.			TODO.md:905
+SAFE_MULTIPLY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_MULTIPLY'.			TODO.md:905
+SAFE_NEGATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_NEGATE'.			TODO.md:905
+SAFE_SUBTRACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_SUBTRACT'.			TODO.md:905
+CHAR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CHAR'.			generated
+CHR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CHR'.			TODO.md:892
+CODE_POINTS_TO_BYTES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CODE_POINTS_TO_BYTES'.			generated
+CODE_POINTS_TO_STRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CODE_POINTS_TO_STRING'.			TODO.md:892
+TO_CODE_POINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_CODE_POINTS'.			TODO.md:892
+TANH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TANH'.			TODO.md:892
+COTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'COTH'.			TODO.md:892
+COSH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'COSH'.			TODO.md:892
+ACOSH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ACOSH'.			TODO.md:892
+ASINH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ASINH'.			TODO.md:892
+ATANH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ATANH'.			TODO.md:892
+COSD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'COSD'.			TODO.md:892
+SIND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SIND'.			TODO.md:892
+TAND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TAND'.			TODO.md:892
+ACOSD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ACOSD'.			TODO.md:892
+ASIND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ASIND'.			TODO.md:892
+ATAND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ATAND'.			TODO.md:892
+SECH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SECH'.			TODO.md:892
+CSCH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CSCH'.			TODO.md:892
+SINH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SINH'.			TODO.md:892
+CSC	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CSC'.			TODO.md:892
+SEC	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SEC'.			TODO.md:892
+FACTORIAL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FACTORIAL'.			TODO.md:892
+BIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIN'.			generated
+HYPOT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'HYPOT'.			TODO.md:892
+MD5	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MD5'.			TODO.md:892
+CRC32	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CRC32'.			TODO.md:892
+SHA1	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SHA1'.			TODO.md:892
+SHA256	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SHA256'.			TODO.md:892
+SHA512	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SHA512'.			TODO.md:892
 IS_INF	shape	IS_FINITE_NUMBER			refuses: Unsupported function 'IS_INF'.		PR 7	TODO.md:836
 IS_NAN	shape	IS_FINITE_NUMBER			refuses: Unsupported function 'IS_NAN'.		PR 7	TODO.md:836
 LOG#LOG	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
 LOG#LOG_MYSQL	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
 LOG#LOG_POSTGRES	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
-LOG2	none			not in the published list, 2025-11-10	refuses: Unsupported function 'LOG2'.			TODO.md:892
-LOG1P	none			not in the published list, 2025-11-10	refuses: Unsupported function 'LOG1P'.			TODO.md:892
+LOG2	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOG2'.			TODO.md:892
+LOG1P	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOG1P'.			TODO.md:892
 POW	rename	POWER			refuses: Unsupported function 'POW'.		PR 6	TODO.md:817
 POWER#POWER_PG	rename	POWER			writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
 TRUNC	rename	TRUNC			refuses: Unsupported function 'TRUNC'.		PR 6	name; TODO.md:818
@@ -681,13 +681,13 @@ OFFSET#SqlLibraryOperators.OFFSET	shape	.property			writes (filter, under IS NOT
 ORDINAL	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
 SAFE_OFFSET	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
 SAFE_ORDINAL	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
-BITAND_AGG	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-BITOR_AGG	none			not in the published list, 2025-11-10	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-BIT_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BIT_LENGTH'.			generated
-BIT_GET	none			not in the published list, 2025-11-10	refuses: Unsupported function 'BIT_GET'.			TODO.md:892
-GETBIT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'GETBIT'.			TODO.md:892
+BITAND_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+BITOR_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+BIT_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_LENGTH'.			generated
+BIT_GET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_GET'.			TODO.md:892
+GETBIT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'GETBIT'.			TODO.md:892
 RANDOM	shape	RAND			refuses: Unsupported function 'RANDOM'.		PR 7	TODO.md:839
-AGE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'AGE'.			TODO.md:892
+AGE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'AGE'.			TODO.md:892
 FULLTEXTCONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0, @p0)		PR 6	name; today's spelling
 FULLTEXTCONTAINSALL	rename	FULLTEXTCONTAINSALL			writes (filter): FULLTEXTCONTAINSALL(c.t0, @p0)		PR 6	name; today's spelling
 FULLTEXTCONTAINSANY	rename	FULLTEXTCONTAINSANY			writes (filter): FULLTEXTCONTAINSANY(c.t0, @p0)		PR 6	name; today's spelling
@@ -710,111 +710,111 @@ StringToArray	rename	STRINGTOARRAY			writes (value): StringToArray(c.t0)		PR 6	n
 StringToBoolean	rename	STRINGTOBOOLEAN			writes (value): StringToBoolean(c.t0)		PR 6	name; today's spelling
 ObjectToArray	rename	OBJECTTOARRAY			writes (value): ObjectToArray(c.t0)		PR 6	name; today's spelling
 CLR_ST_GEOG_GEOMFROMGEOJSON	value itself		$0		writes (value): c.t0		PR 6	today's spelling
-CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.			generated
-CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.			generated
-CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.			generated
-CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWktWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.			generated
-CLR_ST_GEOG_ASGEOM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASGEOM'.			generated
-CLR_ST_GEOM_ASGEOG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOM_ASGEOG'.			generated
+CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.			generated
+CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.			generated
+CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.			generated
+CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWktWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.			generated
+CLR_ST_GEOG_ASGEOM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASGEOM'.			generated
+CLR_ST_GEOM_ASGEOG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOM_ASGEOG'.			generated
 CLR_ST_GEOG_DISTANCE	rename	ST_DISTANCE			writes (value): ST_DISTANCE(c.t0, @p0)		PR 6	today's spelling
 CLR_ST_GEOG_DWITHIN	shape	ST_DISTANCE, <=			writes (filter): ST_DISTANCE(c.t0, @p0) <= @p1		PR 6	today's spelling
 CLR_ST_GEOG_WITHIN	rename	ST_WITHIN			writes (filter): ST_WITHIN(c.t0, @p0)		PR 6	today's spelling
 CLR_ST_GEOG_INTERSECTS	rename	ST_INTERSECTS			writes (filter): ST_INTERSECTS(c.t0, @p0)		PR 6	today's spelling
 CLR_ST_GEOG_ISVALID	rename	ST_ISVALID			writes (filter): ST_ISVALID(c.t0)		PR 6	today's spelling
-CLR_ST_GEOG_CONTAINS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_CONTAINS'.			generated
-CLR_ST_GEOG_COVERS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_COVERS'.			generated
-CLR_ST_GEOG_COVEREDBY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_COVEREDBY'.			generated
-CLR_ST_GEOG_DISJOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_DISJOINT'.			generated
-CLR_ST_GEOG_EQUALS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_EQUALS'.			generated
-CLR_ST_GEOG_ENVELOPESINTERSECT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ENVELOPESINTERSECT'.			generated
-CLR_ST_GEOG_AREA	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_AREA'.			generated
-CLR_ST_GEOG_LENGTH	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LENGTH'.			generated
-CLR_ST_GEOG_PERIMETER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_PERIMETER'.			generated
-CLR_ST_GEOG_MAXDISTANCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAXDISTANCE'.			generated
-CLR_ST_GEOG_OFFSETCURVE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_OFFSETCURVE'.			generated
-CLR_ST_GEOG_MAKEELLIPSE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEELLIPSE'.			generated
-CLR_ST_GEOG_LOCATEALONG	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LOCATEALONG'.			generated
-CLR_ST_GEOG_MINIMUMDIAMETER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MINIMUMDIAMETER'.			generated
-CLR_ST_GEOG_BOUNDINGCIRCLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_BOUNDINGCIRCLE'.			generated
-CLR_ST_GEOG_ISSIMPLE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ISSIMPLE'.			generated
-CLR_ST_GEOG_ISRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ISRING'.			generated
-CLR_ST_GEOG_BUFFER	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_BUFFER'.			generated
-CLR_ST_GEOG_CENTROID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_CENTROID'.			generated
-CLR_ST_GEOG_CONVEXHULL	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_CONVEXHULL'.			generated
-CLR_ST_GEOG_SIMPLIFY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_SIMPLIFY'.			generated
-CLR_ST_GEOG_INTERSECTION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_INTERSECTION'.			generated
-CLR_ST_GEOG_DIFFERENCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_DIFFERENCE'.			generated
-CLR_ST_GEOG_SYMDIFFERENCE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_SYMDIFFERENCE'.			generated
-CLR_ST_GEOG_UNARYUNION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_UNARYUNION'.			generated
-CLR_ST_GEOG_DENSIFY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_DENSIFY'.			generated
-CLR_ST_GEOG_PROJECTPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_PROJECTPOINT'.			generated
-CLR_ST_GEOG_ENVELOPE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ENVELOPE'.			generated
-CLR_ST_GEOG_EXTENT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_EXTENT'.			generated
-CLR_ST_GEOG_EXPAND	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_EXPAND'.			generated
-CLR_ST_GEOG_CLOSESTCOORDINATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_CLOSESTCOORDINATE'.			generated
-CLR_ST_GEOG_FURTHESTCOORDINATE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_FURTHESTCOORDINATE'.			generated
-CLR_ST_GEOG_CLOSESTPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_CLOSESTPOINT'.			generated
-CLR_ST_GEOG_LONGESTLINE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LONGESTLINE'.			generated
+CLR_ST_GEOG_CONTAINS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_CONTAINS'.			generated
+CLR_ST_GEOG_COVERS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COVERS'.			generated
+CLR_ST_GEOG_COVEREDBY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COVEREDBY'.			generated
+CLR_ST_GEOG_DISJOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DISJOINT'.			generated
+CLR_ST_GEOG_EQUALS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_EQUALS'.			generated
+CLR_ST_GEOG_ENVELOPESINTERSECT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ENVELOPESINTERSECT'.			generated
+CLR_ST_GEOG_AREA	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_AREA'.			generated
+CLR_ST_GEOG_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LENGTH'.			generated
+CLR_ST_GEOG_PERIMETER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_PERIMETER'.			generated
+CLR_ST_GEOG_MAXDISTANCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAXDISTANCE'.			generated
+CLR_ST_GEOG_OFFSETCURVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_OFFSETCURVE'.			generated
+CLR_ST_GEOG_MAKEELLIPSE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEELLIPSE'.			generated
+CLR_ST_GEOG_LOCATEALONG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LOCATEALONG'.			generated
+CLR_ST_GEOG_MINIMUMDIAMETER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MINIMUMDIAMETER'.			generated
+CLR_ST_GEOG_BOUNDINGCIRCLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_BOUNDINGCIRCLE'.			generated
+CLR_ST_GEOG_ISSIMPLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ISSIMPLE'.			generated
+CLR_ST_GEOG_ISRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ISRING'.			generated
+CLR_ST_GEOG_BUFFER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_BUFFER'.			generated
+CLR_ST_GEOG_CENTROID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_CENTROID'.			generated
+CLR_ST_GEOG_CONVEXHULL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_CONVEXHULL'.			generated
+CLR_ST_GEOG_SIMPLIFY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_SIMPLIFY'.			generated
+CLR_ST_GEOG_INTERSECTION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_INTERSECTION'.			generated
+CLR_ST_GEOG_DIFFERENCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DIFFERENCE'.			generated
+CLR_ST_GEOG_SYMDIFFERENCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_SYMDIFFERENCE'.			generated
+CLR_ST_GEOG_UNARYUNION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_UNARYUNION'.			generated
+CLR_ST_GEOG_DENSIFY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DENSIFY'.			generated
+CLR_ST_GEOG_PROJECTPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_PROJECTPOINT'.			generated
+CLR_ST_GEOG_ENVELOPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ENVELOPE'.			generated
+CLR_ST_GEOG_EXTENT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_EXTENT'.			generated
+CLR_ST_GEOG_EXPAND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_EXPAND'.			generated
+CLR_ST_GEOG_CLOSESTCOORDINATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_CLOSESTCOORDINATE'.			generated
+CLR_ST_GEOG_FURTHESTCOORDINATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_FURTHESTCOORDINATE'.			generated
+CLR_ST_GEOG_CLOSESTPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_CLOSESTPOINT'.			generated
+CLR_ST_GEOG_LONGESTLINE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LONGESTLINE'.			generated
 CLR_ST_GEOG_X	shape	.property, [index]	$0.coordinates[0]	only where $0 is a point: the package answers null for any other shape	refuses: Unsupported function 'CLR_ST_GEOG_X'.		PR 7	review of the published list
 CLR_ST_GEOG_Y	shape	.property, [index]	$0.coordinates[1]	only where $0 is a point: the package answers null for any other shape	refuses: Unsupported function 'CLR_ST_GEOG_Y'.		PR 7	review of the published list
 CLR_ST_GEOG_Z	shape	.property, [index]	$0.coordinates[2]	only where $0 is a point of three ordinates: the package answers NaN for a point of two, and the first coordinate's third for any other shape	refuses: Unsupported function 'CLR_ST_GEOG_Z'.		PR 7	review of the published list
-CLR_ST_GEOG_XMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_XMIN'.			generated
-CLR_ST_GEOG_XMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_XMAX'.			generated
-CLR_ST_GEOG_YMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_YMIN'.			generated
-CLR_ST_GEOG_YMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_YMAX'.			generated
-CLR_ST_GEOG_ZMIN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ZMIN'.			generated
-CLR_ST_GEOG_ZMAX	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ZMAX'.			generated
-CLR_ST_GEOG_COORDDIM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_COORDDIM'.			generated
-CLR_ST_GEOG_DIMENSION	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_DIMENSION'.			generated
+CLR_ST_GEOG_XMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_XMIN'.			generated
+CLR_ST_GEOG_XMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_XMAX'.			generated
+CLR_ST_GEOG_YMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_YMIN'.			generated
+CLR_ST_GEOG_YMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_YMAX'.			generated
+CLR_ST_GEOG_ZMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ZMIN'.			generated
+CLR_ST_GEOG_ZMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ZMAX'.			generated
+CLR_ST_GEOG_COORDDIM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COORDDIM'.			generated
+CLR_ST_GEOG_DIMENSION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DIMENSION'.			generated
 CLR_ST_GEOG_GEOMETRYTYPE	shape	.property			writes (value): c.t0.type		PR 6	today's spelling
-CLR_ST_GEOG_GEOMETRYTYPECODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMETRYTYPECODE'.			generated
-CLR_ST_GEOG_NPOINTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_NPOINTS'.			generated
-CLR_ST_GEOG_NUMPOINTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_NUMPOINTS'.			generated
-CLR_ST_GEOG_NUMGEOMETRIES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_NUMGEOMETRIES'.			generated
-CLR_ST_GEOG_NUMINTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_NUMINTERIORRING'.			generated
-CLR_ST_GEOG_NUMINTERIORRINGS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_NUMINTERIORRINGS'.			generated
-CLR_ST_GEOG_STARTPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_STARTPOINT'.			generated
-CLR_ST_GEOG_ENDPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ENDPOINT'.			generated
-CLR_ST_GEOG_EXTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_EXTERIORRING'.			generated
-CLR_ST_GEOG_BOUNDARY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_BOUNDARY'.			generated
-CLR_ST_GEOG_HOLES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_HOLES'.			generated
-CLR_ST_GEOG_ISEMPTY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ISEMPTY'.			generated
-CLR_ST_GEOG_IS3D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_IS3D'.			generated
-CLR_ST_GEOG_ISCLOSED	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ISCLOSED'.			generated
-CLR_ST_GEOG_SRID	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_SRID'.			generated
-CLR_ST_GEOG_ASTEXT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASTEXT'.			generated
-CLR_ST_GEOG_ASWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASWKT'.			generated
-CLR_ST_GEOG_ASEWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKT'.			generated
+CLR_ST_GEOG_GEOMETRYTYPECODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMETRYTYPECODE'.			generated
+CLR_ST_GEOG_NPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NPOINTS'.			generated
+CLR_ST_GEOG_NUMPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NUMPOINTS'.			generated
+CLR_ST_GEOG_NUMGEOMETRIES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NUMGEOMETRIES'.			generated
+CLR_ST_GEOG_NUMINTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NUMINTERIORRING'.			generated
+CLR_ST_GEOG_NUMINTERIORRINGS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NUMINTERIORRINGS'.			generated
+CLR_ST_GEOG_STARTPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_STARTPOINT'.			generated
+CLR_ST_GEOG_ENDPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ENDPOINT'.			generated
+CLR_ST_GEOG_EXTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_EXTERIORRING'.			generated
+CLR_ST_GEOG_BOUNDARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_BOUNDARY'.			generated
+CLR_ST_GEOG_HOLES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_HOLES'.			generated
+CLR_ST_GEOG_ISEMPTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ISEMPTY'.			generated
+CLR_ST_GEOG_IS3D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_IS3D'.			generated
+CLR_ST_GEOG_ISCLOSED	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ISCLOSED'.			generated
+CLR_ST_GEOG_SRID	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_SRID'.			generated
+CLR_ST_GEOG_ASTEXT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASTEXT'.			generated
+CLR_ST_GEOG_ASWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKT'.			generated
+CLR_ST_GEOG_ASEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKT'.			generated
 CLR_ST_GEOG_ASGEOJSON	value itself		$0		writes (projection): c.t0		PR 6	today's spelling
-CLR_ST_GEOG_ASGML	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASGML'.			generated
-CLR_ST_GEOG_ASBINARY	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASBINARY'.			generated
-CLR_ST_GEOG_ASWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASWKB'.			generated
-CLR_ST_GEOG_ASEWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKB'.			generated
-CLR_ST_GEOG_POINTN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POINTN'.			generated
-CLR_ST_GEOG_GEOMETRYN	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMETRYN'.			generated
-CLR_ST_GEOG_INTERIORRING	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_INTERIORRING'.			generated
-CLR_ST_GEOG_ORDERINGEQUALS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ORDERINGEQUALS'.			generated
-CLR_ST_GEOG_GEOMFROMEWKT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMEWKT'.			generated
-CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkb	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKB'.			generated
-CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkbWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKB'.			generated
-CLR_ST_GEOG_GEOMFROMEWKB	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMEWKB'.			generated
-CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMGML'.			generated
-CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMGML'.			generated
-CLR_ST_GEOG_FLIPCOORDINATES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_FLIPCOORDINATES'.			generated
-CLR_ST_GEOG_FORCE2D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_FORCE2D'.			generated
-CLR_ST_GEOG_FORCE3D	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_FORCE3D'.			generated
-CLR_ST_GEOG_NORMALIZE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_NORMALIZE'.			generated
-CLR_ST_GEOG_REMOVEHOLES	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEHOLES'.			generated
-CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPoints	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEREPEATEDPOINTS'.			generated
-CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPointsWithTolerance	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEREPEATEDPOINTS'.			generated
-CLR_ST_GEOG_REVERSE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_REVERSE'.			generated
-CLR_ST_GEOG_TOMULTILINE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_TOMULTILINE'.			generated
-CLR_ST_GEOG_TOMULTIPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_TOMULTIPOINT'.			generated
-CLR_ST_GEOG_TOMULTISEGMENTS	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_TOMULTISEGMENTS'.			generated
-CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ADDPOINT'.			generated
-CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPointAtIndex	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ADDPOINT'.			generated
-CLR_ST_GEOG_REMOVEPOINT	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEPOINT'.			generated
-CLR_ST_GEOG_ADDZ	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_ADDZ'.			generated
+CLR_ST_GEOG_ASGML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASGML'.			generated
+CLR_ST_GEOG_ASBINARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASBINARY'.			generated
+CLR_ST_GEOG_ASWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKB'.			generated
+CLR_ST_GEOG_ASEWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKB'.			generated
+CLR_ST_GEOG_POINTN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTN'.			generated
+CLR_ST_GEOG_GEOMETRYN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMETRYN'.			generated
+CLR_ST_GEOG_INTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_INTERIORRING'.			generated
+CLR_ST_GEOG_ORDERINGEQUALS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ORDERINGEQUALS'.			generated
+CLR_ST_GEOG_GEOMFROMEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMEWKT'.			generated
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKB'.			generated
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKB'.			generated
+CLR_ST_GEOG_GEOMFROMEWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMEWKB'.			generated
+CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMGML'.			generated
+CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMGML'.			generated
+CLR_ST_GEOG_FLIPCOORDINATES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_FLIPCOORDINATES'.			generated
+CLR_ST_GEOG_FORCE2D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_FORCE2D'.			generated
+CLR_ST_GEOG_FORCE3D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_FORCE3D'.			generated
+CLR_ST_GEOG_NORMALIZE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NORMALIZE'.			generated
+CLR_ST_GEOG_REMOVEHOLES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEHOLES'.			generated
+CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPoints	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEREPEATEDPOINTS'.			generated
+CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPointsWithTolerance	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEREPEATEDPOINTS'.			generated
+CLR_ST_GEOG_REVERSE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_REVERSE'.			generated
+CLR_ST_GEOG_TOMULTILINE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_TOMULTILINE'.			generated
+CLR_ST_GEOG_TOMULTIPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_TOMULTIPOINT'.			generated
+CLR_ST_GEOG_TOMULTISEGMENTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_TOMULTISEGMENTS'.			generated
+CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ADDPOINT'.			generated
+CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPointAtIndex	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ADDPOINT'.			generated
+CLR_ST_GEOG_REMOVEPOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_REMOVEPOINT'.			generated
+CLR_ST_GEOG_ADDZ	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ADDZ'.			generated
 CLR_ST_GEOG_POINT#ClrStGeogPoint	shape	{object}, [array]	{"type": "Point", "coordinates": [$0, $1]}	only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90	refuses: Unsupported function 'CLR_ST_GEOG_POINT'.		PR 7	review of the published list
 CLR_ST_GEOG_POINT#ClrStGeogPoint3D	shape	{object}, [array]	{"type": "Point", "coordinates": [$0, $1, $2]}	only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90	refuses: Unsupported function 'CLR_ST_GEOG_POINT'.		PR 7	review of the published list
 CLR_ST_GEOG_MAKEPOINT#ClrStGeogMakePoint	shape	{object}, [array]	{"type": "Point", "coordinates": [$0, $1]}	only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOINT'.		PR 7	review of the published list
@@ -824,40 +824,40 @@ CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine3	shape	{object}, [array], .property	{"typ
 CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine4	shape	{object}, [array], .property	{"type": "LineString", "coordinates": [$0.coordinates, $1.coordinates, $2.coordinates, $3.coordinates]}	only where each operand is a point and none is null: the package takes the first coordinate of any shape, and answers null over a null	refuses: Unsupported function 'CLR_ST_GEOG_MAKELINE'.		PR 7	review of the published list
 CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine5	shape	{object}, [array], .property	{"type": "LineString", "coordinates": [$0.coordinates, $1.coordinates, $2.coordinates, $3.coordinates, $4.coordinates]}	only where each operand is a point and none is null: the package takes the first coordinate of any shape, and answers null over a null	refuses: Unsupported function 'CLR_ST_GEOG_MAKELINE'.		PR 7	review of the published list
 CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine6	shape	{object}, [array], .property	{"type": "LineString", "coordinates": [$0.coordinates, $1.coordinates, $2.coordinates, $3.coordinates, $4.coordinates, $5.coordinates]}	only where each operand is a point and none is null: the package takes the first coordinate of any shape, and answers null over a null	refuses: Unsupported function 'CLR_ST_GEOG_MAKELINE'.		PR 7	review of the published list
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon1	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon2	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon3	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon4	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon5	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon6	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon7	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon8	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon9	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon10	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
-CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon11	none			not in the published list, 2025-11-10	no sample: no arity from 0 to 10 its count accepts			generated
-CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMTEXT'.			generated
-CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMTEXT'.			generated
-CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkb	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMWKB'.			generated
-CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkbWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMWKB'.			generated
-CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MLINEFROMTEXT'.			generated
-CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MLINEFROMTEXT'.			generated
-CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MPOINTFROMTEXT'.			generated
-CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MPOINTFROMTEXT'.			generated
-CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MPOLYFROMTEXT'.			generated
-CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_MPOLYFROMTEXT'.			generated
-CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMTEXT'.			generated
-CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMTEXT'.			generated
-CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkb	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMWKB'.			generated
-CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkbWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMWKB'.			generated
-CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromText	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMTEXT'.			generated
-CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromTextWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMTEXT'.			generated
-CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
-CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none			not in the published list, 2025-11-10	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
-$CYCLE_PATH_CONTAINS	none			not in the published list, 2025-11-10	refuses: Unsupported function '$CYCLE_PATH_CONTAINS'.			generated
-LITERAL_AGG	none			not in the published list, 2025-11-10	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon1	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon2	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon3	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon4	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon5	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon6	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon7	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon8	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon9	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon10	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAKEPOLYGON'.			generated
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon11	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
+CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMTEXT'.			generated
+CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMTEXT'.			generated
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMWKB'.			generated
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMWKB'.			generated
+CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MLINEFROMTEXT'.			generated
+CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MLINEFROMTEXT'.			generated
+CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MPOINTFROMTEXT'.			generated
+CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MPOINTFROMTEXT'.			generated
+CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MPOLYFROMTEXT'.			generated
+CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MPOLYFROMTEXT'.			generated
+CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMTEXT'.			generated
+CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMTEXT'.			generated
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMWKB'.			generated
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMWKB'.			generated
+CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMTEXT'.			generated
+CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMTEXT'.			generated
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
+$CYCLE_PATH_CONTAINS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$CYCLE_PATH_CONTAINS'.			generated
+LITERAL_AGG	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
 -#MINUS_DATE2	rename	-			refuses: Unsupported literal type 'INTERVAL_DAY'.		PR 6	name
-$RECURSIVE_PATH_APPEND	none			not in the published list, 2025-11-10	refuses: Unsupported function '$RECURSIVE_PATH_APPEND'.			generated
-$THROW_UNLESS	none			not in the published list, 2025-11-10	refuses: Unsupported function '$THROW_UNLESS'.			generated
+$RECURSIVE_PATH_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function '$RECURSIVE_PATH_APPEND'.			generated
+$THROW_UNLESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$THROW_UNLESS'.			generated
 CLR_FT_CONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0, @p0)		PR 6	today's spelling
 CLR_FT_CONTAINS_ALL	rename	FULLTEXTCONTAINSALL			writes (filter): FULLTEXTCONTAINSALL(c.t0, @p0)		PR 6	today's spelling
 CLR_FT_CONTAINS_ANY	rename	FULLTEXTCONTAINSANY			writes (filter): FULLTEXTCONTAINSANY(c.t0, @p0)		PR 6	today's spelling
