@@ -5,7 +5,6 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -61,8 +60,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         }
 
-        static readonly string DatabaseName = "calcite_cosmos_stored_" +
-            Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("stored");
 
         /// <summary>
         /// The integers written outside int64, by id, and the last int64 beside them.

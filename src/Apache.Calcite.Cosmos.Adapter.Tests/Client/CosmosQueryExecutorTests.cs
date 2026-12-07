@@ -67,7 +67,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         /// <summary>
-        /// The database these tests build, named per target framework.
+        /// The database these tests build, named by <see cref="CosmosEmulator.DatabaseName"/>.
         /// </summary>
         /// <remarks>
         /// Per framework because the fixture deletes and recreates its container, and a plain
@@ -76,8 +76,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// under another host's query — which fails as a wrong answer somewhere unrelated rather than
         /// as a collision. The container keeps its name, since statements are written against it.
         /// </remarks>
-        static readonly string DatabaseName = "calcite_cosmos_tests_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("tests");
 
         static CosmosClient? _client;
         static Container? _container;

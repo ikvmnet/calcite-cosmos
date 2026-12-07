@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -53,8 +52,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         }
 
-        static readonly string DatabaseName = "calcite_cosmos_readmany_" +
-            Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("readmany");
 
         /// <summary>
         /// Two documents that agree on every property but the id, and a third that does not.

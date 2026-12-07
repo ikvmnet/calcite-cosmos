@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -59,8 +58,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         }
 
-        static readonly string DatabaseName = "calcite_cosmos_order_" +
-            Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("order");
 
         /// <summary>The strings, either side of U+D800, and the two orders' disagreement among them.</summary>
         static readonly (string Id, string S)[] Strings =

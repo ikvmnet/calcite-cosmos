@@ -77,11 +77,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         /// <summary>
-        /// The database this fixture builds, named per target framework, since every framework may run at once against
-        /// one account.
+        /// The database this fixture builds, named by <see cref="CosmosEmulator.DatabaseName"/>.
         /// </summary>
-        static readonly string DatabaseName = "calcite_cosmos_sides_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("sides");
 
         /// <summary><c>kind</c> is never <c>C</c>, <c>body</c> is any string, and <c>n</c> is 1 or 2.</summary>
         const string Schema = """{ "type": "object", "required": ["kind", "body", "n"], "properties": { "kind": { "enum": ["A", "B"] }, "body": { "type": "string" }, "n": { "enum": [1, 2] } } }""";

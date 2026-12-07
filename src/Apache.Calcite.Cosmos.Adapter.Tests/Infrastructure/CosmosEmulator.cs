@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -106,6 +107,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
 
         /// <summary>Gets <see cref="ServiceTarget"/> as a model's <c>serviceTarget</c> operand spells it.</summary>
         public static string ServiceTargetOperand => ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "emulator" : "azure";
+
+        /// <summary>
+        /// Names the database a class seeds: its stem and the target framework, since every framework may run at once
+        /// against one account, and on an emulator this run as well.
+        /// </summary>
+        /// <remarks>
+        /// An emulator that has run for hours answers a delete with a 500 and keeps what it was asked to delete (Appendix
+        /// E.2), so under a name of its framework alone a class met what an earlier run left there: a create of a fixed id
+        /// answering 409, which skipped or failed the class, or a document an earlier run's test wrote. Named for the run,
+        /// the database holds what this run seeds alone, which no run beside it on that emulator deletes, and the class
+        /// deletes it as it ends; an emulator that cannot delete keeps one a run. On Azure the name is one, which a run
+        /// killed part-way leaves for the next to reuse rather than to bill.
+        /// </remarks>
+        public static string DatabaseName(string stem) =>
+            "calcite_cosmos_" + stem + "_" + Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_") +
+            (ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "_" + Run : "");
+
+        /// <summary>This run's part of a database's name on an emulator, the same for every class the run seeds.</summary>
+        static readonly string Run = Guid.NewGuid().ToString("N").Substring(0, 8);
 
         /// <summary>
         /// Gets why no account is available, or <c>null</c> where one is.

@@ -62,11 +62,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         /// <summary>
-        /// The database this fixture builds, named per target framework for the reason
-        /// <c>CosmosQueryExecutorTests</c> gives: every framework runs at once against one account.
+        /// The database this fixture builds, named by <see cref="CosmosEmulator.DatabaseName"/>.
         /// </summary>
-        static readonly string DatabaseName = "calcite_cosmos_conn_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("conn");
 
         static CosmosClient? _client;
         static string? _initializationFailure;

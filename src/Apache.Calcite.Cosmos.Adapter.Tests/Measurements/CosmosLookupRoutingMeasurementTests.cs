@@ -4,6 +4,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
+
 using FluentAssertions;
 
 using Microsoft.Azure.Cosmos;
@@ -50,8 +52,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         static readonly string? Endpoint = Environment.GetEnvironmentVariable("COSMOS_TEST_ENDPOINT");
         static readonly string? Key = Environment.GetEnvironmentVariable("COSMOS_TEST_KEY");
 
-        static readonly string DatabaseName = "calcite_cosmos_routing_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("routing");
 
         /// <summary>Distinct partition key values seeded, two documents each.</summary>
         const int KeyCount = 300;

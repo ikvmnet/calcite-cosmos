@@ -72,12 +72,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static string Key => CosmosEmulator.Key!;
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
-        // Per run on an emulator, so that two runs on one never share the documents one of them plants and the other
-        // deletes, a named one at a loopback endpoint among them; on Azure one name, which a run killed part-way leaves
-        // for the next to reuse rather than to bill.
-        static readonly string DatabaseName = "calcite_cosmos_diff_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_") +
-            (CosmosEmulator.ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "_" + Guid.NewGuid().ToString("N").Substring(0, 8) : "");
+        static string DatabaseName => CosmosEmulator.DatabaseName("diff");
 
         internal static readonly CosmosContainerMetadata Products = new("products", new[] { "/category" });
 
