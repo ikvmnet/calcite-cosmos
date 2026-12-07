@@ -500,7 +500,7 @@ URL_DECODE	none			not in the published list, 2025-11-10	refuses: Unsupported fun
 URL_ENCODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'URL_ENCODE'.			TODO.md:892
 EXTRACTVALUE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'EXTRACTVALUE'.			generated
 XMLTRANSFORM	none			not in the published list, 2025-11-10	refuses: Unsupported function 'XMLTRANSFORM'.			generated
-EXTRACT#EXTRACT_XML	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'EXTRACT'.		PR 8	TODO.md:849
+EXTRACT#EXTRACT_XML	none			not in the published list, 2025-11-10	refuses: Unsupported function 'EXTRACT'.			generated
 EXISTSNODE	none			not in the published list, 2025-11-10	refuses: Unsupported function 'EXISTSNODE'.			generated
 BOOL_AND	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	today's spelling
 BOOL_AND	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.n0)		PR 12	TODO.md:869

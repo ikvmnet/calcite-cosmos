@@ -480,6 +480,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             wrong.Should().BeEmpty();
         }
 
+        /// <summary>
+        /// A transcription names an operator whose name others carry by its declaring field, never by the name, so that it
+        /// reaches no operator of another meaning: the datetime <c>EXTRACT</c>'s row once held Oracle's XML extract too.
+        /// </summary>
+        [Fact]
+        public void ATranscriptionOverASharedNameNamesItsFields()
+        {
+            OperatorCrossingWriter.Transcriptions.SelectMany(t => t.Operators).Where(name => name.StartsWith('@') == false && CosmosOperatorKey.SharedNames.Contains(name))
+                .Should().BeEmpty("a name more than one operator carries is no operator's alone");
+            OperatorCrossingWriter.Transcriptions.SelectMany(t => t.Operators).Where(name => name.StartsWith('@') && CosmosOperatorUniverse.All.Any(op => CosmosOperatorKey.DeclaringFieldOf(op) == name[1..]) == false)
+                .Should().BeEmpty("a field a transcription names declares an operator of the universe");
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.EXTRACT_XML)).Should().ContainSingle().Which.Candidate.Should().Be(CosmosFunctionCrossing.None);
+        }
+
         /// <summary>A key's Cosmos form has one row, so that one form is measured by one pull request under one kind.</summary>
         [Fact]
         public void EachCosmosFormOfAKeyHasOneRow()

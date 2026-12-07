@@ -72,14 +72,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>What a review of the published list adds is sourced as.</summary>
         const string Review = "review of the published list";
 
-        /// <summary>A transcribed or reviewed row: the operators it applies to, by name or as <c>@Class.FIELD</c>, and what it says, a caveat in its reason.</summary>
-        sealed record Transcribed(string[] Operators, string Candidate, string Functions, string Template, string Closer, string Source, string Reason = "");
+        /// <summary>A transcribed or reviewed row: the operators it applies to, by a name one operator carries or as <c>@Class.FIELD</c>, and what it says, a caveat in its reason.</summary>
+        internal sealed record Transcribed(string[] Operators, string Candidate, string Functions, string Template, string Closer, string Source, string Reason = "");
 
         /// <summary>The caveat of a planar spatial function's rename to the service's function of its name.</summary>
         const string Planar = "TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name";
 
         /// <summary><c>TODO.md</c>'s crossing (lines 782 to 907), transcribed, and the rows a review of the published list adds.</summary>
-        static readonly Transcribed[] Transcriptions =
+        internal static readonly Transcribed[] Transcriptions =
         [
             // Renames, TODO.md:813-822.
             new(["POW"], Rename, "POWER", "", "PR 6", "TODO.md:817"),
@@ -96,7 +96,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["REGEXP_CONTAINS"], Shape, "REGEXMATCH", "", "PR 7", "TODO.md:832"),
             new(["REGEXP_EXTRACT"], Shape, "REGEXEXTRACT", "", "PR 7", "TODO.md:833"),
             new(["REGEXP_EXTRACT_ALL"], Shape, "REGEXEXTRACTALL", "", "PR 7", "TODO.md:833"),
-            new(["REGEXP_REPLACE"], Shape, "REGEXREPLACE, REGEXREPLACEALL", "", "PR 7", "TODO.md:834"),
+            new(["@SqlLibraryOperators.REGEXP_REPLACE_2", "@SqlLibraryOperators.REGEXP_REPLACE_3", "@SqlLibraryOperators.REGEXP_REPLACE_4", "@SqlLibraryOperators.REGEXP_REPLACE_5", "@SqlLibraryOperators.REGEXP_REPLACE_5_ORACLE", "@SqlLibraryOperators.REGEXP_REPLACE_6", "@SqlLibraryOperators.REGEXP_REPLACE_BIG_QUERY_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_4"], Shape, "REGEXREPLACE, REGEXREPLACEALL", "", "PR 7", "TODO.md:834"),
             new(["SUBSTRING_INDEX"], Shape, "SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER", "", "PR 7", "TODO.md:835"),
             new(["IS_INF", "IS_NAN"], Shape, "IS_FINITE_NUMBER", "", "PR 7", "TODO.md:836"),
             new(["ARRAYS_OVERLAP"], Shape, "ARRAY_CONTAINS_ANY", "", "PR 7", "TODO.md:837"),
@@ -109,10 +109,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["RAND", "RANDOM"], Shape, "RAND", "", "PR 7", "TODO.md:839"),
 
             // Over a declared stored form, TODO.md:841-856.
-            new(["EXTRACT", "DATE_PART", "DATEPART", "YEAR", "MONTH", "DAYOFMONTH", "HOUR", "MINUTE", "SECOND", "QUARTER", "WEEK", "DAYOFYEAR"], StoredFormRewrite, "DATETIMEPART", "", "PR 8", "TODO.md:849"),
-            new(["TIMESTAMPADD", "DATE_ADD", "DATETIME_ADD", "DATEADD", "TIMESTAMP_ADD", "DATE_SUB", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD", "", "PR 8", "TODO.md:850"),
+            new(["@SqlStdOperatorTable.EXTRACT", "DATE_PART", "DATEPART", "YEAR", "MONTH", "DAYOFMONTH", "HOUR", "MINUTE", "SECOND", "QUARTER", "WEEK", "DAYOFYEAR"], StoredFormRewrite, "DATETIMEPART", "", "PR 8", "TODO.md:849"),
+            new(["TIMESTAMPADD", "@SqlLibraryOperators.DATE_ADD", "@SqlLibraryOperators.DATE_ADD_SPARK", "DATETIME_ADD", "DATEADD", "TIMESTAMP_ADD", "@SqlLibraryOperators.DATE_SUB", "@SqlLibraryOperators.DATE_SUB_SPARK", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD", "", "PR 8", "TODO.md:850"),
             new(["TIMESTAMPDIFF", "DATE_DIFF", "DATETIME_DIFF", "DATEDIFF"], StoredFormRewrite, "DATETIMEDIFF", "", "PR 8", "TODO.md:851"),
-            new(["FLOOR", "DATE_TRUNC", "TIMESTAMP_TRUNC", "DATETIME_TRUNC"], StoredFormRewrite, "DATETIMEBIN", "", "PR 8", "TODO.md:852"),
+            new(["@SqlStdOperatorTable.FLOOR", "@SqlLibraryOperators.FLOOR_BIG_QUERY", "DATE_TRUNC", "TIMESTAMP_TRUNC", "DATETIME_TRUNC"], StoredFormRewrite, "DATETIMEBIN", "", "PR 8", "TODO.md:852"),
             new(["UNIX_MILLIS", "UNIX_SECONDS"], StoredFormRewrite, "DATETIMETOTIMESTAMP", "", "PR 8", "TODO.md:853"),
             new(["TIMESTAMP_MILLIS", "TIMESTAMP_SECONDS"], StoredFormRewrite, "TIMESTAMPTODATETIME", "", "PR 8", "TODO.md:854"),
             new(["CURRENT_TIMESTAMP", "LOCALTIMESTAMP", "CURRENT_DATE", "CURRENT_DATETIME"], StoredFormRewrite, "GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC", "", "PR 8", "TODO.md:855"),
