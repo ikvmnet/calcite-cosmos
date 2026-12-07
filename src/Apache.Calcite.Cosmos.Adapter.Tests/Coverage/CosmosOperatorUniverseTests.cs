@@ -355,6 +355,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A "none" of a family <c>TODO.md</c> records as having no Cosmos form, the <c>SAFE_</c> arithmetic, the
+        /// <c>MAP_*</c> family and the planar <c>ST_*</c> surface, names its line as its source.
+        /// </summary>
+        [Fact]
+        public void ANoneOfAFamilyTodoRecordsNamesItsLine()
+        {
+            var families = new (Func<string, bool> Holds, string Line)[]
+            {
+                (name => name is "SAFE_ADD" or "SAFE_SUBTRACT" or "SAFE_MULTIPLY" or "SAFE_DIVIDE" or "SAFE_NEGATE", "TODO.md:905"),
+                (name => name.StartsWith("MAP_", StringComparison.Ordinal), "TODO.md:902"),
+                (name => name.StartsWith("ST_", StringComparison.Ordinal), "TODO.md:906"),
+            };
+
+            foreach (var (holds, line) in families)
+                CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None && holds(CosmosOperatorKey.NameOf(row.Key)))
+                    .Should().NotBeEmpty().And.OnlyContain(row => row.Source == line, "TODO.md records the family at {0}", line);
+        }
+
+        /// <summary>
         /// <c>UNNEST</c> has a row for each form <c>CosmosUnnestRule</c> reads: the inner traversal's candidate, the left
         /// traversal's, and the traversal with ordinality's "none" with its reason; and none names the membership keyword.
         /// </summary>

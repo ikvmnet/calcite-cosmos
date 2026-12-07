@@ -202,7 +202,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 "JSON_TYPE", "JSON_DEPTH", "JSON_KEYS", "JSON_LENGTH", "JSON_PRETTY", "JSON_STORAGE_SIZE", "CONVERT_TIMEZONE", "LAST_DAY", "AGE",
                 "ADD_MONTHS", "DAYNAME", "MONTHNAME",
             }),
+            ("TODO.md:905", new[] { "SAFE_ADD", "SAFE_SUBTRACT", "SAFE_MULTIPLY", "SAFE_DIVIDE", "SAFE_NEGATE" }),
         }.SelectMany(p => p.Item2.Select(name => (Name: name, Line: p.Item1))).ToDictionary(p => p.Name, p => p.Line, StringComparer.Ordinal);
+
+        /// <summary>The families <c>TODO.md</c> records as having no Cosmos form by their names' prefix: the whole <c>MAP_*</c> family and the planar <c>ST_*</c> surface.</summary>
+        static readonly (string Prefix, string Line)[] NoFormFamilies = [("MAP_", "TODO.md:902"), ("ST_", "TODO.md:906")];
+
+        /// <summary>The line of <c>TODO.md</c> that records a name as having no Cosmos form, by the name or its family; none for a name it does not.</summary>
+        static string? NoFormLine(string name) =>
+            NoFormLines.TryGetValue(name, out var line) ? line : NoFormFamilies.Where(f => name.StartsWith(f.Prefix, StringComparison.Ordinal)).Select(f => f.Line).FirstOrDefault();
 
         /// <summary>
         /// Writes the crossing to the file <c>COSMOS_OPERATOR_CROSSING</c> names, or <c>TestResults/coverage/operator-crossing.tsv</c>,
@@ -314,7 +322,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
-                    crossing.Add(new Row(keys[op], None, [], "", NotPublished, today[op], "", "", NoFormLines.TryGetValue(op.getName(), out var line) ? line : "generated"));
+                    crossing.Add(new Row(keys[op], None, [], "", NotPublished, today[op], "", "", NoFormLine(op.getName()) ?? "generated"));
             }
 
             crossing.AddRange(CompositionRows.Select(c => new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source)));
