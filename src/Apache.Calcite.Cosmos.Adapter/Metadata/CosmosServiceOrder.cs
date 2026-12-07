@@ -627,10 +627,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 case CosmosOrderOperandKind.Distance:
                 {
-                    // D4: a geodesic distance means the service's WGS84 value, which the sphere in process approximates;
-                    // so the service's order of it is the order. It is null where an operand is, and undefined where an
-                    // operand is a shape the service will not measure: the one claim that rules out both is the
-                    // geography's own (CosmosGeography).
+                    // D4: a geodesic distance means the service's WGS84 value, which the package in process approximates
+                    // closely, not exactly, wherever it reads a ring as the service does; so the service's order of it is
+                    // the order. It is null where an operand is, and undefined where an operand is a shape the service will
+                    // not measure: the one claim that rules out both is the geography's own (CosmosGeography).
                     var always = operand.AccountedFor;
                     foreach (var path in operand.Operands)
                         always &= facts.IsAlwaysGeography(path);

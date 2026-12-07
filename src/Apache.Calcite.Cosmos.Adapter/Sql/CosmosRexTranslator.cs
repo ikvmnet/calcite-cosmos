@@ -4305,11 +4305,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// distance compared against a constant as what its spatial index answers, so the rewritten form
         /// is the one the service was going to want anyway rather than a fallback.
         /// <para>
-        /// <b>The comparison is inclusive.</b> That is PostGIS's reading of <c>ST_DWithin</c>, which is
-        /// what the operator is named after. Whether the package's own in-process implementation agrees
-        /// at exactly the boundary is unverified, and it matters only once a pushed predicate is
-        /// rechecked in process — which <c>DESIGN.md</c> holds until agreement with the service has been
-        /// measured.
+        /// <b>The comparison is inclusive</b>, as the service's own is: measured against an account,
+        /// <c>&lt;=</c> matches at the distance the service reports and <c>&lt;</c> does not. The package's
+        /// distance in process agrees with the service's closely but not exactly, and not at all to a
+        /// polygon whose ring the two read as different regions, which is why a pushed predicate is never
+        /// rechecked in process (<c>DESIGN.md</c>).
         /// </para>
         /// </remarks>
         void WriteGeographyDWithin(StringBuilder builder, RexCall call)
