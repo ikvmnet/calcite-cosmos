@@ -494,6 +494,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.EXTRACT_XML)).Should().ContainSingle().Which.Candidate.Should().Be(CosmosFunctionCrossing.None);
         }
 
+        /// <summary>
+        /// Today's write is a rename only where it applies one name to the call's own operands in order: a pattern match
+        /// written as a prefix test and a membership written with its operands swapped are shapes, and the negated and
+        /// case-blind matches, which today write the same prefix test, take no candidate from it.
+        /// </summary>
+        [Fact]
+        public void ATodaysWriteIsARenameOnlyOverTheCallsOwnOperands()
+        {
+            IEnumerable<CosmosFunctionCrossing.Row> Today(SqlOperator op) =>
+                CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Source.Split("; ").Contains(OperatorCrossingWriter.TodaysSpelling));
+
+            Today(SqlStdOperatorTable.LIKE).Should().ContainSingle().Which.Candidate.Should().Be(CosmosFunctionCrossing.Shape);
+            Today(SqlStdOperatorTable.MEMBER_OF).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "ARRAY_CONTAINS($1, $0)");
+            new SqlOperator[] { SqlStdOperatorTable.NOT_LIKE, SqlLibraryOperators.ILIKE, SqlLibraryOperators.NOT_ILIKE }.SelectMany(Today).Should().BeEmpty();
+            new SqlOperator[] { SqlStdOperatorTable.NOT_LIKE, SqlLibraryOperators.NOT_ILIKE }.SelectMany(op => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)))
+                .Should().NotBeEmpty().And.OnlyContain(row => row.Functions.Contains("NOT"));
+        }
+
         /// <summary>A key's Cosmos form has one row, so that one form is measured by one pull request under one kind.</summary>
         [Fact]
         public void EachCosmosFormOfAKeyHasOneRow()

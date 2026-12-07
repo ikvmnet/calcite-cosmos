@@ -8098,7 +8098,9 @@ translator writes for it, asked of the translator through the completeness probe
 transcribed; and, for a key with no candidate of its own, the candidates of a key that shares the method Calcite's
 implementor binds, or a kind more telling than `OTHER_FUNCTION`. A write that is one of the call's own operands, as a
 cast of a reading is, is the value itself, and one that binds the call's whole value is a bound value: kinds of their
-own, since neither names a function. A key none of these reaches reads "none", not in the published list, with its date. Rows that name a combination of operators rather than one, `STRINGEQUALS` for two
+own, since neither names a function. A write is a rename only where it applies one name to the call's own operands in
+order; one that changes or reorders them is a shape, and one that is wrong today, as the prefix test the negated and
+case-blind pattern matches write, is no candidate. A key none of these reaches reads "none", not in the published list, with its date. Rows that name a combination of operators rather than one, `STRINGEQUALS` for two
 `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form is named by a row or
 says why no Calcite expression stands for it.
 

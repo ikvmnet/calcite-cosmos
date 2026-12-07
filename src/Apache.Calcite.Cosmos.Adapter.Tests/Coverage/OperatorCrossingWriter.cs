@@ -40,8 +40,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// matched without case, as the service matches a name.</item>
     /// <item><b>Today's spelling:</b> the older translator is asked to write the key's sample calls (<see cref="OperatorProbe"/>),
     /// a filter where the call answers a boolean, then a value, a projection and a rank, and the first text it writes
-    /// is frozen into the key's <c>today</c> column, with the published names it holds as a candidate; an aggregate is
-    /// asked of <c>CosmosAggregate.CanImplement</c>, grouped and not.</item>
+    /// is frozen into the key's <c>today</c> column, with the published names it holds as a candidate, a rename only
+    /// where it applies one name to the call's own operands in order; an aggregate is asked of
+    /// <c>CosmosAggregate.CanImplement</c>, grouped and not. A key whose write is wrong today has no such candidate.</item>
     /// <item><b>Transcribed:</b> <c>TODO.md</c>'s crossing of Calcite's operators with the published list, and the rows a
     /// review of that list adds, each naming its line or the review.</item>
     /// <item><b>By meaning:</b> a key with a body and no candidate of its own takes the candidates of every key that shares
@@ -160,6 +161,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.ARRAY_QUERY"], Shape, "ARRAY, FROM ... IN", "", "PR 7", Review),
             new(["@SqlStdOperatorTable.SCALAR_QUERY"], Shape, "(SELECT VALUE ...)", "", "PR 7", Review),
             new(["@SqlLibraryOperators.EXISTS"], Shape, "EXISTS, FROM ... IN", "EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))", "PR 17", Review),
+            new(["@SqlStdOperatorTable.LIKE"], Shape, "STARTSWITH", "LIKE($0, 'p%') -> STARTSWITH($0, 'p')", "PR 6", Review, Prefix),
+            new(["@SqlStdOperatorTable.NOT_LIKE"], Shape, "NOT, STARTSWITH", "NOT LIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p'))", "PR 7", Review, Prefix),
+            new(["@SqlLibraryOperators.ILIKE"], Shape, "STARTSWITH", "ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
+            new(["@SqlLibraryOperators.NOT_ILIKE"], Shape, "NOT, STARTSWITH", "NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
+        ];
+
+        /// <summary>The caveat of a pattern match written as a prefix test.</summary>
+        const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
+
+        /// <summary>
+        /// The keys whose spelling today is wrong, by field, and what it gets wrong: what they write today is frozen in
+        /// their <c>today</c> column and is no candidate.
+        /// </summary>
+        static readonly (string Field, string Defect)[] TodaysDefects =
+        [
+            ("SqlStdOperatorTable.NOT_LIKE", "the prefix test drops the negation"),
+            ("SqlLibraryOperators.ILIKE", "the prefix test compares with case, which ILIKE ignores"),
+            ("SqlLibraryOperators.NOT_ILIKE", "the prefix test drops the negation and compares with case"),
         ];
 
         /// <summary>
@@ -269,7 +288,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (published.TryGetValue(op.getName(), out var function))
                     Add(op, Rename, [function.Name], "", op is SqlAggFunction ? "PR 12" : "PR 6", ByName);
 
-                if (today[op].StartsWith("writes", StringComparison.Ordinal))
+                if (today[op].StartsWith("writes", StringComparison.Ordinal) && TodaysDefects.FirstOrDefault(d => d.Field == CosmosOperatorKey.DeclaringFieldOf(op)) is { Field: not null } defect)
+                {
+                    report.Add($"today's spelling taken as no candidate: {keys[op]}, {today[op]}: {defect.Defect}");
+                }
+                else if (today[op].StartsWith("writes", StringComparison.Ordinal))
                 {
                     var (candidate, functions, template) = Classify(answers[op], op, published);
                     Add(op, candidate, functions, template, TodayCloser(op), TodaysSpelling);
@@ -351,15 +374,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// What the older translator answered for an operator, frozen as <see cref="Row.Today"/>; for a write, the call it
-        /// wrote, the text, the values it bound, and the operand the text is where it is one.
+        /// wrote, the text, the values it bound, the operand the text is where it is one, and each operand as it writes
+        /// it alone, its values in place.
         /// </summary>
-        internal sealed record Answer(string Text, RexCall? Call = null, string Written = "", IReadOnlyList<object?>? Values = null, int Itself = -1);
+        internal sealed record Answer(string Text, RexCall? Call = null, string Written = "", IReadOnlyList<object?>? Values = null, int Itself = -1, IReadOnlyList<string[]>? Operands = null);
 
         /// <summary>
         /// What the older translator answers for an operator, frozen: the first of the probe's calls of it the translator
         /// writes, at the first position it writes it, with the text; else the first refusal's message, or why no call
         /// builds. A write is compared with each operand written alone at the same position, so that a write of an operand
-        /// itself is known as one.
+        /// itself is known as one, and each operand is kept as it writes alone there and as a value, so that a rename is
+        /// known by the operands it keeps.
         /// </summary>
         internal static Answer Today(OperatorProbe probe, SqlOperator op)
         {
@@ -384,9 +409,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     }
 
                     bool Is(RexNode operand) => Ask(probe, ask(operand)) is (string own, var bound, _) && own == text && Same(bound, values);
-                    var itself = Enumerable.Range(0, sample.getOperands().size()).FirstOrDefault(i => Is((RexNode)sample.getOperands().get(i)), -1);
-                    var written = position == UnderIsNotNull && Regex.Match(text, @"^\(IS_DEFINED\((.*)\) AND NOT IS_NULL\(\1\)\)$") is { Success: true } scaffold ? scaffold.Groups[1].Value : text;
-                    return new($"writes ({position}): {Clean(text)}", sample, written, values, itself);
+                    string Unwrapped(string written) => position == UnderIsNotNull && Regex.Match(written, @"^\(IS_DEFINED\((.*)\) AND NOT IS_NULL\(\1\)\)$") is { Success: true } scaffold ? scaffold.Groups[1].Value : written;
+                    string[] Alone(RexNode operand) =>
+                    [
+                        .. new[] { Ask(probe, ask(operand)) is (string here, var bound, _) ? Inlined(Unwrapped(here), bound) : null, Ask(probe, translator => translator.TranslateValue(operand)) is (string value, var valueBound, _) ? Inlined(value, valueBound) : null }.OfType<string>().Distinct(),
+                    ];
+
+                    var operands = Enumerable.Range(0, sample.getOperands().size()).Select(i => (RexNode)sample.getOperands().get(i)).ToList();
+                    var itself = operands.FindIndex(Is);
+                    return new($"writes ({position}): {Clean(text)}", sample, Unwrapped(text), values, itself, [.. operands.Select(Alone)]);
                 }
 
             return new("refuses: " + Clean(refusal ?? "no position"));
@@ -450,6 +481,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         static bool Same(IReadOnlyList<object?> one, IReadOnlyList<object?> other) =>
             one.Count == other.Count && one.Zip(other).All(p => Describe(p.First) == Describe(p.Second));
 
+        /// <summary>A written text with each parameter it binds, <c>@p</c> and its ordinal, in place as its value.</summary>
+        static string Inlined(string text, IReadOnlyList<object?> values) =>
+            Regex.Replace(text, @"@p(\d+)\b", m => int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) is var i && i < values.Count ? Describe(values[i]) : m.Value);
+
         /// <summary>A bound value as text: an object's entries by key, a list's items, a scalar invariantly.</summary>
         static string Describe(object? value) => value switch
         {
@@ -463,9 +498,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The candidate a write gives: one of the call's own operands written as it is, the value itself; one parameter,
         /// a value computed in process and bound, constructing an object or an array where it holds one; else the
-        /// published names the text holds, a rename where it is one name over as many operands as the call has.
+        /// published names the text holds, a rename where it is one name applied to the call's own operands as each
+        /// writes alone, in order, and a shape otherwise, its template the name over them where it reorders them.
         /// </summary>
-        static (string Candidate, List<string> Functions, string Template) Classify(Answer answer, SqlOperator op, Dictionary<string, Function> published)
+        internal static (string Candidate, List<string> Functions, string Template) Classify(Answer answer, SqlOperator op, Dictionary<string, Function> published)
         {
             if (answer.Itself >= 0)
                 return (ValueItself, [], "$" + answer.Itself);
@@ -478,8 +514,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 };
 
             var names = NamesIn(answer.Text, op, published);
-            var rename = names.Count == 1 && (answer.Call is null || TopOperands(answer.Written, names[0]) == answer.Call.getOperands().size());
-            return (rename ? Rename : Shape, names, "");
+            if (names.Count != 1 || answer.Operands is not { } alone)
+                return (names.Count == 1 ? Rename : Shape, names, "");
+            if (TopOperands(answer.Written, names[0]) is not ({ } top, { } form) || top.Count != alone.Count)
+                return (Shape, names, "");
+
+            var places = top.Select(operand => Enumerable.Range(0, alone.Count).Where(i => alone[i].Contains(Inlined(operand, answer.Values ?? []))).ToList()).ToList();
+            if (places.Select((found, at) => found.Contains(at)).All(kept => kept))
+                return (Rename, names, "");
+
+            return places.All(found => found.Count == 1) && places.Select(found => found[0]).Distinct().Count() == alone.Count
+                ? (Shape, names, form([.. places.Select(found => "$" + found[0])]))
+                : (Shape, names, "");
         }
 
         /// <summary>A bound object as a template: each entry under its key, as the operand whose literal it holds, or as its value.</summary>
@@ -494,25 +540,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The operands a written text applies its one name to at its top: a call's arguments, an infix operator's two, a
-        /// prefix operator's one; none where the text is not the name applied at its top.
+        /// The operands a written text applies its one name to at its top, as written, and the text the name applies to
+        /// others in their place: a call's arguments, an infix operator's two, a prefix operator's one; none where the text
+        /// is not the name applied at its top.
         /// </summary>
-        static int TopOperands(string written, string name)
+        static (List<string> Operands, Func<string[], string> Form)? TopOperands(string written, string name)
         {
             var text = written.Trim();
             var call = Regex.Match(text, @"^([A-Za-z_][A-Za-z0-9_]*)\((.*)\)$");
             if (call.Success && Balanced(call.Groups[2].Value) && string.Equals(call.Groups[1].Value, name, StringComparison.OrdinalIgnoreCase))
-                return call.Groups[2].Value.Trim().Length == 0 ? 0 : Split(call.Groups[2].Value, ',').Count;
+                return (call.Groups[2].Value.Trim().Length == 0 ? [] : Split(call.Groups[2].Value, ','), operands => call.Groups[1].Value + "(" + string.Join(", ", operands) + ")");
             if (text.StartsWith('(') && text.EndsWith(')') && Balanced(text[1..^1]))
             {
                 var tokens = Split(text[1..^1], ' ').Where(t => t.Length > 0).ToList();
                 if (tokens.Count == 3 && string.Equals(tokens[1], name, StringComparison.OrdinalIgnoreCase))
-                    return 2;
-                if (tokens.Count == 2 && string.Equals(tokens[0], name, StringComparison.OrdinalIgnoreCase) || tokens.Count == 1 && tokens[0].StartsWith(name, StringComparison.Ordinal))
-                    return 1;
+                    return ([tokens[0], tokens[2]], operands => "(" + operands[0] + " " + tokens[1] + " " + operands[1] + ")");
+                if (tokens.Count == 2 && string.Equals(tokens[0], name, StringComparison.OrdinalIgnoreCase))
+                    return ([tokens[1]], operands => "(" + tokens[0] + " " + operands[0] + ")");
+                if (tokens.Count == 1 && tokens[0].StartsWith(name, StringComparison.Ordinal))
+                    return ([tokens[0][name.Length..]], operands => "(" + name + operands[0] + ")");
             }
 
-            return -1;
+            return null;
         }
 
         /// <summary>Whether a text's brackets close in order, outside its string literals.</summary>
