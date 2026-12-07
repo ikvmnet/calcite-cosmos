@@ -435,17 +435,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Whether an operator's calls are its specials alone: a datetime subtraction and an integer quotient, which Calcite
-        /// builds over datetimes and integers only, though their checkers admit more.
+        /// builds over datetimes and integers only, though their checkers admit more; and an item, whose index the
+        /// validator types against its base.
         /// </summary>
         static bool OnlySpecials(SqlOperator op) =>
-            op is SqlDatetimeSubtractionOperator || op == SqlStdOperatorTable.DIVIDE_INTEGER || op == SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER;
+            op is SqlDatetimeSubtractionOperator || op == SqlStdOperatorTable.DIVIDE_INTEGER || op == SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER
+            || op.getKind().name() == nameof(SqlKind.__Enum.ITEM);
 
         /// <summary>The qualifier of an interval of days.</summary>
         static SqlIntervalQualifier Days { get; } = new(org.apache.calcite.avatica.util.TimeUnit.DAY, null, org.apache.calcite.sql.parser.SqlParserPos.ZERO);
 
         /// <summary>
         /// The operand lists an operator's kind needs, which no family states: a flag, a path, a pattern; two datetimes of a
-        /// type, or a datetime and a day, for a datetime subtraction; two integers for an integer quotient.
+        /// type, or a datetime and a day, for a datetime subtraction; two integers for an integer quotient; an integer index
+        /// into an array or a document value, and for <c>ITEM</c> alone a map's character key, since the library's item
+        /// operators take an integer only.
         /// </summary>
         IEnumerable<IReadOnlyList<RexNode>> Specials(SqlOperator op, int arity, Func<int, RexNode> read)
         {
@@ -477,7 +481,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     break;
                 case nameof(SqlKind.__Enum.ITEM) when arity == 2:
                     yield return [read(Array), Number(1)];
-                    yield return [Raw("r0"), Text("k")];
+                    yield return [Raw("r0"), Number(1)];
+                    if (op == SqlStdOperatorTable.ITEM)
+                        yield return [Raw("r0"), Text("k")];
                     break;
                 case nameof(SqlKind.__Enum.CASE) when arity % 2 == 1:
                     yield return [.. Enumerable.Range(0, arity / 2).SelectMany(i => new[] { _rex.makeCall(SqlStdOperatorTable.EQUALS, read(0), Text("x" + i)), read(1) }), read(2)];

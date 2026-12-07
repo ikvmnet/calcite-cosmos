@@ -413,10 +413,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 .SelectMany(op => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.Contains("[index]")).Select(row => (Operator: op, Row: row)))
                 .ToList();
 
-            rows.Select(r => (SqlOperator)r.Operator).Should().Contain(SqlStdOperatorTable.ITEM);
+            rows.Select(r => (SqlOperator)r.Operator).Should().Contain(new SqlOperator[] { SqlStdOperatorTable.ITEM, SqlLibraryOperators.OFFSET, SqlLibraryOperators.ORDINAL, SqlLibraryOperators.SAFE_OFFSET, SqlLibraryOperators.SAFE_ORDINAL });
             rows.Where(r => r.Row.Template != (r.Operator.offset == 0 ? "$0[$1]" : $"$0[-($1, {r.Operator.offset})]"))
                 .Select(r => $"{r.Row.Key}: {r.Row.Template}")
                 .Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// The frozen column records what the older translator writes for an integer index over a document value, the
+        /// write the item reading changes: each item operator's first element at index 1 is <c>c.r0[0]</c>. That write is
+        /// wrong for the library's four, one element off or reading where Calcite raises, so it is no candidate of theirs;
+        /// each has only its element access with the caveat under which it holds. Only <c>ITEM</c> is asked a map's
+        /// character key, which Calcite computes for no other.
+        /// </summary>
+        [Fact]
+        public void AnItemOperatorsIndexWriteIsOnRecord()
+        {
+            const string Index = "writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))";
+            var library = new[] { SqlLibraryOperators.OFFSET, SqlLibraryOperators.ORDINAL, SqlLibraryOperators.SAFE_OFFSET, SqlLibraryOperators.SAFE_ORDINAL };
+            var probe = new OperatorProbe();
+            static bool Character(RexNode call) => org.apache.calcite.sql.type.SqlTypeUtil.inCharFamily(((RexNode)((RexCall)call).getOperands().get(1)).getType());
+
+            foreach (var op in library.Prepend(SqlStdOperatorTable.ITEM))
+                CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().NotBeEmpty().And.OnlyContain(row => row.Today == Index, "{0}'s index write is frozen", op.getName());
+            foreach (var op in library)
+            {
+                CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                    row => row.Candidate == CosmosFunctionCrossing.Shape && row.Functions.SequenceEqual(new[] { "[index]" }) && row.Reason.StartsWith("only where $0 is an array and $1 lies within it", StringComparison.Ordinal),
+                    "{0} reads an element only within an array", op.getName());
+                probe.Calls(op).Should().NotBeEmpty();
+                probe.Calls(op).Where(Character).Should().BeEmpty("{0} takes an integer index alone", op.getName());
+            }
+
+            probe.Calls(SqlStdOperatorTable.ITEM).Where(Character).Should().NotBeEmpty("ITEM reads a map's key");
+            CosmosFunctionCrossing.CandidatesOf("ITEM").Select(row => string.Join(", ", row.Functions)).Should().BeEquivalentTo("[index]", ".property");
         }
 
         /// <summary>

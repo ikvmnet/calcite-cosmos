@@ -238,8 +238,8 @@ MINUTE	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'MINUTE'
 SECOND	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'SECOND'.		PR 8	TODO.md:849
 LAST_DAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LAST_DAY'.			TODO.md:892
 ELEMENT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ELEMENT'.			generated
-ITEM	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
-ITEM	shape	[index]	$0[-($1, 1)]	only where $0 is an array, an object or null: Calcite raises over a string or a number	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	review of the published list
+ITEM	shape	[index]	$0[-($1, 1)]	only where $0 is an array, an object or null: Calcite raises over a string or a number	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 6	today's spelling; review of the published list
+ITEM	shape	.property	$0.$1	a character key: only where $0 is an object or null: Calcite raises over an array	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 6	review of the published list
 $SLICE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 $SCALAR_QUERY	shape	(SELECT VALUE ...)			no sample: no profile builds a call and its checker states no families		PR 7	review of the published list
 $STRUCT_ACCESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$STRUCT_ACCESS'.			generated
@@ -677,10 +677,10 @@ POWER#POWER_PG	rename	POWER			writes (value): POWER(c.n0, @p0)		PR 6	name; today
 TRUNC	rename	TRUNC			refuses: Unsupported function 'TRUNC'.		PR 6	name; TODO.md:818
 SAFE_CAST	value itself		$0		writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
 TRY_CAST	value itself		$0		writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
-OFFSET#SqlLibraryOperators.OFFSET	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
-ORDINAL	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
-SAFE_OFFSET	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
-SAFE_ORDINAL	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
+OFFSET#SqlLibraryOperators.OFFSET	shape	[index]	$0[$1]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 lies outside it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
+ORDINAL	shape	[index]	$0[-($1, 1)]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 lies outside it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
+SAFE_OFFSET	shape	[index]	$0[$1]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 is its length or one past it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
+SAFE_ORDINAL	shape	[index]	$0[-($1, 1)]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
 BITAND_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 BITOR_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 BIT_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_LENGTH'.			generated

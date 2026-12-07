@@ -148,6 +148,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review),
             new(["@SqlStdOperatorTable.CASE"], Shape, "?:, IIF", "?:($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
+            new(["@SqlStdOperatorTable.ITEM"], Shape, ".property", "$0.$1", "PR 6", Review, "a character key: only where $0 is an object or null: Calcite raises over an array"),
+            new(["@SqlLibraryOperators.OFFSET"], Shape, "[index]", "$0[$1]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
+            new(["@SqlLibraryOperators.ORDINAL"], Shape, "[index]", "$0[-($1, 1)]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
+            new(["@SqlLibraryOperators.SAFE_OFFSET"], Shape, "[index]", "$0[$1]", "PR 7", Review, ItemWithin + " and where $1 is its length or one past it"),
+            new(["@SqlLibraryOperators.SAFE_ORDINAL"], Shape, "[index]", "$0[-($1, 1)]", "PR 7", Review, ItemWithin),
             new(["POSITION", "STRPOS", "INSTR"], Shape, "INDEX_OF, +", "+(INDEX_OF($1, $0), 1)", "PR 7", Review),
             new(["REPEAT"], Rename, "REPLICATE", "", "PR 6", Review),
             new(["@SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR", "JSON_OBJECT"], Shape, "{object}", "{$0: $1}", "PR 7", Review),
@@ -181,6 +186,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The caveat of a point written as GeoJSON.</summary>
         const string Point = "only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90";
 
+        /// <summary>The caveat of an element access a library item operator reads.</summary>
+        const string ItemWithin = "only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array";
+
         /// <summary>The caveat of a pattern match written as a prefix test.</summary>
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
 
@@ -194,6 +202,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("SqlLibraryOperators.ILIKE", "the prefix test compares with case, which ILIKE ignores"),
             ("SqlLibraryOperators.NOT_ILIKE", "the prefix test drops the negation and compares with case"),
             ("SqlStdOperatorTable.MINUS_DATE", "the service's - over two datetimes, stored as strings, answers undefined, not an interval"),
+            ("SqlLibraryOperators.OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),
+            ("SqlLibraryOperators.SAFE_OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),
+            ("SqlLibraryOperators.ORDINAL", "the path reads undefined where Calcite raises, past either end and over a value not an array"),
+            ("SqlLibraryOperators.SAFE_ORDINAL", "the path reads undefined where Calcite raises, over a value not an array"),
         ];
 
         /// <summary>
