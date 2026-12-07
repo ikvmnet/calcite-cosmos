@@ -2,12 +2,12 @@
 
 ## E.1 Running the emulator
 
-The Linux Cosmos DB emulator runs in Docker. The test suite and CI run one release of it, EN20261123,
+The Linux Cosmos DB emulator runs in Docker. The test suite and CI run one release of it, EN20261202,
 pinned by digest in the test project's `Infrastructure/CosmosEmulator.cs` (`Image`), which CI's workflow
 reads:
 
 ```sh
-docker run -d --name cosmos-emu -p 8081:8081 mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:c274ac17c19a5f74dbadbc99f259bc49a8640a03f6789f54d7f76cbfc33ff6b6
+docker run -d --name cosmos-emu -p 8081:8081 mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:84c17aaea89478e4bad9a6136ef3980952c4e19d482d82306c8d756127082c37
 ```
 
 The tag `vnext-preview` in place of the digest runs Microsoft's newest release, which may answer otherwise
