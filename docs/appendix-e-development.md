@@ -32,7 +32,6 @@ statements Azure rejects and to reject features Azure implements:
 | `ORDER BY t` over `JOIN t IN c.tags` | accepted | rejected (400) |
 | full text functions and `ORDER BY RANK` | rejected | accepted |
 | full text policies and indexes | accepted on create, then reported absent | kept |
-| composite indexes | discarded on create | kept |
 | multi-key `ORDER BY` without a composite index, a key repeated included | accepted | rejected (400) |
 | `ORDER BY` over a path the indexing policy excludes, `_etag` included | accepted | rejected (400) |
 | `ORDER BY` over a computed property no included path names | computed properties dropped on create | rejected (400) |

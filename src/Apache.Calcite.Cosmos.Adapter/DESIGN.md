@@ -2236,8 +2236,7 @@ container is served. So `CosmosContainerMetadata.IsSortSupported` is refusing ex
 service refuses, and the guard costs no pushdown that was ever available.
 
 This is the third case where the emulator's answer was the wrong one, and it is why it could not be
-settled until now: the emulator discards composite indexes on create, reporting none on the create
-response and none on a subsequent read, and then accepts the multi-key form regardless.
+settled until now: the emulator accepts the multi-key form without a composite index.
 
 **The document count lags, and by more than a moment.** A container read reports `documentsCount` in
 its `x-ms-resource-usage` header — on Azure only when the read asks for it, with
@@ -2455,16 +2454,11 @@ This is also why only `id`, `_ts` and `_etag` are declared non-nullable. A parti
 declared but a document may still omit it, and typing such a column non-nullable licences the
 planner to rewrite `COUNT(x)` into `COUNT(*)` on a guarantee the data does not provide.
 
-**The emulator does not implement composite indexes at all.** A container created with one
-composite index reports zero on both the create response and a subsequent read, while excluded
-paths in the same policy survive — so the definition is silently discarded rather than rejected.
-Consistently, multi-key `ORDER BY` was accepted on containers with no composite index,
-cross-partition, with mixed directions, and even on a path explicitly excluded from the index.
+**The emulator does not enforce composite indexes.** Multi-key `ORDER BY` was accepted on
+containers with no composite index, cross-partition, with mixed directions, and even on a path
+explicitly excluded from the index.
 
-This contradicts the documented service behaviour. The composite index guard is retained on the
-strength of the documentation; **the emulator can verify neither the guard nor the metadata
-round-trip**, and both should be re-checked against a real account before the adapter is relied
-on.
+This contradicts the documented service behaviour, so **the emulator cannot verify the guard**.
 
 ---
 

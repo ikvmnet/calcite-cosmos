@@ -640,10 +640,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// <remarks>
         /// <para>
         /// Reports inconclusive rather than failing. The emulator rejects every form even with a full
-        /// text policy and a full text index on the searched path — and it is
-        /// already known to discard container configuration it does not implement, composite indexes
-        /// being the documented case a few tests below. So the rejection is evidence about the emulator
-        /// and not about the syntax, which is the reference's verbatim.
+        /// text policy and a full text index on the searched path — and it discards both on create
+        /// (<see cref="SchemaFactoryTableCarriesTheFullTextDeclaration"/>). So the rejection is evidence
+        /// about the emulator and not about the syntax, which is the reference's verbatim.
         /// </para>
         /// <para>
         /// The day the emulator implements it, this starts passing and the forms are verified. Until
@@ -1050,17 +1049,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         // ── Metadata read back from the service ───────────────────────────────────
 
         /// <remarks>
-        /// <para>
-        /// Composite indexes are deliberately not asserted here. The emulator silently discards
-        /// them: a container created with one composite index reports zero on both the create
-        /// response and a subsequent read, while excluded paths survive. It does not implement the
-        /// feature, which is also why it accepts multi-key <c>ORDER BY</c> that the real service
-        /// rejects.
-        /// </para>
-        /// <para>
-        /// Composite index reading is covered by <c>CosmosContainerMetadataReaderTests</c> against
-        /// a hand-built definition. Verifying it end to end needs a real account.
-        /// </para>
+        /// The composite indexes are held to the container's own read by the SDK alone, which reports
+        /// the fixture's one on Azure and on the emulator from EN20261019, and none on EN20260907,
+        /// which discards it on create.
         /// </remarks>
         [Fact]
         public async Task MetadataReaderReadsTheLiveContainerDefinition()
@@ -1069,6 +1060,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
             metadata.Name.Should().Be("products");
             metadata.PartitionKeyPaths.Should().Equal("/category");
+
+            static string Spell(IEnumerable<(string Path, bool Descending)> paths) => string.Join(", ", paths.Select(p => p.Path + (p.Descending ? " DESC" : " ASC")));
+
+            var read = (await Container().ReadContainerAsync(cancellationToken: TestContext.Current.CancellationToken)).Resource.IndexingPolicy.CompositeIndexes;
+            metadata.CompositeIndexes.Select(i => Spell(i.Paths.Select(p => (p.Path, p.Descending))))
+                .Should().Equal(read.Select(i => Spell(i.Select(p => (p.Path, p.Order == CompositePathSortOrder.Descending)))),
+                    "the reader carries each composite index the container's own read reports");
         }
 
         // ── Schema factory ────────────────────────────────────────────────────────
@@ -1130,9 +1128,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// the read has to bring that back: it is what the full text functions are gated on, so a
         /// container whose declaration failed to read would decline every predicate over it. Checked
         /// against a service rather than a hand-built <c>ContainerProperties</c>, which is the point —
-        /// the emulator discards configuration it does not implement, composite indexes being the
-        /// documented case, so a run that reports this empty on the emulator and populated on Azure has
-        /// told us which.
+        /// the emulator discards a full text policy and index on create, so a run that reports this
+        /// empty on the emulator and populated on Azure has told us which.
         /// </remarks>
         [Fact]
         public void SchemaFactoryTableCarriesTheFullTextDeclaration()
@@ -1555,10 +1552,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// sorting outright could not pass for a container that rejects only the multi-key form.
         /// </para>
         /// <para>
-        /// Inconclusive where the environment accepts the multi-key form — the emulator discards
-        /// composite indexes on create and does — but <em>detected</em> rather than assumed from
-        /// the endpoint: an emulator that starts implementing them makes this assert instead of
-        /// skip, which is the point of not writing the gap in as a constant.
+        /// Inconclusive where the environment accepts the multi-key form — the emulator does — but
+        /// <em>detected</em> rather than assumed from the endpoint: an emulator that starts refusing it
+        /// makes this assert instead of skip, which is the point of not writing the gap in as a constant.
         /// </para>
         /// </remarks>
         [Fact]
