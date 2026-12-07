@@ -4927,8 +4927,9 @@ any rule finds a candidate Cosmos form for: the published function, operator or 
 translator writes for it, asked of the translator through the completeness probe's sample calls and frozen into the
 `today` column, so the crossing never reads a record of later decisions; `TODO.md`'s crossing of the published list,
 transcribed; and, for a key with no candidate of its own, the candidates of a key that shares the method Calcite's
-implementor binds, or a kind more telling than `OTHER_FUNCTION`. A key none of these reaches reads "none", not in the
-published list, with its date. Rows that name a combination of operators rather than one, `STRINGEQUALS` for two
+implementor binds, or a kind more telling than `OTHER_FUNCTION`. A write that is one of the call's own operands, as a
+cast of a reading is, is the value itself, and one that binds the call's whole value is a bound value: kinds of their
+own, since neither names a function. A key none of these reaches reads "none", not in the published list, with its date. Rows that name a combination of operators rather than one, `STRINGEQUALS` for two
 `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form is named by a row or
 says why no Calcite expression stands for it.
 

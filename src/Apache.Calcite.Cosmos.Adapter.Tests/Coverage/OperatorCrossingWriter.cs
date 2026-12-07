@@ -216,7 +216,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var published = Published.ToDictionary(f => f.Name, StringComparer.OrdinalIgnoreCase);
             var keys = universe.ToDictionary(op => op, CosmosOperatorKey.Of, byReference);
             var bodies = universe.Where(OperatorImplementors.HasBody).ToHashSet(byReference);
-            var today = universe.ToDictionary(op => op, op => Today(probe, op), byReference);
+            var answers = universe.ToDictionary(op => op, op => Today(probe, op), byReference);
+            var today = answers.ToDictionary(p => p.Key, p => p.Value.Text, byReference);
 
             // A key's own candidates, in the order the rules give them, merged where two rules give one form.
             var own = universe.ToDictionary(op => op, _ => new List<Row>(), byReference);
@@ -237,8 +238,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
                 if (today[op].StartsWith("writes", StringComparison.Ordinal))
                 {
-                    var names = NamesIn(today[op], op, published);
-                    Add(op, names.Count == 1 ? Rename : Shape, names, "", TodayCloser(op), TodaysSpelling);
+                    var (candidate, functions, template) = Classify(answers[op], op, published);
+                    Add(op, candidate, functions, template, TodayCloser(op), TodaysSpelling);
                 }
             }
 
@@ -316,75 +317,240 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         };
 
         /// <summary>
+        /// What the older translator answered for an operator, frozen as <see cref="Row.Today"/>; for a write, the call it
+        /// wrote, the text, the values it bound, and the operand the text is where it is one.
+        /// </summary>
+        internal sealed record Answer(string Text, RexCall? Call = null, string Written = "", IReadOnlyList<object?>? Values = null, int Itself = -1);
+
+        /// <summary>
         /// What the older translator answers for an operator, frozen: the first of the probe's calls of it the translator
         /// writes, at the first position it writes it, with the text; else the first refusal's message, or why no call
-        /// builds.
+        /// builds. A write is compared with each operand written alone at the same position, so that a write of an operand
+        /// itself is known as one.
         /// </summary>
-        static string Today(OperatorProbe probe, SqlOperator op)
+        internal static Answer Today(OperatorProbe probe, SqlOperator op)
         {
             if (op == SqlStdOperatorTable.UNNEST)
-                return "writes (traversal): JOIN ... IN, an inner traversal without ordinality, by CosmosUnnestRule; a left traversal it refuses";
+                return new("writes (traversal): JOIN ... IN, an inner traversal without ordinality, by CosmosUnnestRule; a left traversal it refuses");
             if (op == SqlStdOperatorTable.UNNEST_WITH_ORDINALITY)
-                return "refuses (traversal): a traversal with ordinality, by CosmosUnnestRule";
+                return new("refuses (traversal): a traversal with ordinality, by CosmosUnnestRule");
             if (op is SqlAggFunction aggregate)
-                return AggregateToday(probe, aggregate);
+                return new(AggregateToday(probe, aggregate));
 
             var samples = probe.Calls(op);
             if (samples.Count == 0)
-                return "no sample: " + probe.Unbuilt(op);
+                return new("no sample: " + probe.Unbuilt(op));
 
             string? refusal = null;
-            foreach (var sample in samples)
+            foreach (var sample in samples.Cast<RexCall>())
                 foreach (var (position, ask) in Positions(probe, sample))
                 {
-                    var (text, error) = Ask(probe, ask);
-                    if (text is not null)
-                        return $"writes ({position}): {Clean(text)}";
+                    var (text, values, error) = Ask(probe, ask(sample));
+                    if (text is null)
+                    {
+                        refusal ??= error;
+                        continue;
+                    }
 
-                    refusal ??= error;
+                    bool Is(RexNode operand) => Ask(probe, ask(operand)) is (string own, var bound, _) && own == text && Same(bound, values);
+                    var itself = Enumerable.Range(0, sample.getOperands().size()).FirstOrDefault(i => Is((RexNode)sample.getOperands().get(i)), -1);
+                    var written = position == UnderIsNotNull && Regex.Match(text, @"^\(IS_DEFINED\((.*)\) AND NOT IS_NULL\(\1\)\)$") is { Success: true } scaffold ? scaffold.Groups[1].Value : text;
+                    return new($"writes ({position}): {Clean(text)}", sample, written, values, itself);
                 }
 
-            return "refuses: " + Clean(refusal ?? "no position");
+            return new("refuses: " + Clean(refusal ?? "no position"));
         }
 
-        /// <summary>The positions a call is asked at: a filter where it answers a boolean, then a value, a projection and a rank, and a filter beneath <c>IS NOT NULL</c> where it answers none.</summary>
-        static IEnumerable<(string Position, Func<CosmosRexTranslator, string> Ask)> Positions(OperatorProbe probe, RexNode sample)
+        /// <summary>
+        /// The positions a call is asked at, each a question of a node: inside a full-text keyword where it constructs a
+        /// term, a filter where it answers a boolean, then a value, a projection and a rank, and a filter beneath
+        /// <c>IS NOT NULL</c> where it answers none.
+        /// </summary>
+        static IEnumerable<(string Position, Func<RexNode, Func<CosmosRexTranslator, string>> Ask)> Positions(OperatorProbe probe, RexCall sample)
         {
-            if (sample.getType().getSqlTypeName() == SqlTypeName.BOOLEAN)
-                yield return ("filter", translator => translator.TranslateConjunct(sample));
+            if (Apache.Calcite.FullText.Sql.FullTextOperatorTable.IsTerm(sample.getOperator()))
+                yield return (InAKeyword, node => translator => InKeyword(translator.TranslateConjunct(probe.Rex.makeCall(Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContains, probe.Ref(0), node))));
 
-            yield return ("value", translator => translator.TranslateValue(sample));
-            yield return ("projection", translator => translator.TranslateProjection(sample, out _));
-            yield return ("rank", translator => translator.TranslateRank(sample));
+            if (sample.getType().getSqlTypeName() == SqlTypeName.BOOLEAN)
+                yield return ("filter", node => translator => translator.TranslateConjunct(node));
+
+            yield return ("value", node => translator => translator.TranslateValue(node));
+            yield return ("projection", node => translator => translator.TranslateProjection(node, out _));
+            yield return ("rank", node => translator => translator.TranslateRank(node));
 
             if (sample.getType().getSqlTypeName() != SqlTypeName.BOOLEAN)
-            {
-                var notNull = probe.Rex.makeCall(SqlStdOperatorTable.IS_NOT_NULL, sample);
-                yield return (UnderIsNotNull, translator => translator.TranslateConjunct(notNull));
-            }
+                yield return (UnderIsNotNull, node => translator => translator.TranslateConjunct(probe.Rex.makeCall(SqlStdOperatorTable.IS_NOT_NULL, node)));
         }
 
         /// <summary>The position of a call that answers no boolean asked as a filter, the operand of <c>IS NOT NULL</c>.</summary>
         const string UnderIsNotNull = "filter, under IS NOT NULL";
 
+        /// <summary>The position of a term constructor, the term of <c>CLR_FT_CONTAINS</c> over the row's first text.</summary>
+        const string InAKeyword = "a full-text keyword's term";
+
+        /// <summary>What the keyword a term was asked in writes for the term: the operand <c>FULLTEXTCONTAINS(c.t0, …)</c> holds, or the whole where it holds no such call.</summary>
+        static string InKeyword(string text) =>
+            text.StartsWith("FULLTEXTCONTAINS(c.t0, ", StringComparison.Ordinal) && text.EndsWith(')') ? text["FULLTEXTCONTAINS(c.t0, ".Length..^1] : text;
+
         /// <summary>The names the translator writes <c>IS NOT NULL</c> in, which a call asked beneath it does not give.</summary>
         static readonly string[] IsNotNullNames = ["IS_DEFINED", "IS_NULL", "NOT", "AND"];
 
-        /// <summary>Asks a translator of its own over the probe's row and Rex builder, its parameters a list of its own.</summary>
-        static (string? Text, string? Error) Ask(OperatorProbe probe, Func<CosmosRexTranslator, string> ask)
+        /// <summary>Asks a translator of its own over the probe's row and Rex builder, its parameters a list of its own, and answers the text and the values it bound.</summary>
+        internal static (string? Text, IReadOnlyList<object?> Values, string? Error) Ask(OperatorProbe probe, Func<CosmosRexTranslator, string> ask)
         {
-            var translator = TranslatorRendering.Translator(probe.Rex, OperatorProbe.Paths, new CosmosParameterList(), OperatorProbe.Facts, readings: [.. OperatorProbe.Row.Select(f => f.Reading)]);
+            var parameters = new CosmosParameterList();
+            var translator = TranslatorRendering.Translator(probe.Rex, OperatorProbe.Paths, parameters, OperatorProbe.Facts, readings: [.. OperatorProbe.Row.Select(f => f.Reading)]);
             try
             {
-                return (ask(translator), null);
+                var text = ask(translator);
+                return (text, [.. parameters.Parameters.Select(p => p.Value)], null);
             }
             catch (CosmosTranslationException e)
             {
-                return (null, e.Message);
+                return (null, [], e.Message);
             }
             catch (Exception e)
             {
-                return (null, "throws " + e.GetType().Name + ": " + e.Message);
+                return (null, [], "throws " + e.GetType().Name + ": " + e.Message);
+            }
+        }
+
+        /// <summary>Whether two lists of bound values are the same values, as JSON would carry them.</summary>
+        static bool Same(IReadOnlyList<object?> one, IReadOnlyList<object?> other) =>
+            one.Count == other.Count && one.Zip(other).All(p => Describe(p.First) == Describe(p.Second));
+
+        /// <summary>A bound value as text: an object's entries by key, a list's items, a scalar invariantly.</summary>
+        static string Describe(object? value) => value switch
+        {
+            null => "null",
+            string text => "\"" + text + "\"",
+            System.Collections.IDictionary entries => "{" + string.Join(", ", entries.Keys.Cast<object>().Select(k => k.ToString()).Order(StringComparer.Ordinal).Select(k => k + ": " + Describe(entries[k]))) + "}",
+            System.Collections.IEnumerable items => "[" + string.Join(", ", items.Cast<object?>().Select(Describe)) + "]",
+            _ => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "",
+        };
+
+        /// <summary>
+        /// The candidate a write gives: one of the call's own operands written as it is, the value itself; one parameter,
+        /// a value computed in process and bound, constructing an object or an array where it holds one; else the
+        /// published names the text holds, a rename where it is one name over as many operands as the call has.
+        /// </summary>
+        static (string Candidate, List<string> Functions, string Template) Classify(Answer answer, SqlOperator op, Dictionary<string, Function> published)
+        {
+            if (answer.Itself >= 0)
+                return (ValueItself, [], "$" + answer.Itself);
+            if (answer.Call is { } call && Regex.IsMatch(answer.Written, "^@[A-Za-z0-9_]+$") && answer.Values is [var value])
+                return value switch
+                {
+                    System.Collections.IDictionary entries => (BoundValue, ["{object}"], Constructed(entries, call)),
+                    System.Collections.IEnumerable and not string => (BoundValue, ["[array]"], ""),
+                    _ => (BoundValue, [], ""),
+                };
+
+            var names = NamesIn(answer.Text, op, published);
+            var rename = names.Count == 1 && (answer.Call is null || TopOperands(answer.Written, names[0]) == answer.Call.getOperands().size());
+            return (rename ? Rename : Shape, names, "");
+        }
+
+        /// <summary>A bound object as a template: each entry under its key, as the operand whose literal it holds, or as its value.</summary>
+        static string Constructed(System.Collections.IDictionary entries, RexCall call)
+        {
+            var operands = Enumerable.Range(0, call.getOperands().size()).Select(i => (Index: i, Node: (RexNode)call.getOperands().get(i))).ToList();
+            string Entry(object? value) => operands.FirstOrDefault(o => o.Node is RexLiteral literal && Describe(literal.getValue2()) == Describe(value)) is { Node: not null } operand
+                ? "$" + operand.Index
+                : Describe(value);
+
+            return "{" + string.Join(", ", entries.Keys.Cast<object>().Select(key => "\"" + key + "\": " + Entry(entries[key]))) + "}";
+        }
+
+        /// <summary>
+        /// The operands a written text applies its one name to at its top: a call's arguments, an infix operator's two, a
+        /// prefix operator's one; none where the text is not the name applied at its top.
+        /// </summary>
+        static int TopOperands(string written, string name)
+        {
+            var text = written.Trim();
+            var call = Regex.Match(text, @"^([A-Za-z_][A-Za-z0-9_]*)\((.*)\)$");
+            if (call.Success && Balanced(call.Groups[2].Value) && string.Equals(call.Groups[1].Value, name, StringComparison.OrdinalIgnoreCase))
+                return call.Groups[2].Value.Trim().Length == 0 ? 0 : Split(call.Groups[2].Value, ',').Count;
+            if (text.StartsWith('(') && text.EndsWith(')') && Balanced(text[1..^1]))
+            {
+                var tokens = Split(text[1..^1], ' ').Where(t => t.Length > 0).ToList();
+                if (tokens.Count == 3 && string.Equals(tokens[1], name, StringComparison.OrdinalIgnoreCase))
+                    return 2;
+                if (tokens.Count == 2 && string.Equals(tokens[0], name, StringComparison.OrdinalIgnoreCase) || tokens.Count == 1 && tokens[0].StartsWith(name, StringComparison.Ordinal))
+                    return 1;
+            }
+
+            return -1;
+        }
+
+        /// <summary>Whether a text's brackets close in order, outside its string literals.</summary>
+        static bool Balanced(string text)
+        {
+            var depth = 0;
+            foreach (var (c, quoted) in Characters(text))
+                if (quoted == false && (depth += c is '(' or '[' or '{' ? 1 : c is ')' or ']' or '}' ? -1 : 0) < 0)
+                    return false;
+
+            return depth == 0;
+        }
+
+        /// <summary>A text cut at a separator where it stands outside every bracket and string literal.</summary>
+        static List<string> Split(string text, char separator)
+        {
+            var parts = new List<string>();
+            var part = new StringBuilder();
+            var depth = 0;
+            foreach (var (c, quoted) in Characters(text))
+            {
+                if (quoted == false)
+                    depth += c is '(' or '[' or '{' ? 1 : c is ')' or ']' or '}' ? -1 : 0;
+
+                if (quoted == false && depth == 0 && c == separator)
+                {
+                    parts.Add(part.ToString().Trim());
+                    part.Clear();
+                }
+                else
+                {
+                    part.Append(c);
+                }
+            }
+
+            parts.Add(part.ToString().Trim());
+            return parts;
+        }
+
+        /// <summary>A text's characters, each with whether it stands inside a string literal, its quotes included.</summary>
+        static IEnumerable<(char Character, bool Quoted)> Characters(string text)
+        {
+            char? quote = null;
+            for (var i = 0; i < text.Length; i++)
+            {
+                var c = text[i];
+                if (quote is { } open)
+                {
+                    if (c == '\\' && i + 1 < text.Length)
+                    {
+                        yield return (c, true);
+                        yield return (text[++i], true);
+                        continue;
+                    }
+
+                    if (c == open)
+                        quote = null;
+
+                    yield return (c, true);
+                }
+                else if (c is '"' or '\'')
+                {
+                    quote = c;
+                    yield return (c, true);
+                }
+                else
+                {
+                    yield return (c, false);
+                }
             }
         }
 

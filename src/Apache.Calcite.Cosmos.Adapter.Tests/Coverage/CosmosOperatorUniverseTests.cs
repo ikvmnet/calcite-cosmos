@@ -222,6 +222,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             items.Select(i => CosmosOperatorKey.Of(i.Operator)).Should().OnlyHaveUniqueItems();
         }
 
+        /// <summary>
+        /// A key the older translator writes is frozen as written. Each call here is built by hand as a provider's statement
+        /// reaches Rex, a cast of the accessor's text over a declared boolean and a fuzzy term inside its keyword; the
+        /// translator writes each, so its key's rows read a write and a candidate, never "none", and <c>IS TRUE</c>'s
+        /// frozen text is the translator's own.
+        /// </summary>
+        [Fact]
+        public void EveryKeyTheTranslatorWritesIsFrozenAsWritten()
+        {
+            var probe = new OperatorProbe();
+            var rex = probe.Rex;
+            var boolean = probe.TypeOf(OperatorProbe.Boolean);
+            var text = rex.makeCall(probe.Types.createTypeWithNullability(probe.Types.createSqlType(org.apache.calcite.sql.type.SqlTypeName.VARCHAR), true), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(probe.Ref(OperatorProbe.Document), rex.makeLiteral("$.b0")));
+            var cast = rex.makeCall(boolean, SqlStdOperatorTable.CAST, java.util.Arrays.asList(text));
+            var fuzzy = rex.makeCall(Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtFuzzy, rex.makeLiteral("bycycle"), rex.makeExactLiteral(new java.math.BigDecimal(2)));
+            var calls = new (string Key, RexNode Call)[]
+            {
+                ("CAST", cast),
+                ("SAFE_CAST", rex.makeCall(boolean, SqlLibraryOperators.SAFE_CAST, java.util.Arrays.asList(text))),
+                ("TRY_CAST", rex.makeCall(boolean, SqlLibraryOperators.TRY_CAST, java.util.Arrays.asList(text))),
+                ("IS TRUE", rex.makeCall(SqlStdOperatorTable.IS_TRUE, cast)),
+                ("IS FALSE", rex.makeCall(SqlStdOperatorTable.IS_FALSE, cast)),
+                ("IS NOT TRUE", rex.makeCall(SqlStdOperatorTable.IS_NOT_TRUE, cast)),
+                ("IS NOT FALSE", rex.makeCall(SqlStdOperatorTable.IS_NOT_FALSE, cast)),
+                ("CLR_FT_FUZZY", rex.makeCall(Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContains, probe.Ref(0), fuzzy)),
+            };
+
+            foreach (var (key, call) in calls)
+            {
+                var (written, _, error) = OperatorCrossingWriter.Ask(probe, translator => translator.TranslateConjunct(call));
+                written.Should().NotBeNull("the translator writes {0}: {1}", key, error);
+                CosmosFunctionCrossing.CandidatesOf(key).Should().NotBeEmpty().And.OnlyContain(
+                    row => row.Candidate != CosmosFunctionCrossing.None && row.Today.StartsWith("writes", StringComparison.Ordinal),
+                    "the translator writes {0} as {1}", key, written);
+            }
+
+            var (isTrue, _, _) = OperatorCrossingWriter.Ask(probe, translator => translator.TranslateConjunct(calls[3].Call));
+            CosmosFunctionCrossing.CandidatesOf("IS TRUE").Should().OnlyContain(row => row.Today == "writes (filter): " + isTrue);
+        }
+
         /// <summary>The crossing names every operator key Calcite can compute in process, and names no key the universe does not hold.</summary>
         [Fact]
         public void EveryOperatorWithABodyHasACrossingRow()
@@ -296,7 +336,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         [Fact]
         public void EveryCandidateRowNamesAClosingPullRequest()
         {
-            var kinds = new[] { CosmosFunctionCrossing.Rename, CosmosFunctionCrossing.Shape, CosmosFunctionCrossing.Rewrite, CosmosFunctionCrossing.StoredFormRewrite, CosmosFunctionCrossing.Composition, CosmosFunctionCrossing.None };
+            var kinds = new[] { CosmosFunctionCrossing.Rename, CosmosFunctionCrossing.Shape, CosmosFunctionCrossing.Rewrite, CosmosFunctionCrossing.StoredFormRewrite, CosmosFunctionCrossing.ValueItself, CosmosFunctionCrossing.BoundValue, CosmosFunctionCrossing.Composition, CosmosFunctionCrossing.None };
 
             CosmosFunctionCrossing.Rows.Should().NotBeEmpty();
             CosmosFunctionCrossing.Rows.Where(row => kinds.Contains(row.Candidate) == false).Should().BeEmpty();

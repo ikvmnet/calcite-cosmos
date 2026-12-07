@@ -29,7 +29,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// typed, a date, a timestamp, an array of strings, a geometry, and the document itself. The first operand of each
     /// family is a field and the later ones literals of the family, so that a call reads a row; a second profile reads a
     /// field for every operand, and where the checker states no families, profiles of one type each are tried in a fixed
-    /// order. The first profile <c>makeCall</c> accepts is the arity's sample.
+    /// order. The first profile <c>makeCall</c> accepts is the arity's sample. <see cref="Calls"/> builds each profile over
+    /// other readings of a field too: its accessor, the accessor's text cast to its type as a provider writes it, and with
+    /// no row, a literal and a parameter, bare or cast. A cast is built as Calcite builds one, with its target type.
     /// </para>
     /// <para>
     /// <b>What it cannot build</b> it says, with the reason: an operand of a family the row holds no value of (an interval,
@@ -139,45 +141,120 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// Every call the profiles build for an operator, at each arity its count accepts, the smallest first: over the row's
-        /// fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve an arity, each once.
+        /// Every call the profiles build for an operator, at each arity its count accepts, the smallest first, each once:
+        /// over the row's fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve an arity;
+        /// then, at most twelve an arity each, over an accessor's text cast to the field's type (<see cref="CastAccessor"/>),
+        /// and with no row, over literals (<see cref="Literal"/>), parameters (<see cref="Parameter"/>) and parameters cast
+        /// to the field's type (<see cref="CastParameter"/>). A cast is built with its target type (<see cref="Casts"/>).
         /// </summary>
         /// <param name="op">The operator.</param>
         public IReadOnlyList<RexNode> Calls(SqlOperator op)
         {
             var calls = new List<RexNode>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var arity in Arities(op))
+            bool Keep(Func<RexNode?> build)
             {
-                var built = 0;
-                foreach (var read in new Func<int, RexNode>[] { Ref, Accessor })
-                    foreach (var operands in Profiles(op, arity, read))
+                try
+                {
+                    if (build() is RexCall call && seen.Add(call.toString()))
                     {
-                        if (operands is null || built == 12)
-                            continue;
-
-                        try
-                        {
-                            if ((Special(op, operands) ?? _rex.makeCall(op, operands.ToArray())) is RexCall call && seen.Add(call.toString()))
-                            {
-                                calls.Add(call);
-                                built++;
-                            }
-                        }
-                        catch (Exception)
-                        {
-                            // The profile is not one the operator's return type inference accepts.
-                        }
+                        calls.Add(call);
+                        return true;
                     }
+                }
+                catch (Exception)
+                {
+                    // The profile is not one the operator's return type inference accepts.
+                }
+
+                return false;
             }
 
+            if (op is SqlCastFunction)
+            {
+                foreach (var read in new Func<int, RexNode>[] { Ref, Accessor, TextAccessor, Literal, Parameter })
+                    foreach (var call in Casts(op, read))
+                        Keep(() => call);
+
+                return calls;
+            }
+
+            foreach (var reads in new[] { new Func<int, RexNode>[] { Ref, Accessor }, [CastAccessor], [Literal], [Parameter], [CastParameter] })
+                foreach (var arity in Arities(op))
+                {
+                    var built = 0;
+                    foreach (var read in reads)
+                        foreach (var operands in Profiles(op, arity, read))
+                            if (operands is not null && built < 12 && Keep(() => Special(op, operands) ?? _rex.makeCall(op, operands.ToArray())))
+                                built++;
+                }
+
             return calls;
+        }
+
+        /// <summary>The fields a cast is built over, one of each scalar type: text, an integer, a double, a boolean, a date and a timestamp.</summary>
+        static readonly int[] Scalars = [0, Integer, Double, Boolean, Date, Timestamp];
+
+        /// <summary>
+        /// A cast operator's calls over a reading of each scalar field, built as Calcite builds one, with one operand and
+        /// the target type: the field's own type, the same not null, and text.
+        /// </summary>
+        IEnumerable<RexNode> Casts(SqlOperator op, Func<int, RexNode> read)
+        {
+            foreach (var ordinal in Scalars)
+                foreach (var target in new[] { TypeOf(ordinal), _types.createTypeWithNullability(TypeOf(ordinal), false), Nullable(SqlTypeName.VARCHAR) })
+                {
+                    RexNode? call;
+                    try
+                    {
+                        call = _rex.makeCall(target, op, java.util.Arrays.asList(read(ordinal)));
+                    }
+                    catch (Exception)
+                    {
+                        // Calcite builds no cast of this operand to this type.
+                        call = null;
+                    }
+
+                    if (call is not null)
+                        yield return call;
+                }
         }
 
         /// <summary>A field of the row read through the document's accessor, <c>JSON_VALUE</c> typed as the field, where one reads it; the field itself otherwise.</summary>
         public RexNode Accessor(int ordinal) => ordinal < Array
             ? _rex.makeCall(TypeOf(ordinal), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + Row[ordinal].Path)))
             : Ref(ordinal);
+
+        /// <summary>A field of the row read through the document's accessor as text, as Calcite types <c>JSON_VALUE</c> with no <c>RETURNING</c>; the field itself where no accessor reads it.</summary>
+        public RexNode TextAccessor(int ordinal) => ordinal < Array
+            ? _rex.makeCall(Nullable(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + Row[ordinal].Path)))
+            : Ref(ordinal);
+
+        /// <summary>A field of the row read as a provider reads it, <c>CAST(JSON_VALUE(doc, path) AS T)</c> to the field's type; the field itself where no accessor reads it.</summary>
+        public RexNode CastAccessor(int ordinal) => ordinal < Array
+            ? _rex.makeAbstractCast(TypeOf(ordinal), TextAccessor(ordinal), false)
+            : Ref(ordinal);
+
+        /// <summary>A literal of a field's type, read with no row: text, the document's an empty object's, and a geometry's a null.</summary>
+        public RexNode Literal(int ordinal) => Row[ordinal].Type switch
+        {
+            var name when name == SqlTypeName.INTEGER => Number(1),
+            var name when name == SqlTypeName.DOUBLE => _rex.makeApproxLiteral(new java.math.BigDecimal("2.5")),
+            var name when name == SqlTypeName.BOOLEAN => _rex.makeLiteral(true),
+            var name when name == SqlTypeName.DATE => _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, 2)),
+            var name when name == SqlTypeName.TIMESTAMP => _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, 2, 3, 4, 5), 0),
+            var name when name == SqlTypeName.ARRAY => _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text("x")),
+            var name when name == SqlTypeName.GEOMETRY => _rex.makeNullLiteral(TypeOf(ordinal)),
+            _ => Text(ordinal == Document ? "{}" : "x"),
+        };
+
+        /// <summary>A parameter of a field's type, read with no row.</summary>
+        public RexNode Parameter(int ordinal) => _rex.makeDynamicParam(TypeOf(ordinal), ordinal);
+
+        /// <summary>A parameter cast to a field's type, as a provider sends one, <c>CAST(? AS T)</c>.</summary>
+        public RexNode CastParameter(int ordinal) => _rex.makeAbstractCast(TypeOf(ordinal), Parameter(ordinal), false);
+
+        RelDataType Nullable(SqlTypeName name) => _types.createTypeWithNullability(_types.createSqlType(name), true);
 
         /// <summary>The operator's sample call: its smallest arity that builds; none where no arity builds.</summary>
         /// <param name="op">The operator.</param>
@@ -269,6 +346,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The first profile of an arity <c>makeCall</c> accepts.</summary>
         RexNode? Build(SqlOperator op, int arity)
         {
+            if (op is SqlCastFunction)
+                return Casts(op, Ref).FirstOrDefault();
+
             foreach (var operands in Profiles(op, arity, Ref))
             {
                 if (operands is null)
@@ -292,10 +372,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>A call written by the Rex builder's own form where it has one, its operands as the profile gives them.</summary>
         RexNode? Special(SqlOperator op, IReadOnlyList<RexNode> operands)
         {
-            if (op == SqlStdOperatorTable.CAST && operands.Count == 1)
-                return _rex.makeAbstractCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), operands[0], false);
-            if (op == SqlLibraryOperators.SAFE_CAST && operands.Count == 1)
-                return _rex.makeAbstractCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), operands[0], true);
             if (op == SqlStdOperatorTable.SEARCH && operands.Count == 2)
                 return _rex.makeIn(Ref(0), java.util.Arrays.asList(Text("x"), Text("y"), Text("z")));
 

@@ -40,6 +40,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <summary>The kind of a candidate that holds only over a declared stored form, the temporal family's.</summary>
         public const string StoredFormRewrite = "stored-form rewrite";
 
+        /// <summary>The kind of a candidate written as one of the call's own operands, the value itself, as a cast is written over its reading.</summary>
+        public const string ValueItself = "value itself";
+
+        /// <summary>The kind of a candidate whose value is computed in process and sent as a parameter.</summary>
+        public const string BoundValue = "bound value";
+
         /// <summary>The kind of a row that names a shape of several operators rather than one key.</summary>
         public const string Composition = "composition";
 
