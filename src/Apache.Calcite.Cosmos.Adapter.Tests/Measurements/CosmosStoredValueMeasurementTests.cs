@@ -89,6 +89,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         static CosmosClient? _client;
         static Database? _database;
+        static Database? _made;
         static string? _unavailable;
 
         /// <summary>
@@ -134,6 +135,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                     // A serverless account takes no throughput.
                     _database = (await _client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
                 }
+
+                _made = _database;
 
                 var numbers = await Fresh("numbers", cts.Token);
                 foreach (var (id, written) in Wide.Append(("p63m1", "9223372036854775807")))
@@ -195,10 +198,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         static void Cleanup()
         {
-            try { _database?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
             _client?.Dispose();
             _client = null;
             _database = null;
+            _made = null;
         }
 
         static Container Container(string name)

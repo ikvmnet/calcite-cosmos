@@ -88,6 +88,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         const int Documents = 100;
 
         static CosmosClient? _client;
+        static Database? _made;
         static string? _initializationFailure;
 
         static async Task ClassInitialize()
@@ -115,6 +116,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var client = new CosmosClient(Endpoint, Key, options);
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 try { await database.GetContainer("sides").DeleteContainerAsync(cancellationToken: cts.Token); } catch (CosmosException) { }
                 var container = (await database.CreateContainerIfNotExistsAsync(new ContainerProperties("sides", "/category"), cancellationToken: cts.Token)).Container;
@@ -154,10 +156,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
         }
 
         static void RequireService()

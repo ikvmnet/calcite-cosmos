@@ -58,6 +58,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         const int KeyCount = 300;
 
         static CosmosClient? _client;
+        static Database? _made;
         static Container? _container;
         static int _feedRangeCount;
         static string? _initializationFailure;
@@ -76,6 +77,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 var client = new CosmosClient(Endpoint, Key, new CosmosClientOptions { ConnectionMode = ConnectionMode.Gateway });
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 // 21,000 RU/s: a physical partition serves at most 10,000, so the container splits
                 // into at least three — which is what makes fan-out visible in the charge.
@@ -126,10 +128,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
             _container = null;
         }
 

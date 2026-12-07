@@ -117,8 +117,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
         /// E.2), so under a name of its framework alone a class met what an earlier run left there: a create of a fixed id
         /// answering 409, which skipped or failed the class, or a document an earlier run's test wrote. Named for the run,
         /// the database holds what this run seeds alone, which no run beside it on that emulator deletes, and the class
-        /// deletes it as it ends; an emulator that cannot delete keeps one a run. On Azure the name is one, which a run
-        /// killed part-way leaves for the next to reuse rather than to bill.
+        /// deletes it as it ends, seeded or not; an emulator that cannot delete keeps every database a run makes, and any
+        /// emulator those of a run killed part-way. On Azure the name is one, which a run killed part-way leaves for the
+        /// next to reuse rather than to bill.
         /// </remarks>
         public static string DatabaseName(string stem) =>
             "calcite_cosmos_" + stem + "_" + Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_") +

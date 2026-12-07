@@ -71,6 +71,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         static readonly string[] PartitionKeyPaths = ["/category"];
 
         static CosmosClient? _client;
+        static Database? _made;
         static Container? _container;
 
         static async Task ClassInitialize()
@@ -94,6 +95,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 var client = new CosmosClient(Endpoint, Key, options);
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 try { await database.GetContainer("writes").DeleteContainerAsync(cancellationToken: cts.Token); } catch (CosmosException) { }
 
@@ -109,10 +111,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
             _container = null;
         }
 
