@@ -501,13 +501,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The families an operator's checker states for an arity: a family checker's own, or the first rule of a
-        /// composite that states them at that arity; none where it states none.
+        /// The families an operator's checker states for an arity: a family checker's own; a sequence's, one operand a rule,
+        /// where each of its rules states the family of its one; or the first rule of any other composite that states them
+        /// at that arity; none where it states none.
         /// </summary>
         public static IReadOnlyList<SqlTypeFamily?>? Families(SqlOperandTypeChecker? checker, int arity)
         {
             switch (checker)
             {
+                case CompositeOperandTypeChecker sequence when ReferenceEquals(CompositionOf.get(sequence), CompositeOperandTypeChecker.Composition.SEQUENCE):
+                    var rules = sequence.getRules().toArray().Cast<SqlOperandTypeChecker>().ToList();
+                    if (rules.Count != arity)
+                        return null;
+
+                    var stated = rules.Select(rule => Families(rule, 1) is [var family] ? family : null).ToList();
+                    return stated.Contains(null) ? null : stated;
+
                 case FamilyOperandTypeChecker family:
                     if (family.getOperandCountRange().isValidCount(arity) == false)
                         return null;
@@ -534,6 +543,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 default:
                     return null;
             }
+        }
+
+        /// <summary>A composite checker's composition, which Calcite keeps in a protected field.</summary>
+        static readonly java.lang.reflect.Field CompositionOf = OpenComposition();
+
+        static java.lang.reflect.Field OpenComposition()
+        {
+            var field = java.lang.Class.forName("org.apache.calcite.sql.type.CompositeOperandTypeChecker").getDeclaredField("composition");
+            field.setAccessible(true);
+            return field;
         }
 
         /// <summary>The operands of a profile: a field for each family's first operand and literals after it, or a field for every one; none where a family has no operand here.</summary>

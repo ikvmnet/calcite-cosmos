@@ -574,7 +574,7 @@ ARRAY_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported f
 ARRAY_REPEAT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REPEAT'.			TODO.md:892
 ARRAY_REVERSE	rename	REVERSE			refuses: Unsupported function 'ARRAY_REVERSE'.		PR 6	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
 ARRAY_SIZE	rename	ARRAY_LENGTH			refuses: Unsupported function 'ARRAY_SIZE'.		PR 6	TODO.md:821
-ARRAY_SLICE	rename	ARRAY_SLICE			writes (value): ARRAY_SLICE(c.t0, @p0, @p1)		PR 6	name; today's spelling
+ARRAY_SLICE	rename	ARRAY_SLICE			writes (value): ARRAY_SLICE(c.a0, c.n0, @p0)		PR 6	name; today's spelling
 ARRAY_UNION	rename	SETUNION			writes (value): SETUNION(c.a0, c.a0)		PR 6	today's spelling
 ARRAY_TO_STRING	shape	STRINGJOIN			refuses: Unsupported function 'ARRAY_TO_STRING'.		PR 7	TODO.md:831
 ARRAYS_OVERLAP	shape	ARRAY_CONTAINS_ANY			refuses: Unsupported function 'ARRAYS_OVERLAP'.		PR 7	TODO.md:837

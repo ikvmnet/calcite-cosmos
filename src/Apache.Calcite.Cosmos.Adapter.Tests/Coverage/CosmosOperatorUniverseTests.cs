@@ -472,6 +472,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A checker that states its operands' families one rule an operand, as <c>OperandTypes.sequence</c> does, is read for
+        /// them, so <c>ARRAY_SLICE</c> is sampled and frozen over the row's array, never over a text the validator refuses.
+        /// </summary>
+        [Fact]
+        public void ASequenceCheckersFamiliesAreRead()
+        {
+            OperatorProbe.Families(SqlLibraryOperators.ARRAY_SLICE.getOperandTypeChecker(), 3).Should().Equal(
+                org.apache.calcite.sql.type.SqlTypeFamily.ARRAY, org.apache.calcite.sql.type.SqlTypeFamily.INTEGER, org.apache.calcite.sql.type.SqlTypeFamily.INTEGER);
+            ((RexNode)((RexCall)new OperatorProbe().Sample(SqlLibraryOperators.ARRAY_SLICE)!).getOperands().get(0)).getType().getSqlTypeName()
+                .Should().Be(org.apache.calcite.sql.type.SqlTypeName.ARRAY);
+            CosmosFunctionCrossing.CandidatesOf("ARRAY_SLICE").Should().NotBeEmpty().And.OnlyContain(row => row.Today.Contains("ARRAY_SLICE(c.a0"));
+        }
+
+        /// <summary>
         /// The eight boolean aggregates, whose checker admits a boolean alone, are sampled and frozen over the row's boolean,
         /// and each carries the rewrite of its twin of one kind: <c>BOOLAND_AGG</c> as <c>EVERY</c>, <c>BOOLOR_AGG</c> as
         /// <c>SOME</c>.
