@@ -174,7 +174,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// A schema function of the host's own named <c>REVERSE</c> is keyed apart from the built-in, the universe does not
         /// hold it, no crossing row names its key, and the key is computed from the operator each time, held nowhere. The
-        /// older translator still writes it by its name, the defect the graph's decision on the key ends.
+        /// older translator still writes it by its name, and a connection sends one that upper-cases as the service's
+        /// <c>REVERSE</c>, in a filter and in a projection: the defect the spellings named by key end, where this record
+        /// flips.
         /// </summary>
         [Fact]
         public void AHostFunctionNamedLikeABuiltInIsKeyedApart()
@@ -199,6 +201,57 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var probe = new OperatorProbe();
             var call = probe.Rex.makeCall(probe.TypeOf(0), host, java.util.Arrays.asList(probe.Ref(0)));
             OperatorCrossingWriter.Ask(probe, translator => translator.TranslateValue(call)).Text.Should().Be("REVERSE(c.t0)", "the older translator writes a host's function by its name");
+
+            var upper = ScalarFunctionImpl.create(java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("upper", java.lang.Class.forName("java.lang.String")));
+            Sent(upper, """SELECT c."id" FROM "items" AS c WHERE REVERSE(c."id") = 'ABC'""")
+                .Should().Be("""SELECT VALUE { "id": c.id } FROM items c WHERE (REVERSE(c.id) = @p0) | @p0=ABC""", "today a filter sends the host's function as the service's");
+            Sent(upper, """SELECT REVERSE(c."id") AS r FROM "items" AS c""")
+                .Should().Be("""SELECT VALUE { "R": REVERSE(c.id) } FROM items c""", "today a projection sends the host's function as the service's");
+        }
+
+        /// <summary>
+        /// Runs a statement through a connection whose root declares a host's <c>REVERSE</c> beside the container
+        /// <c>items</c>, which answers no document: each request sent, with its parameters, or <c>nothing</c>.
+        /// </summary>
+        static string Sent(org.apache.calcite.schema.Function reverse, string sql)
+        {
+            var sent = new List<string>();
+            var table = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])), new RecordingExecutor(sent));
+            using var source = new Apache.Calcite.Data.CalciteDataSourceBuilder(new Apache.Calcite.Data.CalciteConnectionStringBuilder
+            {
+                Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",
+                Schema = "adhoc",
+                CaseSensitive = true,
+            }.ConnectionString)
+                .ConfigureRootSchema(root =>
+                {
+                    root.add("items", table);
+                    root.add("REVERSE", reverse);
+                })
+                .Build();
+            using var connection = source.CreateConnection();
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            using (var reader = command.ExecuteReader())
+                while (reader.Read())
+                    continue;
+
+            return sent.Count == 0 ? "nothing" : string.Join("; ", sent.Distinct());
+        }
+
+        /// <summary>An executor that answers every request with no document, and keeps each request's text and parameters.</summary>
+        sealed class RecordingExecutor(List<string> sent) : Adapter.Client.ICosmosQueryExecutor
+        {
+
+            public System.Threading.Tasks.ValueTask<Apache.Calcite.Extensions.Runtime.IClrCursor<System.Text.Json.JsonElement>> OpenAsync(CosmosQuery query, Microsoft.Azure.Cosmos.PartitionKey? partitionKey = null, System.Threading.CancellationToken cancellationToken = default)
+            {
+                lock (sent)
+                    sent.Add(query.Sql + string.Concat(query.Parameters.Select((p, i) => (i == 0 ? " | " : ", ") + p.Name + "=" + Convert.ToString(p.Value, System.Globalization.CultureInfo.InvariantCulture))));
+
+                return new(Infrastructure.ListCursor.Documents([]));
+            }
+
         }
 
         /// <summary>
