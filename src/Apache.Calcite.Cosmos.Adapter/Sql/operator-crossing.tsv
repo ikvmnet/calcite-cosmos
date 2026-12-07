@@ -239,7 +239,7 @@ SECOND	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'SECOND'
 LAST_DAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LAST_DAY'.			TODO.md:892
 ELEMENT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ELEMENT'.			generated
 ITEM	shape	.property			writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	today's spelling
-ITEM	shape	[index]	$0[$1]		writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	review of the published list
+ITEM	shape	[index]	$0[-($1, 1)]	only where $0 is an array, an object or null: Calcite raises over a string or a number	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0.k) AND NOT IS_NULL(c.r0.k))		PR 6	review of the published list
 $SLICE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 $SCALAR_QUERY	shape	(SELECT VALUE ...)			no sample: no profile builds a call and its checker states no families		PR 7	review of the published list
 $STRUCT_ACCESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$STRUCT_ACCESS'.			generated

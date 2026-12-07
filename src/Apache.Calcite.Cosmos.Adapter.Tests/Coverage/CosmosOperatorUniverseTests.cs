@@ -403,6 +403,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// Each element access the crossing gives an item operator subtracts the operator's own base from its index, since
+        /// the service counts from 0: <c>ITEM(arr, 1)</c> is the first element, <c>arr[0]</c>.
+        /// </summary>
+        [Fact]
+        public void EachIndexTemplateSubtractsItsOperatorsOffset()
+        {
+            var rows = CosmosOperatorUniverse.All.OfType<SqlItemOperator>()
+                .SelectMany(op => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.Contains("[index]")).Select(row => (Operator: op, Row: row)))
+                .ToList();
+
+            rows.Select(r => (SqlOperator)r.Operator).Should().Contain(SqlStdOperatorTable.ITEM);
+            rows.Where(r => r.Row.Template != (r.Operator.offset == 0 ? "$0[$1]" : $"$0[-($1, {r.Operator.offset})]"))
+                .Select(r => $"{r.Row.Key}: {r.Row.Template}")
+                .Should().BeEmpty();
+        }
+
+        /// <summary>
         /// A key the older translator writes is frozen as written. Each call here is built by hand as a provider's statement
         /// reaches Rex, a cast of the accessor's text over a declared boolean and a fuzzy term inside its keyword; the
         /// translator writes each, so its key's rows read a write and a candidate, never "none", and <c>IS TRUE</c>'s

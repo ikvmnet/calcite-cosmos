@@ -147,7 +147,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.MOD"], Shape, "INTMOD", "INTMOD($0, $1)", "PR 7", Review),
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review),
             new(["@SqlStdOperatorTable.CASE"], Shape, "?:, IIF", "?:($0, $1, $2)", "PR 10", Review),
-            new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[$1]", "PR 6", Review),
+            new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
             new(["POSITION", "STRPOS", "INSTR"], Shape, "INDEX_OF, +", "+(INDEX_OF($1, $0), 1)", "PR 7", Review),
             new(["REPEAT"], Rename, "REPLICATE", "", "PR 6", Review),
             new(["@SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR", "JSON_OBJECT"], Shape, "{object}", "{$0: $1}", "PR 7", Review),
