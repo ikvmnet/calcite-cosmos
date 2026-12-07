@@ -539,6 +539,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.MINUS_DATE)).Should().ContainSingle().Which.Source.Should().Be(OperatorCrossingWriter.ByName);
         }
 
+        /// <summary>
+        /// A geography function the service computes as GeoJSON has its shape, with the caveat under which it holds: a
+        /// point's ordinate read from its coordinates, and a point or a line written as the object.
+        /// </summary>
+        [Fact]
+        public void AGeographyFunctionTheServiceComputesAsGeoJsonHasItsShape()
+        {
+            static string Line(int count) => "{\"type\": \"LineString\", \"coordinates\": [" + string.Join(", ", Enumerable.Range(0, count).Select(i => $"${i}.coordinates")) + "]}";
+            var shapes = new (SqlOperator Operator, string Template)[]
+            {
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogX, "$0.coordinates[0]"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogY, "$0.coordinates[1]"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogZ, "$0.coordinates[2]"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogPoint, "{\"type\": \"Point\", \"coordinates\": [$0, $1]}"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakePoint, "{\"type\": \"Point\", \"coordinates\": [$0, $1]}"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogPoint3D, "{\"type\": \"Point\", \"coordinates\": [$0, $1, $2]}"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakePoint3D, "{\"type\": \"Point\", \"coordinates\": [$0, $1, $2]}"),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakeLine2, Line(2)),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakeLine3, Line(3)),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakeLine4, Line(4)),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakeLine5, Line(5)),
+                (global::Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogMakeLine6, Line(6)),
+            };
+
+            shapes.Where(shape => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(shape.Operator)) is var rows
+                    && rows.Any(row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == shape.Template && row.Reason.StartsWith("only where", StringComparison.Ordinal) && row.Closer == "PR 7") == false)
+                .Select(shape => CosmosOperatorKey.Of(shape.Operator))
+                .Should().BeEmpty();
+        }
+
         /// <summary>A key's Cosmos form has one row, so that one form is measured by one pull request under one kind.</summary>
         [Fact]
         public void EachCosmosFormOfAKeyHasOneRow()

@@ -165,7 +165,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.NOT_LIKE"], Shape, "NOT, STARTSWITH", "NOT LIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p'))", "PR 7", Review, Prefix),
             new(["@SqlLibraryOperators.ILIKE"], Shape, "STARTSWITH", "ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
             new(["@SqlLibraryOperators.NOT_ILIKE"], Shape, "NOT, STARTSWITH", "NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
+
+            // The geography functions the service computes as GeoJSON.
+            new(["CLR_ST_GEOG_X"], Shape, ".property, [index]", "$0.coordinates[0]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
+            new(["CLR_ST_GEOG_Y"], Shape, ".property, [index]", "$0.coordinates[1]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
+            new(["CLR_ST_GEOG_Z"], Shape, ".property, [index]", "$0.coordinates[2]", "PR 7", Review, "only where $0 is a point of three ordinates: the package answers NaN for a point of two, and the first coordinate's third for any other shape"),
+            new(["@GeographyOperatorTable.ClrStGeogPoint", "@GeographyOperatorTable.ClrStGeogMakePoint"], Shape, "{object}, [array]", "{\"type\": \"Point\", \"coordinates\": [$0, $1]}", "PR 7", Review, Point),
+            new(["@GeographyOperatorTable.ClrStGeogPoint3D", "@GeographyOperatorTable.ClrStGeogMakePoint3D"], Shape, "{object}, [array]", "{\"type\": \"Point\", \"coordinates\": [$0, $1, $2]}", "PR 7", Review, Point),
+            .. Enumerable.Range(2, 5).Select(n => new Transcribed(
+                [$"@GeographyOperatorTable.ClrStGeogMakeLine{n}"], Shape, "{object}, [array], .property",
+                "{\"type\": \"LineString\", \"coordinates\": [" + string.Join(", ", Enumerable.Range(0, n).Select(i => $"${i}.coordinates")) + "]}", "PR 7", Review,
+                "only where each operand is a point and none is null: the package takes the first coordinate of any shape, and answers null over a null")),
         ];
+
+        /// <summary>The caveat of a point written as GeoJSON.</summary>
+        const string Point = "only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90";
 
         /// <summary>The caveat of a pattern match written as a prefix test.</summary>
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
