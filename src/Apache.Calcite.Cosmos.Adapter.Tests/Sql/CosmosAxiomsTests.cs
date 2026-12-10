@@ -136,7 +136,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 || a.Rewrites is not null || a.Unsent is not null || a.WholeReadings is not null || a.Folds is not null || a.AsOfAPath is not null
                 || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null || a.FilterParts is not null || a.Keeps is not null
                 || a.KeptCasts is not null || a.Bounds is not null || a.ReadAs is not null || a.Through is not null || a.LikeUnits is not null
-                || a.TestReads is not null || a.ExactReadings is not null))
+                || a.TestReads is not null || a.ExactReadings is not null || a.Modes is not null))
                 (PinningTest(axiom)?.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id) ?? []).Should().Contain(axiom.Id, axiom.PinnedBy);
         }
 
@@ -338,6 +338,67 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 ("FLOAT", string.Join(",", JsonValues.Numbers)), ("REAL", string.Join(",", JsonValues.Numbers)), ("DOUBLE", string.Join(",", JsonValues.Numbers)),
                 ("BOOLEAN", JsonValues.BooleanType),
             });
+        }
+
+        /// <summary>
+        /// The modes the rows state of each evaluator of a type read back as written, keyed by the two together: how each typed
+        /// reading reads a number and a boolean, the box <c>RETURNING INTEGER</c> and <c>RETURNING BIGINT</c> read a number in,
+        /// <c>RETURNING DOUBLE</c> raising over digits, each parse's saturation, timestamp, decimal and doubles, the magnitudes a
+        /// double rounds from and is exact to, and the first units of a number's rendering. Each is stated of an evaluator of a
+        /// type some row names, each way of reading a number, box, magnitude and range of units once for an evaluator of a type,
+        /// and every evaluator that takes a type or places text carries one. A constant an evaluator keeps beside a row is the
+        /// row's.
+        /// </summary>
+        [Fact]
+        public void TheModesRowsReadBackAsWritten()
+        {
+            var all = CosmosAxioms.All;
+            var modes = CosmosAxiomRows.ReadEvaluatorModes(all);
+            var evaluators = CosmosAxiomRows.ReadCalciteEvaluators(all).Select(e => e.Evaluator).Distinct().ToList();
+
+            const string Exact = "ExactTo=9007199254740992", Rounds = "RoundsFrom=4503599627370496";
+            evaluators.Select(e => (e.Evaluator, e.Type, Modes: string.Join(",", e.Modes))).Should().BeEquivalentTo(new[]
+            {
+                (CalciteEvaluator.Typed, "TINYINT", "NumberReads=value," + Exact), (CalciteEvaluator.Typed, "SMALLINT", "NumberReads=value," + Exact),
+                (CalciteEvaluator.Typed, "INTEGER", "NumberReads=value,NumberBox=int," + Exact), (CalciteEvaluator.Typed, "BIGINT", "NumberReads=value,NumberBox=long," + Exact),
+                (CalciteEvaluator.Typed, "FLOAT", "NumberReads=double"), (CalciteEvaluator.Typed, "REAL", "NumberReads=float"),
+                (CalciteEvaluator.Typed, "DOUBLE", "NumberReads=double,RaisesOverDigits"), (CalciteEvaluator.Typed, "BOOLEAN", "BooleanPoint"),
+                (CalciteEvaluator.NumberCast, "INTEGER", "NumberReads=value,Saturates," + Rounds), (CalciteEvaluator.NumberCast, "BIGINT", "NumberReads=value,Saturates," + Rounds + ",ReadsTimestamp"),
+                (CalciteEvaluator.NumberCast, "DOUBLE", "NumberReads=double," + Rounds), (CalciteEvaluator.NumberCast, "DECIMAL", Rounds + ",ParsesDecimal,DecimalColumn," + Exact),
+                (CalciteEvaluator.Text, "", "FirstUnits=+..9"), (CalciteEvaluator.RawText, "", "FirstUnits=+..9"),
+                (CalciteEvaluator.Raw, "", ""), (CalciteEvaluator.BooleanCast, "", ""), (CalciteEvaluator.Raising, "", ""),
+            });
+
+            // The rows each mode rests on: each shown by the measurement of the row stating it.
+            modes.Where(m => m.Mode == ReadingMode.RaisesOverDigits).Select(m => m.Row).Should().BeEquivalentTo("Calcite.ReturningAsserts", "Calcite.ScalarsCompareByValue", "Service.IntegralNumbersReadBackAsHeld");
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.NumberBox).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.ScalarsCompareByValue" }
+                .SelectMany(row => new[] { ("INTEGER", row), ("BIGINT", row) }));
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[]
+            {
+                ("DOUBLE", "Calcite.CastOfTheAccessorParsesTheRendering"),
+                ("INTEGER", "Service.IntegralNumbersReadBackAsHeld"), ("BIGINT", "Service.IntegralNumbersReadBackAsHeld"), ("DOUBLE", "Service.IntegralNumbersReadBackAsHeld"), ("DECIMAL", "Service.IntegralNumbersReadBackAsHeld"),
+            });
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.FirstUnits).Select(m => (m.Evaluator, m.Row)).Should().BeEquivalentTo(new[]
+            {
+                (CalciteEvaluator.Text, "Calcite.JsonValueRendersScalarsAsText"), (CalciteEvaluator.Text, "Calcite.TextOrderIsByCodeUnit"),
+                (CalciteEvaluator.RawText, "Calcite.CastOfARawValueToText"), (CalciteEvaluator.RawText, "Calcite.TextOrderIsByCodeUnit"),
+            });
+            modes.Where(m => m.Mode == ReadingMode.ReadsTimestamp || m.Mode == ReadingMode.Saturates).Select(m => m.Row).Should().OnlyContain(row => row == "Calcite.CastOfTheAccessorParsesTheRendering");
+            modes.Where(m => m.Mode == ReadingMode.ParsesDecimal).Select(m => m.Row).Should().Equal("Calcite.ReturningDecimalParsesTheRendering");
+
+            // Each mode is of an evaluator of a type a row names, never of a type alone; one way, box, magnitude or range of units
+            // an evaluator of a type; and every evaluator that takes a type or places text carries one.
+            modes.Should().OnlyContain(m => evaluators.Any(e => e.Evaluator == m.Evaluator && e.Type == m.Type), "a mode no evaluator of its type carries would rest on nothing it reads");
+            CalciteEvaluator[] typedOrText = [CalciteEvaluator.Typed, CalciteEvaluator.NumberCast, CalciteEvaluator.Text, CalciteEvaluator.RawText];
+            evaluators.Where(e => typedOrText.Contains(e.Evaluator)).Should().OnlyContain(e => e.Modes.Count > 0);
+            ReadingModeKind[] single = [ReadingModeKind.NumberReads, ReadingModeKind.NumberBox, ReadingModeKind.RoundsFrom, ReadingModeKind.ExactTo, ReadingModeKind.FirstUnits];
+            foreach (var evaluator in evaluators)
+                foreach (var kind in single)
+                    evaluator.Modes.AsEnumerable().Count(m => m.Kind == kind).Should().BeLessThanOrEqualTo(1, $"{evaluator} reads one {kind}");
+
+            // A constant an evaluator keeps beside a row is the row's: the double's whole unit and its exact integers.
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Should().OnlyContain(m => m.Mode.Magnitude == Renderings.DoubleUnitFrom);
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.ExactTo).Should().OnlyContain(m => m.Mode.Magnitude == PathCell.OwnDoubles);
         }
 
         /// <summary>
