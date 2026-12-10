@@ -314,19 +314,61 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// Two evaluators named for one reading fail the run, in both graphs, as two readings named for one class do: the raw
         /// value's evaluator named for the text beside its own throws, rather than choose one; and so does
-        /// <c>typed:INTEGER</c>'s named again with the kinds of another type, the failure naming the two by their kinds.
+        /// <c>typed:INTEGER</c>'s named again with the kinds of another type, or with another box alone, the failure naming the
+        /// two by their kinds and their modes.
         /// </summary>
         [Fact]
         public void TwoEvaluatorsForOneReadingFailTheRun()
         {
             foreach (var (graph, settle) in SettledWith((PredicateAtom.TextReader, new ReadingEvaluator(CalciteEvaluator.Raw, "", ValueSet<string>.Empty), "Calcite.TextOrderIsByCodeUnit")))
-                FluentActions.Invoking(settle).Should().Throw<RuleEvaluationException>(graph).WithInnerException<InvalidOperationException>().WithMessage("*evaluated by Text and Raw.");
+                FluentActions.Invoking(settle).Should().Throw<RuleEvaluationException>(graph).WithInnerException<InvalidOperationException>().WithMessage("*evaluated by Text[FirstUnits=+..9] and Raw.");
 
             var integer = PredicateAtom.TypedReader("INTEGER");
-            var numbers = ProbeRows.ReaderRows[integer].Evaluator!.Value with { Kinds = ValueSet.Of(FractionType, IntegerType) };
+            var own = ProbeRows.ReaderRows[integer].Evaluator!.Value;
+            var numbers = own with { Kinds = ValueSet.Of(FractionType, IntegerType) };
             foreach (var (graph, settle) in SettledWith((integer, numbers, "Calcite.ReturningAsserts")))
                 FluentActions.Invoking(settle).Should().Throw<RuleEvaluationException>(graph).WithInnerException<InvalidOperationException>()
-                    .WithMessage("*evaluated by Typed(INTEGER){fraction,integer} and Typed(INTEGER){integer}.");
+                    .WithMessage("*evaluated by Typed(INTEGER){fraction,integer}[NumberReads=value,NumberBox=int,ExactTo=9007199254740992]"
+                        + " and Typed(INTEGER){integer}[NumberReads=value,NumberBox=int,ExactTo=9007199254740992].");
+
+            var longs = own with { Modes = own.Modes.Remove(ReadingMode.NumberBox(ReadingMode.IntBox)).Add(ReadingMode.NumberBox(ReadingMode.LongBox)) };
+            foreach (var (graph, settle) in SettledWith((integer, longs, "Calcite.ReturningAsserts")))
+                FluentActions.Invoking(settle).Should().Throw<RuleEvaluationException>(graph).WithInnerException<InvalidOperationException>()
+                    .WithMessage("*evaluated by Typed(INTEGER){integer}[NumberReads=value,NumberBox=int,ExactTo=9007199254740992]"
+                        + " and Typed(INTEGER){integer}[NumberReads=value,NumberBox=long,ExactTo=9007199254740992].");
+        }
+
+        /// <summary>
+        /// Each reading carries in its evaluator, in both graphs, every mode a row states of that evaluator of its type and no
+        /// other: the typed readings of one type and its parses apart, <c>typed:DOUBLE</c> raising over digits where the
+        /// parse to <c>DOUBLE</c> rounds from 2^52, the text and the raw value's cast placing a number's rendering by its first
+        /// units, and the raw value, the boolean cast and what a body that raises reads carrying none.
+        /// </summary>
+        [Fact]
+        public void EachReadingCarriesTheModesItsEvaluatorsRowsState()
+        {
+            var modes = CosmosAxiomRows.ReadEvaluatorModes(CosmosAxioms.All);
+            foreach (var (graph, table, _) in Tables)
+            {
+                foreach (var (reader, evaluator, _) in Named())
+                    table[reader].Evaluator!.Value.Modes.AsEnumerable().Should().BeEquivalentTo(
+                        modes.Where(m => m.Evaluator == evaluator.Evaluator && m.Type == evaluator.Type).Select(m => m.Mode).Distinct(), $"{reader} in {graph}");
+
+                var spelled = new Dictionary<string, string>
+                {
+                    [PredicateAtom.TypedReader("DOUBLE")] = "Typed(DOUBLE){fraction,integer}[NumberReads=double,RaisesOverDigits]",
+                    [PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader)] = "NumberCast(DOUBLE){fraction,integer}[NumberReads=double,RoundsFrom=4503599627370496]",
+                    [PredicateAtom.TypedReader("BIGINT")] = "Typed(BIGINT){integer}[NumberReads=value,NumberBox=long,ExactTo=9007199254740992]",
+                    [PredicateAtom.CastReader("BIGINT", PredicateAtom.TextReader)] = "NumberCast(BIGINT){integer}[NumberReads=value,Saturates,RoundsFrom=4503599627370496,ReadsTimestamp]",
+                    [PredicateAtom.TypedReader("DECIMAL")] = "NumberCast(DECIMAL){fraction,integer}[RoundsFrom=4503599627370496,ParsesDecimal,DecimalColumn,ExactTo=9007199254740992]",
+                    [PredicateAtom.TextReader] = "Text[FirstUnits=+..9]",
+                    [PredicateAtom.InColumn(CastOfRaw, "ANY")] = "RawText[FirstUnits=+..9]",
+                    [PredicateAtom.RawIn("VARIANT")] = "Raw",
+                    [PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader)] = "BooleanCast",
+                };
+                foreach (var (reader, spelling) in spelled)
+                    table[reader].Evaluator!.Value.ToString().Should().Be(spelling, $"{reader} in {graph}");
+            }
         }
 
         /// <summary>

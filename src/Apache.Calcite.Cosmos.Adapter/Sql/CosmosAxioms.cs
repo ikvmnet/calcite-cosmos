@@ -104,6 +104,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         static IEnumerable<CosmosCalciteEvaluator> TypedEvaluators() =>
             new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "BOOLEAN" }.Select(type => new CosmosCalciteEvaluator(PredicateAtom.TypedReader(type), CalciteEvaluator.Typed, type));
 
+        // The integer types a typed reading reads a number of by its value within the type's range; declared before the rows read them.
+        static readonly string[] IntegerTypes = ["TINYINT", "SMALLINT", "INTEGER", "BIGINT"];
+
+        // The magnitudes a double's unit is whole from, 2^52, and up to which it holds every integer, 2^53, as the rows measuring
+        // them show; a constant the evaluators keep beside them is held equal to each by CosmosAxiomsTests.
+        const long WholeUnitFrom = 1L << 52, ExactIntegersTo = 1L << 53;
+
+        /// <summary>A mode of the typed evaluator of a type.</summary>
+        static CosmosEvaluatorMode TypedMode(string type, ReadingMode mode) => new(CalciteEvaluator.Typed, type, mode);
+
+        /// <summary>A mode of the number cast's evaluator of a target.</summary>
+        static CosmosEvaluatorMode ParseMode(string target, ReadingMode mode) => new(CalciteEvaluator.NumberCast, target, mode);
+
+        /// <summary>The first units of a number's rendering, from <c>+</c> to <c>9</c>: a sign or a digit among them.</summary>
+        static readonly ReadingMode NumberFirstUnits = ReadingMode.FirstUnits('+', '9');
+
         // An outcome's targets, those that ran its own witnesses: one alone where the two answered apart.
         const CosmosAxiomTarget Both = CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Emulator = CosmosAxiomTarget.Emulator, Azure = CosmosAxiomTarget.Azure;
 
@@ -413,7 +429,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // The text is read by the text's evaluator, and the rendering parsed as a number by the number cast's, each
                 // resting on this row beside the others that name it (G7).
                 Evaluators: [new(PredicateAtom.TextReader, CalciteEvaluator.Text), new(PredicateAtom.TypedReader("DECIMAL"), CalciteEvaluator.NumberCast, "DECIMAL"),
-                    .. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosCalciteEvaluator(PredicateAtom.CastReader(target, PredicateAtom.TextReader), CalciteEvaluator.NumberCast, target))]),
+                    .. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosCalciteEvaluator(PredicateAtom.CastReader(target, PredicateAtom.TextReader), CalciteEvaluator.NumberCast, target))],
+                // A number's rendering starts with a sign or a digit, 30 as '30', -7 as '-7' and 1e30 as '1.0E30', which the text
+                // places it by against a string.
+                Modes: [new(CalciteEvaluator.Text, "", NumberFirstUnits)]),
             new("Calcite.JsonValueReadsStructureAsNull",
                 "JSON_VALUE without RETURNING answers SQL null for an object, an array, a JSON null and an absent path.",
                 CosmosAxiomTarget.Calcite, new(2026, 9, 7), "Measurements.CalciteJsonValueMeasurementTests.TheBareAccessorRendersEveryScalarAsText",
@@ -435,7 +454,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 "RETURNING asserts the type rather than converting to it: a scalar of another type raises, NULL ON ERROR notwithstanding, while an object answers null.",
                 CosmosAxiomTarget.Calcite, new(2026, 9, 7), "Measurements.CalciteJsonValueMeasurementTests.ReturningAssertsTheTypeAndOnErrorDoesNotGovernIt",
                 // Each typed reading of a type that asserts, read by the typed evaluator of its type (G7).
-                Evaluators: [.. TypedEvaluators()]),
+                Evaluators: [.. TypedEvaluators()],
+                // RETURNING DOUBLE raises over 30, which the reader holds as an int, so over a number the service returns as digits.
+                Modes: [TypedMode("DOUBLE", ReadingMode.RaisesOverDigits)]),
             new("Calcite.ArrayReturningNeverAnswersAnArray",
                 "An array RETURNING answers null over an array, an object, a null and an absent path, and raises over a scalar.",
                 CosmosAxiomTarget.Calcite, new(2026, 9, 15), "Measurements.CalciteJsonValueMeasurementTests.AnArrayReturningAnswersNullForAnArrayAndThrowsForAScalar"),
@@ -467,7 +488,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // window is loose by; one a cast truncated is not what it compares with (G8).
                 Comparands: [.. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosComparand(PredicateAtom.Outermost(PredicateAtom.CastReader(target, PredicateAtom.TextReader)), false))],
                 // Each cast read by the number cast's evaluator of its target (G7).
-                Evaluators: [.. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosCalciteEvaluator(PredicateAtom.CastReader(target, PredicateAtom.TextReader), CalciteEvaluator.NumberCast, target))]),
+                Evaluators: [.. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosCalciteEvaluator(PredicateAtom.CastReader(target, PredicateAtom.TextReader), CalciteEvaluator.NumberCast, target))],
+                // INTEGER and BIGINT parse an integer within the type, 2147483648 raising under INTEGER, and BIGINT reads text shaped
+                // as a timestamp as one; DOUBLE parses a double, compared as one and rounded from where its unit is whole.
+                Modes:
+                [
+                    ParseMode("INTEGER", ReadingMode.Saturates), ParseMode("BIGINT", ReadingMode.Saturates), ParseMode("BIGINT", ReadingMode.ReadsTimestamp),
+                    ParseMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)), ParseMode("DOUBLE", ReadingMode.RoundsFrom(WholeUnitFrom)),
+                ]),
             new("Calcite.ReturningDecimalParsesTheRendering",
                 "RETURNING DECIMAL parses the rendering as a BigDecimal, trimmed of every character up to U+0020, a string of digits among them, and raises only on what does not parse; it is typed DECIMAL(19, 0), so a literal compared with it is cast to scale zero.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 22), "Measurements.CalciteJsonValueMeasurementTests.ReturningDecimalParsesTheRendering",
@@ -475,7 +503,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // number, and one a cast that drops scale truncated (G8).
                 Comparands: [new(PredicateAtom.TypedReader("DECIMAL"), false), new(PredicateAtom.TypedReader("DECIMAL"), true)],
                 // A parse of the rendering, read by the number cast's evaluator of DECIMAL (G7).
-                Evaluators: [new(PredicateAtom.TypedReader("DECIMAL"), CalciteEvaluator.NumberCast, "DECIMAL")]),
+                Evaluators: [new(PredicateAtom.TypedReader("DECIMAL"), CalciteEvaluator.NumberCast, "DECIMAL")],
+                // The parse of a decimal, a literal compared with it cast to scale zero.
+                Modes: [ParseMode("DECIMAL", ReadingMode.ParsesDecimal)]),
 
             // ── What Calcite compares, in the columns the reader fills: the rendering check's Calcite side ──
 
@@ -486,7 +516,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // not one a cast truncated (G8).
                 Comparands: [new(PredicateAtom.TypedReader("DOUBLE"), false)],
                 // Each column's reading by the typed evaluator of its type, and DECIMAL's by the number cast's (G7).
-                Evaluators: [.. TypedEvaluators(), new(PredicateAtom.TypedReader("DECIMAL"), CalciteEvaluator.NumberCast, "DECIMAL")]),
+                Evaluators: [.. TypedEvaluators(), new(PredicateAtom.TypedReader("DECIMAL"), CalciteEvaluator.NumberCast, "DECIMAL")],
+                // How each column reads a number: an integer type by its value within its range, and one written with a point by its
+                // double, past 2^53 that double, so 9007199254740993.0 is 2^53 under BIGINT; DOUBLE and FLOAT by its double; REAL by
+                // its float; BOOLEAN a boolean as itself; and DECIMAL's column its text exactly, beside RETURNING DECIMAL's parse.
+                // RETURNING INTEGER reads an int's box, raising over 42.0, and RETURNING BIGINT a long's, raising over 42.
+                Modes:
+                [
+                    .. IntegerTypes.SelectMany(type => new[] { TypedMode(type, ReadingMode.NumberReads(ReadingMode.ByValue)), TypedMode(type, ReadingMode.ExactTo(ExactIntegersTo)) }),
+                    TypedMode("INTEGER", ReadingMode.NumberBox(ReadingMode.IntBox)), TypedMode("BIGINT", ReadingMode.NumberBox(ReadingMode.LongBox)),
+                    TypedMode("FLOAT", ReadingMode.NumberReads(ReadingMode.ByDouble)), TypedMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)),
+                    TypedMode("REAL", ReadingMode.NumberReads(ReadingMode.ByFloat)), TypedMode("BOOLEAN", ReadingMode.BooleanPoint), ParseMode("DECIMAL", ReadingMode.DecimalColumn),
+                ]),
             new("Calcite.RawStringEqualityIsOrdinal",
                 "A raw value in a VARIANT, an ANY or a VARCHAR column is equal to a string where it is the string with the same UTF-16 units, and to nothing else: not another case, not a trailing space, not a number, a boolean or a structure.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 20), "Measurements.CalciteVariantMeasurementTests.ARawValueIsEqualToTheStringOfItsUnitsAlone",
@@ -533,7 +574,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         false, [Class.String], Column.Comparisons(true, true), new Dictionary<Test, Truths>()),
                 ],
                 // The cast read by the raw text's evaluator, which its columns' readings take too (G7).
-                Evaluators: [new(CastOfRaw, CalciteEvaluator.RawText)]),
+                Evaluators: [new(CastOfRaw, CalciteEvaluator.RawText)],
+                // An ANY renders a number as its digits or as Java spells its double, starting with a sign or a digit, which the
+                // cast places it by against a string as the text does.
+                Modes: [new(CalciteEvaluator.RawText, "", NumberFirstUnits)]),
             new("Calcite.AParameterComparesAsItsComparand",
                 "Calcite types a parameter as the value it is compared with, and the driver binds a value to that type. A VARIANT's parameter is a VARIANT, which the driver writes from no .NET value: it binds null alone, and refuses a string, a number and a boolean before the statement runs, whatever is planned; and a VARIANT's ordering against a parameter fails to compile, whatever is bound, an absent path's row among it. An ANY's parameter holds the value bound as it is: unequal across types, an integer to its digits among them, and its ordering raises across types and over an object or an array. A VARCHAR column's parameter is a VARCHAR, a number or a boolean bound as its text, so 30 is equal to a stored \"30\"; a CHAR column's is its CHAR, of the column's length; and each fails the statement over any stored value but a string, null bound or not, so a CHAR column answers each class as a VARCHAR column does. A cast of a raw value to VARCHAR compares the text its column casts to with a VARCHAR parameter. A typed reading, a cast of the text and the text type theirs as their own type: the driver refuses a string bound to a number that it does not parse as one, and converts the rest, and each raises over a stored value where it raises against a literal. A value of a typed reading's type bound to its parameter is compared with each value of the type the column holds, TRUE or FALSE under =, <>, <, <=, > and >= and never failing the statement: an integer type's by its exact value, signed, 2^53 + 1 apart from 2^53, but a TINYINT's as an unsigned byte, as two TINYINT values compare; a FLOAT's and a DOUBLE's by its double, -0.0 equal to 0; a character type's by its UTF-16 units, unpadded; a boolean's false below true. A null bound is UNKNOWN wherever the value is read.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 11), "Measurements.CalciteParameterMeasurementTests.AParameterComparesAsItsComparand",
@@ -575,7 +619,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 "Text compares by UTF-16 code unit, as String.compareTo does: U+E000 and U+FFFD above U+1F600, which code point order puts above both, and 'true' and 'false' above 'bikes', '30' below.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 20), "Measurements.CalciteTextOrderMeasurementTests.TextComparesByUtf16Unit",
                 // The text and the cast of a raw value to it, each read by its evaluator, order as this row says (G7).
-                Evaluators: [new(PredicateAtom.TextReader, CalciteEvaluator.Text), new(CastOfRaw, CalciteEvaluator.RawText)]),
+                Evaluators: [new(PredicateAtom.TextReader, CalciteEvaluator.Text), new(CastOfRaw, CalciteEvaluator.RawText)],
+                // '30' below 'bikes': each places a number's rendering against a string by its first unit.
+                Modes: [new(CalciteEvaluator.Text, "", NumberFirstUnits), new(CalciteEvaluator.RawText, "", NumberFirstUnits)]),
             new("Calcite.TextPlacesCompareAsTheirStrings",
                 "A computed text place, UPPER or SUBSTRING of the accessor, and a VARCHAR or CHAR value compare as the strings they hold, by UTF-16 code unit as the accessor's text does: U+E000 and U+FFFD above U+1F600, 'B' below 'B ', '30' below 'BIKES'; LIKE matches each as the string it holds, nothing padded, as it does the accessor's text; each is null over a null and an absent path.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 8), "Measurements.CalciteReaderOrderMeasurementTests.ATextPlaceComparesAsTheStringItHolds",
@@ -632,6 +678,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(PredicateAtom.TypedReader("TINYINT"), CosmosReaderOrder.UnsignedValue),
                     new(PredicateAtom.TypedReader("DOUBLE"), CosmosReaderOrder.DoubleValue), new(PredicateAtom.TypedReader("FLOAT"), CosmosReaderOrder.DoubleValue),
                     new(PredicateAtom.TypedReader("BOOLEAN"), CosmosReaderOrder.BooleanValue), new(PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader), CosmosReaderOrder.BooleanValue),
+                ],
+                // How each reading reads the numbers it compares: a SMALLINT, INTEGER or BIGINT reading and the text cast to INTEGER or
+                // BIGINT by the integer's value, a DOUBLE or FLOAT reading by its double and REAL by its float, and a BOOLEAN reading a
+                // boolean as itself; RETURNING INTEGER an int's box and RETURNING BIGINT a long's, each raising over a number the reader
+                // holds in another: 4294967296.0 raises under RETURNING BIGINT; and RETURNING DOUBLE answering 0.1 and 1.5, numbers
+                // written with a point, as it raises over digits alone.
+                Modes:
+                [
+                    .. new[] { "SMALLINT", "INTEGER", "BIGINT" }.Select(type => TypedMode(type, ReadingMode.NumberReads(ReadingMode.ByValue))),
+                    .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.NumberReads(ReadingMode.ByValue))),
+                    TypedMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)), TypedMode("FLOAT", ReadingMode.NumberReads(ReadingMode.ByDouble)),
+                    TypedMode("REAL", ReadingMode.NumberReads(ReadingMode.ByFloat)), TypedMode("BOOLEAN", ReadingMode.BooleanPoint),
+                    TypedMode("INTEGER", ReadingMode.NumberBox(ReadingMode.IntBox)), TypedMode("BIGINT", ReadingMode.NumberBox(ReadingMode.LongBox)),
+                    TypedMode("DOUBLE", ReadingMode.RaisesOverDigits),
                 ]),
             new("Calcite.ANaNComparesAsNothingAlike",
                 "A double that is NaN, the text 'NaN' cast to DOUBLE, SQRT or POWER of a negative over any numeric reading, 0/0 over a FLOAT, REAL or DOUBLE column, compares as nothing alike, itself included: = < <= > >= FALSE and <> TRUE.",
@@ -827,7 +887,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 LikeUnits: [new("[", CosmosLikeUnit.Range)]),
             new("Service.IntegralNumbersReadBackAsHeld",
                 "A number reads back as the service holds it: 30, 30.0, 3e1 and 300e-1 read back 30, equal 30 and are IS_INTEGER, and -0 and -0.0 read back 0; an integer written without a point is held exactly, 9007199254740993 as itself, and one written with a point by the emulator as a double, 9007199254740993.0 as 9007199254740992, and by Azure as an int64 where it is one, 9007199254740993.0 as itself, IS_INTEGER either way; 1e20, 1E21 and 1.5e300 read back with an exponent and are not IS_INTEGER.",
-                CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Cases, "Measurements.CosmosJsonTypeMeasurementTests.IntegralNumbersReadBackAsHeld"),
+                CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Cases, "Measurements.CosmosJsonTypeMeasurementTests.IntegralNumbersReadBackAsHeld",
+                // What the evaluators read of a number as the service returns it: a whole one as its digits, which RETURNING DOUBLE
+                // raises over; one written with a point as its double on the emulator, 9007199254740993.0 as 2^53, so a parse may
+                // read a stored integer as its double from a binade below, where a double's unit is whole, and RETURNING DECIMAL
+                // reads a number's double and its digits apart past 2^53.
+                Modes:
+                [
+                    TypedMode("DOUBLE", ReadingMode.RaisesOverDigits),
+                    .. new[] { "INTEGER", "BIGINT", "DOUBLE", "DECIMAL" }.Select(target => ParseMode(target, ReadingMode.RoundsFrom(WholeUnitFrom))),
+                    ParseMode("DECIMAL", ReadingMode.ExactTo(ExactIntegersTo)),
+                ]),
             new("Service.TwoPathsCompareAsAPathAndALiteral",
                 "c.v op c.w answers as c.v op the value at w written as a literal, for each of =, !=, <, <=, > and >=, over every kind of value on either side, an absent path included, and as c.w op' c.v with the comparator mirrored (< and >, <= and >=), so a right side no literal can be, null, an object, an array or an absent path, reads as the left compared with it the other way round. A pair with either side absent is undefined, both absent included; against null = is true of a null alone, != of everything else, <= and >= true of a null and < and > false of one, each ordering undefined over the rest.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Pairs, "Measurements.CosmosJsonTypeMeasurementTests.TwoPathsCompareAsAPathAndALiteral",
