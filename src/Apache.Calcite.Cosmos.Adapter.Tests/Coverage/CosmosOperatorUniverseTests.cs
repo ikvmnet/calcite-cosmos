@@ -33,11 +33,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     public class CosmosOperatorUniverseTests
     {
 
-        /// <summary>What each source holds at Calcite's snapshot build 355, counted under the first source an operator came from.</summary>
-        static readonly Dictionary<string, int> AtBuild355 = new(StringComparer.Ordinal)
+        /// <summary>What each source holds, counted under the first source an operator came from, as <c>operator-universe.tsv</c> records it.</summary>
+        static readonly Dictionary<string, int> HeldBySource = new(StringComparer.Ordinal)
         {
             [CosmosOperatorUniverse.Standard] = 332,
-            [CosmosOperatorUniverse.Library] = 456,
+            [CosmosOperatorUniverse.Library] = 458,
             [CosmosOperatorUniverse.Cosmos] = 21,
             [CosmosOperatorUniverse.Geography] = 144,
             [CosmosOperatorUniverse.Internal] = 24,
@@ -46,8 +46,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// The universe is what the running Calcite holds, operator by operator: the keys and their sources equal
-        /// <c>operator-universe.tsv</c>, and the counts by source those at build 355. A snapshot that adds or removes an
-        /// operator fails here first, listing it.
+        /// <c>operator-universe.tsv</c>, and so do the counts by source. A snapshot that adds or removes an operator fails
+        /// here first, listing it.
         /// </summary>
         [Fact]
         public void TheUniverseHoldsWhatTheRunningCalciteHolds()
@@ -57,12 +57,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             running.Except(recorded).Select(line => "added: " + line)
                 .Concat(recorded.Except(running).Select(line => "removed: " + line))
-                .Should().BeEmpty("the universe is read from the running Calcite, and operator-universe.tsv records it at build 355");
+                .Should().BeEmpty("the universe is read from the running Calcite, and operator-universe.tsv records it");
 
             CosmosOperatorUniverse.All.GroupBy(op => CosmosOperatorUniverse.SourcesOf(op)[0])
                 .ToDictionary(g => g.Key, g => g.Count())
-                .Should().Equal(AtBuild355);
-            CosmosOperatorUniverse.All.Should().HaveCount(986);
+                .Should().Equal(HeldBySource);
+            CosmosOperatorUniverse.All.Should().HaveCount(988);
         }
 
         /// <summary>
@@ -118,7 +118,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Apache.Calcite.Geography.Schema.GeographySchema.AddTo(root.plus());
             var reader = new CalciteCatalogReader(root, java.util.Collections.emptyList(), new JavaTypeFactoryImpl(), new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties()));
             var declared = reader.getOperatorList().toArray().OfType<SqlUserDefinedFunction>().ToList();
-            declared.Should().HaveCount(AtBuild355[CosmosOperatorUniverse.Geography]);
+            declared.Should().HaveCount(HeldBySource[CosmosOperatorUniverse.Geography]);
             foreach (var wrapping in declared)
             {
                 CosmosOperatorUniverse.Holds(wrapping).Should().BeTrue("{0} is the geography table's", wrapping.getName());
@@ -146,7 +146,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             var table = Apache.Calcite.FullText.Sql.FullTextOperatorTable.Instance().getOperatorList().toArray().Cast<SqlOperator>().ToList();
             var fullText = CosmosOperatorUniverse.All.Where(op => CosmosOperatorUniverse.SourcesOf(op)[0] == CosmosOperatorUniverse.FullText).ToList();
-            fullText.Should().HaveCount(AtBuild355[CosmosOperatorUniverse.FullText]).And.OnlyContain(op => table.Any(t => ReferenceEquals(t, op)));
+            fullText.Should().HaveCount(HeldBySource[CosmosOperatorUniverse.FullText]).And.OnlyContain(op => table.Any(t => ReferenceEquals(t, op)));
             fullText.Select(CosmosOperatorKey.Of).Should().Equal(fullText.Select(op => op.getName()));
             Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContainsAll.getOperandCountRange().getMax().Should().Be(-1, "the package's operator takes any number of keywords");
 
@@ -759,7 +759,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         [Fact]
         public void APlanarSpatialCandidateCarriesTodosVerdict()
         {
-            var planar = CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && CosmosOperatorKey.NameOf(row.Key).StartsWith("ST_", StringComparison.Ordinal)).ToList();
+            var planar = CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && Planar(row.Key)).ToList();
 
             planar.Select(row => row.Key).Should().BeEquivalentTo("ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN");
             planar.Should().OnlyContain(row => row.Reason.Contains("different geometry") && row.Source.Contains("TODO.md:906"));
@@ -780,8 +780,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             };
 
             foreach (var (holds, line) in families)
-                CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None && holds(CosmosOperatorKey.NameOf(row.Key)))
+                CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None && holds(CosmosOperatorKey.NameOf(row.Key)) && (line != "TODO.md:906" || Planar(row.Key)))
                     .Should().NotBeEmpty().And.OnlyContain(row => row.Source == line, "TODO.md records the family at {0}", line);
+        }
+
+        /// <summary>Whether a key is of Calcite's planar <c>ST_*</c> surface: a spatial name, and not one of Calcite's own geography functions.</summary>
+        static bool Planar(string key) =>
+            CosmosOperatorKey.NameOf(key).StartsWith("ST_", StringComparison.Ordinal) && (CosmosOperatorKey.OperatorOf(key) is not { } op || OperatorCrossingWriter.IsCalcitesGeography(op) == false);
+
+        /// <summary>
+        /// Calcite's own geography functions, which its spatial library declares beside the planar ones under their names,
+        /// are not the planar surface: no row of theirs carries <c>TODO.md</c>'s planar verdict or line. A geography's type is
+        /// the name GeoJSON gives it in capitals, which Calcite computes in process at the running build for each of GeoJSON's
+        /// seven, so its candidate reads the GeoJSON object's <c>type</c>.
+        /// </summary>
+        [Fact]
+        public void CalcitesGeographyIsNotThePlanarSurface()
+        {
+            var geography = CosmosOperatorUniverse.All.Where(OperatorCrossingWriter.IsCalcitesGeography).ToList();
+            geography.Select(op => op.getName()).Should().Contain(["ST_GEOMETRYTYPE", "ST_ISEMPTY"]);
+            geography.SelectMany(op => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)))
+                .Should().NotBeEmpty().And.OnlyContain(row => row.Source.Contains("TODO.md:906") == false && row.Reason.Contains("different geometry") == false);
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(geography.Single(op => op.getName() == "ST_GEOMETRYTYPE"))).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "UPPER($0.type)" && row.Closer == "PR 7");
+
+            var value = java.lang.Class.forName("org.apache.calcite.runtime.GeographyValue");
+            var make = value.getConstructor(java.lang.Class.forName("org.locationtech.jts.geom.Geometry"));
+            var type = value.getMethod("geometryType", value);
+            var reader = new org.locationtech.jts.io.WKTReader();
+            foreach (var (geoJson, wkt) in new[] { ("Point", "POINT (1 2)"), ("LineString", "LINESTRING (0 0, 1 1)"), ("Polygon", "POLYGON ((0 0, 1 0, 1 1, 0 0))"), ("MultiPoint", "MULTIPOINT ((0 0), (1 1))"), ("MultiLineString", "MULTILINESTRING ((0 0, 1 1), (2 2, 3 3))"), ("MultiPolygon", "MULTIPOLYGON (((0 0, 1 0, 1 1, 0 0)))"), ("GeometryCollection", "GEOMETRYCOLLECTION (POINT (1 2))") })
+                ((string)type.invoke(null, [make.newInstance([reader.read(wkt)])])).Should().Be(geoJson.ToUpperInvariant(), "Calcite names a geography's type as GeoJSON does, in capitals");
         }
 
         /// <summary>

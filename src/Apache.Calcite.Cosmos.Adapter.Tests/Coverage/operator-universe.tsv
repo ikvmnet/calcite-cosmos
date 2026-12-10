@@ -387,7 +387,8 @@ ST_FORCE2D	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_FORCE3D	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_FURTHESTCOORDINATE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_GEOMETRYN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-ST_GEOMETRYTYPE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeometryType(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_GEOMETRYTYPECODE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_GEOMFROMEWKB	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_GEOMFROMEWKT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
@@ -406,7 +407,8 @@ ST_INTERSECTION	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_INTERSECTS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_IS3D	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_ISCLOSED	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
-ST_ISEMPTY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISEMPTY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_IsEmpty(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISEMPTY#fn:org.apache.calcite.runtime.GeographyValue.isEmpty(org.apache.calcite.runtime.GeographyValue)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_ISRECTANGLE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_ISRING	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
 ST_ISSIMPLE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction

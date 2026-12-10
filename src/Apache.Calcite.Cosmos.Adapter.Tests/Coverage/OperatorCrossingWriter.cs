@@ -174,6 +174,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlLibraryOperators.ILIKE"], Shape, "STARTSWITH", "ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
             new(["@SqlLibraryOperators.NOT_ILIKE"], Shape, "NOT, STARTSWITH", "NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
 
+            // Calcite's own geography, which is not the planar surface: a geography's type, as GeoJSON names it.
+            new(["ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)"], Shape, "UPPER, .property", "UPPER($0.type)", "PR 7", Review, "only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point"),
+
             // The geography functions the service computes as GeoJSON.
             new(["CLR_ST_GEOG_X"], Shape, ".property, [index]", "$0.coordinates[0]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
             new(["CLR_ST_GEOG_Y"], Shape, ".property, [index]", "$0.coordinates[1]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
@@ -257,12 +260,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("TODO.md:905", new[] { "SAFE_ADD", "SAFE_SUBTRACT", "SAFE_MULTIPLY", "SAFE_DIVIDE", "SAFE_NEGATE" }),
         }.SelectMany(p => p.Item2.Select(name => (Name: name, Line: p.Item1))).ToDictionary(p => p.Name, p => p.Line, StringComparer.Ordinal);
 
-        /// <summary>The families <c>TODO.md</c> records as having no Cosmos form by their names' prefix: the whole <c>MAP_*</c> family and the planar <c>ST_*</c> surface.</summary>
+        /// <summary>
+        /// The families <c>TODO.md</c> records as having no Cosmos form by their names' prefix: the whole <c>MAP_*</c>
+        /// family and the planar <c>ST_*</c> surface, which Calcite's own geography is not.
+        /// </summary>
         static readonly (string Prefix, string Line)[] NoFormFamilies = [("MAP_", "TODO.md:902"), ("ST_", "TODO.md:906")];
 
-        /// <summary>The line of <c>TODO.md</c> that records a name as having no Cosmos form, by the name or its family; none for a name it does not.</summary>
-        static string? NoFormLine(string name) =>
-            NoFormLines.TryGetValue(name, out var line) ? line : NoFormFamilies.Where(f => name.StartsWith(f.Prefix, StringComparison.Ordinal)).Select(f => f.Line).FirstOrDefault();
+        /// <summary>The line of <c>TODO.md</c> that records an operator as having no Cosmos form, by its name or its family; none for one it does not.</summary>
+        static string? NoFormLine(SqlOperator op) =>
+            NoFormLines.TryGetValue(op.getName(), out var line)
+                ? line
+                : IsCalcitesGeography(op) ? null : NoFormFamilies.Where(f => op.getName().StartsWith(f.Prefix, StringComparison.Ordinal)).Select(f => f.Line).FirstOrDefault();
+
+        /// <summary>
+        /// Whether an operator is one of Calcite's own geography functions, which its spatial library declares beside the
+        /// planar ones under their names, each a method of <c>GeographyValue</c>.
+        /// </summary>
+        internal static bool IsCalcitesGeography(SqlOperator op) =>
+            op is org.apache.calcite.sql.validate.SqlUserDefinedFunction wrapping && wrapping.getFunction() is org.apache.calcite.schema.impl.ReflectiveFunctionBase function
+            && function.method.getDeclaringClass().getName() == "org.apache.calcite.runtime.GeographyValue";
 
         /// <summary>
         /// Writes the crossing to the file <c>COSMOS_OPERATOR_CROSSING</c> names, or <c>TestResults/coverage/operator-crossing.tsv</c>,
@@ -332,7 +348,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var transcribed in Transcriptions)
                 foreach (var name in transcribed.Operators)
                 {
-                    var matched = universe.Where(op => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(op) == name[1..] : op.getName() == name).ToList();
+                    var matched = universe.Where(op => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(op) == name[1..] : name.Contains(CosmosOperatorKey.FieldSeparator) ? keys[op] == name : op.getName() == name).ToList();
                     if (matched.Count == 0)
                         report.Add($"transcribed name no operator carries: {name} ({transcribed.Source})");
 
@@ -378,7 +394,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
-                    crossing.Add(new Row(keys[op], None, [], "", NotPublished, today[op], "", "", NoFormLine(op.getName()) ?? "generated"));
+                    crossing.Add(new Row(keys[op], None, [], "", NotPublished, today[op], "", "", NoFormLine(op) ?? "generated"));
             }
 
             crossing.AddRange(CompositionRows.Select(c => new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source)));

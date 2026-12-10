@@ -309,7 +309,8 @@ ST_FORCE2D	none			not in the published list, 2026-04-16	refuses: Unsupported fun
 ST_FORCE3D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_FORCE3D'.			TODO.md:906
 ST_FURTHESTCOORDINATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_FURTHESTCOORDINATE'.			TODO.md:906
 ST_GEOMETRYN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYN'.			TODO.md:906
-ST_GEOMETRYTYPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYTYPE'.			TODO.md:906
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeometryType(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYTYPE'.			TODO.md:906
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)	shape	UPPER, .property	UPPER($0.type)	only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point	refuses: Unsupported function 'ST_GEOMETRYTYPE'.		PR 7	review of the published list
 ST_GEOMETRYTYPECODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMETRYTYPECODE'.			TODO.md:906
 ST_GEOMFROMEWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMEWKB'.			TODO.md:906
 ST_GEOMFROMEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_GEOMFROMEWKT'.			TODO.md:906
@@ -328,7 +329,8 @@ ST_INTERSECTION	none			not in the published list, 2026-04-16	refuses: Unsupporte
 ST_INTERSECTS	rename	ST_INTERSECTS		TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name	refuses: Unsupported function 'ST_INTERSECTS'.		PR 6	name; TODO.md:906
 ST_IS3D	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_IS3D'.			TODO.md:906
 ST_ISCLOSED	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISCLOSED'.			TODO.md:906
-ST_ISEMPTY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISEMPTY'.			TODO.md:906
+ST_ISEMPTY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_IsEmpty(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISEMPTY'.			TODO.md:906
+ST_ISEMPTY#fn:org.apache.calcite.runtime.GeographyValue.isEmpty(org.apache.calcite.runtime.GeographyValue)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISEMPTY'.			generated
 ST_ISRECTANGLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISRECTANGLE'.			TODO.md:906
 ST_ISRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISRING'.			TODO.md:906
 ST_ISSIMPLE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ISSIMPLE'.			TODO.md:906

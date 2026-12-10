@@ -8061,12 +8061,11 @@ digest that does not move; `RenderingGenerateTests` over the three conjuncts thr
 **Scope is set by enumeration, on both sides.** Calcite's half is every operator it can hand the adapter, read at run
 time from its own tables by `Metadata/CosmosOperatorUniverse.cs`: the standard table, every library's, the adapter's own
 operators, the geography package's, the internal operators `SqlInternalOperators` declares and no table lists, and the
-full-text package's. 986 at Calcite's snapshot build 355, and
-`CosmosOperatorUniverseTests.TheUniverseHoldsWhatTheRunningCalciteHolds` fails, listing each one, when a snapshot adds or
-removes any. One field is left out, `UNNEST_WITH_ORDINALITY`, which Calcite's own equality takes to be `UNNEST` and no Rex
-call carries. Cosmos's half is the published query language, transcribed into `Sql/cosmos-functions.tsv` with each page's
-revision date: its functions, the operators and keywords that stand in an expression, and the clause forms that read an
-array.
+full-text package's. `CosmosOperatorUniverseTests.TheUniverseHoldsWhatTheRunningCalciteHolds` fails, listing each one,
+when a snapshot adds or removes any. One field is left out, `UNNEST_WITH_ORDINALITY`, which Calcite's own equality takes
+to be `UNNEST` and no Rex call carries. Cosmos's half is the published query language, transcribed into
+`Sql/cosmos-functions.tsv` with each page's revision date: its functions, the operators and keywords that stand in an
+expression, and the clause forms that read an array.
 
 **A schema function is held through its function.** Calcite wraps a function a schema declares in a
 `SqlUserDefinedFunction` of its own each time it validates a call naming it, so no wrapping is the same object twice. The
