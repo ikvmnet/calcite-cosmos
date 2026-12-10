@@ -8106,10 +8106,11 @@ neither names a function. A write is a rename only where it applies one name to 
 that changes or reorders them is a shape, and one that is wrong today is no candidate: the prefix test the negated and
 case-blind pattern matches write, and the element the library's item operators read, off their base or where Calcite
 raises. Their flags promise less than their names: `SAFE_OFFSET` raises at an array's length, and all four raise over a
-value that is not an array, so each element access carries those values as its caveat. A key none of these reaches reads
-"none", not in the published list, with its latest revision. Rows that name a combination of operators rather than one,
-`STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form
-is named by a row or says why no Calcite expression stands for it.
+value that is not an array, so each element access carries those values as its caveat, as every form that holds over
+part of what its operator takes says where, Calcite's integer arithmetic wrapping or raising on overflow among them. A
+key none of these reaches reads "none", not in the published list, with its latest revision. Rows that name a
+combination of operators rather than one, `STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor of a
+quotient, are compositions. Every published form is named by a row or says why no Calcite expression stands for it.
 
 **A candidate is only a candidate.** Nothing is sent on the crossing. Each candidate row names the pull request whose
 measurements decide it, and until a measured row says a form answers as Calcite does, the spelling table and the

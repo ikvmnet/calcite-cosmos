@@ -148,13 +148,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             // What a review of the published list finds a form for.
             new(["RLIKE", "REGEXP", "REGEXP_LIKE"], Shape, "REGEXMATCH", "", "PR 7", Review),
-            new(["@SqlStdOperatorTable.PLUS"], Shape, "INTADD", "INTADD($0, $1)", "PR 7", Review),
-            new(["@SqlStdOperatorTable.MINUS"], Shape, "INTSUB", "INTSUB($0, $1)", "PR 7", Review),
-            new(["@SqlStdOperatorTable.MULTIPLY"], Shape, "INTMUL", "INTMUL($0, $1)", "PR 7", Review),
-            new(["@SqlStdOperatorTable.DIVIDE", "@SqlStdOperatorTable.DIVIDE_INTEGER", "@SqlStdOperatorTable.CHECKED_DIVIDE", "@SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER"], Shape, "INTDIV", "INTDIV($0, $1)", "PR 7", Review),
+            new(["@SqlStdOperatorTable.PLUS"], Shape, "INTADD", "INTADD($0, $1)", "PR 7", Review, Wraps),
+            new(["@SqlStdOperatorTable.MINUS"], Shape, "INTSUB", "INTSUB($0, $1)", "PR 7", Review, Wraps),
+            new(["@SqlStdOperatorTable.MULTIPLY"], Shape, "INTMUL", "INTMUL($0, $1)", "PR 7", Review, Wraps),
+            new(["@SqlStdOperatorTable.DIVIDE", "@SqlStdOperatorTable.DIVIDE_INTEGER", "@SqlStdOperatorTable.CHECKED_DIVIDE", "@SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER"], Shape, "INTDIV", "INTDIV($0, $1)", "PR 7", Review,
+                "only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both"),
             new(["@SqlStdOperatorTable.MOD"], Shape, "%", "%($0, $1)", "PR 6", Review),
             new(["@SqlStdOperatorTable.MOD"], Shape, "INTMOD", "INTMOD($0, $1)", "PR 7", Review),
-            new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review),
+            new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review, "only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured (TODO.md:775)"),
             new(["@SqlStdOperatorTable.CASE"], Shape, "?:, IIF", "?:($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
             new(["@SqlStdOperatorTable.ITEM"], Shape, ".property", "$0.$1", "PR 6", Review, "a character key: only where $0 is an object or null: Calcite raises over an array"),
@@ -183,6 +184,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlLibraryOperators.ILIKE"], Shape, "STARTSWITH", "ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
             new(["@SqlLibraryOperators.NOT_ILIKE"], Shape, "NOT, STARTSWITH", "NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
 
+            // A published form of the operator's name that holds over part of what the operator takes, by the review.
+            new(["@SqlStdOperatorTable.PLUS"], Rename, "+", "", "PR 6", Review, Wraps),
+            new(["@SqlStdOperatorTable.MINUS", "@SqlStdOperatorTable.UNARY_MINUS"], Rename, "-", "", "PR 6", Review, Wraps),
+            new(["@SqlStdOperatorTable.MULTIPLY"], Rename, "*", "", "PR 6", Review, Wraps),
+            new(["@SqlStdOperatorTable.CHECKED_PLUS"], Rename, "+", "", "PR 6", Review, Raises),
+            new(["@SqlStdOperatorTable.CHECKED_MINUS", "@SqlStdOperatorTable.CHECKED_UNARY_MINUS"], Rename, "-", "", "PR 6", Review, Raises),
+            new(["@SqlStdOperatorTable.CHECKED_MULTIPLY"], Rename, "*", "", "PR 6", Review, Raises),
+            new(["@SqlStdOperatorTable.DIVIDE"], Rename, "/", "", "PR 6", Review, "only where an operand is not an integer: over two integers Calcite truncates"),
+            new(["@SqlStdOperatorTable.LIKE"], Rename, "LIKE", "", "PR 6", Review, "only over a pattern that holds no [: the service reads [...] as a range of characters, which SQL does not (TODO.md:772)"),
+            new(["@SqlStdOperatorTable.FLOOR", "@SqlLibraryOperators.FLOOR_BIG_QUERY"], Rename, "FLOOR", "", "PR 6", Review, "only over a number: Calcite's also rounds a datetime down to a unit"),
+            new(["@SqlStdOperatorTable.CEIL", "@SqlLibraryOperators.CEIL_BIG_QUERY"], Rename, "CEILING", "", "PR 6", Review, "only over a number: Calcite's also rounds a datetime up to a unit"),
+            new(["@SqlLibraryOperators.REVERSE_SPARK"], Rename, "REVERSE", "", "PR 6", Review, "only over a string: Spark's also reverses an array, which the service's does not"),
+
             // Calcite's own geography, which is not the planar surface: a geography's type, as GeoJSON names it.
             new(["ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)"], Shape, "UPPER, .property", "UPPER($0.type)", "PR 7", Review, "only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point"),
 
@@ -197,6 +211,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 "{\"type\": \"LineString\", \"coordinates\": [" + string.Join(", ", Enumerable.Range(0, n).Select(i => $"${i}.coordinates")) + "]}", "PR 7", Review,
                 "only where each operand is a point and none is null: the package takes the first coordinate of any shape, and answers null over a null")),
         ];
+
+        /// <summary>The caveat of a form of Calcite's integer arithmetic, which wraps where the result leaves the type.</summary>
+        const string Wraps = "over integers, only where the exact result lies within their type: Calcite wraps on overflow";
+
+        /// <summary>The caveat of a form of Calcite's checked integer arithmetic, which raises where the result leaves the type.</summary>
+        const string Raises = "over integers, only where the exact result lies within their type: Calcite raises on overflow";
 
         /// <summary>The caveat of a point written as GeoJSON.</summary>
         const string Point = "only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90";

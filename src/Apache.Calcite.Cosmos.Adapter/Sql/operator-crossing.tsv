@@ -11,14 +11,14 @@ FILTER	none			not in the published list, 2026-04-16	refuses: Unsupported functio
 GROUPING	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 GROUPING_ID	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ||	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	today's spelling
-/#DIVIDE	rename	/			writes (value): (c.d0 / @p0)		PR 6	name; today's spelling
-/#DIVIDE	shape	INTDIV	INTDIV($0, $1)		writes (value): (c.d0 / @p0)		PR 7	review of the published list
-/#CHECKED_DIVIDE	shape	INTDIV	INTDIV($0, $1)		refuses: Unsupported function '/'.		PR 7	review of the published list
+/#DIVIDE	rename	/		only where an operand is not an integer: over two integers Calcite truncates	writes (value): (c.d0 / @p0)		PR 6	name; today's spelling; review of the published list
+/#DIVIDE	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	writes (value): (c.d0 / @p0)		PR 7	review of the published list
+/#CHECKED_DIVIDE	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	refuses: Unsupported function '/'.		PR 7	review of the published list
 %	rename	%			writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
 RAND_INTEGER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'RAND_INTEGER'.			generated
 RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
-/INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
-/INT#CHECKED_DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		refuses: Unsupported function '/INT'.		PR 7	review of the published list
+/INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
+/INT#CHECKED_DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	refuses: Unsupported function '/INT'.		PR 7	review of the published list
 DOT	shape	.property	$0.$1		no sample: no profile builds a call and its checker states no families		PR 6	review of the published list
 =	rename	=			writes (filter): (c.t0 = @p0)		PR 6	name; today's spelling
 >	rename	>			writes (filter): (c.t0 > @p0)		PR 6	name; today's spelling
@@ -41,20 +41,20 @@ SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @
 <> ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 <	rename	<			writes (filter): (c.t0 < @p0)		PR 6	name; today's spelling
 <=	rename	<=			writes (filter): (c.t0 <= @p0)		PR 6	name; today's spelling
--#MINUS	rename	-			writes (value): (c.n0 - @p0)		PR 6	name; today's spelling
--#MINUS	shape	INTSUB	INTSUB($0, $1)		writes (value): (c.n0 - @p0)		PR 7	review of the published list
--#CHECKED_MINUS	rename	-			refuses: Unsupported function '-'.		PR 6	name
--#UNARY_MINUS	rename	-			writes (value): (-c.t0)		PR 6	name; today's spelling
--#CHECKED_UNARY_MINUS	rename	-			refuses: Unsupported function '-'.		PR 6	name
+-#MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 - @p0)		PR 6	name; today's spelling; review of the published list
+-#MINUS	shape	INTSUB	INTSUB($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 - @p0)		PR 7	review of the published list
+-#CHECKED_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '-'.		PR 6	name; review of the published list
+-#UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (-c.t0)		PR 6	name; today's spelling; review of the published list
+-#CHECKED_UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '-'.		PR 6	name; review of the published list
 -#MINUS_DATE	stored-form rewrite	DATETIMEDIFF	-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)		writes (value): (c.ts0 - c.ts0)		PR 8	review of the published list
-*#MULTIPLY	rename	*			writes (value): (c.n0 * @p0)		PR 6	name; today's spelling
-*#MULTIPLY	shape	INTMUL	INTMUL($0, $1)		writes (value): (c.n0 * @p0)		PR 7	review of the published list
-*#CHECKED_MULTIPLY	rename	*			refuses: Unsupported function '*'.		PR 6	name
+*#MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 * @p0)		PR 6	name; today's spelling; review of the published list
+*#MULTIPLY	shape	INTMUL	INTMUL($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 * @p0)		PR 7	review of the published list
+*#CHECKED_MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '*'.		PR 6	name; review of the published list
 <>	shape	IS_DEFINED, AND, NOT, IS_NULL, IS_PRIMITIVE, !=			writes (filter): (IS_DEFINED(c.t0) AND NOT IS_NULL(c.t0) AND IS_PRIMITIVE(c.t0) AND (c.t0 != @p0))		PR 6	today's spelling
 OR	rename	OR			writes (filter): (c.b0 OR @p0)		PR 6	name; today's spelling
-+#PLUS	rename	+			writes (value): (c.n0 + @p0)		PR 6	name; today's spelling
-+#PLUS	shape	INTADD	INTADD($0, $1)		writes (value): (c.n0 + @p0)		PR 7	review of the published list
-+#CHECKED_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
++#PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 + @p0)		PR 6	name; today's spelling; review of the published list
++#PLUS	shape	INTADD	INTADD($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 + @p0)		PR 7	review of the published list
++#CHECKED_PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '+'.		PR 6	name; review of the published list
 +#DATETIME_PLUS	stored-form rewrite	DATETIMEADD	+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)		no sample: an operand of a family the probe holds no value of: DATETIME_INTERVAL		PR 8	review of the published list
 +#UNARY_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
 MEMBER OF	shape	ARRAY_CONTAINS	ARRAY_CONTAINS($1, $0)		writes (filter): ARRAY_CONTAINS(@p0, c.t0)		PR 6	today's spelling
@@ -155,7 +155,7 @@ JSON_ARRAYAGG_ABSENT_ON_NULL	none			not in the published list, 2026-04-16	refuse
 BETWEEN ASYMMETRIC	shape	BETWEEN	BETWEEN($0, $1, $2)		refuses: Unsupported function 'BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
 NOT BETWEEN ASYMMETRIC	shape	NOT, BETWEEN	NOT(BETWEEN($0, $1, $2))		refuses: Unsupported function 'NOT BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
 NOT LIKE	shape	NOT, STARTSWITH	NOT LIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p'))	only over a literal pattern with no escape whose one wildcard is a trailing %	writes (filter): STARTSWITH(c.t0, @p0)		PR 7	review of the published list
-LIKE	rename	LIKE			writes (filter): STARTSWITH(c.t0, @p0)		PR 6	name
+LIKE	rename	LIKE		only over a pattern that holds no [: the service reads [...] as a range of characters, which SQL does not (TODO.md:772)	writes (filter): STARTSWITH(c.t0, @p0)		PR 6	name; review of the published list
 LIKE	shape	STARTSWITH	LIKE($0, 'p%') -> STARTSWITH($0, 'p')	only over a literal pattern with no escape whose one wildcard is a trailing %	writes (filter): STARTSWITH(c.t0, @p0)		PR 6	today's spelling; review of the published list
 SIMILAR TO	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SIMILAR TO'.			generated
 POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'POSIX REGEX CASE SENSITIVE'.			generated
@@ -204,10 +204,10 @@ TRUNCATE	rename	TRUNC			writes (value): TRUNC(c.n0)		PR 6	today's spelling
 PI	rename	PI			writes (value): PI()		PR 6	name; today's spelling
 TYPEOF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TYPEOF'.			generated
 VARIANTNULL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'VARIANTNULL'.			generated
-COALESCE	shape	??	??($0, $1)		refuses: Unsupported function 'COALESCE'.		PR 10	review of the published list
-FLOOR#FLOOR	rename	FLOOR			writes (value): FLOOR(c.n0)		PR 6	name; today's spelling
+COALESCE	shape	??	??($0, $1)	only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured (TODO.md:775)	refuses: Unsupported function 'COALESCE'.		PR 10	review of the published list
+FLOOR#FLOOR	rename	FLOOR		only over a number: Calcite's also rounds a datetime down to a unit	writes (value): FLOOR(c.n0)		PR 6	name; today's spelling; review of the published list
 FLOOR#FLOOR	stored-form rewrite	DATETIMEBIN			writes (value): FLOOR(c.n0)		PR 8	TODO.md:852
-CEIL#CEIL	rename	CEILING			writes (value): CEILING(c.n0)		PR 6	today's spelling
+CEIL#CEIL	rename	CEILING		only over a number: Calcite's also rounds a datetime up to a unit	writes (value): CEILING(c.n0)		PR 6	today's spelling; review of the published list
 USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'USER'.			generated
 CURRENT_USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_USER'.			generated
 SESSION_USER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SESSION_USER'.			generated
@@ -464,8 +464,8 @@ STARTS_WITH	rename	STARTSWITH			refuses: Unsupported function 'STARTS_WITH'.		PR
 STARTSWITH	rename	STARTSWITH			refuses: Unsupported function 'STARTSWITH'.		PR 6	name; TODO.md:819
 PARSE_URL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_URL'.			TODO.md:892
 FIND_IN_SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FIND_IN_SET'.			TODO.md:892
-CEIL#CEIL_BIG_QUERY	rename	CEILING			writes (value): CEILING(c.n0)		PR 6	today's spelling
-FLOOR#FLOOR_BIG_QUERY	rename	FLOOR			writes (value): FLOOR(c.n0)		PR 6	name; today's spelling
+CEIL#CEIL_BIG_QUERY	rename	CEILING		only over a number: Calcite's also rounds a datetime up to a unit	writes (value): CEILING(c.n0)		PR 6	today's spelling; review of the published list
+FLOOR#FLOOR_BIG_QUERY	rename	FLOOR		only over a number: Calcite's also rounds a datetime down to a unit	writes (value): FLOOR(c.n0)		PR 6	name; today's spelling; review of the published list
 FLOOR#FLOOR_BIG_QUERY	stored-form rewrite	DATETIMEBIN			writes (value): FLOOR(c.n0)		PR 8	TODO.md:852
 TRANSLATE3	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TRANSLATE3'.			TODO.md:892
 JSON_TYPE#SqlLibraryOperators.JSON_TYPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
@@ -570,7 +570,7 @@ ARRAY_POSITION	none			not in the published list, 2026-04-16	refuses: Unsupported
 ARRAY_PREPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_PREPEND'.			TODO.md:892
 ARRAY_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REMOVE'.			TODO.md:892
 ARRAY_REPEAT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REPEAT'.			TODO.md:892
-ARRAY_REVERSE	shape	REVERSE		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'ARRAY_REVERSE'.		PR 7	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
+ARRAY_REVERSE	shape	REVERSE		adopted by meaning, unreviewed over this operator's own operands; only over a string: Spark's also reverses an array, which the service's does not	refuses: Unsupported function 'ARRAY_REVERSE'.		PR 7	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
 ARRAY_SIZE	rename	ARRAY_LENGTH			refuses: Unsupported function 'ARRAY_SIZE'.		PR 6	TODO.md:821
 ARRAY_SLICE	rename	ARRAY_SLICE			writes (value): ARRAY_SLICE(c.a0, c.n0, @p0)		PR 6	name; today's spelling
 ARRAY_UNION	rename	SETUNION			writes (value): SETUNION(c.a0, c.a0)		PR 6	today's spelling
@@ -588,7 +588,7 @@ MAP_FROM_ENTRIES	none			not in the published list, 2026-04-16	no sample: no prof
 STR_TO_MAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'STR_TO_MAP'.			generated
 SUBSTRING_INDEX	shape	SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER			refuses: Unsupported function 'SUBSTRING_INDEX'.		PR 7	TODO.md:835
 REVERSE#REVERSE	rename	REVERSE			writes (value): REVERSE(c.t0)		PR 6	name; today's spelling
-REVERSE#REVERSE_SPARK	rename	REVERSE			writes (value): REVERSE(c.t0)		PR 6	name; today's spelling
+REVERSE#REVERSE_SPARK	rename	REVERSE		only over a string: Spark's also reverses an array, which the service's does not	writes (value): REVERSE(c.t0)		PR 6	name; today's spelling; review of the published list
 LEVENSHTEIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LEVENSHTEIN'.			TODO.md:892
 FROM_BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FROM_BASE64'.			TODO.md:892
 TO_BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_BASE64'.			TODO.md:892
@@ -616,7 +616,7 @@ FORMAT_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupport
 FORMAT_DATETIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_DATETIME'.			generated
 TIMESTAMP_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_ADD'.		PR 8	TODO.md:850
 DATE_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'DATE_TRUNC'.		PR 8	TODO.md:852
-TIME_TRUNC	shape	FLOOR		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'TIME_TRUNC'.		PR 7	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
+TIME_TRUNC	shape	FLOOR		adopted by meaning, unreviewed over this operator's own operands; only over a number: Calcite's also rounds a datetime down to a unit	refuses: Unsupported function 'TIME_TRUNC'.		PR 7	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
 TIME_TRUNC	stored-form rewrite	DATETIMEBIN		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'TIME_TRUNC'.		PR 8	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
 TIMESTAMP_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_SUB'.		PR 8	TODO.md:850
 DATETIME_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATETIME_SUB'.		PR 8	TODO.md:850

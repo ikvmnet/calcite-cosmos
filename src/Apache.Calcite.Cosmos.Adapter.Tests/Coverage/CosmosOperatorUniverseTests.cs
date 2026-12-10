@@ -740,6 +740,66 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A form that holds over part of what its operator takes says where, from what Calcite computes in process at the
+        /// running build: its integer arithmetic wraps on overflow, and raises under BigQuery's conformance, which plans
+        /// the checked operators; a quotient of two integers truncates, and raises at a division by zero and at the least
+        /// value divided by -1; <c>FLOOR</c> and <c>CEIL</c> also round a datetime; and Spark's <c>REVERSE</c> also binds
+        /// an array's reversal.
+        /// </summary>
+        [Fact]
+        public void AFormOverPartOfItsOperatorsOperandsSaysWhere()
+        {
+            static System.Data.Common.DbConnection Open(string? conformance)
+            {
+                var builder = new Apache.Calcite.Data.CalciteConnectionStringBuilder();
+                if (conformance is not null)
+                    builder.Conformance = conformance;
+
+                var connection = new Apache.Calcite.Data.CalciteConnection(builder.ConnectionString);
+                connection.Open();
+                return connection;
+            }
+
+            static object?[] Computed(string? conformance, string expression)
+            {
+                using var connection = Open(conformance);
+                return Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.INTEGER, ["2147483647", "7", "-2147483648"]).Values(connection, expression);
+            }
+
+            Computed(null, "\"v\" + 1").Should().Equal(int.MinValue, 8, int.MinValue + 1);
+            Computed(null, "\"v\" * 2").Should().Equal(-2, 14, 0);
+            Computed(null, "-\"v\"").Should().Equal(-int.MaxValue, -7, int.MinValue);
+            Computed("BIG_QUERY", "\"v\" + 1")[0].Should().BeAssignableTo<Exception>().Which.Message.Should().Contain("overflow");
+            Computed("BIG_QUERY", "\"v\" * 2").Where(value => value is Exception).Should().HaveCount(2);
+            foreach (var conformance in new string?[] { null, "BIG_QUERY" })
+            {
+                Computed(conformance, "\"v\" / 2")[1].Should().Be(3);
+                Computed(conformance, "\"v\" / -1")[2].Should().BeAssignableTo<Exception>();
+                Computed(conformance, "\"v\" / 0").Should().AllBeAssignableTo<Exception>();
+            }
+
+            using (var connection = Open(null))
+                Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.INTEGER, ["1"]).Values(connection, "CAST(FLOOR(TIMESTAMP '2024-01-01 12:34:56' TO HOUR) AS VARCHAR)").Should().Equal("2024-01-01 12:00:00");
+            OperatorImplementors.MethodsOf(SqlLibraryOperators.REVERSE_SPARK).Should().Contain(method => method.EndsWith(".reverse(java.util.List)", StringComparison.Ordinal));
+
+            string Reason(SqlOperator op, string function) =>
+                CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle(row => row.Functions.SequenceEqual(new[] { function })).Which.Reason;
+
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.PLUS, "+"), (SqlStdOperatorTable.MINUS, "-"), (SqlStdOperatorTable.UNARY_MINUS, "-"), (SqlStdOperatorTable.MULTIPLY, "*"), (SqlStdOperatorTable.PLUS, "INTADD"), (SqlStdOperatorTable.MINUS, "INTSUB"), (SqlStdOperatorTable.MULTIPLY, "INTMUL") })
+                Reason(op, function).Should().Contain("wraps on overflow");
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.CHECKED_PLUS, "+"), (SqlStdOperatorTable.CHECKED_MINUS, "-"), (SqlStdOperatorTable.CHECKED_UNARY_MINUS, "-"), (SqlStdOperatorTable.CHECKED_MULTIPLY, "*") })
+                Reason(op, function).Should().Contain("raises on overflow");
+            Reason(SqlStdOperatorTable.DIVIDE, "/").Should().Contain("truncates");
+            foreach (var op in new SqlOperator[] { SqlStdOperatorTable.DIVIDE, SqlStdOperatorTable.DIVIDE_INTEGER, SqlStdOperatorTable.CHECKED_DIVIDE, SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER })
+                Reason(op, "INTDIV").Should().Contain("Calcite raises");
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.FLOOR, "FLOOR"), (SqlLibraryOperators.FLOOR_BIG_QUERY, "FLOOR"), (SqlStdOperatorTable.CEIL, "CEILING"), (SqlLibraryOperators.CEIL_BIG_QUERY, "CEILING") })
+                Reason(op, function).Should().Contain("only over a number");
+            Reason(SqlLibraryOperators.REVERSE_SPARK, "REVERSE").Should().Contain("only over a string");
+            Reason(SqlStdOperatorTable.LIKE, "LIKE").Should().Contain("TODO.md:772");
+            Reason(SqlStdOperatorTable.COALESCE, "??").Should().Contain("TODO.md:775");
+        }
+
+        /// <summary>
         /// The probe builds a datetime subtraction and an integer quotient as Calcite does, so that their frozen cells say
         /// what the translator writes for a call a plan carries: two datetimes typed as an interval, or a datetime and an
         /// interval, never the parse tree's three operands; and a quotient of two integers, never of doubles.
