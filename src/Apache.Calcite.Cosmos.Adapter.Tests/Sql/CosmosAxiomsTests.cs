@@ -369,21 +369,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 (CalciteEvaluator.Raw, "", ""), (CalciteEvaluator.BooleanCast, "", ""), (CalciteEvaluator.Raising, "", ""),
             });
 
-            // The rows each mode rests on: each shown by the measurement of the row stating it.
+            // The rows each mode rests on: each shown by the measurement of the row stating it. A parse's rounding from where a
+            // double's unit is whole is the service's read-back alone, the one measurement holding a number a double rounds; a
+            // parse within the type is the parse's row with the comparison's, the one measurement past BIGINT's range.
             modes.Where(m => m.Mode == ReadingMode.RaisesOverDigits).Select(m => m.Row).Should().BeEquivalentTo("Calcite.ReturningAsserts", "Calcite.ScalarsCompareByValue", "Service.IntegralNumbersReadBackAsHeld");
             modes.Where(m => m.Mode.Kind == ReadingModeKind.NumberBox).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.ScalarsCompareByValue" }
                 .SelectMany(row => new[] { ("INTEGER", row), ("BIGINT", row) }));
-            modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[]
-            {
-                ("DOUBLE", "Calcite.CastOfTheAccessorParsesTheRendering"),
-                ("INTEGER", "Service.IntegralNumbersReadBackAsHeld"), ("BIGINT", "Service.IntegralNumbersReadBackAsHeld"), ("DOUBLE", "Service.IntegralNumbersReadBackAsHeld"), ("DECIMAL", "Service.IntegralNumbersReadBackAsHeld"),
-            });
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "INTEGER", "BIGINT", "DOUBLE", "DECIMAL" }
+                .Select(target => (target, "Service.IntegralNumbersReadBackAsHeld")));
+            modes.Where(m => m.Mode == ReadingMode.Saturates).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "Calcite.CastOfTheAccessorParsesTheRendering", "Calcite.ScalarsCompareByValue" }
+                .SelectMany(row => new[] { ("INTEGER", row), ("BIGINT", row) }));
             modes.Where(m => m.Mode.Kind == ReadingModeKind.FirstUnits).Select(m => (m.Evaluator, m.Row)).Should().BeEquivalentTo(new[]
             {
                 (CalciteEvaluator.Text, "Calcite.JsonValueRendersScalarsAsText"), (CalciteEvaluator.Text, "Calcite.TextOrderIsByCodeUnit"),
                 (CalciteEvaluator.RawText, "Calcite.CastOfARawValueToText"), (CalciteEvaluator.RawText, "Calcite.TextOrderIsByCodeUnit"),
             });
-            modes.Where(m => m.Mode == ReadingMode.ReadsTimestamp || m.Mode == ReadingMode.Saturates).Select(m => m.Row).Should().OnlyContain(row => row == "Calcite.CastOfTheAccessorParsesTheRendering");
+            modes.Where(m => m.Mode == ReadingMode.ReadsTimestamp).Select(m => (m.Type, m.Row)).Should().Equal(new[] { ("BIGINT", "Calcite.CastOfTheAccessorParsesTheRendering") });
             modes.Where(m => m.Mode == ReadingMode.ParsesDecimal).Select(m => m.Row).Should().Equal("Calcite.ReturningDecimalParsesTheRendering");
 
             // Each mode is of an evaluator of a type a row names, never of a type alone; one way, box, magnitude or range of units

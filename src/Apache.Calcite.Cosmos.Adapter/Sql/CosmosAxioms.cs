@@ -489,12 +489,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 Comparands: [.. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosComparand(PredicateAtom.Outermost(PredicateAtom.CastReader(target, PredicateAtom.TextReader)), false))],
                 // Each cast read by the number cast's evaluator of its target (G7).
                 Evaluators: [.. new[] { "INTEGER", "BIGINT", "DOUBLE" }.Select(target => new CosmosCalciteEvaluator(PredicateAtom.CastReader(target, PredicateAtom.TextReader), CalciteEvaluator.NumberCast, target))],
-                // INTEGER and BIGINT parse an integer within the type, 2147483648 raising under INTEGER, and BIGINT reads text shaped
-                // as a timestamp as one; DOUBLE parses a double, compared as one and rounded from where its unit is whole.
+                // INTEGER and BIGINT parse an integer within the type, 2147483648 raising under INTEGER and 30.0 under both, and BIGINT
+                // reads text shaped as a timestamp as one; DOUBLE parses a double, 2.5 and 1e30 among them, compared as one.
                 Modes:
                 [
                     ParseMode("INTEGER", ReadingMode.Saturates), ParseMode("BIGINT", ReadingMode.Saturates), ParseMode("BIGINT", ReadingMode.ReadsTimestamp),
-                    ParseMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)), ParseMode("DOUBLE", ReadingMode.RoundsFrom(WholeUnitFrom)),
+                    ParseMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)),
                 ]),
             new("Calcite.ReturningDecimalParsesTheRendering",
                 "RETURNING DECIMAL parses the rendering as a BigDecimal, trimmed of every character up to U+0020, a string of digits among them, and raises only on what does not parse; it is typed DECIMAL(19, 0), so a literal compared with it is cast to scale zero.",
@@ -682,12 +682,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // How each reading reads the numbers it compares: a SMALLINT, INTEGER or BIGINT reading and the text cast to INTEGER or
                 // BIGINT by the integer's value, a DOUBLE or FLOAT reading by its double and REAL by its float, and a BOOLEAN reading a
                 // boolean as itself; RETURNING INTEGER an int's box and RETURNING BIGINT a long's, each raising over a number the reader
-                // holds in another: 4294967296.0 raises under RETURNING BIGINT; and RETURNING DOUBLE answering 0.1 and 1.5, numbers
-                // written with a point, as it raises over digits alone.
+                // holds in another: 4294967296.0 raises under RETURNING BIGINT; RETURNING DOUBLE answering 0.1 and 1.5, numbers
+                // written with a point, as it raises over digits alone; and the text cast to INTEGER or BIGINT parsing an integer within
+                // the type, raising over 2147483648 and 9223372036854775808.
                 Modes:
                 [
                     .. new[] { "SMALLINT", "INTEGER", "BIGINT" }.Select(type => TypedMode(type, ReadingMode.NumberReads(ReadingMode.ByValue))),
                     .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.NumberReads(ReadingMode.ByValue))),
+                    .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.Saturates)),
                     TypedMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)), TypedMode("FLOAT", ReadingMode.NumberReads(ReadingMode.ByDouble)),
                     TypedMode("REAL", ReadingMode.NumberReads(ReadingMode.ByFloat)), TypedMode("BOOLEAN", ReadingMode.BooleanPoint),
                     TypedMode("INTEGER", ReadingMode.NumberBox(ReadingMode.IntBox)), TypedMode("BIGINT", ReadingMode.NumberBox(ReadingMode.LongBox)),
