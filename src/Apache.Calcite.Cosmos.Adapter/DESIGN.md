@@ -8091,21 +8091,25 @@ built-in's rows, and nothing a schema declares reaches a process-wide table. The
 because Calcite's operator tables are fixed for the process: a raw fact, the same for every schema.
 
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
-`OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every key
-any rule finds a candidate Cosmos form for: the published function, operator or keyword its name is; what the
+`OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every
+key any rule finds a candidate Cosmos form for: the published function, operator or keyword its name is; what the
 translator writes for it, asked of the translator through the completeness probe's sample calls and frozen into the
 `today` column, so the crossing never reads a record of later decisions; `TODO.md`'s crossing of the published list,
 transcribed; and, for a key with no candidate of its own, the candidates of a key that shares the method Calcite's
-implementor binds, or a kind more telling than `OTHER_FUNCTION`. A write that is one of the call's own operands, as a
-cast of a reading is, is the value itself, and one that binds the call's whole value is a bound value: kinds of their
-own, since neither names a function. A write is a rename only where it applies one name to the call's own operands in
-order; one that changes or reorders them is a shape, and one that is wrong today is no candidate: the prefix test the
-negated and case-blind pattern matches write, and the element the library's item operators read, off their base or where
-Calcite raises. Their flags promise less than their names: `SAFE_OFFSET` raises at an array's length, and all four raise
-over a value that is not an array, so each element access carries those values as its caveat. A key none of these
-reaches reads "none", not in the published list, with its latest revision. Rows that name a combination of operators rather than one, `STRINGEQUALS` for two
-`LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form is named by a row or
-says why no Calcite expression stands for it.
+implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over its own operands and so never a
+rename. A name gives a rename only where its operator computes the published function of that name: the review gives
+none to the period `CONTAINS`, to `SUBSTRING`, which counts from 1, to the datetime `+` and `-`, or to the array
+constructors and Spark's `EXISTS`, which are no subqueries, and gives each the form it computes where the service has
+one, as it gives MySQL's and PostgreSQL's `LOG` theirs. A write that is one of the call's own operands, as a cast of a
+reading is, is the value itself, and one that binds the call's whole value is a bound value: kinds of their own, since
+neither names a function. A write is a rename only where it applies one name to the call's own operands in order; one
+that changes or reorders them is a shape, and one that is wrong today is no candidate: the prefix test the negated and
+case-blind pattern matches write, and the element the library's item operators read, off their base or where Calcite
+raises. Their flags promise less than their names: `SAFE_OFFSET` raises at an array's length, and all four raise over a
+value that is not an array, so each element access carries those values as its caveat. A key none of these reaches reads
+"none", not in the published list, with its latest revision. Rows that name a combination of operators rather than one,
+`STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form
+is named by a row or says why no Calcite expression stands for it.
 
 **A candidate is only a candidate.** Nothing is sent on the crossing. Each candidate row names the pull request whose
 measurements decide it, and until a measured row says a form answers as Calcite does, the spelling table and the

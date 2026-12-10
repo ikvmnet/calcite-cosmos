@@ -685,6 +685,61 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A rename is the function its operator computes. Where the review finds the operator computes another function
+        /// under the published name, the name gives no rename and the operator has the form it computes, as Calcite
+        /// computes it in process at the running build: MySQL's <c>LOG</c> takes the base first and PostgreSQL's reads one
+        /// operand in base 10, where BigQuery's is the service's; <c>SUBSTRING</c> counts from 1; the datetime
+        /// arithmetic is no arithmetic of numbers; the array constructors and Spark's <c>EXISTS</c> are no subquery; and the
+        /// period <c>CONTAINS</c>, which has no body, has no row. A candidate taken by meaning is another key's form, never a
+        /// rename, and says so.
+        /// </summary>
+        [Fact]
+        public void ARenameIsTheFunctionItsOperatorComputes()
+        {
+            var published = CosmosFunctionCrossing.Published.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var fields = CosmosOperatorUniverse.All.Where(op => CosmosOperatorKey.DeclaringFieldOf(op) is not null).ToDictionary(op => CosmosOperatorKey.DeclaringFieldOf(op)!, CosmosOperatorKey.Of);
+            OperatorCrossingWriter.OtherMeanings.Select(m => m.Field).Where(field => fields.ContainsKey(field) == false).Should().BeEmpty("the review names operators of the universe");
+            foreach (var (field, _) in OperatorCrossingWriter.OtherMeanings)
+            {
+                published.Should().Contain(CosmosOperatorKey.NameOf(fields[field]));
+                CosmosFunctionCrossing.CandidatesOf(fields[field]).Should().NotContain(row => row.Candidate == CosmosFunctionCrossing.Rename && row.Functions.Contains(CosmosOperatorKey.NameOf(fields[field]), StringComparer.OrdinalIgnoreCase), "{0} computes another function under its name", field);
+            }
+
+            CosmosFunctionCrossing.Rows.Should().NotContain(row => row.Key == CosmosOperatorKey.Of(SqlStdOperatorTable.CONTAINS));
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.SUBSTRING)).Should().ContainSingle().Which.Functions.Should().Equal("SUBSTRING", "-");
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.MINUS_DATE, "DATETIMEDIFF"), (SqlInternalOperators.MINUS_DATE2, "DATETIMEADD"), (SqlStdOperatorTable.DATETIME_PLUS, "DATETIMEADD") })
+                CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                    row => row.Candidate == CosmosFunctionCrossing.StoredFormRewrite && row.Functions.SequenceEqual(new[] { function }));
+            foreach (var op in new SqlOperator[] { SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, SqlLibraryOperators.ARRAY })
+                CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Functions.Should().Equal("[array]");
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.EXISTS)).Should().ContainSingle().Which.Functions.Should().Equal("EXISTS", "FROM ... IN");
+
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.LOG)).Should().ContainSingle().Which.Candidate.Should().Be(CosmosFunctionCrossing.Rename);
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.LOG_MYSQL)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "LOG_MYSQL($0) -> LOG($0); LOG_MYSQL($0, $1) -> LOG($1, $0)");
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.LOG_POSTGRES)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)");
+
+            // What Calcite computes, over 100 and 8: BigQuery's LOG as the service's, MySQL's with the base first, PostgreSQL's one operand in base 10.
+            static object?[] Computed(string fun, string expression)
+            {
+                using var connection = Measurements.MaterialisedTable.Open(fun);
+                return Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.DOUBLE, ["100", "8"]).Values(connection, expression);
+            }
+
+            Computed("bigquery", "ROUND(LOG(\"v\", 2), 9)").Should().Equal(6.643856190, 3.0);
+            Computed("mysql", "ROUND(LOG(2, \"v\"), 9)").Should().Equal(6.643856190, 3.0);
+            Computed("mysql", "ROUND(LOG(\"v\"), 9)").Should().Equal(4.605170186, 2.079441542);
+            Computed("postgresql", "ROUND(LOG(\"v\"), 9)").Should().Equal(2.0, 0.903089987);
+            Computed("postgresql", "ROUND(LOG(2, \"v\"), 9)").Should().Equal(6.643856190, 3.0);
+            using (var connection = Measurements.MaterialisedTable.Open())
+                Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.VARCHAR, ["\"abc\""]).Values(connection, "SUBSTRING(\"v\" FROM 1 FOR 2)").Should().Equal("ab");
+
+            CosmosFunctionCrossing.Rows.Where(row => row.Source.StartsWith("meaning", StringComparison.Ordinal)).Should().NotBeEmpty()
+                .And.OnlyContain(row => row.Candidate != CosmosFunctionCrossing.Rename && row.Reason.StartsWith(OperatorCrossingWriter.Unreviewed, StringComparison.Ordinal));
+        }
+
+        /// <summary>
         /// The probe builds a datetime subtraction and an integer quotient as Calcite does, so that their frozen cells say
         /// what the translator writes for a call a plan carries: two datetimes typed as an interval, or a datetime and an
         /// interval, never the parse tree's three operands; and a quotient of two integers, never of doubles.
@@ -708,7 +763,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             CosmosFunctionCrossing.Rows.Where(row => row.Today.Contains("operand(s), found")).Should().BeEmpty("no frozen cell is of a call whose arity its operator refuses");
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.DIVIDE_INTEGER)).Should().OnlyContain(row => row.Today.StartsWith("refuses: A division typed 'INTEGER'"));
-            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.MINUS_DATE)).Should().ContainSingle().Which.Source.Should().Be(OperatorCrossingWriter.ByName);
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.MINUS_DATE)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                row => row.Candidate == CosmosFunctionCrossing.StoredFormRewrite && row.Functions.SequenceEqual(new[] { "DATETIMEDIFF" }));
         }
 
         /// <summary>

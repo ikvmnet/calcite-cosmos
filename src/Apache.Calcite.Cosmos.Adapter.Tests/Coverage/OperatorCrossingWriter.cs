@@ -37,7 +37,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// </para>
     /// <list type="number">
     /// <item><b>By name:</b> a rename to the published function, operator or keyword whose name is the key's name part,
-    /// matched without case, as the service matches a name.</item>
+    /// matched without case, as the service matches a name, but where the review finds the operator computes another
+    /// function under that name (<see cref="OtherMeanings"/>).</item>
     /// <item><b>Today's spelling:</b> the older translator is asked to write the key's sample calls (<see cref="OperatorProbe"/>),
     /// a filter where the call answers a boolean, then a value, a projection and a rank, and the first text it writes
     /// is frozen into the key's <c>today</c> column, with the published names it holds as a candidate, a rename only
@@ -47,7 +48,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// review of that list adds, each naming its line or the review.</item>
     /// <item><b>By meaning:</b> a key with a body and no candidate of its own takes the candidates of every key that shares
     /// the Java method Calcite's implementor binds, or a <c>SqlKind</c> but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, to a
-    /// fixed point.</item>
+    /// fixed point, each unreviewed over its own operands (<see cref="Unreviewed"/>), and so never as a rename.</item>
     /// </list>
     /// <para>
     /// A key with a body and none of these has the row "none", "not in the published list" with the list's latest
@@ -119,6 +120,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["CURRENT_TIMESTAMP", "LOCALTIMESTAMP", "CURRENT_DATE", "CURRENT_DATETIME"], StoredFormRewrite, "GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC", "", "PR 8", "TODO.md:855"),
             new(["DATETIME"], StoredFormRewrite, "DATETIMEFROMPARTS", "", "PR 8", "TODO.md:856"),
 
+            // The datetime arithmetic, which the service's + and - do not compute, by the review.
+            new(["@SqlStdOperatorTable.MINUS_DATE"], StoredFormRewrite, "DATETIMEDIFF", "-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)", "PR 8", Review),
+            new(["@SqlInternalOperators.MINUS_DATE2"], StoredFormRewrite, "DATETIMEADD", "-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)", "PR 8", Review),
+            new(["@SqlStdOperatorTable.DATETIME_PLUS"], StoredFormRewrite, "DATETIMEADD", "+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)", "PR 8", Review),
+
             // Aggregates written in the service's five, TODO.md:862-872, and BOOLAND_AGG and BOOLOR_AGG, which it predates, by the review.
             new(["COUNTIF"], Rewrite, "SUM, IIF", "SUM(IIF($0, 1, 0))", "PR 12", "TODO.md:868"),
             new(["EVERY", "BOOL_AND", "LOGICAL_AND"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", "TODO.md:869"),
@@ -138,13 +144,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             // An array literal, written as JSON, TODO.md:877-881.
             new(["@SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR"], Shape, "[array]", "[$0, $1]", "PR 7", "TODO.md:877"),
+            new(["@SqlLibraryOperators.ARRAY"], Shape, "[array]", "[$0, $1]", "PR 7", Review),
 
             // What a review of the published list finds a form for.
             new(["RLIKE", "REGEXP", "REGEXP_LIKE"], Shape, "REGEXMATCH", "", "PR 7", Review),
             new(["@SqlStdOperatorTable.PLUS"], Shape, "INTADD", "INTADD($0, $1)", "PR 7", Review),
             new(["@SqlStdOperatorTable.MINUS"], Shape, "INTSUB", "INTSUB($0, $1)", "PR 7", Review),
             new(["@SqlStdOperatorTable.MULTIPLY"], Shape, "INTMUL", "INTMUL($0, $1)", "PR 7", Review),
-            new(["@SqlStdOperatorTable.DIVIDE", "@SqlStdOperatorTable.DIVIDE_INTEGER"], Shape, "INTDIV", "INTDIV($0, $1)", "PR 7", Review),
+            new(["@SqlStdOperatorTable.DIVIDE", "@SqlStdOperatorTable.DIVIDE_INTEGER", "@SqlStdOperatorTable.CHECKED_DIVIDE", "@SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER"], Shape, "INTDIV", "INTDIV($0, $1)", "PR 7", Review),
             new(["@SqlStdOperatorTable.MOD"], Shape, "%", "%($0, $1)", "PR 6", Review),
             new(["@SqlStdOperatorTable.MOD"], Shape, "INTMOD", "INTMOD($0, $1)", "PR 7", Review),
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review),
@@ -155,6 +162,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlLibraryOperators.ORDINAL"], Shape, "[index]", "$0[-($1, 1)]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
             new(["@SqlLibraryOperators.SAFE_OFFSET"], Shape, "[index]", "$0[$1]", "PR 7", Review, ItemWithin + " and where $1 is its length or one past it"),
             new(["@SqlLibraryOperators.SAFE_ORDINAL"], Shape, "[index]", "$0[-($1, 1)]", "PR 7", Review, ItemWithin),
+            new(["@SqlLibraryOperators.LOG_MYSQL"], Shape, "LOG", "LOG_MYSQL($0) -> LOG($0); LOG_MYSQL($0, $1) -> LOG($1, $0)", "PR 7", Review),
+            new(["@SqlLibraryOperators.LOG_POSTGRES"], Shape, "LOG", "LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)", "PR 7", Review),
             new(["POSITION"], Shape, "INDEX_OF, +", "+(INDEX_OF($1, $0), 1)", "PR 7", Review),
             new(["STRPOS", "INSTR"], Shape, "INDEX_OF, +", "+(INDEX_OF($0, $1), 1)", "PR 7", Review, "two operands only, the string first: Calcite converts a call to POSITION, its operands swapped, before Rex"),
             new(["REPEAT"], Rename, "REPLICATE", "", "PR 6", Review),
@@ -197,6 +206,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The caveat of a pattern match written as a prefix test.</summary>
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
+
+        /// <summary>
+        /// The operators whose name is a published form of another meaning, by field, and what differs: the review gives
+        /// them no rename to it, and the form they compute where the service has one.
+        /// </summary>
+        internal static readonly (string Field, string Differs)[] OtherMeanings =
+        [
+            ("SqlStdOperatorTable.CONTAINS", "Calcite's compares two periods, and is converted to comparisons before Rex; the service's tests a substring"),
+            ("SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR", "the service's ARRAY is the subquery keyword; this constructs an array of its operands"),
+            ("SqlLibraryOperators.ARRAY", "the service's ARRAY is the subquery keyword; Spark's constructs an array of its operands"),
+            ("SqlLibraryOperators.EXISTS", "the service's EXISTS is the subquery keyword; Spark's applies a function to an array's elements"),
+            ("SqlStdOperatorTable.SUBSTRING", "Calcite counts a string's characters from 1, the service from 0"),
+            ("SqlStdOperatorTable.MINUS_DATE", "the service's - takes numbers, and a datetime is stored as a string"),
+            ("SqlInternalOperators.MINUS_DATE2", "the service's - takes numbers, and a datetime is stored as a string"),
+            ("SqlStdOperatorTable.DATETIME_PLUS", "the service's + takes numbers, and a datetime is stored as a string"),
+            ("SqlStdOperatorTable.CHECKED_DIVIDE", "Calcite's divides integers alone and truncates, where the service's / divides in doubles"),
+        ];
+
+        /// <summary>What a candidate a key takes by meaning says: the form is another key's, not yet read over this key's operands.</summary>
+        internal const string Unreviewed = "adopted by meaning, unreviewed over this operator's own operands";
 
         /// <summary>
         /// The keys whose spelling today is wrong, by field, and what it gets wrong: what they write today is frozen in
@@ -331,7 +360,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             foreach (var op in universe.Where(op => op != SqlStdOperatorTable.UNNEST))
             {
-                if (published.TryGetValue(op.getName(), out var function))
+                if (published.TryGetValue(op.getName(), out var function) && OtherMeanings.FirstOrDefault(m => m.Field == CosmosOperatorKey.DeclaringFieldOf(op)) is { Field: not null } other)
+                    report.Add($"rename by name dropped by the review: {keys[op]} to {function.Name}: {other.Differs}");
+                else if (function is not null)
                     Add(op, Rename, [function.Name], "", op is SqlAggFunction ? "PR 12" : "PR 6", ByName);
 
                 if (today[op].StartsWith("writes", StringComparison.Ordinal) && TodaysDefects.FirstOrDefault(d => d.Field == CosmosOperatorKey.DeclaringFieldOf(op)) is { Field: not null } defect)
@@ -379,8 +410,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                             continue;
 
                         foreach (var row in standing[other])
-                            if (adopted[op].Any(r => r.Candidate == row.Candidate && r.Functions.SequenceEqual(row.Functions, StringComparer.Ordinal) && r.Template == row.Template) == false)
-                                adopted[op].Add(row with { Key = keys[op], Today = today[op], Source = $"meaning: shares {shared} with {keys[other]}" });
+                            if (adopted[op].Any(r => r.Functions.SequenceEqual(row.Functions, StringComparer.Ordinal) && r.Template == row.Template) == false)
+                                adopted[op].Add(row with
+                                {
+                                    Key = keys[op],
+                                    Candidate = row.Candidate == Rename ? Shape : row.Candidate,
+                                    Closer = row.Candidate == Rename && op is not SqlAggFunction ? "PR 7" : row.Closer,
+                                    Reason = row.Reason.StartsWith(Unreviewed, StringComparison.Ordinal) ? row.Reason : Unreviewed + (row.Reason.Length > 0 ? "; " + row.Reason : ""),
+                                    Today = today[op],
+                                    Source = $"meaning: shares {shared} with {keys[other]}",
+                                });
                     }
 
                     changed |= adopted[op].Count > 0;

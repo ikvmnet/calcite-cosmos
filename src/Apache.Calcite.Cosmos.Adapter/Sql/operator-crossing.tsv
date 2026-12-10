@@ -13,12 +13,12 @@ GROUPING_ID	none			not in the published list, 2026-04-16	refuses: CosmosAggregat
 ||	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	today's spelling
 /#DIVIDE	rename	/			writes (value): (c.d0 / @p0)		PR 6	name; today's spelling
 /#DIVIDE	shape	INTDIV	INTDIV($0, $1)		writes (value): (c.d0 / @p0)		PR 7	review of the published list
-/#CHECKED_DIVIDE	rename	/			refuses: Unsupported function '/'.		PR 6	name
+/#CHECKED_DIVIDE	shape	INTDIV	INTDIV($0, $1)		refuses: Unsupported function '/'.		PR 7	review of the published list
 %	rename	%			writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
 RAND_INTEGER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'RAND_INTEGER'.			generated
 RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
 /INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
-/INT#CHECKED_DIVIDE_INTEGER	rename	/			refuses: Unsupported function '/INT'.		PR 6	meaning: shares kind CHECKED_DIVIDE with /#CHECKED_DIVIDE
+/INT#CHECKED_DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)		refuses: Unsupported function '/INT'.		PR 7	review of the published list
 DOT	shape	.property	$0.$1		no sample: no profile builds a call and its checker states no families		PR 6	review of the published list
 =	rename	=			writes (filter): (c.t0 = @p0)		PR 6	name; today's spelling
 >	rename	>			writes (filter): (c.t0 > @p0)		PR 6	name; today's spelling
@@ -46,7 +46,7 @@ SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @
 -#CHECKED_MINUS	rename	-			refuses: Unsupported function '-'.		PR 6	name
 -#UNARY_MINUS	rename	-			writes (value): (-c.t0)		PR 6	name; today's spelling
 -#CHECKED_UNARY_MINUS	rename	-			refuses: Unsupported function '-'.		PR 6	name
--#MINUS_DATE	rename	-			writes (value): (c.ts0 - c.ts0)		PR 6	name
+-#MINUS_DATE	stored-form rewrite	DATETIMEDIFF	-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)		writes (value): (c.ts0 - c.ts0)		PR 8	review of the published list
 *#MULTIPLY	rename	*			writes (value): (c.n0 * @p0)		PR 6	name; today's spelling
 *#MULTIPLY	shape	INTMUL	INTMUL($0, $1)		writes (value): (c.n0 * @p0)		PR 7	review of the published list
 *#CHECKED_MULTIPLY	rename	*			refuses: Unsupported function '*'.		PR 6	name
@@ -55,7 +55,7 @@ OR	rename	OR			writes (filter): (c.b0 OR @p0)		PR 6	name; today's spelling
 +#PLUS	rename	+			writes (value): (c.n0 + @p0)		PR 6	name; today's spelling
 +#PLUS	shape	INTADD	INTADD($0, $1)		writes (value): (c.n0 + @p0)		PR 7	review of the published list
 +#CHECKED_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
-+#DATETIME_PLUS	rename	+			no sample: an operand of a family the probe holds no value of: DATETIME_INTERVAL		PR 6	name
++#DATETIME_PLUS	stored-form rewrite	DATETIMEADD	+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)		no sample: an operand of a family the probe holds no value of: DATETIME_INTERVAL		PR 8	review of the published list
 +#UNARY_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
 MEMBER OF	shape	ARRAY_CONTAINS	ARRAY_CONTAINS($1, $0)		writes (filter): ARRAY_CONTAINS(@p0, c.t0)		PR 6	today's spelling
 SUBMULTISET OF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SUBMULTISET OF'.			generated
@@ -106,7 +106,7 @@ NTILE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanI
 SINGLE_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 AVG	rename	AVG			writes (grouped aggregate): AVG(c.d0)		PR 12	name; today's spelling
 STDDEV_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
-REGR_COUNT	rename	COUNT			refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	meaning: shares kind COUNT with COUNT
+REGR_COUNT	shape	COUNT		adopted by meaning, unreviewed over this operator's own operands	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	meaning: shares kind COUNT with COUNT
 STDDEV_SAMP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 VAR_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 VAR_SAMP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
@@ -131,13 +131,11 @@ ROW_NUMBER	none			not in the published list, 2026-04-16	refuses: CosmosAggregate
 ROW	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ROW'.			generated
 ARRAY#ARRAY_QUERY	rename	ARRAY			no sample: no profile builds a call and its checker states no families		PR 6	name
 ARRAY#ARRAY_QUERY	shape	ARRAY, FROM ... IN			no sample: no profile builds a call and its checker states no families		PR 7	review of the published list
-ARRAY#ARRAY_VALUE_CONSTRUCTOR	rename	ARRAY			refuses: Unsupported function 'ARRAY'.		PR 6	name
 ARRAY#ARRAY_VALUE_CONSTRUCTOR	shape	[array]	[$0, $1]		refuses: Unsupported function 'ARRAY'.		PR 7	TODO.md:877
 MAP#MAP_VALUE_CONSTRUCTOR	shape	{object}	{$0: $1}		refuses: Unsupported function 'MAP'.		PR 7	review of the published list
 UNNEST	shape	JOIN ... IN, FROM ... IN	inner: JOIN x IN $0		writes (traversal): JOIN x IN $0, an inner traversal without ordinality, by CosmosUnnestRule		PR 6	Rel/Convert/CosmosUnnestRule.cs:138
 UNNEST	shape	JOIN ... IN (subquery)	left: JOIN x IN (a subquery that keeps a document whose array is empty)		refuses (traversal): a left traversal, by CosmosUnnestRule		PR 7	review of the published list
 UNNEST	none		with ordinality	Cosmos has no way to surface an element's position	refuses (traversal): a traversal with ordinality, by CosmosUnnestRule			Rel/Convert/CosmosUnnestRule.cs:92
-CONTAINS	rename	CONTAINS			refuses: Unsupported function 'CONTAINS'.		PR 6	name
 JSON_EXISTS	shape	IS_DEFINED	JSON_EXISTS($0, 'strict $.p') -> IS_DEFINED($0.p)	in strict mode only: a lax path unwraps an array on its way, which IS_DEFINED does not	refuses: Unsupported function 'JSON_EXISTS'.		PR 7	review of the published list
 JSON_VALUE	shape	.property			writes (value): c.r0		PR 6	today's spelling
 JSON_QUERY	shape	.property			writes (value): c.q		PR 6	today's spelling
@@ -166,7 +164,6 @@ NEGATED POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	
 NEGATED POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NEGATED POSIX REGEX CASE INSENSITIVE'.			generated
 CASE	shape	=, ?:			writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	today's spelling
 CASE	shape	?:, IIF	?:($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	review of the published list
-SUBSTRING	rename	SUBSTRING			writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	name
 SUBSTRING	shape	SUBSTRING, -			writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	today's spelling
 REPLACE	rename	REPLACE			writes (value): REPLACE(c.t0, @p0, @p1)		PR 6	name; today's spelling
 CONVERT#CONVERT	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
@@ -554,10 +551,9 @@ CONCAT_WS#CONCAT_WS	none			not in the published list, 2026-04-16	refuses: Unsupp
 CONCAT_WS#CONCAT_WS_POSTGRESQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
 CONCAT_WS#CONCAT_WS_MSSQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
 CONCAT_WS#CONCAT_WS_SPARK	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
-ARRAY#ARRAY	rename	ARRAY			refuses: Unsupported function 'ARRAY'.		PR 6	name
+ARRAY#ARRAY	shape	[array]	[$0, $1]		refuses: Unsupported function 'ARRAY'.		PR 7	review of the published list
 MAP#MAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP'.			generated
 ARRAY_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_APPEND'.			TODO.md:892
-EXISTS#SqlLibraryOperators.EXISTS	rename	EXISTS			refuses: Unsupported function 'EXISTS'.		PR 6	name
 EXISTS#SqlLibraryOperators.EXISTS	shape	EXISTS, FROM ... IN	EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))		refuses: Unsupported function 'EXISTS'.		PR 17	review of the published list
 ARRAY_COMPACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_COMPACT'.			TODO.md:892
 ARRAY_CONCAT	rename	ARRAY_CONCAT			writes (value): ARRAY_CONCAT(c.t0, @p0)		PR 6	name; today's spelling
@@ -574,7 +570,7 @@ ARRAY_POSITION	none			not in the published list, 2026-04-16	refuses: Unsupported
 ARRAY_PREPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_PREPEND'.			TODO.md:892
 ARRAY_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REMOVE'.			TODO.md:892
 ARRAY_REPEAT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REPEAT'.			TODO.md:892
-ARRAY_REVERSE	rename	REVERSE			refuses: Unsupported function 'ARRAY_REVERSE'.		PR 6	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
+ARRAY_REVERSE	shape	REVERSE		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'ARRAY_REVERSE'.		PR 7	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
 ARRAY_SIZE	rename	ARRAY_LENGTH			refuses: Unsupported function 'ARRAY_SIZE'.		PR 6	TODO.md:821
 ARRAY_SLICE	rename	ARRAY_SLICE			writes (value): ARRAY_SLICE(c.a0, c.n0, @p0)		PR 6	name; today's spelling
 ARRAY_UNION	rename	SETUNION			writes (value): SETUNION(c.a0, c.a0)		PR 6	today's spelling
@@ -620,8 +616,8 @@ FORMAT_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupport
 FORMAT_DATETIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_DATETIME'.			generated
 TIMESTAMP_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_ADD'.		PR 8	TODO.md:850
 DATE_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'DATE_TRUNC'.		PR 8	TODO.md:852
-TIME_TRUNC	rename	FLOOR			refuses: Unsupported function 'TIME_TRUNC'.		PR 6	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
-TIME_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'TIME_TRUNC'.		PR 8	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
+TIME_TRUNC	shape	FLOOR		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'TIME_TRUNC'.		PR 7	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
+TIME_TRUNC	stored-form rewrite	DATETIMEBIN		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'TIME_TRUNC'.		PR 8	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
 TIMESTAMP_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_SUB'.		PR 8	TODO.md:850
 DATETIME_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATETIME_SUB'.		PR 8	TODO.md:850
 TIMESTAMP_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'TIMESTAMP_TRUNC'.		PR 8	TODO.md:852
@@ -672,8 +668,8 @@ SHA512	none			not in the published list, 2026-04-16	refuses: Unsupported functio
 IS_INF	shape	IS_FINITE_NUMBER			refuses: Unsupported function 'IS_INF'.		PR 7	TODO.md:836
 IS_NAN	shape	IS_FINITE_NUMBER			refuses: Unsupported function 'IS_NAN'.		PR 7	TODO.md:836
 LOG#LOG	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
-LOG#LOG_MYSQL	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
-LOG#LOG_POSTGRES	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
+LOG#LOG_MYSQL	shape	LOG	LOG_MYSQL($0) -> LOG($0); LOG_MYSQL($0, $1) -> LOG($1, $0)		refuses: Unsupported function 'LOG'.		PR 7	name; review of the published list
+LOG#LOG_POSTGRES	shape	LOG	LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)		refuses: Unsupported function 'LOG'.		PR 7	name; review of the published list
 LOG2	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOG2'.			TODO.md:892
 LOG1P	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOG1P'.			TODO.md:892
 POW	rename	POWER			refuses: Unsupported function 'POW'.		PR 6	TODO.md:817
@@ -859,7 +855,7 @@ CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none			not in the published list, 2
 CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
 $CYCLE_PATH_CONTAINS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$CYCLE_PATH_CONTAINS'.			generated
 LITERAL_AGG	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
--#MINUS_DATE2	rename	-			refuses: Unsupported literal type 'INTERVAL_DAY'.		PR 6	name
+-#MINUS_DATE2	stored-form rewrite	DATETIMEADD	-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)		refuses: Unsupported literal type 'INTERVAL_DAY'.		PR 8	review of the published list
 $RECURSIVE_PATH_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function '$RECURSIVE_PATH_APPEND'.			generated
 $THROW_UNLESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$THROW_UNLESS'.			generated
 CLR_FT_CONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0, @p0)		PR 6	today's spelling
