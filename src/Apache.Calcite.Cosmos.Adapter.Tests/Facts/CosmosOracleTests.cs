@@ -306,6 +306,56 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         }
 
         /// <summary>
+        /// A field typed <c>CHAR</c>, which the loader reads as the raw value through a column whose comparison with a literal
+        /// no row measured (<c>PredicateAtom.UnionColumns</c>), compared with a literal and with a parameter, is no sibling the
+        /// facts graph reads exactly: no later round's stratum rests on it, and no deletion, lowering or arm assumes it, where
+        /// the same comparison of a field typed <c>VARCHAR</c>, a column a row measured, is one. What the filter keeps still
+        /// assumes it.
+        /// Keyed without its column (<c>Columnless</c>), the row's raw value named it exact.
+        /// </summary>
+        [Fact]
+        public void ACharFieldIsReadCoarselyUntilMeasured()
+        {
+            var theory = Theory(When(Kind, "x", Label, Present), When(Kind, "x", Label, Type(JsonType.String)));
+            var label = IsNotNull(Text(Label));
+            foreach (var compared in new Func<string, SqlPredicate>[] { column => Eq(Field(column), "x"), column => Cmp(Field(column), "=", Param(0, column)) })
+            {
+                var (character, varchar) = (compared("CHAR"), compared("VARCHAR"));
+                (FactsReadings.ReadExactly(character), FactsReadings.ReadExactly(varchar)).Should().Be((false, true), character.ToString());
+                (Depth(character), Depth(varchar)).Should().Be((0, 2), "a later round rests on no stratum assuming the CHAR field: " + character);
+
+                var scope = Declared(theory, character, label, varchar);
+                scope.AssumedIn(OracleLicence.DeleteConjunct(1)).Should().Equal(2);
+                scope.AssumedIn(OracleLicence.Siblings(1)).Should().Equal(2);
+                scope.AssumedIn(OracleLicence.Arm(1, [])).Should().Equal(2);
+                scope.AssumedIn(OracleLicence.Kept).Should().Equal(0, 1, 2);
+            }
+
+            Declared(theory, Eq(Field("CHAR"), "x"), label).RedundantConjuncts().Should().BeEmpty("the label's test rests on the CHAR field alone");
+            Declared(theory, Eq(Field("VARCHAR"), "x"), label).RedundantConjuncts().Should().Equal(new[] { 1 }, "beside the VARCHAR field the label is a string");
+
+            static SqlValue Field(string column) => new SqlValue.Raw(Kind) { Column = column };
+
+            // The depth of the stratum the third of three rounds, each admitting one conjunct of S's, states its atoms beneath:
+            // two where it rests on both before it, and the root's zero where the first is read coarsely.
+            static int Depth(SqlPredicate first)
+            {
+                CosmosStatementScope? scope = null;
+                var depth = -1;
+                scope = Oracle(Theory()).Admit(new PredicateStatement([first, Eq(Text(A), "y"), Eq(Text(B), "z")]), round =>
+                {
+                    if (round is { Number: 3, Closing: false })
+                        depth = scope!.StratumFor(round.Node, _ => true, null).Depth;
+
+                    return round.Closing ? new([], [0, 1, 2]) : new([], [round.Number - 1]);
+                });
+
+                scope.Strata.Select(s => s.Single()).Should().Equal(0, 1, 2);
+                return depth;
+            }
+        }
+
+        /// <summary>
         /// A fact a coarse reading wrongly establishes reaches no deletion: planted, a typed number equal to 5 holds the
         /// number 5 alone, as the facts graph read it before it kept the literal's rounding window, so that beside kind 5
         /// the label is there; but a stored 5.0000000000000001 reads as 5 and need not carry the label, and its test is

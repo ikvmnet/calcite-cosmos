@@ -281,13 +281,14 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>
         /// Whether the facts graph reads the atom as Calcite does on TRUE and FALSE, by the rows of the readings it reads so
         /// (<c>readsexactly</c>, <c>Calcite.TheFactsGraphReadsTheseReadingsExactly</c>): a presence test by the presence tests'
-        /// row and a type test by the type tests', whatever reads its path, and any other by its reading, its raw column apart,
-        /// beside the class of what it is compared with, <c>Number</c> where that holds a number and <c>None</c> otherwise.
+        /// row and a type test by the type tests', whatever reads its path, and any other by its reading, a raw value with the
+        /// column it is read through, beside the class of what it is compared with, <c>Number</c> where that holds a number and
+        /// <c>None</c> otherwise. So a raw value read through a column the row does not name is read coarsely.
         /// </summary>
         /// <param name="exact">The readings the rows say the facts graph reads exactly, beside each class.</param>
         public bool ReadExactly(ValueSet<(string, CosmosValueClass)> exact) =>
             exact.Contains(Test == DefinedTest ? (RenderingFamily.PresenceTest, CosmosValueClass.None) : Kinds is not null ? (RenderingFamily.TypeTest, CosmosValueClass.None)
-                : (Columnless(Reader), Operand is { } operand && IsNumber(operand) || Points is { } points && points.AsEnumerable().Any(IsNumber) ? CosmosValueClass.Number : CosmosValueClass.None));
+                : (Reader, Operand is { } operand && IsNumber(operand) || Points is { } points && points.AsEnumerable().Any(IsNumber) ? CosmosValueClass.Number : CosmosValueClass.None));
 
         /// <summary>The operator whose truth is this one's falsehood, on a row where either is known.</summary>
         public static string Negate(string op) => op switch

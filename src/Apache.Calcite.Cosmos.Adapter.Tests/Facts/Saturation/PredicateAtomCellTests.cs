@@ -170,22 +170,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// Every reading the rows call exact (<c>Calcite.TheFactsGraphReadsTheseReadingsExactly</c>, <c>readsexactly</c>),
-        /// beside each literal it is exact beside, and beside a parameter under every comparison, is read by
+        /// Every reading the rows call exact (<c>Calcite.TheFactsGraphReadsTheseReadingsExactly</c>, <c>readsexactly</c>), a
+        /// raw value by each column it is named with and as their union, beside the literals the grid compares it with, and
+        /// beside a parameter under every comparison, is read by
         /// the facts graph as its cells answer: the coarse answer on a cell's state holds every truth the cell gives, and
         /// what a row of each truth can be (<see cref="PredicateAtom.Kept(bool, ReadingTable, RawTruths)"/>) admits every value Calcite gives that truth on,
         /// through every reader the reading stands for. So a stratum that assumes such an atom leaves out no document Calcite
         /// keeps. Coins are left out, counted; the rows call some reading coarse that this would hold. A presence test is
-        /// held over every reading of the grid, its row keyed as a type test's is, whatever reads the path.
+        /// held over every reading of the grid, its row keyed as a type test's is, whatever reads the path. Every reading the
+        /// row names is asked, so one no atom here reads fails.
         /// </summary>
         [Fact, CosmosPins("Calcite.TheFactsGraphReadsTheseReadingsExactly")]
         public void EveryExactReadingAnswersAsItsCell()
         {
             var (inexact, (asked, tossed)) = (new List<string>(), (0, 0));
-            var (readers, presences) = (new HashSet<string>(), new HashSet<string>());
+            var (keys, presences) = (new HashSet<string>(), new HashSet<string>());
             foreach (var atom in Atoms(boundaries: true).Concat(Readers.Select(PredicateAtom.IsDefined)).Concat(ParameterOrders(Readers)).Where(a => FactsReadings.ReadExactly(Predicate(a))))
             {
-                (atom.Test == PredicateAtom.DefinedTest ? presences : readers).Add(atom.Reader);
+                // The row's reading the atom is read exactly by: a presence test's or a type test's, or its own.
+                keys.Add(atom.Test == PredicateAtom.DefinedTest ? RenderingFamily.PresenceTest : atom.Kinds is not null ? RenderingFamily.TypeTest : atom.Reader);
+                if (atom.Test == PredicateAtom.DefinedTest)
+                    presences.Add(atom.Reader);
+
                 foreach (var cell in Partitions(atom).SelectMany(p => p.Coarse.Cells.Concat(p.Fine.Cells)))
                 {
                     if ((Cell(atom, cell) & ~atom.On(cell.Coarse, FactsReadings.Rows) & (Truths.True | Truths.False)) != 0)
@@ -211,8 +217,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
             TestContext.Current.TestOutputHelper?.WriteLine($"{asked:N0} answers checked; {tossed:N0} left out, a coin tossed");
             inexact.Should().BeEmpty("a stratum resting on a reading called exact leaves out no document Calcite keeps");
-            readers.Select(PredicateAtom.Columnless).Distinct().Should().BeEquivalentTo(
-                CosmosAxiomRows.ReadExactReadings(CosmosAxioms.All).Select(r => r.Reader).Distinct().Where(Readers.Contains), "every row the grid reads is held");
+            keys.Should().BeEquivalentTo(
+                CosmosAxiomRows.ReadExactReadings(CosmosAxioms.All).Select(r => r.Reader).Distinct(), "every reading the row names is asked, a raw value by its column");
             presences.Should().BeEquivalentTo(Readers, "the presence tests' row names a presence test over any reading");
             CosmosAxiomRows.ReadExactReadings(CosmosAxioms.All).Should().Contain((RenderingFamily.PresenceTest, CosmosValueClass.None));
         }
