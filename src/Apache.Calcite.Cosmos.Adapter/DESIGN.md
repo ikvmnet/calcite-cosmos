@@ -8124,8 +8124,10 @@ raises where a path reads undefined. Measured at the running build, all four rai
 writes none, and Calcite computes each; the crossing's element access, under its caveat, is the candidate for the pull
 request whose facts prove a base an array and an index within it. `StringToArray` is elided to the path beneath it
 only where it is the adapter's operator, however a schema declared it, over a plain `JSON_QUERY`
-(`CosmosRexShapes.IsArrayFromJson`): the fragment's text is the array, and the service's `StringToArray` is undefined
-over one. Over a `JSON_VALUE`, null over an array, it is the service's function, which parses the string the path holds.
+(`CosmosRexShapes.IsArrayFromJson`): where the path holds an array the fragment's text is that array, and the service's
+`StringToArray` is undefined over one. Over a scalar or an object the composition is null and the path is not, so a test
+of its value, read as the path's, keeps those (`TODO.md`, *A test of `StringToArray` over `JSON_QUERY` is read as the
+path's*). Over a `JSON_VALUE`, null over an array, it is the service's function, which parses the string the path holds.
 It is no address there, so the translator holds it to what any function over a rendering is held to: written where the
 container declares the path a string, and otherwise refused, after which a statement holding it fails, since it has no
 body in Calcite; so `UNNEST(StringToArray(JSON_VALUE(…)))` traverses nothing at the service
