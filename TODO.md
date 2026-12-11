@@ -4067,7 +4067,8 @@ across documents* and *A join of a container to itself* is the record.
   wrap included, and no arithmetic place has an image: the census's 143 arithmetic pushes are listed Unproven
   (`reports/stage3-3A/h10/listing.tsv`). A magnitude class (within 2^31, within 2^53, within int64), its rows measured,
   and `RenderingImage` cutting a range at the turning points those rows carry (0, ±1, 2^31, 2^53) would license the
-  ranges where they agree.
+  ranges where they agree. `MOD`'s rows measure no zero divisor, at which Calcite raises (the crossing's caveat on
+  `MOD`), so a class that licenses a remainder needs one measured.
 - ~~**`POSITION` under the emulator counts a surrogate apart**~~ — *closed at h10.* The rows are the rule, so the
   emulator refuses `POSITION` over a subject that may hold a surrogate
   (`CosmosFunctionRowsGateTests.EveryBandTheEmulatorPartsOverIsRefusedThere`); no digest statement moved.
