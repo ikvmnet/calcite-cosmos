@@ -99,6 +99,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// <c>JSON_QUERY</c> is its own reading of the path where it returns text alone: <c>RETURNING</c> an <c>ARRAY</c>,
+        /// which Calcite's validator writes as the plain call, its type alone saying so, raises over an object where that
+        /// reading answers, and is no reading of it.
+        /// </summary>
+        [Fact]
+        public void AJsonQueryReturningAnArrayIsNoQueryReading()
+        {
+            var probe = new LoaderReadings.Probe();
+            var array = probe.ArrayQuery("$.a");
+
+            probe.Loading.ReadValue(array).Should().BeNull("a call over flags, which are no values, so that a conjunct over it is opaque");
+            LoaderReadings.ReadersOf(probe.Tests(array).Select(test => probe.Loading.Read(test))).Should().NotContain(PredicateAtom.QueryReader);
+            probe.Loading.ReadValue(probe.Call(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.VARCHAR), org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_QUERY, probe.Doc, probe.Rex.makeLiteral("$.a")))
+                .Should().BeOfType<SqlValue.Query>("returning text, it is");
+        }
+
+        /// <summary>
         /// Every atom over a reader its rows read as anything and a raise, but the presence test and the type tests, which ask
         /// the document's kind whatever reads it, keeps every value under either truth, and every atom over it may raise over
         /// every class.

@@ -543,8 +543,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     // A JSON_QUERY with no clause is its own reading of the path (G8): what it answers
                     // of each class its row's (Calcite.JsonQueryAnswersStructureOnly), an element's as of a path holding it
                     // (Calcite.ReadingsOfAnIndexAreAsOfAPath), and how a test of it is written its template's. A clause answers
-                    // what the path does not hold (Calcite.JsonQueryClausesSubstitute), and is read as a call.
-                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && Document(call) is JsonDocumentPath query:
+                    // what the path does not hold (Calcite.JsonQueryClausesSubstitute), and is read as a call; so is one
+                    // RETURNING an ARRAY, whose row none is, and which raises over an object.
+                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && IsCharacter(call.getType()?.getSqlTypeName()) && Document(call) is JsonDocumentPath query:
                         return new SqlValue.Query(query);
 
                     case RexCall call when Cast(call) is SqlValue cast:
