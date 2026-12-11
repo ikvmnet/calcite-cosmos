@@ -11,6 +11,8 @@ using Apache.Calcite.Cosmos.Adapter.Rel;
 using Apache.Calcite.Cosmos.Adapter.Sql;
 using Apache.Calcite.Cosmos.Adapter.Tests.Sql;
 
+using FluentAssertions;
+
 using org.apache.calcite.rel.core;
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
@@ -43,7 +45,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// a filter where the call answers a boolean, then a value, a projection and a rank, and the first text it writes
     /// is frozen into the key's <c>today</c> column, with the published names it holds as a candidate, a rename only
     /// where it applies one name to the call's own operands in order; an aggregate is asked of
-    /// <c>CosmosAggregate.CanImplement</c>, grouped and not. A key whose write is wrong today has no such candidate.</item>
+    /// <c>CosmosAggregate.CanImplement</c>, grouped and not. A key whose write is wrong today has no such candidate. A key
+    /// the committed crossing holds keeps its frozen cell and the candidates it gave, so only a new key is asked.</item>
     /// <item><b>Transcribed:</b> <c>TODO.md</c>'s crossing of Calcite's operators with the published list, and the rows a
     /// review of that list adds, each naming its line or the review.</item>
     /// <item><b>By meaning:</b> a key with a body and no candidate of its own takes the candidates of every key that shares
@@ -508,13 +511,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var text = new StringBuilder();
             text.Append("key\tcandidate\tfunctions\ttemplate\treason\ttoday\tdelivered\tcloser\tsource\n");
             foreach (var row in rows)
-                text.Append(string.Join('\t', row.Key, row.Candidate, string.Join(", ", row.Functions), row.Template, row.Reason, row.Today, row.Delivered, row.Closer, row.Source)).Append('\n');
+                text.Append(Line(row)).Append('\n');
 
             File.WriteAllText(path, text.ToString(), new UTF8Encoding(false));
             File.WriteAllLines(Path.ChangeExtension(path, ".report.txt"), report, new UTF8Encoding(false));
         }
 
-        /// <summary>Generates the crossing's rows, in the universe's order and the compositions after them, and says in the report what a reviewer reads.</summary>
+        /// <summary>
+        /// A regeneration at the running build writes the crossing as committed. Its frozen column keeps what the older
+        /// translator answered for each key the crossing holds, which the translator of a later commit does not answer for
+        /// every key: it refuses BigQuery's item operators, Spark's <c>REVERSE</c> and PostgreSQL's <c>POWER</c>, whose
+        /// writes the column records.
+        /// </summary>
+        [Fact]
+        public void ARegenerationWritesTheCommittedCrossing()
+        {
+            Generate([]).Select(Line).Should().Equal(CosmosFunctionCrossing.Rows.Select(Line));
+        }
+
+        /// <summary>A row as a line of the file, its cells in the header's order.</summary>
+        static string Line(Row row) =>
+            string.Join('\t', row.Key, row.Candidate, string.Join(", ", row.Functions), row.Template, row.Reason, row.Today, row.Delivered, row.Closer, row.Source);
+
+        /// <summary>
+        /// Generates the crossing's rows, in the universe's order and the compositions after them, and says in the report what a
+        /// reviewer reads. A key the committed crossing holds keeps its frozen cell and the candidates the answer in it gave;
+        /// only a key it does not hold is asked of the translator.
+        /// </summary>
         static List<Row> Generate(List<string> report)
         {
             var probe = new OperatorProbe();
@@ -523,8 +546,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var published = Published.ToDictionary(f => f.Name, StringComparer.OrdinalIgnoreCase);
             var keys = universe.ToDictionary(op => op, CosmosOperatorKey.Of, byReference);
             var bodies = universe.Where(OperatorImplementors.HasBody).ToHashSet(byReference);
-            var answers = universe.ToDictionary(op => op, op => Today(probe, op), byReference);
-            var today = answers.ToDictionary(p => p.Key, p => p.Value.Text, byReference);
+            var frozen = Rows.Where(row => row.Key.Length > 0).GroupBy(row => row.Key).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
+            var answers = universe.Where(op => frozen.ContainsKey(keys[op]) == false).ToDictionary(op => op, op => Today(probe, op), byReference);
+            var today = universe.ToDictionary(op => op, op => frozen.TryGetValue(keys[op], out var held) ? held[0].Today : answers[op].Text, byReference);
+            report.Add($"keys asked of the translator, which the committed crossing does not hold: {answers.Count}");
 
             // A key's own candidates, in the order the rules give them, one row a form: where two rules give the same
             // Cosmos functions, the later rule's kind, template and closer stand, a transcription's over a generated row's,
@@ -550,6 +575,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (today[op].StartsWith("writes", StringComparison.Ordinal) && TodaysDefects.FirstOrDefault(d => d.Field == CosmosOperatorKey.DeclaringFieldOf(op)) is { Field: not null } defect)
                 {
                     report.Add($"today's spelling taken as no candidate: {keys[op]}, {today[op]}: {defect.Defect}");
+                }
+                else if (today[op].StartsWith("writes", StringComparison.Ordinal) && frozen.TryGetValue(keys[op], out var held))
+                {
+                    foreach (var row in held.Where(r => r.Source.Split("; ").Contains(TodaysSpelling)))
+                        Add(op, row.Candidate, row.Functions, row.Template, row.Closer, TodaysSpelling);
                 }
                 else if (today[op].StartsWith("writes", StringComparison.Ordinal))
                 {
