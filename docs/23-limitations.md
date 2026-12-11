@@ -58,7 +58,7 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **Subqueries** (`EXISTS`, `IN (SELECT …)`, scalar subqueries) | In process. *Cosmos subqueries are document-scoped; mapping the item-scoped forms is not done.* |
 | **Temporal functions** (`EXTRACT`, `TIMESTAMPADD`, …) | In process. *Not done — needs the stored shape.* |
 | **Array literals** (`ARRAY['a','b']`) | Not rendered, so functions taking one stay in process. *Not done.* |
-| **BigQuery's subscripts** (`a[OFFSET(n)]`, `a[ORDINAL(n)]`, `a[SAFE_OFFSET(n)]`, `a[SAFE_ORDINAL(n)]`) | In process (Chapter 11.3). *Not done: each fails over a value that is not an array, and all but `SAFE_ORDINAL` past the array's end, where the service's path reads nothing, so it agrees only where the value is proved an array and the index within it.* |
+| **BigQuery's subscripts** (`a[OFFSET(n)]`, `a[ORDINAL(n)]`, `a[SAFE_OFFSET(n)]`, `a[SAFE_ORDINAL(n)]`) | In process (Chapter 11.3). *Not done: each fails over a value that is not an array, `OFFSET` and `ORDINAL` past either end, and `SAFE_OFFSET` at its length and one past it, where the service's path reads nothing, so it agrees only where the value is proved an array and the index within it.* |
 | **`StringToArray` over `JSON_VALUE`** | Sent only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it (Chapter 11.4). *Deliberate: the text of `JSON_VALUE` is the value's only where the path holds a string.* |
 | **Many library functions** | In process where Cosmos has no counterpart; some have one and are not mapped yet (Appendix B). |
 | **`IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of** | In process. *Not measured.* |
