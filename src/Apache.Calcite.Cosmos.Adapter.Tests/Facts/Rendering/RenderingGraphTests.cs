@@ -31,8 +31,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// Past the gauge, a generation's successor is built while the generation goes on answering, and swapped in once
         /// ready: defined alike, so the two share memo entries, where a planted row shares none, though it differ in an
-        /// evaluator's kinds alone. A retired generation serves the bundles open on it. A bundle that found its graph
-        /// out of ids or epochs declines, and its generation retires though the gauge is not past, the next bundle
+        /// evaluator's kinds or modes alone. A retired generation serves the bundles open on it. A bundle that found its
+        /// graph out of ids or epochs declines, and its generation retires though the gauge is not past, the next bundle
         /// waiting for the successor.
         /// </summary>
         [Fact]
@@ -66,6 +66,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var integer = PredicateAtom.TypedReader("INTEGER");
             var widened = Measured with { CalciteEvaluators = [.. Measured.CalciteEvaluators.Select(e => e.Reader == integer ? (e.Reader, e.Evaluator with { Kinds = ValueSet.Of(JsonValues.FractionType, JsonValues.IntegerType) }, e.Row) : e)] };
             RenderingAnswerMemo.DigestOf(RenderingTheory.Define(widened)).Should().NotBe(RenderingAnswerMemo.DigestOf(first.Theory), "nor one naming an evaluator with other kinds alone");
+            var boxed = Measured with { CalciteEvaluators = [.. Measured.CalciteEvaluators.Select(e => e.Reader == integer ? (e.Reader, e.Evaluator with { Modes = ValueSet.From(e.Evaluator.Modes.AsEnumerable().Select(m => m == ReadingMode.IntBox ? ReadingMode.LongBox : m)) }, e.Row) : e)] };
+            RenderingAnswerMemo.DigestOf(RenderingTheory.Define(boxed)).Should().NotBe(RenderingAnswerMemo.DigestOf(first.Theory), "nor one naming an evaluator with other modes alone");
 
             first.Run().StopReason.Should().Be(RunStopReason.Completed);
             first.Read(root, Guarded, Verdict.Equal).Kind.Should().Be(RenderingVerdictKind.Proven, "a retired generation serves the bundles open on it");
