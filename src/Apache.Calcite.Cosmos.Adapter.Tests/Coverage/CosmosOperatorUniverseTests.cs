@@ -6,6 +6,7 @@ using System.Text;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Geography.Runtime;
 
 using FluentAssertions;
 
@@ -827,7 +828,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// bits, a shift by a negative count the other way, a remainder of a zero divisor raising and of decimals exact,
         /// an infinity or NaN where the service fails, the trims of a space alone, the concatenations that read a null as
         /// the empty string, and the rest each part names. A write of the operand itself or of a bound value says where
-        /// the call converts nothing, as a cast that parses or renders and the package's GeoJSON do.
+        /// the call converts nothing, as a cast that parses or renders and the package's GeoJSON do. The geography forms
+        /// say where they hold, the package reading a polygon's ring as the smaller region and judging validity its own way.
         /// </summary>
         [Fact]
         public void AFormOverPartOfItsOperatorsOperandsSaysWhere()
@@ -950,8 +952,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             Over(null, org.apache.calcite.sql.type.SqlTypeName.ANY, ["42"], "CAST(\"v\" AS VARCHAR)").Should().Equal("42");
             const string point = "{\"type\":\"Point\",\"coordinates\":[1,2]}";
-            global::Apache.Calcite.Geography.Runtime.GeographyFunctions.FromGeoJson(point).Should().NotBeNull();
-            global::Apache.Calcite.Geography.Runtime.GeographyFunctions.AsGeoJson(global::Apache.Calcite.Geography.Runtime.GeographyFunctions.FromGeoJson(point)).Should().Contain("\"crs\"");
+            GeographyFunctions.FromGeoJson(point).Should().NotBeNull();
+            GeographyFunctions.AsGeoJson(GeographyFunctions.FromGeoJson(point)).Should().Contain("\"crs\"");
+
+            // The package reads a clockwise ring as the smaller region it bounds, where the service reads its inverse, calls
+            // a line between antipodal points valid, and raises on a ring not closed.
+            var box = GeographyFunctions.FromGeoJson("{\"type\":\"Polygon\",\"coordinates\":[[[-10,20],[-10,40],[10,40],[10,20],[-10,20]]]}");
+            var inside = GeographyFunctions.FromGeoJson("{\"type\":\"Point\",\"coordinates\":[0,30]}");
+            GeographyFunctions.Within(inside, box)!.booleanValue().Should().BeTrue();
+            GeographyFunctions.Intersects(inside, box)!.booleanValue().Should().BeTrue();
+            GeographyFunctions.Distance(inside, box)!.doubleValue().Should().Be(0.0);
+            GeographyFunctions.IsValid(GeographyFunctions.FromGeoJson("{\"type\":\"LineString\",\"coordinates\":[[0,0],[180,0]]}"))!.booleanValue().Should().BeTrue();
+            FluentActions.Invoking(() => GeographyFunctions.FromGeoJson("{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[10,0],[10,10],[0,10]]]}")).Should().Throw<Exception>();
 
             // Each part is carried by every row of its operators that names its form, or, where it names none, by every
             // row of its operators that names no function, and names the row or page that records the service's side, a
@@ -986,6 +998,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 KeyReasons(key).Should().ContainSingle().Which.Should().Contain("converts nothing").And.Contain("Calcite.CastToBooleanParses");
             KeyReasons("CLR_ST_GEOG_GEOMFROMGEOJSON").Should().ContainSingle().Which.Should().Contain("Service.DistanceOverANonShapeIsUndefined");
             KeyReasons("CLR_ST_GEOG_ASGEOJSON").Should().ContainSingle().Which.Should().Contain("crs member");
+            foreach (var function in new[] { "ST_WITHIN", "ST_INTERSECTS", "ST_DISTANCE" })
+                KeyReasons("CLR_" + function.Replace("ST_", "ST_GEOG_")).Should().ContainSingle().Which.Should().Contain("the smaller region on its left").And.Contain("query/" + function.ToLowerInvariant().Replace('_', '-'));
+            KeyReasons("CLR_ST_GEOG_DWITHIN").Should().ContainSingle().Which.Should().StartWith("ST_DISTANCE only where each polygon is one ring");
+            KeyReasons("CLR_ST_GEOG_ISVALID").Should().ContainSingle().Which.Should().Contain("Service.ValidityIsDefinedness");
 
             string[] Reasons(SqlOperator op, params string[] functions) =>
                 [.. CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.SequenceEqual(functions)).Select(row => row.Reason)];

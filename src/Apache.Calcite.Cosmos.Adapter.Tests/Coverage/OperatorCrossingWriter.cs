@@ -258,6 +258,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The caveat of a window of a string, which the service cuts as Calcite does but for a split surrogate pair.</summary>
         const string SplitPair = "only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits)";
 
+        /// <summary>The caveat of a spatial function over a polygon, whose ring the service and the package read as bounding different regions.</summary>
+        static string Ring(string function) =>
+            $"only where each polygon is one ring with the smaller region on its left: the service reads the region on a ring's left, a clockwise ring's the inverse of what it bounds (query/{function.ToLowerInvariant().Replace('_', '-')}, 2026-01-23), and the package the smaller region";
+
         /// <summary>The caveat of a case mapping, which the service makes simply.</summary>
         const string CaseMapping = "only where each character's full case mapping is its simple one: the service maps case simply (Service.CaseMappingIsSimple), Calcite by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)";
 
@@ -332,6 +336,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("AVG", ["@SqlStdOperatorTable.AVG"], "only over a type that is no integer: Calcite's average of integers truncates to their type"),
             new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)"),
             new("ARRAY_CONTAINS", null, "only where the value is not null: Spark's answers null there"),
+            new("ST_WITHIN", null, Ring("ST_WITHIN")),
+            new("ST_INTERSECTS", null, Ring("ST_INTERSECTS")),
+            new("ST_DISTANCE", null, Ring("ST_DISTANCE")),
+            new("ST_ISVALID", null, "only over a shape both judge alike: the service's validity is ST_DISTANCE's definedness (Service.ValidityIsDefinedness), the package's its own, and they part over a line between antipodal points, which the service finds invalid, and over a ring not closed, on which the package's reader raises"),
             new("", ["CAST", "SAFE_CAST", "TRY_CAST"], "only where the cast converts nothing, its operand already of the target type: Calcite parses or renders otherwise (Calcite.CastOfTheAccessorParsesTheRendering, Calcite.CastToBooleanParses, Calcite.CastOfARawValueToText)"),
             new("", ["CLR_ST_GEOG_GEOMFROMGEOJSON"], "only where $0 is JSON_QUERY of a stored GeoJSON object: over a string Calcite parses a shape where the service reads none (Service.DistanceOverANonShapeIsUndefined), and over a scalar Calcite answers null (Calcite.GeographyOverAScalarIsNull)"),
             new("", ["CLR_ST_GEOG_ASGEOJSON"], "only where its value is read as an object, not as text: the package's text holds a crs member and its own spelling of each number, where the service answers the object stored"),
