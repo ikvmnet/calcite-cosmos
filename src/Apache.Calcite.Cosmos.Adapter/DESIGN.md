@@ -8103,10 +8103,11 @@ rename. A name gives a rename only where its operator computes the published fun
 none to the period `CONTAINS`, to MATCH_RECOGNIZE's pattern alternation `|`, to `SUBSTRING`, which counts from 1, to the
 datetime `+` and `-`, to the array constructors and Spark's `EXISTS`, which are no subqueries, or to the planar `ST_*`
 functions, another geometry, and gives each the form it computes where the service has one, as it gives MySQL's and
-PostgreSQL's `LOG` theirs. A write that is one of the call's own operands, as a cast of a
-reading is, is the value itself, and one that binds the call's whole value is a bound value: kinds of their own, since
-neither names a function. A write is a rename only where it applies one name to the call's own operands in order; one
-that changes or reorders them is a shape, and one that is wrong today is no candidate: the prefix test the negated and
+PostgreSQL's `LOG` theirs. A write that is one of the call's own operands, as a cast of a reading is, is the value
+itself, and one that binds the call's whole value is a bound value: kinds of their own, since neither names a function.
+A write names what it holds outside its operands as each writes alone, so a choice's condition is no comparison of the
+choice. A write is a rename only where it applies one name to the call's own operands in order; one that changes or
+reorders them is a shape, and one that is wrong today is no candidate: the prefix test the negated and
 case-blind pattern matches write, and the element the library's item operators read, off their base or where Calcite
 raises. Their flags promise less than their names: `SAFE_OFFSET` raises at an array's length, and all four raise over a
 value that is not an array, so each element access carries those values as its caveat, as every form that holds over

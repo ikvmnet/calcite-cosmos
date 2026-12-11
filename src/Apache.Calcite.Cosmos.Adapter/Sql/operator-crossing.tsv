@@ -162,8 +162,8 @@ POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	refuses:
 POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'POSIX REGEX CASE INSENSITIVE'.			generated
 NEGATED POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NEGATED POSIX REGEX CASE SENSITIVE'.			generated
 NEGATED POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NEGATED POSIX REGEX CASE INSENSITIVE'.			generated
-CASE	shape	=, ?:			writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	today's spelling
-CASE	shape	?:, IIF	?:($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	review of the published list
+CASE	shape	?:	?:($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	today's spelling; review of the published list
+CASE	shape	IIF	IIF($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	review of the published list
 SUBSTRING	shape	SUBSTRING, -			writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	today's spelling
 REPLACE	rename	REPLACE			writes (value): REPLACE(c.t0, @p0, @p1)		PR 6	name; today's spelling
 CONVERT#CONVERT	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated

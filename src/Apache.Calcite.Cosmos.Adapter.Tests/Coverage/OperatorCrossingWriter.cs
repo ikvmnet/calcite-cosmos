@@ -146,7 +146,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.MOD"], Shape, "%", "%($0, $1)", "PR 6", Review),
             new(["@SqlStdOperatorTable.MOD"], Shape, "INTMOD", "INTMOD($0, $1)", "PR 7", Review),
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review, "only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured (TODO.md:775)"),
-            new(["@SqlStdOperatorTable.CASE"], Shape, "?:, IIF", "?:($0, $1, $2)", "PR 10", Review),
+            new(["@SqlStdOperatorTable.CASE"], Shape, "?:", "?:($0, $1, $2)", "PR 10", Review),
+            new(["@SqlStdOperatorTable.CASE"], Shape, "IIF", "IIF($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
             new(["@SqlStdOperatorTable.ITEM"], Shape, ".property", "$0.$1", "PR 6", Review, "a character key: only where $0 is an object or null: Calcite raises over an array"),
             new(["@SqlLibraryOperators.OFFSET"], Shape, "[index]", "$0[$1]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
@@ -478,7 +479,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// What the older translator answered for an operator, frozen as <see cref="Row.Today"/>; for a write, the call it
         /// wrote, the text, the values it bound, the operand the text is where it is one, and each operand as it writes
-        /// it alone, its values in place.
+        /// it alone, a boolean also as a filter, its values in place.
         /// </summary>
         internal sealed record Answer(string Text, RexCall? Call = null, string Written = "", IReadOnlyList<object?>? Values = null, int Itself = -1, IReadOnlyList<string[]>? Operands = null);
 
@@ -515,7 +516,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     string Unwrapped(string written) => position == UnderIsNotNull && Regex.Match(written, @"^\(IS_DEFINED\((.*)\) AND NOT IS_NULL\(\1\)\)$") is { Success: true } scaffold ? scaffold.Groups[1].Value : written;
                     string[] Alone(RexNode operand) =>
                     [
-                        .. new[] { Ask(probe, ask(operand)) is (string here, var bound, _) ? Inlined(Unwrapped(here), bound) : null, Ask(probe, translator => translator.TranslateValue(operand)) is (string value, var valueBound, _) ? Inlined(value, valueBound) : null }.OfType<string>().Distinct(),
+                        .. new[]
+                        {
+                            Ask(probe, ask(operand)) is (string here, var bound, _) ? Inlined(Unwrapped(here), bound) : null,
+                            Ask(probe, translator => translator.TranslateValue(operand)) is (string value, var valueBound, _) ? Inlined(value, valueBound) : null,
+                            operand.getType().getSqlTypeName() == SqlTypeName.BOOLEAN && Ask(probe, translator => translator.TranslateConjunct(operand)) is (string filter, var filterBound, _) ? Inlined(filter, filterBound) : null,
+                        }.OfType<string>().Distinct(),
                     ];
 
                     var operands = Enumerable.Range(0, sample.getOperands().size()).Select(i => (RexNode)sample.getOperands().get(i)).ToList();
@@ -601,8 +607,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The candidate a write gives: one of the call's own operands written as it is, the value itself; one parameter,
         /// a value computed in process and bound, constructing an object or an array where it holds one; else the
-        /// published names the text holds, a rename where it is one name applied to the call's own operands as each
-        /// writes alone, in order, and a shape otherwise, its template the name over them where it reorders them.
+        /// published names the text holds outside its operands as each writes alone (<see cref="WithoutOperands"/>), a
+        /// rename where it is one name applied to the call's own operands, in order, and a shape otherwise, its template
+        /// the name over them where it reorders them.
         /// </summary>
         internal static (string Candidate, List<string> Functions, string Template) Classify(Answer answer, SqlOperator op, Dictionary<string, Function> published)
         {
@@ -616,7 +623,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     _ => (BoundValue, [], ""),
                 };
 
-            var names = NamesIn(answer.Text, op, published);
+            var names = NamesIn(answer.Operands is null ? answer.Text : answer.Text[..(answer.Text.IndexOf("): ", StringComparison.Ordinal) + 3)] + WithoutOperands(answer), op, published);
             if (names.Count != 1 || answer.Operands is not { } alone)
                 return (names.Count == 1 ? Rename : Shape, names, "");
             if (TopOperands(answer.Written, names[0]) is not ({ } top, { } form) || top.Count != alone.Count)
@@ -629,6 +636,73 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             return places.All(found => found.Count == 1) && places.Select(found => found[0]).Distinct().Count() == alone.Count
                 ? (Shape, names, form([.. places.Select(found => "$" + found[0])]))
                 : (Shape, names, "");
+        }
+
+        /// <summary>
+        /// A write with each of its call's operands, where it stands in the text as that operand writes alone, as <c>$</c>
+        /// and its ordinal, the longest first, so that the names an operand gives are not taken for the write's own: a
+        /// choice's condition is no comparison of the choice. An operand stands where its text, its values in place, is
+        /// neither part of a longer name nor inside a replaced one.
+        /// </summary>
+        static string WithoutOperands(Answer answer)
+        {
+            var written = answer.Written;
+            var values = answer.Values ?? [];
+
+            // The write with its values in place, and for each of its characters the span of the write it stands for.
+            var inlined = new StringBuilder();
+            var spans = new List<(int Start, int End)>();
+            var at = 0;
+            foreach (System.Text.RegularExpressions.Match parameter in Regex.Matches(written, @"@p(\d+)\b"))
+            {
+                for (; at < parameter.Index; at++)
+                {
+                    inlined.Append(written[at]);
+                    spans.Add((at, at + 1));
+                }
+
+                var ordinal = int.Parse(parameter.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                foreach (var c in ordinal < values.Count ? Describe(values[ordinal]) : parameter.Value)
+                {
+                    inlined.Append(c);
+                    spans.Add((parameter.Index, parameter.Index + parameter.Length));
+                }
+
+                at = parameter.Index + parameter.Length;
+            }
+
+            for (; at < written.Length; at++)
+            {
+                inlined.Append(written[at]);
+                spans.Add((at, at + 1));
+            }
+
+            var text = inlined.ToString();
+            var taken = new bool[text.Length];
+            var replaced = new List<(int Start, int End, int Operand)>();
+            foreach (var (alone, operand) in (answer.Operands ?? []).SelectMany((texts, i) => texts.Select(t => (Text: t, Operand: i))).Where(o => o.Text.Length > 0).OrderByDescending(o => o.Text.Length))
+                for (var start = text.IndexOf(alone, StringComparison.Ordinal); start >= 0; start = text.IndexOf(alone, start + 1, StringComparison.Ordinal))
+                {
+                    var end = start + alone.Length;
+                    bool Word(int i) => i >= 0 && i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] is '_' or '@' or '$');
+                    if (Word(start - 1) || (start > 0 && text[start - 1] == '.') || Word(end) || Enumerable.Range(start, alone.Length).Any(i => taken[i]))
+                        continue;
+
+                    for (var i = start; i < end; i++)
+                        taken[i] = true;
+
+                    replaced.Add((spans[start].Start, spans[end - 1].End, operand));
+                }
+
+            var result = new StringBuilder();
+            at = 0;
+            foreach (var (start, end, operand) in replaced.OrderBy(r => r.Start))
+            {
+                result.Append(written, at, start - at).Append('$').Append(operand.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                at = end;
+            }
+
+            return result.Append(written, at, written.Length - at).ToString();
         }
 
         /// <summary>A bound object as a template: each entry under its key, as the operand whose literal it holds, or as its value.</summary>
@@ -776,8 +850,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The published names a written text holds: each function it calls, each word and symbol of an operator or
         /// keyword, and an element access for an item operator or a property access for a field reference, outside its
-        /// string literals. A text that names none of these but reads the document, as an item or a JSON path written as
-        /// a path does, holds a property access.
+        /// string literals. A text that names none of these but reads the document or an operand's property, as an item, a
+        /// JSON path written as a path or a geometry's type does, holds a property access.
         /// </summary>
         static List<string> NamesIn(string text, SqlOperator op, Dictionary<string, Function> published)
         {
@@ -807,7 +881,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 Name(".property");
             if (op.getKind().name() == nameof(SqlKind.__Enum.ARRAY_VALUE_CONSTRUCTOR) && stripped.TrimStart().StartsWith('['))
                 Name("[array]");
-            if (names.Count == 0 && Regex.IsMatch(stripped, @"\bc(\.[A-Za-z_][A-Za-z0-9_]*)+"))
+            if (names.Count == 0 && Regex.IsMatch(stripped, @"(\bc|\$\d+)(\.[A-Za-z_][A-Za-z0-9_]*)+"))
                 Name(".property");
 
             return names;

@@ -721,6 +721,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A write's names leave out those its operands give when written alone: a choice's condition is no comparison of
+        /// the choice, so <c>CASE</c>'s write names <c>?:</c> alone and is one row with the review's, beside the review's
+        /// <c>IIF</c>, which the service takes as it takes <c>?:</c> (<c>Service.TernaryTakesThenOnTrueAlone</c>); and a
+        /// geometry's type, read off its operand, is still a property access.
+        /// </summary>
+        [Fact]
+        public void AWritesNamesLeaveOutThoseItsOperandsGive()
+        {
+            var key = CosmosOperatorKey.Of(SqlStdOperatorTable.CASE);
+            CosmosFunctionCrossing.CandidatesOf(key).Select(row => (string.Join(", ", row.Functions), row.Template, row.Source)).Should().BeEquivalentTo(new[]
+            {
+                ("?:", "?:($0, $1, $2)", OperatorCrossingWriter.TodaysSpelling + "; review of the published list"),
+                ("IIF", "IIF($0, $1, $2)", "review of the published list"),
+            });
+            CosmosAxioms.Get("Service.TernaryTakesThenOnTrueAlone").Statement.Should().Contain("IIF(c, a, b)");
+            CosmosFunctionCrossing.NamedBy("=").Should().NotContain(row => row.Key == key);
+            CosmosFunctionCrossing.CandidatesOf("CLR_ST_GEOG_GEOMETRYTYPE").Should().ContainSingle().Which.Functions.Should().Equal(".property");
+        }
+
+        /// <summary>
         /// A rename is the function its operator computes. Where the review finds the operator computes another function
         /// under the published name, the name gives no rename and the operator has the form it computes, as Calcite
         /// computes it in process at the running build: MySQL's <c>LOG</c> takes the base first and PostgreSQL's reads one
