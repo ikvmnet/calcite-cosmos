@@ -52,8 +52,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// No evaluator reads a type by its name: the method bodies of <c>PredicateAtom.Reading</c> and of every type nested in
         /// it, the compiler's closures, local functions and state machines included, load no string that is a SQL type's name,
-        /// case for case, and call <see cref="PredicateAtom.IntegerLimits"/> nowhere but in <c>Reading.Named</c>, where the
-        /// row is read and the limits are given to the evaluator as a parameter. The kinds' lowercase names are not type names.
+        /// case for case, or holds one between colons as a reader's name does, read no member of <see cref="SqlTypeName"/>,
+        /// and call <see cref="PredicateAtom.IntegerLimits"/> nowhere but in <c>Reading.Named</c>, where the row is read and
+        /// the limits are given to the evaluator as a parameter, neither themselves nor through a method outside them that
+        /// calls it. The kinds' lowercase names are not type names.
         /// </summary>
         [Fact]
         public void NoEvaluatorReadsATypeByName()
@@ -61,58 +63,102 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var names = ((SqlTypeName[])SqlTypeName.values()).Select(type => type.name()).ToHashSet(StringComparer.Ordinal);
             var reading = typeof(PredicateAtom).GetNestedType("Reading", BindingFlags.Public | BindingFlags.NonPublic)!;
             var limits = (MethodDefinitionHandle)MetadataTokens.EntityHandle(typeof(PredicateAtom).GetMethod(nameof(PredicateAtom.IntegerLimits))!.MetadataToken);
-            var codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (OpCode)field.GetValue(null)!)
-                .DistinctBy(code => code.Value).ToDictionary(code => (ushort)code.Value);
 
             using var pe = new PEReader(File.OpenRead(typeof(PredicateAtom).Assembly.Location));
             var md = pe.GetMetadataReader();
+            var evaluators = Nested(md, (TypeDefinitionHandle)MetadataTokens.EntityHandle(reading.MetadataToken)).ToHashSet();
             var found = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (var type in Nested(md, (TypeDefinitionHandle)MetadataTokens.EntityHandle(reading.MetadataToken)))
+            foreach (var type in evaluators)
                 foreach (var handle in md.GetTypeDefinition(type).GetMethods())
                 {
-                    var method = md.GetMethodDefinition(handle);
-                    if (method.RelativeVirtualAddress == 0)
-                        continue;
-
                     var member = MemberOf(md, type, handle);
-                    var il = pe.GetMethodBody(method.RelativeVirtualAddress).GetILReader();
-                    while (il.RemainingBytes > 0)
+                    foreach (var (operand, token) in Operands(pe, md.GetMethodDefinition(handle)))
                     {
-                        var first = il.ReadByte();
-                        var code = codes[first == 0xFE ? (ushort)(0xFE00 | il.ReadByte()) : first];
-                        switch (code.OperandType)
+                        if (operand == OperandType.InlineString && md.GetUserString(MetadataTokens.UserStringHandle(token & 0xFFFFFF)) is var text
+                            && (names.Contains(text) || text.Split(':').Any(names.Contains)))
+                            found.Add($"{member} loads \"{text}\"");
+
+                        if (operand is not (OperandType.InlineField or OperandType.InlineMethod))
+                            continue;
+
+                        var used = MetadataTokens.EntityHandle(token);
+                        if (OfSqlTypeName(md, used))
+                            found.Add($"{member} reads SqlTypeName.{NameOf(md, used)}");
+
+                        if (operand == OperandType.InlineMethod && used.Kind == HandleKind.MethodDefinition && member != "Reading.Named")
                         {
-                            case OperandType.InlineNone:
-                                break;
-                            case OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar:
-                                il.ReadByte();
-                                break;
-                            case OperandType.InlineVar:
-                                il.ReadInt16();
-                                break;
-                            case OperandType.InlineI8 or OperandType.InlineR:
-                                il.ReadInt64();
-                                break;
-                            case OperandType.InlineSwitch:
-                                il.Offset += 4 * il.ReadInt32();
-                                break;
-                            case OperandType.InlineString:
-                                if (md.GetUserString(MetadataTokens.UserStringHandle(il.ReadInt32() & 0xFFFFFF)) is var text && names.Contains(text))
-                                    found.Add($"{member} loads \"{text}\"");
-                                break;
-                            case OperandType.InlineMethod:
-                                if (MetadataTokens.EntityHandle(il.ReadInt32()) is { Kind: HandleKind.MethodDefinition } called && (MethodDefinitionHandle)called == limits && member != "Reading.Named")
-                                    found.Add($"{member} calls IntegerLimits");
-                                break;
-                            default:
-                                il.ReadInt32();
-                                break;
+                            var called = (MethodDefinitionHandle)used;
+                            if (called == limits)
+                                found.Add($"{member} calls IntegerLimits");
+                            else if (evaluators.Contains(md.GetMethodDefinition(called).GetDeclaringType()) == false
+                                && Operands(pe, md.GetMethodDefinition(called)).Any(o => o.Operand == OperandType.InlineMethod && MetadataTokens.EntityHandle(o.Token) == (EntityHandle)limits))
+                                found.Add($"{member} calls IntegerLimits through {NameOf(md, used)}");
                         }
                     }
                 }
 
             string.Join(Environment.NewLine, found).Should().BeEmpty("an evaluator applies the modes its rows give it, and the limits Reading.Named reads where the row is read");
         }
+
+        /// <summary>The operations of a method's body: each one's operand type, and its token or value where it is four bytes; none for a method with no body.</summary>
+        static List<(OperandType Operand, int Token)> Operands(PEReader pe, MethodDefinition method)
+        {
+            var operands = new List<(OperandType, int)>();
+            if (method.RelativeVirtualAddress == 0)
+                return operands;
+
+            var il = pe.GetMethodBody(method.RelativeVirtualAddress).GetILReader();
+            while (il.RemainingBytes > 0)
+            {
+                var first = il.ReadByte();
+                var code = Codes[first == 0xFE ? (ushort)(0xFE00 | il.ReadByte()) : first];
+                switch (code.OperandType)
+                {
+                    case OperandType.InlineNone:
+                        break;
+                    case OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar:
+                        il.ReadByte();
+                        break;
+                    case OperandType.InlineVar:
+                        il.ReadInt16();
+                        break;
+                    case OperandType.InlineI8 or OperandType.InlineR:
+                        il.ReadInt64();
+                        break;
+                    case OperandType.InlineSwitch:
+                        il.Offset += 4 * il.ReadInt32();
+                        break;
+                    default:
+                        operands.Add((code.OperandType, il.ReadInt32()));
+                        break;
+                }
+            }
+
+            return operands;
+        }
+
+        /// <summary>Every operation code by its value.</summary>
+        static readonly Dictionary<ushort, OpCode> Codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (OpCode)field.GetValue(null)!)
+            .DistinctBy(code => code.Value).ToDictionary(code => (ushort)code.Value);
+
+        /// <summary>Whether a field or method an operation uses is a member of <see cref="SqlTypeName"/>.</summary>
+        static bool OfSqlTypeName(MetadataReader md, EntityHandle used) => used.Kind switch
+        {
+            HandleKind.MemberReference => md.GetMemberReference((MemberReferenceHandle)used).Parent is { Kind: HandleKind.TypeReference } parent
+                && md.GetTypeReference((TypeReferenceHandle)parent) is var type && md.GetString(type.Namespace) == "org.apache.calcite.sql.type" && md.GetString(type.Name) == nameof(SqlTypeName),
+            HandleKind.MethodSpecification => OfSqlTypeName(md, md.GetMethodSpecification((MethodSpecificationHandle)used).Method),
+            _ => false,
+        };
+
+        /// <summary>The name of a field or method an operation uses.</summary>
+        static string NameOf(MetadataReader md, EntityHandle used) => used.Kind switch
+        {
+            HandleKind.MemberReference => md.GetString(md.GetMemberReference((MemberReferenceHandle)used).Name),
+            HandleKind.MethodDefinition => md.GetString(md.GetTypeDefinition(md.GetMethodDefinition((MethodDefinitionHandle)used).GetDeclaringType()).Name) + "." + md.GetString(md.GetMethodDefinition((MethodDefinitionHandle)used).Name),
+            HandleKind.FieldDefinition => md.GetString(md.GetFieldDefinition((FieldDefinitionHandle)used).Name),
+            HandleKind.MethodSpecification => NameOf(md, md.GetMethodSpecification((MethodSpecificationHandle)used).Method),
+            _ => used.Kind.ToString(),
+        };
 
         /// <summary>A type and every type nested in it, at any depth.</summary>
         static IEnumerable<TypeDefinitionHandle> Nested(MetadataReader md, TypeDefinitionHandle type) =>
