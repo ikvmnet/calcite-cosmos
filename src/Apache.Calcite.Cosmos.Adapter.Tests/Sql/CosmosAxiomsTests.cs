@@ -411,9 +411,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 foreach (var kind in single)
                     evaluator.Modes.AsEnumerable().Count(m => m.Kind == kind).Should().BeLessThanOrEqualTo(1, $"{evaluator} reads one {kind}");
 
-            // A constant an evaluator keeps beside a row is the row's: the double's whole unit and its exact integers.
+            // A constant an evaluator keeps beside a row is the row's: the double's whole unit, its exact integers, and the sign and
+            // the digit the text evaluator places a number's rendering between.
             modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Should().OnlyContain(m => m.Mode.Magnitude == Renderings.DoubleUnitFrom);
             modes.Where(m => m.Mode.Kind == ReadingModeKind.ExactTo).Should().OnlyContain(m => m.Mode.Magnitude == PathCell.OwnDoubles);
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.FirstUnits).Select(m => m.Mode.Units).Distinct().Should().Equal(new (char First, char Last)?[] { ('+', '9') });
         }
 
         /// <summary>
