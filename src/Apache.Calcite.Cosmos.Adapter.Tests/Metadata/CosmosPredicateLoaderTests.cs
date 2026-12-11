@@ -115,8 +115,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// <c>MOD</c> written as the service's <c>%</c>, so they are filed under <c>MOD</c>'s key at each type they measured,
         /// and none under the key of <c>%</c>, which no plan carries. <c>MOD</c> over a typed reading is a place of its own,
         /// spelled as the service's <c>%</c>, whose typed rows the rendering graph reads; compared, it is a comparison the
-        /// graph owns rather than an opaque term. While the rows were filed under <c>%</c> and <c>MOD</c> had no spelling, the
-        /// rows were reached by no statement and every comparison of a remainder was the older translator's, sent whole.
+        /// graph owns rather than an opaque term.
         /// </summary>
         [Fact]
         public void ModIsReadByTheRowsMeasuredForPercent()

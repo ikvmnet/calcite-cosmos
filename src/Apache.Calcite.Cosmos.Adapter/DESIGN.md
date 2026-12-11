@@ -8100,21 +8100,20 @@ measured under a shared name are filed under the operator they measured: the ari
 `-#MINUS`, `*#MULTIPLY` and `/#DIVIDE`, the string `REVERSE` under `REVERSE#REVERSE`, MySQL's and BigQuery's `CONCAT`
 under `CONCAT#CONCAT_FUNCTION`, and the two that read a null as empty, PostgreSQL's and SQL Server's and Oracle's, each
 under its own key with rows of its own. The remainder's rows, measured of `MOD` written as the service's `%`, are filed
-under `MOD`, since Calcite converts SQL's `%` into `MOD` before any Rex is read and no plan carries `%`; `MOD` is spelled
-as the service's `%`, so a remainder compared is a place S reads, and declines while its rows say it parts from Calcite
-(a zero divisor, which Calcite raises at; 2^63 - 1 by 2 on Azure). Filed under `%`, with `MOD` unspelled, they were
-reached by no statement, and every comparison of a remainder was an opaque term the translator wrote whole. A
-remainder the translator writes, in a column, an order or a conjunct it keeps, is still the service's `%`, as `+` is
-there until the column switch (h36): its column bridge asks S's image only of a function rows name alone, and
-arithmetic's rows are typed (*Integer overflow is computed, not wrapped*). Each measurement's forms are held to
-convert to the operator its key names, under the library it was measured with. The strictness rows are keyed alike (*Strictness from rows*, above). The
-spelling table is keyed by operator, and the translator finds a function by its key: the checked sum, Spark's `REVERSE`
-and PostgreSQL's `POWER`, which no row measured, have no spelling and are computed in Calcite, and a host's function
-named like a built-in is the host's, which nothing spells, so a connection computes it with the host's body and sends
-the service no `REVERSE` of its own. The functions only the service computes, the adapter's own but the type tests, are
-`Bodiless` rows of the rendering definition, one a key beside the measured rows, and the split rule, the loader and the
-column gate ask whether an expression holds one through the key: a schema's wrapping of one is the operator it wraps,
-whatever case its name was written in. The theory reads none of them yet.
+under `MOD`, since Calcite converts SQL's `%` into `MOD` before any Rex is read and no plan carries `%`; `MOD` is
+spelled as the service's `%`, so a remainder compared is a place S reads, and declines while its rows say it parts from
+Calcite (a zero divisor, which Calcite raises at; 2^63 - 1 by 2 on Azure). A remainder the translator writes, in a
+column, an order or a conjunct it keeps, is still the service's `%`, as `+` is there until the column switch (h36): its
+column bridge asks S's image only of a function rows name alone, and arithmetic's rows are typed (*Integer overflow is
+computed, not wrapped*). Each measurement's forms are held to convert to the operator its key names, under the library
+it was measured with. The strictness rows are keyed alike (*Strictness from rows*, above). The spelling table is keyed
+by operator, and the translator finds a function by its key: the checked sum, Spark's `REVERSE` and PostgreSQL's
+`POWER`, which no row measured, have no spelling and are computed in Calcite, and a host's function named like a
+built-in is the host's, which nothing spells, so a connection computes it with the host's body and sends the service no
+`REVERSE` of its own. The functions only the service computes, the adapter's own but the type tests, are `Bodiless` rows
+of the rendering definition, one a key beside the measured rows, and the split rule, the loader and the column gate ask
+whether an expression holds one through the key: a schema's wrapping of one is the operator it wraps, whatever case its
+name was written in. The theory reads none of them yet.
 
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
 `OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every
