@@ -1014,12 +1014,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         static JsonDocumentPath PathOf(SqlValue value) => value.PathRead ?? throw new InvalidOperationException(value + " reads no path.");
 
         /// <summary>
+        /// Whether a raw value's column fails the statement over the value stored, whatever a cast then makes of it: a
+        /// <c>VARCHAR</c> or a <c>CHAR</c> column over anything but a string or a null (<c>Calcite.RawNullIsSqlNull</c>,
+        /// <c>Calcite.ACharColumnComparesTheStringItHolds</c>).
+        /// </summary>
+        static bool ColumnFails(J? stored, RawAs? raw) => raw is RawAs.Varchar or RawAs.Char && stored is not (null or J.Null or J.Str);
+
+        /// <summary>
         /// A comparison over a raw reading, whose behaviour is a coin wherever it was not measured.
         /// </summary>
         static Truths RawCompare(string op, SqlValue reading, SqlValue operand, J.Obj document, World world, RawAs? raw)
         {
             raw = Own(reading, raw);
             var stored = At(document, PathOf(reading));
+
+            // A cast reads the value its column read, so it raises where the column does.
+            if (reading is SqlValue.Cast && ColumnFails(stored, raw))
+                return R;
 
             // A CHAR column beside a parameter answers class by class as a VARCHAR column (Calcite.AParameterComparesAsItsComparand,
             // Calcite.ACharColumnComparesTheStringItHolds): it fails over anything but a string, null bound or not, and a string,
@@ -1295,6 +1306,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             return (reading, stored) switch
             {
                 (_, null) => T,
+                (SqlValue.Cast, _) when ColumnFails(stored, raw) => R,
                 (SqlValue.Cast { Target: "VARCHAR" or "CHAR" }, _) when raw is RawAs column => CastText(stored, column) switch { SqlDatum.NullDatum => T, SqlDatum.Raised => R, _ => F },
 
                 // Through no named column, as an ANY renders it, as the comparisons read it.

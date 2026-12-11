@@ -241,6 +241,68 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// A numeric or boolean cast of a raw value read through a <c>VARCHAR</c> or a <c>CHAR</c> column, which the loader
+        /// builds where such a field is compared with a number or a boolean: Calcite fails the statement over every value
+        /// but a string or a null, whatever the cast would make of it, since the column's reader does
+        /// (<c>Calcite.RawNullIsSqlNull</c>, <c>Calcite.ACharColumnComparesTheStringItHolds</c>), and the evaluator raises
+        /// there too, each such value asked alone; every other value it answers without a coin is asked in one statement.
+        /// </summary>
+        [Fact]
+        public void ACastOfAStringColumnRaisesWhereTheColumnDoes()
+        {
+            J[] values = [new J.Num(0m), new J.Num(-1m), new J.Num(30m), new J.Num(2.5m), new J.Num(100000000000000000000m), new J.Num(9007199254740993m), new J.Huge(1.5e308),
+                new J.Bool(true), new J.Bool(false), new J.Obj(new(StringComparer.Ordinal)), new J.Obj(new(StringComparer.Ordinal) { ["a"] = new J.Num(1m) }), new J.Arr([]),
+                new J.Arr([new J.Str("1")]), new J.Str("1"), new J.Str("x"), new J.Null()];
+            var documents = values.Select(v => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v })).Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))).ToArray();
+            var (world, mismatches, compared, raised) = (new World(0), new List<string>(), 0, 0);
+
+            using var connection = MaterialisedTable.Open();
+            foreach (var raw in new[] { IrEval.RawAs.Varchar, IrEval.RawAs.Char })
+            {
+                var drawn = new Drawn(IrEval.TypedAs.Returning, raw);
+                SqlValue Cast(string target) => new SqlValue.Cast(target, new SqlValue.Raw(Declaration.A) { Column = raw.ToString().ToUpperInvariant() });
+                SqlPredicate[] predicates = [new SqlPredicate.Compare("=", Cast("INTEGER"), SqlValue.Of(1m)), new SqlPredicate.Compare("<", Cast("BIGINT"), SqlValue.Of(5m)),
+                    new SqlPredicate.Compare(">", Cast("DOUBLE"), SqlValue.Of(0.5m)), new SqlPredicate.Compare("=", Cast("BOOLEAN"), SqlValue.Of(true)), new SqlPredicate.IsNull(Cast("INTEGER"))];
+                foreach (var predicate in predicates)
+                {
+                    Truths? Truth(J.Obj d)
+                    {
+                        var tossed = world.Tossed;
+                        var truth = IrEval.Truth(predicate, d, world, drawn.Typed, raw);
+                        return world.Tossed == tossed ? truth : null;
+                    }
+
+                    var truths = documents.Select(Truth).ToArray();
+                    foreach (var (document, truth) in documents.Zip(truths))
+                        if (IrEval.At(document, Declaration.A) is not (null or J.Null or J.Str) && truth != Truths.Raises)
+                            mismatches.Add($"{predicate} is {truth?.ToString() ?? "a coin"} of {Documents.Json(document)} to the evaluator, where the column fails the statement");
+
+                    var answered = Enumerable.Range(0, documents.Length).Where(i => truths[i] is Truths t && t != Truths.Raises).ToArray();
+                    if (Ask(connection, predicate, drawn, [.. answered.Select(i => documents[i])]) is { } rows)
+                        for (var k = 0; k < answered.Length; k++)
+                        {
+                            compared++;
+                            if (rows[k] != Letter(truths[answered[k]]!.Value))
+                                mismatches.Add($"{predicate} is {rows[k]} of {Documents.Json(documents[answered[k]])} in Calcite, and {truths[answered[k]]} to the evaluator");
+                        }
+                    else
+                        mismatches.Add($"{predicate} fails over {string.Join(", ", answered.Select(i => Documents.Json(documents[i])))} in Calcite, where the evaluator answers each");
+
+                    foreach (var i in Enumerable.Range(0, documents.Length).Where(i => truths[i] == Truths.Raises))
+                    {
+                        raised++;
+                        if (Ask(connection, predicate, drawn, [documents[i]]) is { } answer)
+                            mismatches.Add($"{predicate} is {answer[0]} of {Documents.Json(documents[i])} in Calcite, and raises to the evaluator");
+                    }
+                }
+            }
+
+            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared and {raised:N0} raises confirmed over two columns");
+            if (mismatches.Count > 0)
+                Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(30)));
+        }
+
+        /// <summary>
         /// A raw number through an <c>ANY</c>, in the box the reader built (<c>Calcite.RawNullIsSqlNull</c>): a long by its
         /// value and any other number by its double's exact value, 2^53 + 1 written with a point and a stored 0.1 among them.
         /// </summary>
