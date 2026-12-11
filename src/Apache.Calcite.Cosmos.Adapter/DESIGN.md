@@ -9008,8 +9008,8 @@ the loader asks. No plan moves: nothing in planning had read any of it since g18
 
 **Where its decisions are now.**
 - **The window** is `PredicateAtom`'s numeric cast: loosened by the same whole unit, a side stated only where the cast's
-  saturation limit fails the comparison, and none around a bound where a double's unit is whole
-  (`Renderings.DoubleUnitFrom`). S states it and never writes it, a listed loss (O7) until Stage 3's guarded spelling.
+  saturation limit fails the comparison, and none around a bound where a double's unit is whole (`RoundsFrom`, as the
+  cast's rows state it). S states it and never writes it, a listed loss (O7) until Stage 3's guarded spelling.
 - **The constant a conversion is compared with** is the loader's alone, read through the casts around it, a `DECIMAL`
   its whole digits do not fit refused, so a literal Calcite raises on is no constant to S either. K's window and the
   loader read it through one method, so J's bound and S's atom could not part on it; now the loader alone reads it.
@@ -11305,11 +11305,155 @@ three classes alone, no truth answer or kept set narrower than before: the casts
 (23,430); and the rests of an atom whose reader is a body that raises, which now cite the row naming its evaluator
 (154), where a body is never an atom's reader.
 
-**What stays C#.** `Reading.Named`'s binding, and each evaluator's evaluation of one atom on cells. What `Typed` and
-`NumberCast` do with the type a row names, which compare doubles, floats or booleans and which parse saturates, rounds
-or parses a decimal, and where `Text` places a number's rendering, are still theirs: a bridge until their own pull
-request, which the audit's plan puts before 3B closes (`TODO.md`, *The typed and parse evaluators read their type as
-C#*).
+**What stays C#.** `Reading.Named`'s binding, and each evaluator's evaluation of one atom on cells, as the modes its
+rows state say (next).
+
+### How an evaluator reads a value is its rows'
+
+Which evaluator reads a reading is its rows' (above), and so is how it reads a value: how a number is read and compared,
+what `RETURNING` raises over, how a cast parses, where a number's rendering is placed, and where a double's units part
+from the digits. `Typed` and `NumberCast` chose each of these by the name of the type their row names or by its limit,
+and `Text` by a constant, so a row naming `NumberCast` of another target, or a type spelled with its precision, would
+have been evaluated silently wrong. Each is a mode now, a row the evaluator reads as a parameter, pinned by the
+measurement of a row of its reading, and no evaluator reads a type by its name or chooses a mode by its limit.
+
+**The rows.** A `Calcite` or `Service` row states the modes its measurement shows of an evaluator of a SQL type
+(`CosmosAxiom.Modes`, each a `CosmosEvaluatorMode`), which `CosmosAxiomRows.ReadEvaluatorModes` reads. A mode is keyed
+by the evaluator and the type's whole spelling together, never by the type alone, since `Typed` and `NumberCast` both
+evaluate `INTEGER`, `BIGINT` and `DOUBLE` and read each otherwise. `ReadCalciteEvaluators` gives the evaluator it reads
+for a reading every mode stated of that evaluator of that type, so the two rows naming a typed reading's evaluator still
+name one value. A mode (`ReadingMode`) is one of eleven kinds (`ReadingModeKind`) and carries one of the ways and boxes
+it names and no other, a whole magnitude or a range of units, so every mode a row can state is one an evaluator reads,
+spelled one way:
+- `NumberReads`, how a number is read and compared: by its value within the type's range under the four integer types'
+  typed readings and the text's casts to `INTEGER` and `BIGINT`; by its double under `DOUBLE`'s and `FLOAT`'s and the
+  cast to `DOUBLE`; by its float under `REAL`'s.
+- `NumberBox`, the box `RETURNING` reads a number in, raising over a number the reader holds in another: an int's under
+  `INTEGER`, a long's under `BIGINT`. `TINYINT` and `SMALLINT` state none, so their `RETURNING` raises over every
+  number.
+- `BooleanPoint`, `BOOLEAN`'s: a boolean compared as itself.
+- `RaisesOverDigits`, `DOUBLE`'s: its `RETURNING` raises over a number the service returns as digits alone. Any other
+  `RETURNING` that states no box raises over every number, `FLOAT`'s among them.
+- `Saturates`, the casts to `INTEGER` and `BIGINT`: the rendering parsed as an integer within the type, raising past it
+  and over any other text; and `ReadsTimestamp`, the cast to `BIGINT`'s: text shaped as a timestamp read as one.
+- `ParsesDecimal`, `RETURNING DECIMAL`'s: the rendering parsed as a decimal, a literal compared with it cast to scale
+  zero; and `DecimalColumn` beside it, the `DECIMAL` column's answer, since the loader writes both as one reading.
+- `RoundsFrom`, every number cast's: 2^52, from which a double's unit in the last place is whole, so that no window a
+  unit wide holds around a bound there.
+- `ExactTo`, the integer types' typed readings' and the decimal parse's: 2^53, up to which a double holds every integer,
+  past which a number's double and its digits part.
+- `FirstUnits`, the text's and the raw value's cast to text: a number's rendering starts with a unit from `+` to `9`,
+  which places it against a string.
+
+An evaluator's spelling reads its modes after its kinds:
+`NumberCast(BIGINT){integer}[NumberReads=value,Saturates,RoundsFrom=4503599627370496,ReadsTimestamp]`.
+
+**The pins.** No row and no measurement is new. Each mode is stated on a row of its reading whose measurement shows it,
+and is pinned as that row is:
+- `Calcite.ColumnReadsWholeNumbersAsItsType`, over all eight typed columns and `DECIMAL`'s: how each reads a number, the
+  boolean point, the boxes (`RETURNING INTEGER` raises over 42.0 and `RETURNING BIGINT` over 42), the exact integers
+  (9007199254740993.0 is 2^53 under `BIGINT`) and the `DECIMAL` column;
+- `Calcite.ScalarsCompareByValue`: how the readings it orders read their numbers, the boxes, `RETURNING DOUBLE`
+  answering a number written with a point, and the integer casts' parse within the type, raising over 2147483648 and
+  9223372036854775808;
+- `Calcite.ReturningAsserts` beside `Service.IntegralNumbersReadBackAsHeld`: `RETURNING DOUBLE` raising over 30, which
+  the service returns as digits;
+- `Calcite.CastOfTheAccessorParsesTheRendering`: the parse within the type, `BIGINT`'s timestamp read and the double's
+  parse; and `Calcite.ReturningDecimalParsesTheRendering`: the decimal's;
+- `Calcite.JsonValueRendersScalarsAsText` and `Calcite.CastOfARawValueToText`, each beside
+  `Calcite.TextOrderIsByCodeUnit`: the first units;
+- `Service.IntegralNumbersReadBackAsHeld`: where every parse rounds from, since the emulator returns a number written
+  with a point as its double and from 2^52 every double is whole, so a parse may read a stored fraction as a whole
+  number; and the decimal parse's exact integers.
+
+A reading's rests are what they were, the rows naming it and its evaluator among them: the rows stating its modes are
+not added, which would change what a rule reads.
+
+**No mode is wider than its type's reading was.** `FLOAT`'s `RETURNING` raises over every number where `DOUBLE`'s raises
+over digits alone, and `TINYINT` and `SMALLINT` read no box, though their measurements may allow more: widening a mode
+changes what a cell answers, and comes apart.
+
+**What carries them.** The modes travel in the evaluator's value (`ReadingEvaluator.Modes`), which `calciteevaluator`
+holds and its rules carry unchanged, so no rule is added or changed, and both graphs read a reading's modes through
+`readerrows` as they read its evaluator. `ReadingEvaluator.CompareTo` and `ToString` read every mode, mode by mode: a
+set keeps one of two values that compare equal, so a mode left out would merge two evaluators `ReadingRows.Join` must
+refuse, and the theory's digest reads the spelling.
+
+**What an evaluator reads.** `Reading.Named` gives `Text`, `RawText`, `Typed` and `NumberCast` the modes their rows
+state, and `Typed` and `NumberCast` their type's limits (`PredicateAtom.IntegerLimits`), where the row is read: the one
+place beneath `PredicateAtom.Reading` that reads a type, so that the limits keep one source until a type's range is read
+from Calcite's type system (`TODO.md`, *A type's limits are a C# table*). Each evaluator applies its modes to the
+concrete value, which is one atom's evaluation on cells. `Typed` reads a number by the way its rows state, applying the
+limits only where that way is the value within the type, and reads the box `RETURNING` reads in, the boolean point, the
+raise over digits and the exact integers. `NumberCast` parses as its one parse says, applying the limits under a parse
+within the type; reads which numbers a side of a pair holds by value where its rows read a number so (`NumbersOn`,
+`ReadsNoNumberOf`); compares doubles under a double's parse; cuts its window at `RoundsFrom`; settles a decimal's equal
+doubles below `ExactTo`; and reads a timestamp's text and the `DECIMAL` column where its rows state them. `Text` places
+a number's rendering by `FirstUnits`. A mode left unstated decides less wherever it narrows: with no exact integers
+equal doubles settle nothing, with no first units a rendering is placed on no side, and with no box `RETURNING` raises
+anywhere. The timestamp read and the `DECIMAL` column are a target's measured facts, not narrowings, so a new target's
+rows state them wherever its measurement shows them.
+
+**Rows an evaluator cannot be read from fail the run.** Where the readings rule reads an evaluator for a reading
+(`ReadingRows.EvaluatedBy`), rows the evaluator cannot be read from fail the run in both graphs, as two evaluators for
+one reading do (`ReadingRows.Join`), rather than be evaluated as though they said less (`ReadingEvaluator.Unreadable`):
+- an evaluator of a type no row states a mode of. A mode is matched by the type's whole spelling, so an evaluator of
+  `DECIMAL(19, 4)` is given no other type's modes, `DECIMAL`'s included;
+- two modes of one kind;
+- a mode the evaluator has no reading for beside the others its rows state, such as a parse stated of a typed reading, a
+  way of reading a number stated of the text, a float's way stated of a cast, a cast's timestamp read beside a double's
+  parse, which returns through the double first, or exact integers beside neither a typed reading by value nor a
+  decimal's parse;
+- a number cast whose rows state no parse or two, a parse being within the type, of a double or of a decimal;
+- a number cast whose rows state no `RoundsFrom`: the service's read-back holds under every parse, so such a cast is a
+  row written wrong, not a target that does not round.
+
+`EvaluatedBy` builds the evaluator there too (`PredicateAtom.BuildEvaluator`), so a mode read within the range of a type
+no range is given for fails where the rows are read, not at a statement's first evaluation.
+
+**What went.** Every string literal naming a SQL type in the evaluators' bodies: `Typed`'s type and its tests in
+`KeptEqual`, `ReadsAsItself`, `OrderOn`, `NullOn`, `Number`, `Raises` and `Reads`, and `NumberCast`'s choice of its
+parse by its target's name; both evaluators' calls to `IntegerLimits`; the timestamp read chosen by a long's limit; and
+the 2^53 written into `ReadsAsItself` and `Rendered`, the window's read of `Renderings.DoubleUnitFrom` and
+`Text.FirstUnit`'s `+` and `9`. The registry test's guard that a number cast names `DECIMAL`, `INTEGER`, `BIGINT` or
+`DOUBLE` alone went with them: a target's parse is what its rows state.
+
+**What stays.** The evaluators, each evaluating one atom on cells. The int range within which a number is boxed as an
+int, the long's ceiling (`Renderings.LongCeiling`) and the magnitude below which the service returns a whole number as
+its digits (`Renderings.DigitsBelow`) are a box's and the service's, the same whatever the type.
+`Renderings.DoubleUnitFrom` and `PathCell.OwnDoubles`, 2^52 and 2^53, are still read beside the rows that state them, by
+the pointed sides, where the emulator may return an integer as its double, and where a cell's integers are each their
+own double, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds each equal to every row stating it (`TODO.md`,
+*Two constants stand beside the rows that state them*).
+
+**What holds it.** `EvaluatorModesTests.NoEvaluatorReadsATypeByName` reads, with `System.Reflection.Metadata`, the
+method bodies of `PredicateAtom.Reading` and of every type nested in it, the compiler's closures and state machines
+among them, and fails on a string literal equal, case for case, to a `SqlTypeName`'s name, and on a call to
+`IntegerLimits` from any member but `Reading.Named`. Before the modes were rows it named eight methods and the two
+calls, and a literal planted in an evaluator's body, or in a lambda inside it, fails it.
+`EvaluatorModesTests.EveryModeIsARow` holds that:
+- every mode is read: each evaluator a row states modes of, with any one mode taken away, or with its magnitude or units
+  moved, answers or keeps otherwise on some atom, or fails the reading of its rows;
+- each evaluator answers as its modes: given another evaluator's modes and kinds, it answers as that one does;
+- an evaluator of a target no row of the registry names reads its modes from its rows: casts to `SMALLINT` and to
+  `FLOAT` built from rows the test writes answer as Calcite does in process over strings of digits at and past
+  `SMALLINT`'s edges and across a double's units, hold Calcite's answer over every other value, and keep every value
+  Calcite gives a truth on; given `INTEGER`'s modes in place of their own, they answer otherwise than Calcite;
+- a type is matched by its whole spelling: a cast to `DECIMAL(19, 4)` whose rows restate `DECIMAL`'s modes answers and
+  keeps as `DECIMAL`'s evaluator, and is never compared with Calcite, whose answers under a scale no row states; one
+  with no mode row fails the reading in both graphs;
+- each refusal above fails with its reason.
+
+`CosmosAxiomsTests.TheModesRowsReadBackAsWritten` states every evaluator's modes and the rows each rests on, and holds
+the two constants equal to them. `ReadingEvaluatorTests.EachReadingCarriesTheModesItsEvaluatorsRowsState` holds that
+every reading carries, in both graphs, exactly the modes stated of its evaluator and type;
+`TwoEvaluatorsCompareEqualOnlyWhereTheyAreEqual` that two evaluators apart in one mode are two; and
+`RenderingGraphTests` that a definition apart in a mode alone has a digest of its own. `IrEval`, which the cells are
+held to, compared a `REAL` beside an approximate literal as a float, where Calcite widens the `REAL` to a double; it
+widens it too now (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`), which shows the
+cells' own answer there to read the stored spelling (`TODO.md`, *A `REAL` compared with a literal spelled approximately
+reads the stored spelling*). Every plan digest is byte-equal at both sizes, both targets and both frameworks, and
+neither graph's rules changed.
 
 ### What the re-audit moved into rules
 
