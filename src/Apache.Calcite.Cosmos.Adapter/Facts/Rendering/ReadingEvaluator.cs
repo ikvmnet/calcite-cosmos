@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 
+using Apache.Calcite.Cosmos.Facts.Saturation;
+
 using Eggnog;
 
 namespace Apache.Calcite.Cosmos.Facts.Rendering
@@ -27,9 +29,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// Why the evaluator cannot be read as its modes say, or <c>null</c> where it can: a type no row states a mode of, a type
-        /// spelled with its precision among them; two modes of one kind; a mode it has no reading for beside the others; and a
-        /// number cast whose rows state no parse or two, or no rounding from where a double's unit is whole, which the
-        /// service's read-back gives every parse. Each would otherwise be evaluated as though the rows said less.
+        /// spelled with its precision among them; two modes of one kind; a mode it has no reading for beside the others; a
+        /// typed reading of a type that holds numbers whose rows state no way of reading one, which would answer a raise alone
+        /// over a number its column reads; and a number cast whose rows state no parse or two, or no rounding from where a
+        /// double's unit is whole, which the service's read-back gives every parse. Each would otherwise be evaluated as though
+        /// the rows said less, or said what they do not.
         /// </summary>
         public string? Unreadable()
         {
@@ -43,6 +47,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 if (Reads(mode) == false)
                     return $"which has no reading for {mode}";
 
+            if (Evaluator == CalciteEvaluator.Typed && HoldsNumbers && Modes.AsEnumerable().Any(mode => mode.Kind == ReadingModeKind.NumberReads) == false)
+                return $"which reads one {ReadingModeKind.NumberReads} where its rows state 0";
+
             return Evaluator != CalciteEvaluator.NumberCast ? null
                 : Modes.AsEnumerable().Count(Parses) is var parses and not 1 ? $"which reads one parse where its rows state {parses}"
                 : Modes.AsEnumerable().Any(mode => mode.Kind == ReadingModeKind.RoundsFrom) ? null : $"which reads one {ReadingModeKind.RoundsFrom} where its rows state 0";
@@ -50,17 +57,19 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// Whether the evaluator reads a mode beside the others its rows state: the text and the raw value's cast to it the
-        /// first units; the typed one how a number is read, the box <c>RETURNING</c> reads and the boolean point, the raise over
-        /// digits where a number is read some way, and the exact integers where by its value; the number cast a number read by
-        /// its value, its parse, where it rounds from and the <c>DECIMAL</c> column, the timestamp read beside a parse within the
-        /// type or of a decimal, and the exact integers beside a decimal's; any other none.
+        /// first units; the typed one, where its type holds numbers, how a number is read and the box <c>RETURNING</c> reads,
+        /// and where it holds booleans the boolean point, the raise over digits where a number is read some way, and the exact
+        /// integers where by its value; the number cast a number read by its value, its parse, where it rounds from and the
+        /// <c>DECIMAL</c> column, the timestamp read beside a parse within the type or of a decimal, and the exact integers
+        /// beside a decimal's; any other none.
         /// </summary>
         bool Reads(ReadingMode mode) => Evaluator switch
         {
             CalciteEvaluator.Text or CalciteEvaluator.RawText => mode.Kind == ReadingModeKind.FirstUnits,
             CalciteEvaluator.Typed => mode.Kind switch
             {
-                ReadingModeKind.NumberReads or ReadingModeKind.NumberBox or ReadingModeKind.BooleanPoint => true,
+                ReadingModeKind.NumberReads or ReadingModeKind.NumberBox => HoldsNumbers,
+                ReadingModeKind.BooleanPoint => Kinds.Contains(JsonValues.BooleanType),
                 ReadingModeKind.RaisesOverDigits => Modes.Contains(ReadingMode.ByValue) || Modes.Contains(ReadingMode.ByDouble) || Modes.Contains(ReadingMode.ByFloat),
                 ReadingModeKind.ExactTo => Modes.Contains(ReadingMode.ByValue),
                 _ => false,
@@ -70,6 +79,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 || mode.Kind == ReadingModeKind.ExactTo && Modes.Contains(ReadingMode.ParsesDecimal),
             _ => false,
         };
+
+        /// <summary>Whether the type holds numbers, as the type system's families say.</summary>
+        bool HoldsNumbers => Kinds.AsEnumerable().Any(JsonValues.Numbers.Contains);
 
         /// <summary>Whether a mode is a number cast's parse: within the type, of a double or of a decimal.</summary>
         static bool Parses(ReadingMode mode) => mode == ReadingMode.Saturates || mode == ReadingMode.ByDouble || mode == ReadingMode.ParsesDecimal;

@@ -11449,8 +11449,11 @@ one reading do (`ReadingRows.Join`), rather than be evaluated as though they sai
 - two modes of one kind;
 - a mode the evaluator has no reading for beside the others its rows state, such as a parse stated of a typed reading, a
   way of reading a number stated of the text, a float's way stated of a cast, a cast's timestamp read beside a double's
-  parse, which returns through the double first, or exact integers beside neither a typed reading by value nor a
-  decimal's parse;
+  parse, which returns through the double first, exact integers beside neither a typed reading by value nor a
+  decimal's parse, or a way of reading a number, a box or a boolean point stated of a typed reading whose type holds no
+  such value;
+- a typed reading of a type that holds numbers whose rows state no way of reading one: with a box or a boolean point
+  alone it would answer a raise alone over a number its column reads;
 - a number cast whose rows state no parse or two, a parse being within the type, of a double or of a decimal;
 - a number cast whose rows state no `RoundsFrom`: the service's read-back holds under every parse, so such a cast is a
   row written wrong, not a target that does not round.
@@ -11481,6 +11484,8 @@ calls, and a literal planted in an evaluator's body, or in a lambda inside it, f
 `EvaluatorModesTests.EveryModeIsARow` holds that:
 - every mode is read: each evaluator a row states modes of, with any one mode taken away, or with its magnitude or units
   moved, answers or keeps otherwise on some atom, or fails the reading of its rows;
+- a mode left unstated decides less: every proper subset of those modes the reading accepts answers every truth the
+  whole set answers and keeps every value it keeps, but where it leaves out the timestamp read or the `DECIMAL` column;
 - each evaluator answers as its modes: given another evaluator's modes and kinds, it answers as that one does;
 - an evaluator of a target no row of the registry names reads its modes from its rows: casts to `SMALLINT` and to
   `FLOAT` built from rows the test writes answer as Calcite does in process over strings of digits at and past
