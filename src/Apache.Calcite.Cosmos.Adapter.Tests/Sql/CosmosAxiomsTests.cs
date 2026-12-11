@@ -386,6 +386,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             });
             modes.Where(m => m.Mode == ReadingMode.ReadsTimestamp).Select(m => (m.Type, m.Row)).Should().Equal(new[] { ("BIGINT", "Calcite.CastOfTheAccessorParsesTheRendering") });
             modes.Where(m => m.Mode == ReadingMode.ParsesDecimal).Select(m => m.Row).Should().Equal("Calcite.ReturningDecimalParsesTheRendering");
+            const string Columns = "Calcite.ColumnReadsWholeNumbersAsItsType", Compares = "Calcite.ScalarsCompareByValue";
+            (CalciteEvaluator, string, string, string)[] reads =
+            [
+                (CalciteEvaluator.Typed, "TINYINT", "NumberReads=value", Columns),
+                .. new[] { ("SMALLINT", "NumberReads=value"), ("INTEGER", "NumberReads=value"), ("BIGINT", "NumberReads=value"), ("FLOAT", "NumberReads=double"),
+                    ("DOUBLE", "NumberReads=double"), ("REAL", "NumberReads=float"), ("BOOLEAN", "BooleanPoint") }
+                    .SelectMany(t => new[] { Columns, Compares }.Select(row => (CalciteEvaluator.Typed, t.Item1, t.Item2, row))),
+                (CalciteEvaluator.NumberCast, "INTEGER", "NumberReads=value", Compares), (CalciteEvaluator.NumberCast, "BIGINT", "NumberReads=value", Compares),
+                (CalciteEvaluator.NumberCast, "DOUBLE", "NumberReads=double", "Calcite.CastOfTheAccessorParsesTheRendering"),
+            ];
+            modes.Where(m => m.Mode.Kind is ReadingModeKind.NumberReads or ReadingModeKind.BooleanPoint).Select(m => (m.Evaluator, m.Type, m.Mode.ToString(), m.Row)).Should().BeEquivalentTo(reads);
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.ExactTo).Select(m => (m.Evaluator, m.Type, m.Row)).Should().BeEquivalentTo(new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT" }
+                .Select(type => (CalciteEvaluator.Typed, type, Columns)).Append((CalciteEvaluator.NumberCast, "DECIMAL", "Service.IntegralNumbersReadBackAsHeld")));
+            modes.Where(m => m.Mode == ReadingMode.DecimalColumn).Select(m => (m.Type, m.Row)).Should().Equal(new[] { ("DECIMAL", Columns) });
 
             // Each mode is of an evaluator of a type a row names, never of a type alone; one way, box, magnitude or range of units
             // an evaluator of a type; and every evaluator that takes a type or places text carries one.
