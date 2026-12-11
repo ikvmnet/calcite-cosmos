@@ -30,8 +30,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <b>The row.</b> Each field is a document path read as its type: text read as text, the numbers and the boolean
     /// typed, a date, a timestamp, an array of strings, a geometry, and the document itself. The first operand of each
     /// family is a field and the later ones literals of the family, so that a call reads a row; a second profile reads a
-    /// field for every operand, and where the checker states no families, profiles of one type each are tried in a fixed
-    /// order. The first profile <c>makeCall</c> accepts is the arity's sample. <see cref="Calls"/> builds each profile over
+    /// field for every operand; and where the checker states no families, profiles of one type each are tried in a fixed
+    /// order, each read both ways. The first profile <c>makeCall</c> accepts is the arity's sample. <see cref="Calls"/> builds each profile over
     /// other readings of a field too: its accessor, the accessor's text cast to its type as a provider writes it, and with
     /// no row, a literal and a parameter, bare or cast. A cast is built as Calcite builds one, with its target type.
     /// </para>
@@ -503,7 +503,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The operand lists tried at an arity, in order: the special forms an operator's kind needs, then its families
         /// (a field for each family's first operand and literals after it, then a field for every operand), then one type
-        /// each.
+        /// each, read the same two ways.
         /// </summary>
         IEnumerable<IReadOnlyList<RexNode>?> Profiles(SqlOperator op, int arity, Func<int, RexNode> read)
         {
@@ -526,7 +526,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             }
 
             foreach (var family in Fallbacks)
+            {
                 yield return Of([.. Enumerable.Repeat(family, arity)], fieldsOnly: false, read);
+                yield return Of([.. Enumerable.Repeat(family, arity)], fieldsOnly: true, read);
+            }
 
             yield return [read(0), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
             yield return [read(Array), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];

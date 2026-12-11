@@ -555,7 +555,7 @@ MAP#MAP	none			not in the published list, 2026-04-16	refuses: Unsupported functi
 ARRAY_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_APPEND'.			TODO.md:892
 EXISTS#SqlLibraryOperators.EXISTS	shape	EXISTS, FROM ... IN	EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))		refuses: Unsupported function 'EXISTS'.		PR 17	review of the published list
 ARRAY_COMPACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_COMPACT'.			TODO.md:892
-ARRAY_CONCAT	rename	ARRAY_CONCAT			refuses: Function 'ARRAY_CONCAT' with 1 argument(s) has no Cosmos equivalent.		PR 6	name
+ARRAY_CONCAT	rename	ARRAY_CONCAT			writes (value): ARRAY_CONCAT(c.a0, c.a0)		PR 6	name; today's spelling
 ARRAY_CONTAINS	rename	ARRAY_CONTAINS		only where the value is not null: Spark's answers null there	refuses: Unsupported function 'ARRAY_CONTAINS'.		PR 6	name; TODO.md:822
 ARRAY_DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_DISTINCT'.			TODO.md:892
 ARRAY_EXCEPT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_EXCEPT'.			TODO.md:892

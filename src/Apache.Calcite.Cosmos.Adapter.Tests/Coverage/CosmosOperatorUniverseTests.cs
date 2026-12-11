@@ -549,9 +549,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// A key the older translator writes is frozen as written. Each call here is built by hand as a provider's statement
-        /// reaches Rex, a cast of the accessor's text over a declared boolean and a fuzzy term inside its keyword; the
-        /// translator writes each, so its key's rows read a write and a candidate, never "none", and <c>IS TRUE</c>'s
-        /// frozen text is the translator's own.
+        /// reaches Rex, a cast of the accessor's text over a declared boolean and a fuzzy term inside its keyword, or as the
+        /// translator spells it, <c>ARRAY_CONCAT</c> over two arrays, whose checker states no families; the translator
+        /// writes each, so its key's rows read a write and a candidate, never "none", and the frozen text of
+        /// <c>IS TRUE</c> and of <c>ARRAY_CONCAT</c>, which the probe builds over the row's arrays, is the translator's own.
         /// </summary>
         [Fact]
         public void EveryKeyTheTranslatorWritesIsFrozenAsWritten()
@@ -572,11 +573,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 ("IS NOT TRUE", rex.makeCall(SqlStdOperatorTable.IS_NOT_TRUE, cast)),
                 ("IS NOT FALSE", rex.makeCall(SqlStdOperatorTable.IS_NOT_FALSE, cast)),
                 ("CLR_FT_FUZZY", rex.makeCall(Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContains, probe.Ref(0), fuzzy)),
+                ("ARRAY_CONCAT", rex.makeCall(SqlLibraryOperators.ARRAY_CONCAT, probe.Ref(OperatorProbe.Array), probe.Ref(OperatorProbe.Array))),
             };
+
+            static Func<CosmosRexTranslator, string> Asked(RexNode call) => call.getType().getSqlTypeName() == org.apache.calcite.sql.type.SqlTypeName.BOOLEAN
+                ? translator => translator.TranslateConjunct(call)
+                : translator => translator.TranslateValue(call);
 
             foreach (var (key, call) in calls)
             {
-                var (written, _, error) = OperatorCrossingWriter.Ask(probe, translator => translator.TranslateConjunct(call));
+                var (written, _, error) = OperatorCrossingWriter.Ask(probe, Asked(call));
                 written.Should().NotBeNull("the translator writes {0}: {1}", key, error);
                 CosmosFunctionCrossing.CandidatesOf(key).Should().NotBeEmpty().And.OnlyContain(
                     row => row.Candidate != CosmosFunctionCrossing.None && row.Today.StartsWith("writes", StringComparison.Ordinal),
@@ -585,6 +591,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             var (isTrue, _, _) = OperatorCrossingWriter.Ask(probe, translator => translator.TranslateConjunct(calls[3].Call));
             CosmosFunctionCrossing.CandidatesOf("IS TRUE").Should().OnlyContain(row => row.Today == "writes (filter): " + isTrue);
+
+            var arrays = calls[^1].Call;
+            OperatorProbe.Families(SqlLibraryOperators.ARRAY_CONCAT.getOperandTypeChecker(), 2).Should().BeNull();
+            probe.Calls(SqlLibraryOperators.ARRAY_CONCAT).Select(call => call.toString()).Should().Contain(arrays.toString());
+            var (concatenated, _, _) = OperatorCrossingWriter.Ask(probe, Asked(arrays));
+            CosmosFunctionCrossing.CandidatesOf("ARRAY_CONCAT").Should().OnlyContain(row => row.Today == "writes (value): " + concatenated);
         }
 
         /// <summary>The crossing names every operator key Calcite can compute in process, and names no key the universe does not hold.</summary>
