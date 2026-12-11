@@ -118,7 +118,7 @@ IS_STRING	function	Type checking	query/functions, 2025-11-10
 STRINGTONULL	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown (TODO.md:883)
 STRINGTONUMBER	function	Type checking	query/functions, 2025-11-10					
 STRINGTOOBJECT	function	Type checking	query/functions, 2025-11-10					
-ST_AREA	function	Spatial	query/functions, 2025-11-10					
+ST_AREA	function	Spatial	query/functions, 2025-11-10					Calcite's ST_AREA is planar, a different measure under one name, and the geography package declares no geodesic area, so Calcite has no spelling for it (TODO.md:887)
 ST_DISTANCE	function	Spatial	query/functions, 2025-11-10					
 ST_INTERSECTS	function	Spatial	query/functions, 2025-11-10					
 ST_ISVALID	function	Spatial	query/functions, 2025-11-10					

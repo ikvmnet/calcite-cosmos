@@ -585,7 +585,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// No key reads "none" where a rule finds it a candidate: by its name in the published list; by the older
         /// translator's answer frozen in the crossing's own column; or, for a key with a body, by meaning, sharing the
-        /// method Calcite's implementor binds, or a kind but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, with a key that has one.
+        /// method Calcite's implementor binds, or a kind but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, with a key that has one;
+        /// but where the review finds the key computes another function under its name, and the "none" says what differs.
         /// A "none" that names a form in its template is that form's, beside the key's candidates for its other forms.
         /// </summary>
         [Fact]
@@ -602,11 +603,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 var op = CosmosOperatorKey.OperatorOf(row.Key);
                 if (withCandidate.Contains(row.Key) && (row.Template.Length == 0 || CosmosFunctionCrossing.CandidatesOf(row.Key).Any(other => other.Candidate != CosmosFunctionCrossing.None && other.Template == row.Template)))
                     wrong.Add($"{row.Key}: a candidate beside its none");
-                if (published.Contains(CosmosOperatorKey.NameOf(row.Key)))
+                if (published.Contains(CosmosOperatorKey.NameOf(row.Key)) && (op is null || OperatorCrossingWriter.OtherMeaningOf(op) != row.Reason))
                     wrong.Add($"{row.Key}: by name");
                 if (row.Today.StartsWith("writes", StringComparison.Ordinal))
                     wrong.Add($"{row.Key}: by today's spelling, {row.Today}");
-                if (op is not null && OperatorImplementors.HasBody(op))
+                if (op is not null && OperatorImplementors.HasBody(op) && OperatorCrossingWriter.OtherMeaningOf(op) is null)
                 {
                     var kind = OperatorImplementors.MeaningKind(op);
                     foreach (var other in candidates.Where(other => ReferenceEquals(other, op) == false))
@@ -689,23 +690,44 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// under the published name, the name gives no rename and the operator has the form it computes, as Calcite
         /// computes it in process at the running build: MySQL's <c>LOG</c> takes the base first and PostgreSQL's reads one
         /// operand in base 10, where BigQuery's is the service's; <c>SUBSTRING</c> counts from 1; the datetime
-        /// arithmetic is no arithmetic of numbers; the array constructors and Spark's <c>EXISTS</c> are no subquery; and the
-        /// period <c>CONTAINS</c>, which has no body, has no row. A candidate taken by meaning is another key's form, never a
-        /// rename, and says so.
+        /// arithmetic is no arithmetic of numbers; the array constructors and Spark's <c>EXISTS</c> are no subquery; the
+        /// planar spatial functions are another geometry; and the period <c>CONTAINS</c> and MATCH_RECOGNIZE's pattern
+        /// alternation <c>|</c>, which have no body, have no row. A rename the name gives an operator with no body is one
+        /// Calcite computes all the same: an aggregate, a subquery, an operator its convertlet table rewrites into another,
+        /// or the adapter's own, which the service alone computes. A candidate taken by meaning is another key's form,
+        /// never a rename, and says so.
         /// </summary>
         [Fact]
         public void ARenameIsTheFunctionItsOperatorComputes()
         {
             var published = CosmosFunctionCrossing.Published.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var fields = CosmosOperatorUniverse.All.Where(op => CosmosOperatorKey.DeclaringFieldOf(op) is not null).ToDictionary(op => CosmosOperatorKey.DeclaringFieldOf(op)!, CosmosOperatorKey.Of);
-            OperatorCrossingWriter.OtherMeanings.Select(m => m.Field).Where(field => fields.ContainsKey(field) == false).Should().BeEmpty("the review names operators of the universe");
-            foreach (var (field, _) in OperatorCrossingWriter.OtherMeanings)
+            string KeyOf(string named) => fields.TryGetValue(named, out var key) ? key : named;
+            OperatorCrossingWriter.OtherMeanings.Select(m => KeyOf(m.Operator)).Where(key => CosmosOperatorKey.OperatorOf(key) is null).Should().BeEmpty("the review names operators of the universe");
+            foreach (var (named, differs) in OperatorCrossingWriter.OtherMeanings)
             {
-                published.Should().Contain(CosmosOperatorKey.NameOf(fields[field]));
-                CosmosFunctionCrossing.CandidatesOf(fields[field]).Should().NotContain(row => row.Candidate == CosmosFunctionCrossing.Rename && row.Functions.Contains(CosmosOperatorKey.NameOf(fields[field]), StringComparer.OrdinalIgnoreCase), "{0} computes another function under its name", field);
+                var key = KeyOf(named);
+                published.Should().Contain(CosmosOperatorKey.NameOf(key));
+                OperatorCrossingWriter.OtherMeaningOf(CosmosOperatorKey.OperatorOf(key)!).Should().Be(differs);
+                CosmosFunctionCrossing.CandidatesOf(key).Should().NotContain(row => row.Candidate == CosmosFunctionCrossing.Rename && row.Functions.Contains(CosmosOperatorKey.NameOf(key), StringComparer.OrdinalIgnoreCase), "{0} computes another function under its name", named);
             }
 
             CosmosFunctionCrossing.Rows.Should().NotContain(row => row.Key == CosmosOperatorKey.Of(SqlStdOperatorTable.CONTAINS));
+            CosmosFunctionCrossing.Rows.Should().NotContain(row => row.Key == CosmosOperatorKey.Of(SqlStdOperatorTable.PATTERN_ALTER));
+            SqlStdOperatorTable.PATTERN_ALTER.getKind().Should().Be(SqlKind.PATTERN_ALTER);
+
+            // What Calcite's convertlet table rewrites into another operator before Rex, by the operator itself.
+            var rewrites = java.lang.Class.forName("org.apache.calcite.sql2rel.ReflectiveConvertletTable").getDeclaredField("map");
+            rewrites.setAccessible(true);
+            var rewritten = (java.util.Map)rewrites.get(org.apache.calcite.sql2rel.StandardConvertletTable.INSTANCE);
+            var subqueries = new[] { SqlKind.EXISTS, SqlKind.IN, SqlKind.SOME, SqlKind.ALL, SqlKind.UNIQUE, SqlKind.SCALAR_QUERY, SqlKind.ARRAY_QUERY_CONSTRUCTOR, SqlKind.MAP_QUERY_CONSTRUCTOR, SqlKind.MULTISET_QUERY_CONSTRUCTOR };
+            rewritten.containsKey(SqlStdOperatorTable.PERCENT_REMAINDER).Should().BeTrue("the convertlet table rewrites % into MOD");
+            CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.Rename && row.Source.Split("; ").Contains(OperatorCrossingWriter.ByName))
+                .Select(row => CosmosOperatorKey.OperatorOf(row.Key)!)
+                .Where(op => OperatorImplementors.HasBody(op) == false && op is not SqlAggFunction && rewritten.containsKey(op) == false && subqueries.Contains(op.getKind()) == false
+                    && CosmosOperatorKey.DeclaringFieldOf(op)?.StartsWith("CosmosOperators.", StringComparison.Ordinal) != true)
+                .Select(CosmosOperatorKey.Of)
+                .Should().BeEmpty("a rename is a function Calcite computes, lowers into one, or the service's own");
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.SUBSTRING)).Should().ContainSingle().Which.Functions.Should().Equal("SUBSTRING", "-");
             foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.MINUS_DATE, "DATETIMEDIFF"), (SqlInternalOperators.MINUS_DATE2, "DATETIMEADD"), (SqlStdOperatorTable.DATETIME_PLUS, "DATETIMEADD") })
                 CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
@@ -869,16 +891,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// A candidate of Calcite's planar <c>ST_*</c> surface, whose names the service's geodesic functions share, carries
-        /// <c>TODO.md</c>'s verdict, a different geometry under one name, as its reason and the line as its source.
+        /// Calcite's planar <c>ST_*</c> surface, whose names the service's geodesic functions share, has no candidate: the
+        /// keys of a published name read "none" with <c>TODO.md</c>'s verdict, a different geometry under one name, as their
+        /// reason and its line as their source.
         /// </summary>
         [Fact]
-        public void APlanarSpatialCandidateCarriesTodosVerdict()
+        public void APlanarSpatialKeyHasNoCandidate()
         {
-            var planar = CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && Planar(row.Key)).ToList();
+            var published = CosmosFunctionCrossing.Published.Select(f => f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            planar.Select(row => row.Key).Should().BeEquivalentTo("ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN");
-            planar.Should().OnlyContain(row => row.Reason.Contains("different geometry") && row.Source.Contains("TODO.md:906"));
+            CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && Planar(row.Key)).Select(row => row.Key).Should().BeEmpty();
+            var named = CosmosFunctionCrossing.Rows.Where(row => Planar(row.Key) && published.Contains(CosmosOperatorKey.NameOf(row.Key))).ToList();
+            named.Select(row => row.Key).Should().BeEquivalentTo("ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN");
+            named.Should().OnlyContain(row => row.Reason.Contains("different geometry") && row.Source == "TODO.md:906");
         }
 
         /// <summary>

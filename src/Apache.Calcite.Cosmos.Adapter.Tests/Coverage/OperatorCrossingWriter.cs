@@ -48,11 +48,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// review of that list adds, each naming its line or the review.</item>
     /// <item><b>By meaning:</b> a key with a body and no candidate of its own takes the candidates of every key that shares
     /// the Java method Calcite's implementor binds, or a <c>SqlKind</c> but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, to a
-    /// fixed point, each unreviewed over its own operands (<see cref="Unreviewed"/>), and so never as a rename.</item>
+    /// fixed point, each unreviewed over its own operands (<see cref="Unreviewed"/>), and so never as a rename; but not a
+    /// key the review finds computes another function under its name.</item>
     /// </list>
     /// <para>
     /// A key with a body and none of these has the row "none", "not in the published list" with the list's latest
-    /// revision. The <c>delivered</c> column is left empty: the completeness probe fills it with the shape a connection
+    /// revision, or what the review finds its name's function differs in. The <c>delivered</c> column is left empty: the completeness probe fills it with the shape a connection
     /// delivers each key as.
     /// </para>
     /// </remarks>
@@ -76,9 +77,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>A transcribed or reviewed row: the operators it applies to, by a name one operator carries or as <c>@Class.FIELD</c>, and what it says, a caveat in its reason.</summary>
         internal sealed record Transcribed(string[] Operators, string Candidate, string Functions, string Template, string Closer, string Source, string Reason = "");
-
-        /// <summary>The caveat of a planar spatial function's rename to the service's function of its name.</summary>
-        const string Planar = "TODO.md finds no Cosmos form: Calcite's is planar and the service's geodesic, a different geometry under one name";
 
         /// <summary><c>TODO.md</c>'s crossing (lines 782 to 907), transcribed, and the rows a review of the published list adds.</summary>
         internal static readonly Transcribed[] Transcriptions =
@@ -133,14 +131,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["BOOLOR_AGG"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Review),
             new(["VAR_POP", "VAR_SAMP", "STDDEV_POP", "STDDEV_SAMP"], Rewrite, "SUM, COUNT, *", "SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan", "PR 12", "TODO.md:871"),
             new(["ANY_VALUE"], Rewrite, "MIN, MAX", "MIN($0)", "PR 12", "TODO.md:872"),
-
-            // The planar ST_* surface, whose names the service's geodesic functions share, TODO.md:887 and :906.
-            new(["ST_AREA"], Rename, "ST_AREA", "", "PR 6", "TODO.md:887", Planar),
-            new(["ST_AREA"], Rename, "ST_AREA", "", "PR 6", "TODO.md:906", Planar),
-            new(["ST_DISTANCE"], Rename, "ST_DISTANCE", "", "PR 6", "TODO.md:906", Planar),
-            new(["ST_INTERSECTS"], Rename, "ST_INTERSECTS", "", "PR 6", "TODO.md:906", Planar),
-            new(["ST_ISVALID"], Rename, "ST_ISVALID", "", "PR 6", "TODO.md:906", Planar),
-            new(["ST_WITHIN"], Rename, "ST_WITHIN", "", "PR 6", "TODO.md:906", Planar),
 
             // An array literal, written as JSON, TODO.md:877-881.
             new(["@SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR"], Shape, "[array]", "[$0, $1]", "PR 7", "TODO.md:877"),
@@ -228,12 +218,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
 
         /// <summary>
-        /// The operators whose name is a published form of another meaning, by field, and what differs: the review gives
-        /// them no rename to it, and the form they compute where the service has one.
+        /// The operators whose name is a published form of another meaning, by the field that declares each or, where no
+        /// field does, by its key, and what differs: the review gives them no rename to it, and the form they compute where
+        /// the service has one, or none.
         /// </summary>
-        internal static readonly (string Field, string Differs)[] OtherMeanings =
+        internal static readonly (string Operator, string Differs)[] OtherMeanings =
         [
             ("SqlStdOperatorTable.CONTAINS", "Calcite's compares two periods, and is converted to comparisons before Rex; the service's tests a substring"),
+            ("SqlStdOperatorTable.PATTERN_ALTER", "Calcite's alternates two row patterns of MATCH_RECOGNIZE and is no scalar call; the service's | is a bitwise OR"),
             ("SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR", "the service's ARRAY is the subquery keyword; this constructs an array of its operands"),
             ("SqlLibraryOperators.ARRAY", "the service's ARRAY is the subquery keyword; Spark's constructs an array of its operands"),
             ("SqlLibraryOperators.EXISTS", "the service's EXISTS is the subquery keyword; Spark's applies a function to an array's elements"),
@@ -242,7 +234,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("SqlInternalOperators.MINUS_DATE2", "the service's - takes numbers, and a datetime is stored as a string"),
             ("SqlStdOperatorTable.DATETIME_PLUS", "the service's + takes numbers, and a datetime is stored as a string"),
             ("SqlStdOperatorTable.CHECKED_DIVIDE", "Calcite's divides integers alone and truncates, where the service's / divides in doubles"),
+            .. new[] { "ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN" }.Select(key =>
+                (key, "Calcite's is planar and the service's geodesic, a different geometry under one name, so TODO.md finds no Cosmos form")),
         ];
+
+        /// <summary>What the review finds an operator's name's published function differs in, or <c>null</c> where it computes that function.</summary>
+        internal static string? OtherMeaningOf(SqlOperator op) =>
+            OtherMeanings.Where(m => m.Operator == CosmosOperatorKey.DeclaringFieldOf(op) || CosmosOperatorKey.DeclaringFieldOf(op) is null && m.Operator == CosmosOperatorKey.Of(op)).Select(m => m.Differs).FirstOrDefault();
 
         /// <summary>What a candidate a key takes by meaning says: the form is another key's, not yet read over this key's operands.</summary>
         internal const string Unreviewed = "adopted by meaning, unreviewed over this operator's own operands";
@@ -380,8 +378,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             foreach (var op in universe.Where(op => op != SqlStdOperatorTable.UNNEST))
             {
-                if (published.TryGetValue(op.getName(), out var function) && OtherMeanings.FirstOrDefault(m => m.Field == CosmosOperatorKey.DeclaringFieldOf(op)) is { Field: not null } other)
-                    report.Add($"rename by name dropped by the review: {keys[op]} to {function.Name}: {other.Differs}");
+                if (published.TryGetValue(op.getName(), out var function) && OtherMeaningOf(op) is { } differs)
+                    report.Add($"rename by name dropped by the review: {keys[op]} to {function.Name}: {differs}");
                 else if (function is not null)
                     Add(op, Rename, [function.Name], "", op is SqlAggFunction ? "PR 12" : "PR 6", ByName);
 
@@ -415,7 +413,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             {
                 changed = false;
                 var standing = universe.ToDictionary(op => op, op => own[op].Count > 0 ? own[op] : adopted[op], byReference);
-                foreach (var op in universe.Where(op => bodies.Contains(op) && own[op].Count == 0 && adopted[op].Count == 0))
+                foreach (var op in universe.Where(op => bodies.Contains(op) && own[op].Count == 0 && adopted[op].Count == 0 && OtherMeaningOf(op) is null))
                 {
                     var kind = OperatorImplementors.MeaningKind(op);
                     foreach (var other in universe)
@@ -453,7 +451,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
-                    crossing.Add(new Row(keys[op], None, [], "", NotPublished, today[op], "", "", NoFormLine(op) ?? "generated"));
+                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], "", "", NoFormLine(op) ?? "generated"));
             }
 
             crossing.AddRange(CompositionRows.Select(c => new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source)));
