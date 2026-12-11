@@ -11478,9 +11478,10 @@ double and no evaluator is, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten
 
 **What holds it.** `EvaluatorModesTests.NoEvaluatorReadsATypeByName` reads, with `System.Reflection.Metadata`, the
 method bodies of `PredicateAtom.Reading` and of every type nested in it, the compiler's closures and state machines
-among them, and fails on a string literal equal, case for case, to a `SqlTypeName`'s name, and on a call to
-`IntegerLimits` from any member but `Reading.Named`. Before the modes were rows it named eight methods and the two
-calls, and a literal planted in an evaluator's body, or in a lambda inside it, fails it.
+among them, and fails on a string literal that is a `SqlTypeName`'s name, case for case, or holds one between colons
+as a reader's name does, on a read of a `SqlTypeName` member, and on a call to `IntegerLimits` from any member but
+`Reading.Named`, directly or through a method outside the evaluators. Before the modes were rows it named eight methods
+and the two calls, and a literal planted in an evaluator's body, or in a lambda inside it, fails it.
 `EvaluatorModesTests.EveryModeIsARow` holds that:
 - every mode is read: each evaluator a row states modes of, with any one mode taken away, or with its magnitude or units
   moved, answers or keeps otherwise on some atom, or fails the reading of its rows;
