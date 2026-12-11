@@ -494,7 +494,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 Modes:
                 [
                     ParseMode("INTEGER", ReadingMode.Saturates), ParseMode("BIGINT", ReadingMode.Saturates), ParseMode("BIGINT", ReadingMode.ReadsTimestamp),
-                    ParseMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)),
+                    ParseMode("DOUBLE", ReadingMode.ByDouble),
                 ]),
             new("Calcite.ReturningDecimalParsesTheRendering",
                 "RETURNING DECIMAL parses the rendering as a BigDecimal, trimmed of every character up to U+0020, a string of digits among them, and raises only on what does not parse; it is typed DECIMAL(19, 0), so a literal compared with it is cast to scale zero.",
@@ -523,10 +523,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // RETURNING INTEGER reads an int's box, raising over 42.0, and RETURNING BIGINT a long's, raising over 42.
                 Modes:
                 [
-                    .. IntegerTypes.SelectMany(type => new[] { TypedMode(type, ReadingMode.NumberReads(ReadingMode.ByValue)), TypedMode(type, ReadingMode.ExactTo(ExactIntegersTo)) }),
-                    TypedMode("INTEGER", ReadingMode.NumberBox(ReadingMode.IntBox)), TypedMode("BIGINT", ReadingMode.NumberBox(ReadingMode.LongBox)),
-                    TypedMode("FLOAT", ReadingMode.NumberReads(ReadingMode.ByDouble)), TypedMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)),
-                    TypedMode("REAL", ReadingMode.NumberReads(ReadingMode.ByFloat)), TypedMode("BOOLEAN", ReadingMode.BooleanPoint), ParseMode("DECIMAL", ReadingMode.DecimalColumn),
+                    .. IntegerTypes.SelectMany(type => new[] { TypedMode(type, ReadingMode.ByValue), TypedMode(type, ReadingMode.ExactTo(ExactIntegersTo)) }),
+                    TypedMode("INTEGER", ReadingMode.IntBox), TypedMode("BIGINT", ReadingMode.LongBox),
+                    TypedMode("FLOAT", ReadingMode.ByDouble), TypedMode("DOUBLE", ReadingMode.ByDouble),
+                    TypedMode("REAL", ReadingMode.ByFloat), TypedMode("BOOLEAN", ReadingMode.BooleanPoint), ParseMode("DECIMAL", ReadingMode.DecimalColumn),
                 ]),
             new("Calcite.RawStringEqualityIsOrdinal",
                 "A raw value in a VARIANT, an ANY or a VARCHAR column is equal to a string where it is the string with the same UTF-16 units, and to nothing else: not another case, not a trailing space, not a number, a boolean or a structure.",
@@ -687,12 +687,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // the type, raising over 2147483648 and 9223372036854775808.
                 Modes:
                 [
-                    .. new[] { "SMALLINT", "INTEGER", "BIGINT" }.Select(type => TypedMode(type, ReadingMode.NumberReads(ReadingMode.ByValue))),
-                    .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.NumberReads(ReadingMode.ByValue))),
+                    .. new[] { "SMALLINT", "INTEGER", "BIGINT" }.Select(type => TypedMode(type, ReadingMode.ByValue)),
+                    .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.ByValue)),
                     .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.Saturates)),
-                    TypedMode("DOUBLE", ReadingMode.NumberReads(ReadingMode.ByDouble)), TypedMode("FLOAT", ReadingMode.NumberReads(ReadingMode.ByDouble)),
-                    TypedMode("REAL", ReadingMode.NumberReads(ReadingMode.ByFloat)), TypedMode("BOOLEAN", ReadingMode.BooleanPoint),
-                    TypedMode("INTEGER", ReadingMode.NumberBox(ReadingMode.IntBox)), TypedMode("BIGINT", ReadingMode.NumberBox(ReadingMode.LongBox)),
+                    TypedMode("DOUBLE", ReadingMode.ByDouble), TypedMode("FLOAT", ReadingMode.ByDouble),
+                    TypedMode("REAL", ReadingMode.ByFloat), TypedMode("BOOLEAN", ReadingMode.BooleanPoint),
+                    TypedMode("INTEGER", ReadingMode.IntBox), TypedMode("BIGINT", ReadingMode.LongBox),
                     TypedMode("DOUBLE", ReadingMode.RaisesOverDigits),
                 ]),
             new("Calcite.ANaNComparesAsNothingAlike",

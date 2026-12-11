@@ -331,11 +331,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     .WithMessage("*evaluated by Typed(INTEGER){fraction,integer}[NumberReads=value,NumberBox=int,ExactTo=9007199254740992]"
                         + " and Typed(INTEGER){integer}[NumberReads=value,NumberBox=int,ExactTo=9007199254740992].");
 
-            var longs = own with { Modes = own.Modes.Remove(ReadingMode.NumberBox(ReadingMode.IntBox)).Add(ReadingMode.NumberBox(ReadingMode.LongBox)) };
+            var longs = own with { Modes = own.Modes.Remove(ReadingMode.IntBox).Add(ReadingMode.LongBox) };
             foreach (var (graph, settle) in SettledWith((integer, longs, "Calcite.ReturningAsserts")))
                 FluentActions.Invoking(settle).Should().Throw<RuleEvaluationException>(graph).WithInnerException<InvalidOperationException>()
                     .WithMessage("*evaluated by Typed(INTEGER){integer}[NumberReads=value,NumberBox=int,ExactTo=9007199254740992]"
                         + " and Typed(INTEGER){integer}[NumberReads=value,NumberBox=long,ExactTo=9007199254740992].");
+        }
+
+        /// <summary>
+        /// Two evaluators compare equal only where they are equal, mode by mode: every evaluator the rows name, each with one of
+        /// its modes taken away, and each with a mode added, any a row states or a range of units starting or ending with the
+        /// comma a spelling joins modes by, orders apart from every other, and either way round alike, so a set never keeps one
+        /// of two evaluators apart in their modes alone, which <see cref="ReadingRows.Join"/> must refuse. A magnitude is a
+        /// whole number, and reads back as written, a negative one among them.
+        /// </summary>
+        [Fact]
+        public void TwoEvaluatorsCompareEqualOnlyWhereTheyAreEqual()
+        {
+            var named = CosmosAxiomRows.ReadCalciteEvaluators(CosmosAxioms.All).Select(e => e.Evaluator).Distinct().ToList();
+            ReadingMode[] added = [.. CosmosAxiomRows.ReadEvaluatorModes(CosmosAxioms.All).Select(m => m.Mode).Distinct(), ReadingMode.FirstUnits(',', '9'), ReadingMode.FirstUnits('+', ','), ReadingMode.RoundsFrom(1), ReadingMode.ExactTo(-1)];
+            var evaluators = named.SelectMany(e => e.Modes.Select(m => e with { Modes = e.Modes.Remove(m) }).Concat(added.Select(m => e with { Modes = e.Modes.Add(m) })).Prepend(e)).Distinct().ToList();
+
+            evaluators.SelectMany(a => evaluators.Where(b => (a.CompareTo(b) == 0) != a.Equals(b) || Math.Sign(a.CompareTo(b)) != -Math.Sign(b.CompareTo(a))).Select(b => $"{a} beside {b}"))
+                .Should().BeEmpty("two evaluators order apart unless they are equal, and either way round alike");
+            ValueSet.From(evaluators).Count.Should().Be(evaluators.Count);
+
+            foreach (var magnitude in new[] { Renderings.DoubleUnitFrom, PathCell.OwnDoubles, 1, -1, long.MaxValue, long.MinValue })
+            {
+                ReadingMode.RoundsFrom(magnitude).Magnitude.Should().Be(magnitude);
+                ReadingMode.ExactTo(magnitude).Magnitude.Should().Be(magnitude);
+            }
         }
 
         /// <summary>
