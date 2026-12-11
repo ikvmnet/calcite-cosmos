@@ -826,7 +826,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// or is one whose Calcite side alone this test witnesses: a <c>BIGINT</c>'s bitwise operators and shifts in 64
         /// bits, a shift by a negative count the other way, a remainder of a zero divisor raising and of decimals exact,
         /// an infinity or NaN where the service fails, the trims of a space alone, the concatenations that read a null as
-        /// the empty string, and the rest each part names.
+        /// the empty string, and the rest each part names. A write of the operand itself or of a bound value says where
+        /// the call converts nothing, as a cast that parses or renders and the package's GeoJSON do.
         /// </summary>
         [Fact]
         public void AFormOverPartOfItsOperatorsOperandsSaysWhere()
@@ -938,24 +939,53 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Over("hive", integer, ["1"], "CARDINALITY(ARRAY_SLICE(ARRAY[1, 2, 3, 4], -2, 2))").Should().AllBeAssignableTo<Exception>();
             Over("spark", integer, ["1"], "ARRAY_CONTAINS(ARRAY[1, CAST(NULL AS INTEGER)], CAST(NULL AS INTEGER))").Should().ContainSingle().Which.Should().BeNull();
 
-            // Each part is carried by every row of its operators that names its form, and names the row or page that
-            // records the service's side, a page the published list cites; or its Calcite side alone is witnessed above.
+            // A cast of the accessor parses its rendering and a cast to text renders a value, where the value itself is
+            // the operand; the package parses GeoJSON text into a shape, and writes a shape's text with a crs member.
+            using (var connection = Measurements.MaterialisedTable.Open(null))
+            {
+                var documents = Measurements.MaterialisedTable.Of(["{\"b0\":\"true\"}", "{\"n0\":\" 42 \"}"]);
+                documents.Values(connection, "CAST(JSON_VALUE(\"d\", '$.b0') AS BOOLEAN)")[0].Should().Be(true);
+                documents.Values(connection, "CAST(JSON_VALUE(\"d\", '$.n0') AS INTEGER)")[1].Should().Be(42);
+            }
+
+            Over(null, org.apache.calcite.sql.type.SqlTypeName.ANY, ["42"], "CAST(\"v\" AS VARCHAR)").Should().Equal("42");
+            const string point = "{\"type\":\"Point\",\"coordinates\":[1,2]}";
+            global::Apache.Calcite.Geography.Runtime.GeographyFunctions.FromGeoJson(point).Should().NotBeNull();
+            global::Apache.Calcite.Geography.Runtime.GeographyFunctions.AsGeoJson(global::Apache.Calcite.Geography.Runtime.GeographyFunctions.FromGeoJson(point)).Should().Contain("\"crs\"");
+
+            // Each part is carried by every row of its operators that names its form, or, where it names none, by every
+            // row of its operators that names no function, and names the row or page that records the service's side, a
+            // page the published list cites; or its Calcite side alone is witnessed above.
             var pages = CosmosFunctionCrossing.Published.Select(f => System.Text.RegularExpressions.Regex.Match(f.Reference, "^query/[a-z-]+").Value[6..])
                 .Concat(CosmosFunctionCrossing.Published.Select(f => f.Name.ToLowerInvariant().Replace('_', '-'))).ToHashSet(StringComparer.Ordinal);
-            var witnessedAlone = new[] { "ABS", "AVG", "ARRAY_CONTAINS" };
+            var witnessedAlone = new[] { "ABS", "AVG", "ARRAY_CONTAINS", "CLR_ST_GEOG_ASGEOJSON" };
             foreach (var part in OperatorCrossingWriter.Parts)
             {
-                var rows = CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && row.Functions.Contains(part.Function)
+                (part.Function.Length > 0 || part.Operators is { Length: > 0 }).Should().BeTrue(part.Caveat);
+                var label = part.Function.Length > 0 ? part.Function : part.Operators![0];
+                var rows = CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && row.Candidate != CosmosFunctionCrossing.None
+                    && (part.Function.Length > 0 ? row.Functions.Contains(part.Function) : row.Functions.Count == 0)
                     && (part.Operators is null || part.Operators.Any(name => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(CosmosOperatorKey.OperatorOf(row.Key)) == name[1..] : CosmosOperatorKey.OperatorOf(row.Key).getName() == name))).ToList();
-                rows.Should().NotBeEmpty(part.Function).And.OnlyContain(row => row.Reason.Contains(part.Caveat), part.Function);
+                rows.Should().NotBeEmpty(label).And.OnlyContain(row => row.Reason.Contains(part.Caveat), label);
 
                 var grounds = System.Text.RegularExpressions.Regex.Matches(part.Caveat, @"\b(?:Service|Calcite)\.[A-Z][A-Za-z]+").Select(m => m.Value).ToList();
                 var cited = System.Text.RegularExpressions.Regex.Matches(part.Caveat, @"query/([a-z-]+)").Select(m => m.Groups[1].Value).ToList();
                 foreach (var id in grounds)
-                    CosmosAxioms.All.Should().Contain(axiom => axiom.Id == id, part.Function);
-                cited.Should().OnlyContain(page => pages.Contains(page), part.Function);
-                (grounds.Count + cited.Count > 0 || witnessedAlone.Contains(part.Function)).Should().BeTrue(part.Function);
+                    CosmosAxioms.All.Should().Contain(axiom => axiom.Id == id, label);
+                cited.Should().OnlyContain(page => pages.Contains(page), label);
+                (grounds.Count + cited.Count > 0 || witnessedAlone.Contains(label)).Should().BeTrue(label);
             }
+
+            // A write of the operand itself or of a bound value holds only where the call converts nothing, so each says
+            // where, but a full-text term's, which its keyword reads as the term it is.
+            CosmosFunctionCrossing.Rows.Where(row => row.Candidate is CosmosFunctionCrossing.ValueItself or CosmosFunctionCrossing.BoundValue
+                    && global::Apache.Calcite.FullText.Sql.FullTextOperatorTable.IsTerm(CosmosOperatorKey.OperatorOf(row.Key)) == false)
+                .Should().NotBeEmpty().And.OnlyContain(row => row.Reason.Length > 0);
+            string[] KeyReasons(string key) => [.. CosmosFunctionCrossing.CandidatesOf(key).Select(row => row.Reason)];
+            foreach (var key in new[] { "CAST", "SAFE_CAST", "TRY_CAST" })
+                KeyReasons(key).Should().ContainSingle().Which.Should().Contain("converts nothing").And.Contain("Calcite.CastToBooleanParses");
+            KeyReasons("CLR_ST_GEOG_GEOMFROMGEOJSON").Should().ContainSingle().Which.Should().Contain("Service.DistanceOverANonShapeIsUndefined");
+            KeyReasons("CLR_ST_GEOG_ASGEOJSON").Should().ContainSingle().Which.Should().Contain("crs member");
 
             string[] Reasons(SqlOperator op, params string[] functions) =>
                 [.. CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.SequenceEqual(functions)).Select(row => row.Reason)];

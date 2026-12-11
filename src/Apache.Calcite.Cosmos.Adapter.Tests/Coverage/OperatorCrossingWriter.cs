@@ -220,9 +220,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Where a published form holds over part of what an operator takes, as the registry's rows and the published pages
-        /// record the service's function and as Calcite computes in process: the form, the operators whose rows naming it
-        /// carry the caveat, by a name one carries, as <c>@Class.FIELD</c> or by key, or every operator where none is named,
-        /// and the caveat, which names the row or page that records the service's side.
+        /// record the service's function and as Calcite computes in process: the form, or none for a row that names no
+        /// function, the value itself or a bound value; the operators whose rows naming it carry the caveat, by a name one
+        /// carries, as <c>@Class.FIELD</c> or by key, or every operator where none is named; and the caveat, which names
+        /// the row or page that records the service's side.
         /// </summary>
         internal sealed record Part(string Function, string[]? Operators, string Caveat);
 
@@ -264,7 +265,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// Every form the review of the registry's rows and the published pages finds holding over part of what its
         /// operator takes, applied to the rows of a key's own rules, from which a key that takes them by meaning takes them
         /// too: the width of the service's bitwise operators, a zero divisor, a result no number JSON holds, white space,
-        /// a null operand, and the rest the rows record of a function the crossing names.
+        /// a null operand, the conversion a write of the operand itself leaves out, and the rest the rows record of a
+        /// function the crossing names.
         /// </summary>
         internal static readonly Part[] Parts =
         [
@@ -330,13 +332,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("AVG", ["@SqlStdOperatorTable.AVG"], "only over a type that is no integer: Calcite's average of integers truncates to their type"),
             new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)"),
             new("ARRAY_CONTAINS", null, "only where the value is not null: Spark's answers null there"),
+            new("", ["CAST", "SAFE_CAST", "TRY_CAST"], "only where the cast converts nothing, its operand already of the target type: Calcite parses or renders otherwise (Calcite.CastOfTheAccessorParsesTheRendering, Calcite.CastToBooleanParses, Calcite.CastOfARawValueToText)"),
+            new("", ["CLR_ST_GEOG_GEOMFROMGEOJSON"], "only where $0 is JSON_QUERY of a stored GeoJSON object: over a string Calcite parses a shape where the service reads none (Service.DistanceOverANonShapeIsUndefined), and over a scalar Calcite answers null (Calcite.GeographyOverAScalarIsNull)"),
+            new("", ["CLR_ST_GEOG_ASGEOJSON"], "only where its value is read as an object, not as text: the package's text holds a crs member and its own spelling of each number, where the service answers the object stored"),
         ];
 
-        /// <summary>A row with the caveat of each part of its operator and forms appended to its reason, each named by its forms where the row names others too.</summary>
+        /// <summary>
+        /// A row with the caveat of each part of its operator and forms appended to its reason, each named by its forms where
+        /// the row names others too; a row that names no function takes the parts of its operator that name none.
+        /// </summary>
         static Row Caveated(Row row, SqlOperator op)
         {
             var reasons = row.Reason.Length > 0 ? new List<string> { row.Reason } : [];
-            foreach (var group in Parts.Where(p => row.Functions.Contains(p.Function, StringComparer.Ordinal) && (p.Operators is null || p.Operators.Any(name => IsNamed(op, name)))).GroupBy(p => p.Caveat))
+            bool Reaches(Part part) => part.Function.Length > 0 ? row.Functions.Contains(part.Function, StringComparer.Ordinal) : row.Functions.Count == 0;
+            foreach (var group in Parts.Where(p => Reaches(p) && (p.Operators is null || p.Operators.Any(name => IsNamed(op, name)))).GroupBy(p => p.Caveat))
             {
                 var functions = group.Select(p => p.Function).Distinct().ToList();
                 reasons.Add(functions.Count < row.Functions.Count ? string.Join(" and ", functions) + " " + group.Key : group.Key);

@@ -222,7 +222,7 @@ CURRENT_TIMESTAMP	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTAT
 CURRENT_DATE	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'CURRENT_DATE'.		PR 8	TODO.md:855
 TIMESTAMPADD	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
 TIMESTAMPDIFF	stored-form rewrite	DATETIMEDIFF			no sample: no profile builds a call its checker admits		PR 8	TODO.md:851
-CAST	value itself		$0		writes (value): c.t0		PR 6	today's spelling
+CAST	value itself		$0	only where the cast converts nothing, its operand already of the target type: Calcite parses or renders otherwise (Calcite.CastOfTheAccessorParsesTheRendering, Calcite.CastToBooleanParses, Calcite.CastOfARawValueToText)	writes (value): c.t0		PR 6	today's spelling
 EXTRACT#EXTRACT	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'EXTRACT'.		PR 8	TODO.md:849
 YEAR	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'YEAR'.		PR 8	TODO.md:849
 QUARTER	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'QUARTER'.		PR 8	TODO.md:849
@@ -674,8 +674,8 @@ LOG1P	none			not in the published list, 2026-04-16	refuses: Unsupported function
 POW	rename	POWER		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	refuses: Unsupported function 'POW'.		PR 6	TODO.md:817
 POWER#POWER_PG	rename	POWER		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
 TRUNC	rename	TRUNC		with one operand only: the service's TRUNC takes one (query/trunc, 2026-01-23), where Calcite's also truncates to a count of digits	refuses: Unsupported function 'TRUNC'.		PR 6	name; TODO.md:818
-SAFE_CAST	value itself		$0		writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
-TRY_CAST	value itself		$0		writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
+SAFE_CAST	value itself		$0	only where the cast converts nothing, its operand already of the target type: Calcite parses or renders otherwise (Calcite.CastOfTheAccessorParsesTheRendering, Calcite.CastToBooleanParses, Calcite.CastOfARawValueToText)	writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
+TRY_CAST	value itself		$0	only where the cast converts nothing, its operand already of the target type: Calcite parses or renders otherwise (Calcite.CastOfTheAccessorParsesTheRendering, Calcite.CastToBooleanParses, Calcite.CastOfARawValueToText)	writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
 OFFSET#SqlLibraryOperators.OFFSET	shape	[index]	$0[$1]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 lies outside it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
 ORDINAL	shape	[index]	$0[-($1, 1)]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 lies outside it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
 SAFE_OFFSET	shape	[index]	$0[$1]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 is its length or one past it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
@@ -708,7 +708,7 @@ StringToObject	rename	STRINGTOOBJECT			writes (value): StringToObject(c.t0)		PR 
 StringToArray	rename	STRINGTOARRAY			writes (value): StringToArray(c.t0)		PR 6	name; today's spelling
 StringToBoolean	rename	STRINGTOBOOLEAN			writes (value): StringToBoolean(c.t0)		PR 6	name; today's spelling
 ObjectToArray	rename	OBJECTTOARRAY			writes (value): ObjectToArray(c.t0)		PR 6	name; today's spelling
-CLR_ST_GEOG_GEOMFROMGEOJSON	value itself		$0		writes (value): c.t0		PR 6	today's spelling
+CLR_ST_GEOG_GEOMFROMGEOJSON	value itself		$0	only where $0 is JSON_QUERY of a stored GeoJSON object: over a string Calcite parses a shape where the service reads none (Service.DistanceOverANonShapeIsUndefined), and over a scalar Calcite answers null (Calcite.GeographyOverAScalarIsNull)	writes (value): c.t0		PR 6	today's spelling
 CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.			generated
 CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.			generated
 CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.			generated
@@ -784,7 +784,7 @@ CLR_ST_GEOG_SRID	none			not in the published list, 2026-04-16	refuses: Unsupport
 CLR_ST_GEOG_ASTEXT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASTEXT'.			generated
 CLR_ST_GEOG_ASWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKT'.			generated
 CLR_ST_GEOG_ASEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKT'.			generated
-CLR_ST_GEOG_ASGEOJSON	value itself		$0		writes (projection): c.g0		PR 6	today's spelling
+CLR_ST_GEOG_ASGEOJSON	value itself		$0	only where its value is read as an object, not as text: the package's text holds a crs member and its own spelling of each number, where the service answers the object stored	writes (projection): c.g0		PR 6	today's spelling
 CLR_ST_GEOG_ASGML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASGML'.			generated
 CLR_ST_GEOG_ASBINARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASBINARY'.			generated
 CLR_ST_GEOG_ASWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKB'.			generated
