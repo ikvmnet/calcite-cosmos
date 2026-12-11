@@ -342,8 +342,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <c>RETURNING DOUBLE</c> raising over digits, each parse's saturation, timestamp, decimal and doubles, the magnitudes a
         /// double rounds from and is exact to, and the first units of a number's rendering. Each is stated of an evaluator of a
         /// type some row names, each way of reading a number, box, magnitude and range of units once for an evaluator of a type,
-        /// and every evaluator that takes a type or places text carries one. A constant an evaluator keeps beside a row is the
-        /// row's.
+        /// and every evaluator that takes a type or places text carries one. A constant kept beside a row, where no evaluator
+        /// reads it, is the row's.
         /// </summary>
         [Fact]
         public void TheModesRowsReadBackAsWritten()
@@ -407,9 +407,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 foreach (var kind in single)
                     evaluator.Modes.AsEnumerable().Count(m => m.Kind == kind).Should().BeLessThanOrEqualTo(1, $"{evaluator} reads one {kind}");
 
-            // A constant an evaluator keeps beside a row is the row's: the double's whole unit, its exact integers, and the sign and
-            // the digit the text evaluator places a number's rendering between.
-            modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Should().OnlyContain(m => m.Mode.Magnitude == Renderings.DoubleUnitFrom);
+            // A constant kept beside a row, where no evaluator reads the row, is the row's: a double's exact integers; and the
+            // text evaluator places a number's rendering between the sign and the digit its rows state.
             modes.Where(m => m.Mode.Kind == ReadingModeKind.ExactTo).Should().OnlyContain(m => m.Mode.Magnitude == PathCell.OwnDoubles);
             modes.Where(m => m.Mode.Kind == ReadingModeKind.FirstUnits).Select(m => m.Mode.Units).Distinct().Should().Equal(new (char First, char Last)?[] { ('+', '9') });
         }

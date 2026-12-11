@@ -11386,7 +11386,8 @@ spelled one way:
 - `ParsesDecimal`, `RETURNING DECIMAL`'s: the rendering parsed as a decimal, a literal compared with it cast to scale
   zero; and `DecimalColumn` beside it, the `DECIMAL` column's answer, since the loader writes both as one reading.
 - `RoundsFrom`, every number cast's: 2^52, from which a double's unit in the last place is whole, so that no window a
-  unit wide holds around a bound there.
+  unit wide holds around a bound there, and a stored integer is read as the emulator may return one written with a
+  point, as its double.
 - `ExactTo`, the integer types' typed readings' and the decimal parse's: 2^53, up to which a double holds every integer,
   past which a number's double and its digits part.
 - `FirstUnits`, the text's and the raw value's cast to text: a number's rendering starts with a unit from `+` to `9`,
@@ -11434,12 +11435,12 @@ concrete value, which is one atom's evaluation on cells. `Typed` reads a number 
 limits only where that way is the value within the type, and reads the box `RETURNING` reads in, the boolean point, the
 raise over digits and the exact integers. `NumberCast` parses as its one parse says, applying the limits under a parse
 within the type; reads which numbers a side of a pair holds by value where its rows read a number so (`NumbersOn`,
-`ReadsNoNumberOf`); compares doubles under a double's parse; cuts its window at `RoundsFrom`; settles a decimal's equal
-doubles below `ExactTo`; and reads a timestamp's text and the `DECIMAL` column where its rows state them. `Text` places
-a number's rendering by `FirstUnits`. A mode left unstated decides less wherever it narrows: with no exact integers
-equal doubles settle nothing, with no first units a rendering is placed on no side, and with no box `RETURNING` raises
-anywhere. The timestamp read and the `DECIMAL` column are a target's measured facts, not narrowings, so a new target's
-rows state them wherever its measurement shows them.
+`ReadsNoNumberOf`); compares doubles under a double's parse; cuts its window, and reads a stored integer as its double,
+from `RoundsFrom`; settles a decimal's equal doubles below `ExactTo`; and reads a timestamp's text and the `DECIMAL`
+column where its rows state them. `Text` places a number's rendering by `FirstUnits`. A mode left unstated decides less
+wherever it narrows: with no exact integers equal doubles settle nothing, with no first units a rendering is placed on
+no side, and with no box `RETURNING` raises anywhere. The timestamp read and the `DECIMAL` column are a target's
+measured facts, not narrowings, so a new target's rows state them wherever its measurement shows them.
 
 **Rows an evaluator cannot be read from fail the run.** Where the readings rule reads an evaluator for a reading
 (`ReadingRows.EvaluatedBy`), rows the evaluator cannot be read from fail the run in both graphs, as two evaluators for
@@ -11464,17 +11465,16 @@ no range is given for fails where the rows are read, not at a statement's first 
 **What went.** Every string literal naming a SQL type in the evaluators' bodies: `Typed`'s type and its tests in
 `KeptEqual`, `ReadsAsItself`, `OrderOn`, `NullOn`, `Number`, `Raises` and `Reads`, and `NumberCast`'s choice of its
 parse by its target's name; both evaluators' calls to `IntegerLimits`; the timestamp read chosen by a long's limit; and
-the 2^53 written into `ReadsAsItself` and `Rendered`, the window's read of `Renderings.DoubleUnitFrom` and
-`Text.FirstUnit`'s `+` and `9`. The registry test's guard that a number cast names `DECIMAL`, `INTEGER`, `BIGINT` or
-`DOUBLE` alone went with them: a target's parse is what its rows state.
+the 2^53 written into `ReadsAsItself` and `Rendered`, `Renderings.DoubleUnitFrom`, which the window and the pointed
+sides read, and `Text.FirstUnit`'s `+` and `9`. The registry test's guard that a number cast names `DECIMAL`, `INTEGER`,
+`BIGINT` or `DOUBLE` alone went with them: a target's parse is what its rows state.
 
 **What stays.** The evaluators, each evaluating one atom on cells. The int range within which a number is boxed as an
 int, the long's ceiling (`Renderings.LongCeiling`) and the magnitude below which the service returns a whole number as
 its digits (`Renderings.DigitsBelow`) are a box's and the service's, the same whatever the type.
-`Renderings.DoubleUnitFrom` and `PathCell.OwnDoubles`, 2^52 and 2^53, are still read beside the rows that state them, by
-the pointed sides, where the emulator may return an integer as its double, and where a cell's integers are each their
-own double, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds each equal to every row stating it (`TODO.md`,
-*Two constants stand beside the rows that state them*).
+`PathCell.OwnDoubles`, 2^53, is still read beside the rows that state it, where a cell's integers are each their own
+double and no evaluator is, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds it equal to every row stating it
+(`TODO.md`, *A constant stands beside the rows that state it*).
 
 **What holds it.** `EvaluatorModesTests.NoEvaluatorReadsATypeByName` reads, with `System.Reflection.Metadata`, the
 method bodies of `PredicateAtom.Reading` and of every type nested in it, the compiler's closures and state machines
@@ -11484,6 +11484,8 @@ calls, and a literal planted in an evaluator's body, or in a lambda inside it, f
 `EvaluatorModesTests.EveryModeIsARow` holds that:
 - every mode is read: each evaluator a row states modes of, with any one mode taken away, or with its magnitude or units
   moved, answers or keeps otherwise on some atom, or fails the reading of its rows;
+- a number cast reads a stored integer as its double from its own `RoundsFrom`: moved past 2^53, the casts to `DECIMAL`
+  and `BIGINT` answer otherwise on the integers between, not only keep otherwise;
 - a mode left unstated decides less: every proper subset of those modes the reading accepts answers every truth the
   whole set answers and keeps every value it keeps, but where it leaves out the timestamp read or the `DECIMAL` column;
 - each evaluator answers as its modes: given another evaluator's modes and kinds, it answers as that one does;
