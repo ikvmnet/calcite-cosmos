@@ -27,14 +27,17 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// Why the evaluator cannot be read as its modes say, or <c>null</c> where it can: a type no row states a mode of, a type
-        /// spelled with its precision among them; a mode it has no reading for beside the others; and a number cast whose rows
-        /// state no parse or two, or no rounding from where a double's unit is whole, which the service's read-back gives every
-        /// parse. Each would otherwise be evaluated as though the rows said less.
+        /// spelled with its precision among them; two modes of one kind; a mode it has no reading for beside the others; and a
+        /// number cast whose rows state no parse or two, or no rounding from where a double's unit is whole, which the
+        /// service's read-back gives every parse. Each would otherwise be evaluated as though the rows said less.
         /// </summary>
         public string? Unreadable()
         {
             if (Type.Length > 0 && Modes.Count == 0)
                 return "of a type no row states a mode of";
+
+            if (Modes.AsEnumerable().GroupBy(mode => mode.Kind).FirstOrDefault(kind => kind.Count() > 1) is { } twice)
+                return $"which reads one {twice.Key} where its rows state {twice.Count()}";
 
             foreach (var mode in Modes.AsEnumerable())
                 if (Reads(mode) == false)

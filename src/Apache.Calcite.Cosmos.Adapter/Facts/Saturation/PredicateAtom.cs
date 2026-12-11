@@ -759,6 +759,13 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             readings[reader].AliasOf(kind ?? CosmosValueClass.None) is { } by ? (by, Reading.Named(by, readings[by])) : (reader, Reading.Alone(readings[reader]));
 
         /// <summary>
+        /// Builds the evaluator a reading's rows name as an atom over the reading builds it (<see cref="Reading.Named"/>), so
+        /// that rows it cannot be built from fail where they are read rather than at a statement's first evaluation: a mode
+        /// read within the range of a type no range is given for.
+        /// </summary>
+        public static void BuildEvaluator(string reader, ReadingRows rows) => Reading.Named(reader, rows);
+
+        /// <summary>
         /// <c>LIKE</c>'s truths from the null test's of the same value: UNKNOWN where the value is null, raising where reading
         /// it raises, and where it is not, the match, decided of a known string the rows read as itself.
         /// </summary>
@@ -978,7 +985,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 _ => throw new InvalidOperationException($"The reading {by} names an evaluator no evaluator is: {evaluator}."),
             } : throw new InvalidOperationException($"The reading {by} names no evaluator.");
 
-            /// <summary>The mode of the kind the rows state of an evaluator, or <c>null</c> where they state none; two of one kind fail the reading.</summary>
+            /// <summary>The mode of the kind the rows state of an evaluator, one at most (<see cref="ReadingEvaluator.Unreadable"/>), or <c>null</c> where they state none.</summary>
             static ReadingMode? ModeOf(ValueSet<ReadingMode> modes, ReadingModeKind kind) => modes.AsEnumerable().SingleOrDefault(mode => mode.Kind == kind);
 
             /// <summary>
