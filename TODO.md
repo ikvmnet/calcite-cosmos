@@ -4659,18 +4659,13 @@ across documents* and *A join of a container to itself* is the record.
   the table does not name, an unsigned one among them, has none. The fix reads `typerange` from Calcite's type system,
   pinned by a row measured through the bind's own conversion, has all four places read it and deletes `IntegerLimits`,
   so that a type's limits have one source; the four signed types' plans stay byte-equal.
-- **Two constants stand beside the rows that state them** — *small.* Every number cast's rows state that a double's unit
-  is whole from 2^52 (`RoundsFrom`), and the integer typed readings' and the decimal parse's that a double holds every
-  integer up to 2^53 (`ExactTo`), and the evaluators read those rows (DESIGN.md, *How an evaluator reads a value is its
-  rows'*). Two constants of the same magnitudes are still read beside them. `Renderings.DoubleUnitFrom` is read by the
-  pointed sides, where the emulator may return an integer written with a point as its double (`Renderings.PointedSide`
-  and a cell's `PathCell.Numbers.PointedSide`), which the number cast reads beside its window; and
-  `PathCell.OwnDoubles`, where a cell's integers are each their own double, by whether two number cells may tie
-  (`PathCell.MayTie`) and by the edges table's `BIGINT` cuts (`ReaderEdgesTable`). The pointed sides are helpers that
-  take no mode, and the tie and the cuts are read where no evaluator is, so each reads its constant, and
-  `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds each equal to every row stating it. The proper fix for the
-  first hands the number cast's own `RoundsFrom` to its pointed sides; the second is a fact of a double rather than of a
-  reading, which no reading's rows are at hand for where it is read.
+- **A constant stands beside the rows that state it** — *small.* The integer typed readings' and the decimal parse's
+  rows state that a double holds every integer up to 2^53 (`ExactTo`), and the evaluators read those rows (DESIGN.md,
+  *How an evaluator reads a value is its rows'*). `PathCell.OwnDoubles`, the same magnitude, is still read beside them,
+  where a cell's integers are each their own double, by whether two number cells may tie (`PathCell.MayTie`) and by the
+  edges table's `BIGINT` cuts (`ReaderEdgesTable`). Both are read where no evaluator is, so no reading's rows are at
+  hand, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the constant equal to every row stating it. It is a
+  fact of a double rather than of a reading.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name

@@ -2157,7 +2157,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 readonly bool _readsTimestamp;
 
                 /// <summary>
-                /// Where the conversion may move a stored number by a whole unit, beyond which no window holds: where a double's
+                /// Where the conversion may move a stored number by a whole unit, beyond which no window holds, and from which a
+                /// stored integer is read as the emulator may return one written with a point, as its double: where a double's
                 /// unit is whole (<see cref="ReadingModeKind.RoundsFrom"/>), which the rows of every number cast state.
                 /// </summary>
                 readonly decimal _roundsFrom;
@@ -2206,14 +2207,15 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 /// <summary>
                 /// What a <c>DECIMAL</c> column answers (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>): a number's text
                 /// compared exactly, where the clause reads a fraction through its double's rendering, the text as written
-                /// and as each target returns it (<see cref="Renderings.AsServed"/>, <see cref="Renderings.PointedSide"/>); null
-                /// as null; and a raise over anything else, which the reader refuses.
+                /// and as each target returns it (<see cref="Renderings.AsServed"/>, <see cref="Renderings.PointedSide"/>, from
+                /// where the rows say a double's unit is whole); null as null; and a raise over anything else, which the reader
+                /// refuses.
                 /// </summary>
-                static Truths Column(PathCell cell, string op, string literal) => cell switch
+                Truths Column(PathCell cell, string op, string literal) => cell switch
                 {
                     PathCell.Absent or PathCell.Null => U,
                     PathCell.Point { Value: var v } when IsNumber(v) => TryNumberOf(literal, out var c)
-                        ? Placed(op, [TryNumberOf(v, out var x) ? x.CompareTo(c) : DoubleBound.Compare(ApproximateOf(v)!.Value, c), Renderings.AsServed(v)?.CompareTo(c), .. Renderings.PointedSide(v, c)], Truths.None) : T | F,
+                        ? Placed(op, [TryNumberOf(v, out var x) ? x.CompareTo(c) : DoubleBound.Compare(ApproximateOf(v)!.Value, c), Renderings.AsServed(v)?.CompareTo(c), .. Renderings.PointedSide(v, c, _roundsFrom)], Truths.None) : T | F,
                     PathCell.Numbers n => TryNumberOf(literal, out var c)
                         ? Placed(op, [n.Side(c), Renderings.IsShortestDouble(c) ? n.DoubleSide(DoubleBound.Of(c)) : null], Truths.None) : T | F,
                     _ => R,
@@ -2273,7 +2275,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                             return Whole(n, op, c);
                         case PathCell.Numbers n:
                             return n.Side(most) == 1 || n.Side(least) == -1 ? Whole(n, op, c)
-                                : n.Side(least - 1) == 1 && n.Side(most + 1) == -1 ? Placed(op, [n.Side(c), .. n.PointedSide(c)], ParsesWhole(cell) ? Truths.None : R)
+                                : n.Side(least - 1) == 1 && n.Side(most + 1) == -1 ? Placed(op, [n.Side(c), .. n.PointedSide(c, _roundsFrom)], ParsesWhole(cell) ? Truths.None : R)
                                 : Compare(cell.Coarse, op, literal);
 
                         default:
@@ -2468,7 +2470,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                             // double, the emulator an integer written with a point as its double too.
                             var written = Satisfies(op, exact, parsed);
                             return Renderings.AsServed(value) is decimal served && Satisfies(op, served, parsed) == written
-                                && Renderings.PointedSide(value, parsed).All(side => side is int sign && Satisfies(op, sign, 0m) == written) ? written : null;
+                                && Renderings.PointedSide(value, parsed, _roundsFrom).All(side => side is int sign && Satisfies(op, sign, 0m) == written) ? written : null;
                         }
 
                         return Satisfies(op, DoubleBound.Of(exact), DoubleBound.Of(literal));

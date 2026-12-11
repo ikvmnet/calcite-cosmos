@@ -83,10 +83,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
             /// <summary>
             /// The side of a literal integers of the cell lie on as the emulator may return them, holding one written with a
-            /// point as its double from 2^53 on (<see cref="Renderings.PointedSide"/>): by their doubles, <c>null</c> where not
-            /// one way; none for a cell no double moves.
+            /// point as its double, from the magnitude the reading's rows say a double's unit is whole from
+            /// (<see cref="Renderings.PointedSide"/>): by their doubles, <c>null</c> where not one way; none for a cell no
+            /// double moves.
             /// </summary>
-            internal int?[] PointedSide(decimal c) => Integral && (Side(-Renderings.DoubleUnitFrom) != 1 || Side(Renderings.DoubleUnitFrom) != -1)
+            internal int?[] PointedSide(decimal c, decimal from) => Integral && (Side(-from) != 1 || Side(from) != -1)
                 ? [DoubleSide(DoubleBound.Of(c)) is int side and not 0 ? side : null] : [];
 
             /// <summary>

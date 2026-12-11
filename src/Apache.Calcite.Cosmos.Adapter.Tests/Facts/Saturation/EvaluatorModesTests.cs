@@ -158,6 +158,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         public void EveryModeIsARow()
         {
             EachModeIsRead();
+            EachCastReadsAPointedIntegerFromItsRows();
             EachUnstatedModeDecidesLess();
             EachEvaluatorAnswersAsItsModes();
             AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite();
@@ -246,6 +247,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     foreach (var modes in Moved(mode).Select(moved => without.Add(moved)).Prepend(without))
                         Answers(reader, own with { Modes = modes }).Should().NotEqual(answers, $"{own} given [{string.Join(",", modes.AsEnumerable())}] reads the modes it is given");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Where a number cast reads a stored integer as the emulator may return one written with a point, as its double from
+        /// where its rows say a double's unit is whole, it reads that magnitude from its rows, as its window does, not only
+        /// keeps by it: with <c>RoundsFrom</c> moved past 2^53, the cast to <c>DECIMAL</c> answers otherwise of a stored
+        /// 2^52 + 1 compared with itself, on its cell and on its state, and the cast to <c>BIGINT</c> on a cell of integers
+        /// past 2^53 compared with 2^53.
+        /// </summary>
+        static void EachCastReadsAPointedIntegerFromItsRows()
+        {
+            var casts = CosmosAxiomRows.ReadCalciteEvaluators(CosmosAxioms.All).Where(e => e.Evaluator.Evaluator == CalciteEvaluator.NumberCast)
+                .GroupBy(e => e.Evaluator).ToDictionary(g => g.Key.Type, g => (Reader: g.First().Reader, Evaluator: g.Key));
+            var past = new PathCell.Numbers(true, Bound.AtLeast(9007199254740993m), Bound.AtMost(9007199254740995m), ValueSet<string>.Empty);
+            foreach (var (type, literal, cell) in new[] { ("DECIMAL", 4503599627370497m, Point(4503599627370497m)), ("BIGINT", 9007199254740992m, (PathCell)past) })
+            {
+                var (reader, own) = casts[type];
+                var moved = own with { Modes = ValueSet.From(own.Modes.AsEnumerable().Select(mode => mode.Kind == ReadingModeKind.RoundsFrom ? ReadingMode.RoundsFrom(1L << 62) : mode)) };
+                var (mine, theirs) = (TableOf(reader, own), TableOf(reader, moved));
+                var atom = PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(literal));
+                atom.OnCell(cell, RawTruths.Empty, theirs).Should().NotBe(atom.OnCell(cell, RawTruths.Empty, mine), $"{atom} on {cell} by {moved} reads where it rounds from as its rows state it");
+                if (cell is PathCell.Point { Value: var value })
+                    atom.Over(PathValues.OneOf(ValueSet.Of(value)), theirs).Should().NotBe(atom.Over(PathValues.OneOf(ValueSet.Of(value)), mine), $"{atom} over {value} by {moved} reads where it rounds from as its rows state it");
             }
         }
 

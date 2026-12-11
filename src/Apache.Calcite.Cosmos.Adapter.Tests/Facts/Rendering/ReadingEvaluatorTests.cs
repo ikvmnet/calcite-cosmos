@@ -356,7 +356,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .Should().BeEmpty("two evaluators order apart unless they are equal, and either way round alike");
             ValueSet.From(evaluators).Count.Should().Be(evaluators.Count);
 
-            foreach (var magnitude in new[] { Renderings.DoubleUnitFrom, PathCell.OwnDoubles, 1, -1, long.MaxValue, long.MinValue })
+            foreach (var magnitude in new[] { 1L << 52, PathCell.OwnDoubles, 1, -1, long.MaxValue, long.MinValue })
             {
                 ReadingMode.RoundsFrom(magnitude).Magnitude.Should().Be(magnitude);
                 ReadingMode.ExactTo(magnitude).Magnitude.Should().Be(magnitude);
