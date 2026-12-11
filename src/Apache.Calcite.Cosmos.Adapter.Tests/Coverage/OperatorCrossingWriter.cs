@@ -263,7 +263,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             $"only where each polygon is one ring with the smaller region on its left: the service reads the region on a ring's left, a clockwise ring's the inverse of what it bounds (query/{function.ToLowerInvariant().Replace('_', '-')}, 2026-01-23), and the package the smaller region";
 
         /// <summary>The caveat of a case mapping, which the service makes simply.</summary>
-        const string CaseMapping = "only where each character's full case mapping is its simple one: the service maps case simply (Service.CaseMappingIsSimple), Calcite by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)";
+        const string CaseMapping = "only over a string whose cased letters are ASCII: beyond it the service leaves letters Java's full mapping changes, U+017F and U+212A among them though their simple mapping is their full one (Service.CaseMappingIsSimple), where Calcite maps by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)";
 
         /// <summary>
         /// Every form the review of the registry's rows and the published pages finds holding over part of what its

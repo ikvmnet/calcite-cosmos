@@ -928,6 +928,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 0 FOR 2)").Should().Equal("a");
             Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 1 FOR -1)").Should().AllBeAssignableTo<Exception>();
             Over(null, text, ["\"stra\\u00dfe\""], "UPPER(\"v\")").Should().Equal("STRASSE");
+            Over(null, text, ["\"\\u017f\""], "UPPER(\"v\")").Should().Equal("S");
+            java.lang.Character.toUpperCase('\u017f').Should().Be('S');
             Over(null, text, ["\"abc\""], "REPLACE(\"v\", '', 'x')").Should().Equal("abc");
             Over(null, text, ["\"abcb\""], "POSITION('b' IN \"v\" FROM 3)").Should().Equal(4);
             Over("mysql", text, ["\"abc\""], "REPEAT(\"v\", -1)").Should().Equal("");
@@ -1005,6 +1007,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             KeyReasons("CLR_ST_GEOG_ISVALID").Should().ContainSingle().Which.Should().Contain("Service.ValidityIsDefinedness");
             KeyReasons(CosmosOperatorKey.Of(SqlStdOperatorTable.NOT_EQUALS)).Should().ContainSingle().Which.Should().Contain("!= only where neither operand is null").And.Contain("Service.InequalityOverNullIsTrue");
             KeyReasons("POSITION").Should().ContainSingle().Which.Should().StartWith("two operands only");
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.UPPER, "UPPER"), (SqlStdOperatorTable.LOWER, "LOWER") })
+                Reason(op, function).Should().StartWith("only over a string whose cased letters are ASCII");
 
             string[] Reasons(SqlOperator op, params string[] functions) =>
                 [.. CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.SequenceEqual(functions)).Select(row => row.Reason)];
