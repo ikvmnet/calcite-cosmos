@@ -137,19 +137,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// Every mode is a row. Each typed and parse evaluator the rows name, given another's modes and kinds, answers as that
-        /// one does wherever both types' ranges hold the values, and otherwise than itself where the modes part, so its answers
-        /// are its modes', never its type's; one given a mode read within a type's range, of a type no range is given for,
-        /// fails rather than read with none. A cast to <c>SMALLINT</c> and to <c>FLOAT</c>, which no production row names, built
-        /// from rows the test writes stating the modes Calcite's own casts give, answers as Calcite does in process; the same
-        /// readings built from rows stating another target's modes do not. A type is matched by its whole spelling:
-        /// <c>DECIMAL(19, 4)</c> restating <c>DECIMAL</c>'s modes answers as <c>DECIMAL</c>'s evaluator, and with no mode row
-        /// of its own is given none and fails the reading of its rows. So does a row stating a mode its evaluator has no reading
-        /// for, or a number cast's rows stating no parse or two.
+        /// Every mode is a row. Each evaluator the rows state modes of answers otherwise without any one of them, or
+        /// with its magnitude or units moved. Each typed and parse evaluator the rows name, given another's modes and
+        /// kinds, answers as that one does wherever both types' ranges hold the values, and otherwise than itself where
+        /// the modes part, so its answers are its modes', never its type's; one given a mode read within a type's
+        /// range, of a type no range is given for, fails rather than read with none. A cast to <c>SMALLINT</c> and to
+        /// <c>FLOAT</c>, which no production row names, built from rows the test writes stating the modes Calcite's own
+        /// casts give, answers as Calcite does in process; the same readings built from rows stating another target's
+        /// modes do not. A type is matched by its whole spelling: <c>DECIMAL(19, 4)</c> restating <c>DECIMAL</c>'s
+        /// modes answers as <c>DECIMAL</c>'s evaluator, and with no mode row of its own is given none and fails the
+        /// reading of its rows. So does a row stating a mode its evaluator has no reading for, or a number cast's rows
+        /// stating no parse or two.
         /// </summary>
         [Fact]
         public void EveryModeIsARow()
         {
+            EachModeIsRead();
             EachEvaluatorAnswersAsItsModes();
             AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite();
             ATypeIsMatchedByItsWholeSpelling();
@@ -215,6 +218,62 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                             foreach (var truth in new[] { true, false })
                                 atom.Kept(truth, table, RawTruths.Empty).Should().Be(atom.Kept(truth, theirs, RawTruths.Empty), $"{atom} kept {truth} by {own} given {other}'s modes and kinds");
                 }
+        }
+
+        /// <summary>
+        /// Each mode an evaluator the registry names is read from its row: without it, and with another magnitude or other units
+        /// where it carries them, the evaluator answers or keeps otherwise on some atom over some cell, or fails the reading of
+        /// its rows. So none holds a mode its rows state as a constant of its own, the exact integers, where a double's unit is
+        /// whole and the first units of a number's rendering among them, which every row states alike.
+        /// </summary>
+        static void EachModeIsRead()
+        {
+            var named = CosmosAxiomRows.ReadCalciteEvaluators(CosmosAxioms.All).Where(e => e.Evaluator.Modes.Count > 0)
+                .GroupBy(e => e.Evaluator).Select(g => (Reader: g.First().Reader, Evaluator: g.Key)).ToList();
+            named.Should().HaveCount(14, "eight typed columns, four parse targets, the text and the raw value's cast to it");
+
+            foreach (var (reader, own) in named)
+            {
+                var answers = Answers(reader, own);
+                foreach (var mode in own.Modes.AsEnumerable())
+                {
+                    var without = own.Modes.Except(ValueSet.Of(mode));
+                    foreach (var modes in Moved(mode).Select(moved => without.Add(moved)).Prepend(without))
+                        Answers(reader, own with { Modes = modes }).Should().NotEqual(answers, $"{own} given [{string.Join(",", modes.AsEnumerable())}] reads the modes it is given");
+                }
+            }
+        }
+
+        /// <summary>A mode carrying a magnitude or units, carrying others: 16, and a digit alone; none of any other.</summary>
+        static ReadingMode[] Moved(ReadingMode mode) => mode.Kind switch
+        {
+            ReadingModeKind.RoundsFrom => [ReadingMode.RoundsFrom(16)],
+            ReadingModeKind.ExactTo => [ReadingMode.ExactTo(16)],
+            ReadingModeKind.FirstUnits => [ReadingMode.FirstUnits('0', '9')],
+            _ => [],
+        };
+
+        /// <summary>
+        /// What an evaluator of a reading answers over the cells, beside the registry's raw columns, of its atoms, of a comparison
+        /// with 2^53 and of text compared with strings starting with <c>-</c> and with <c>x</c>, and what a row each truth keeps
+        /// holds; and of the reading compared with itself over a pair past every integer type's range. The failure where its
+        /// rows cannot be read.
+        /// </summary>
+        static List<object> Answers(string reader, ReadingEvaluator evaluator)
+        {
+            try
+            {
+                var (table, columns) = (TableOf(reader, evaluator), ProbeRows.Columns);
+                var atoms = Atoms(reader).Concat([PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(9007199254740992m)),
+                    PredicateAtom.Compare(reader, PredicateAtom.Less, Of("-")), PredicateAtom.Compare(reader, PredicateAtom.Less, Of("x"))]);
+                return [.. atoms.SelectMany(atom => Small.Concat(Wide).Select(cell => (object)atom.OnCell(cell, columns, table))
+                        .Concat(new[] { true, false }.Select(truth => (object)atom.Kept(truth, table, columns)))),
+                    PredicateAtom.CompareReadings(reader, PredicateAtom.Equal, reader).OnCell(new PathCell.Pair(Point(9223372036854775808m), Point(1m)), columns, table)];
+            }
+            catch (InvalidOperationException failed)
+            {
+                return [failed.Message];
+            }
         }
 
         /// <summary>Whether an evaluator reads a number within its type's range, by its value or its parse.</summary>
