@@ -929,10 +929,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 1 FOR -1)").Should().AllBeAssignableTo<Exception>();
             Over(null, text, ["\"stra\\u00dfe\""], "UPPER(\"v\")").Should().Equal("STRASSE");
             Over(null, text, ["\"abc\""], "REPLACE(\"v\", '', 'x')").Should().Equal("abc");
+            Over(null, text, ["\"abcb\""], "POSITION('b' IN \"v\" FROM 3)").Should().Equal(4);
             Over("mysql", text, ["\"abc\""], "REPEAT(\"v\", -1)").Should().Equal("");
             Over(null, text, ["\"a\\nb\""], "\"v\" LIKE 'a_b'").Should().Equal(false);
             Over("bigquery", text, ["\"ABC\""], "CONTAINS_SUBSTR(\"v\", 'b')").Should().Equal(true);
-            foreach (var expression in new[] { "\"v\" = CAST(NULL AS INTEGER)", "\"v\" <= CAST(NULL AS INTEGER)", "\"v\" IN (1, CAST(NULL AS INTEGER))" })
+            foreach (var expression in new[] { "\"v\" = CAST(NULL AS INTEGER)", "\"v\" <> CAST(NULL AS INTEGER)", "\"v\" <= CAST(NULL AS INTEGER)", "\"v\" IN (1, CAST(NULL AS INTEGER))" })
                 Over(null, integer, [null, "3"], expression).Should().HaveCount(2).And.OnlyContain(value => value == null);
             Over(null, integer, ["2147483647", "1"], "SUM(\"v\") OVER ()").Should().Equal(int.MinValue, int.MinValue);
             Over(null, real, ["1.7e308", "1.7e308"], "SUM(\"v\") OVER ()").Should().Equal(double.PositiveInfinity, double.PositiveInfinity);
@@ -1002,6 +1003,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 KeyReasons("CLR_" + function.Replace("ST_", "ST_GEOG_")).Should().ContainSingle().Which.Should().Contain("the smaller region on its left").And.Contain("query/" + function.ToLowerInvariant().Replace('_', '-'));
             KeyReasons("CLR_ST_GEOG_DWITHIN").Should().ContainSingle().Which.Should().StartWith("ST_DISTANCE only where each polygon is one ring");
             KeyReasons("CLR_ST_GEOG_ISVALID").Should().ContainSingle().Which.Should().Contain("Service.ValidityIsDefinedness");
+            KeyReasons(CosmosOperatorKey.Of(SqlStdOperatorTable.NOT_EQUALS)).Should().ContainSingle().Which.Should().Contain("!= only where neither operand is null").And.Contain("Service.InequalityOverNullIsTrue");
+            KeyReasons("POSITION").Should().ContainSingle().Which.Should().StartWith("two operands only");
 
             string[] Reasons(SqlOperator op, params string[] functions) =>
                 [.. CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.SequenceEqual(functions)).Select(row => row.Reason)];
