@@ -90,7 +90,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["ARRAY_CONTAINS"], Rename, "ARRAY_CONTAINS", "", "PR 6", "TODO.md:822"),
 
             // Shapes, TODO.md:824-839.
-            new(["CONTAINS_SUBSTR"], Shape, "CONTAINS", "", "PR 7", "TODO.md:829"),
+            new(["CONTAINS_SUBSTR"], Shape, "CONTAINS", "CONTAINS($0, $1, true)", "PR 7", "TODO.md:829"),
             new(["SPLIT", "STRING_TO_ARRAY"], Shape, "STRINGSPLIT", "", "PR 7", "TODO.md:830"),
             new(["ARRAY_JOIN", "ARRAY_TO_STRING"], Shape, "STRINGJOIN", "", "PR 7", "TODO.md:831"),
             new(["REGEXP_CONTAINS"], Shape, "REGEXMATCH", "", "PR 7", "TODO.md:832"),
@@ -142,7 +142,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.MINUS"], Shape, "INTSUB", "INTSUB($0, $1)", "PR 7", Review, Wraps),
             new(["@SqlStdOperatorTable.MULTIPLY"], Shape, "INTMUL", "INTMUL($0, $1)", "PR 7", Review, Wraps),
             new(["@SqlStdOperatorTable.DIVIDE", "@SqlStdOperatorTable.DIVIDE_INTEGER", "@SqlStdOperatorTable.CHECKED_DIVIDE", "@SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER"], Shape, "INTDIV", "INTDIV($0, $1)", "PR 7", Review,
-                "only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both"),
+                "only where the divisor is not -1 under the least value: Calcite raises there"),
             new(["@SqlStdOperatorTable.MOD"], Shape, "%", "%($0, $1)", "PR 6", Review),
             new(["@SqlStdOperatorTable.MOD"], Shape, "INTMOD", "INTMOD($0, $1)", "PR 7", Review),
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review, "only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured (TODO.md:775)"),
@@ -217,6 +217,137 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The caveat of a pattern match written as a prefix test.</summary>
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
+
+        /// <summary>
+        /// Where a published form holds over part of what an operator takes, as the registry's rows and the published pages
+        /// record the service's function and as Calcite computes in process: the form, the operators whose rows naming it
+        /// carry the caveat, by a name one carries, as <c>@Class.FIELD</c> or by key, or every operator where none is named,
+        /// and the caveat, which names the row or page that records the service's side.
+        /// </summary>
+        internal sealed record Part(string Function, string[]? Operators, string Caveat);
+
+        /// <summary>The caveat of the service's bitwise operators, which compute over 32-bit integers.</summary>
+        const string Bitwise32 = "only over integers within 32-bit signed integers: the service converts each operand to one as JavaScript does (query/operators, 2025-11-21), where Calcite computes a BIGINT in 64 bits";
+
+        /// <summary>The caveat of the service's shifts, which shift a 32-bit integer.</summary>
+        const string Shift32 = "only where the value and the result lie within 32-bit signed integers and the count from 0 to 31: the service shifts a 32-bit signed integer as JavaScript does (query/operators, 2025-11-21), where Calcite shifts a BIGINT in 64 bits and shifts the other way by a negative count";
+
+        /// <summary>The caveat of a form of Calcite's arithmetic over doubles and decimals, which the service computes in doubles.</summary>
+        const string InDoubles = "over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)";
+
+        /// <summary>The caveat of a function whose result can be no number JSON holds.</summary>
+        const string Finite = "only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)";
+
+        /// <summary>The caveat of a function out of whose domain Calcite answers NaN.</summary>
+        static string Domain(string domain) => $"only {domain}: the service fails the statement outside it, where Calcite answers NaN (Service.OutOfDomainArithmeticFailsTheStatement)";
+
+        /// <summary>The caveat of one of the service's integer functions, each undefined over a number not an integer and answering a 64-bit integer.</summary>
+        static string Integers(string function, string more = "", string where = "") =>
+            $"only over integers{more}: the service's {function} is undefined over any other number{where} and answers a 64-bit integer ({string.Join(" and ", new[] { "query/" + function.ToLowerInvariant(), "query/intbitand" }.Distinct())}, 2025-11-10)";
+
+        /// <summary>The caveat of an ordering comparison over two nulls.</summary>
+        const string OrderOverNull = "only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown";
+
+        /// <summary>The caveat of an ordering of strings, which the service orders by code point.</summary>
+        const string StringOrder = "over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)";
+
+        /// <summary>The caveat of a trim, which the service makes of every white space.</summary>
+        const string Trims = "only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)";
+
+        /// <summary>The caveat of a window of a string, which the service cuts as Calcite does but for a split surrogate pair.</summary>
+        const string SplitPair = "only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits)";
+
+        /// <summary>The caveat of a case mapping, which the service makes simply.</summary>
+        const string CaseMapping = "only where each character's full case mapping is its simple one: the service maps case simply (Service.CaseMappingIsSimple), Calcite by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)";
+
+        /// <summary>
+        /// Every form the review of the registry's rows and the published pages finds holding over part of what its
+        /// operator takes, applied to the rows of a key's own rules, from which a key that takes them by meaning takes them
+        /// too: the width of the service's bitwise operators, a zero divisor, a result no number JSON holds, white space,
+        /// a null operand, and the rest the rows record of a function the crossing names.
+        /// </summary>
+        internal static readonly Part[] Parts =
+        [
+            new("&", null, Bitwise32),
+            new("|", null, Bitwise32),
+            new("^", null, Bitwise32),
+            new("<<", null, Shift32),
+            new(">>", null, Shift32),
+            new(">>>", null, "only where the value is not negative and lies within 32-bit signed integers and the count from 0 to 31: the service's fills with zeros as JavaScript does (query/operators, 2025-11-21), where Calcite's RIGHTSHIFT keeps the sign, shifts a BIGINT in 64 bits and shifts the other way by a negative count"),
+            new("INTADD", null, Integers("INTADD")),
+            new("INTSUB", null, Integers("INTSUB")),
+            new("INTMUL", null, Integers("INTMUL")),
+            new("INTDIV", null, Integers("INTDIV", ", the divisor not zero", " and over a zero divisor") + ", where Calcite raises at a zero divisor"),
+            new("INTMOD", null, Integers("INTMOD", ", the divisor not zero", " and over a zero divisor") + ", where Calcite raises at a zero divisor"),
+            new("INTBITAND", null, Integers("INTBITAND")),
+            new("INTBITOR", null, Integers("INTBITOR")),
+            new("INTBITXOR", null, Integers("INTBITXOR")),
+            new("INTBITNOT", null, Integers("INTBITNOT")),
+            new("INTBITLEFTSHIFT", null, Integers("INTBITLEFTSHIFT", " and a count not negative, and over an INTEGER a count below 32 and a result within its type") + ", where Calcite shifts an INTEGER in 32 bits and shifts the other way by a negative count"),
+            new("INTBITRIGHTSHIFT", null, Integers("INTBITRIGHTSHIFT", " and a count not negative, and over an INTEGER a count below 32") + ", where Calcite shifts an INTEGER in 32 bits and shifts the other way by a negative count"),
+            new("%", null, "only where the divisor is not zero and each operand is a double or an integer within 2^53: Calcite raises at a zero divisor and computes a DECIMAL and an integer past 2^53 exactly, where the service computes in doubles (Service.IntegerArithmeticIsExactWithinLong)"),
+            new("+", ["@SqlStdOperatorTable.PLUS", "@SqlStdOperatorTable.CHECKED_PLUS"], InDoubles),
+            new("-", ["@SqlStdOperatorTable.MINUS", "@SqlStdOperatorTable.CHECKED_MINUS"], InDoubles),
+            new("*", ["@SqlStdOperatorTable.MULTIPLY", "@SqlStdOperatorTable.CHECKED_MULTIPLY"], InDoubles),
+            new("/", ["@SqlStdOperatorTable.DIVIDE"], "only where the divisor is not zero and the result finite: the service fails the statement over any number / 0 and over an infinite result (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the quotient exactly: Calcite divides a DECIMAL in decimal"),
+            new("ASIN", null, Domain("from -1 to 1")),
+            new("ACOS", null, Domain("from -1 to 1")),
+            new("SQRT", null, Domain("over a number not negative")),
+            new("LOG", null, "only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises"),
+            new("LOG10", null, "only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises"),
+            new("EXP", null, Finite),
+            new("POWER", null, Finite),
+            new("COT", null, Finite),
+            new("DEGREES", null, Finite),
+            new("ABS", null, "over integers, only where the operand is not its type's least value, whose ABS is itself in Calcite, as Java's is"),
+            new("TRUNC", null, "with one operand only: the service's TRUNC takes one (query/trunc, 2026-01-23), where Calcite's also truncates to a count of digits"),
+            new("TRIM", null, Trims),
+            new("LTRIM", null, Trims),
+            new("RTRIM", null, Trims),
+            new("CONCAT", ["@SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL", "@SqlLibraryOperators.CONCAT2"], "only where no operand is null: Calcite reads a null as the empty string, where the service's CONCAT is undefined over one (Service.StringFunctionAnswersByBand)"),
+            new("LENGTH", null, "only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits)"),
+            new("SUBSTRING", null, "only where the start is at least 1 and the length not negative: the service answers the empty string at a start before the string (Service.SubstringOfANegativeStartIsEmpty), where Calcite clips the window (Calcite.SubstringClipsAWindowBeforeTheString), and at a negative length, where Calcite raises (Service.StringFunctionAnswersByBand)"),
+            new("SUBSTRING", null, SplitPair),
+            new("LEFT", null, SplitPair),
+            new("RIGHT", null, SplitPair),
+            new("UPPER", ["@SqlStdOperatorTable.UPPER"], CaseMapping),
+            new("LOWER", ["@SqlStdOperatorTable.LOWER"], CaseMapping),
+            new("REPLACE", null, "only where the search is not empty and neither the string nor the search holds U+0000: the service's is undefined for an empty search (Service.ReplaceOfAnEmptySearchIsUndefined), where Calcite's is the string (Calcite.ReplaceOfAnEmptySearchIsTheSubject), and reads the string and the search only up to a U+0000 (Service.NulEndsWhatReplaceAndContainsRead)"),
+            new("REPLICATE", null, "only where the count is not negative and the result holds at most 10,000 code points: the service's is undefined past either (Service.ReplicateStopsAtTenThousandCodePoints), where Calcite's REPEAT is the empty string at a negative count and unbounded (Calcite.RepeatOfANegativeCountIsEmpty)"),
+            new("REVERSE", null, "only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing)"),
+            new("LIKE", ["@SqlStdOperatorTable.LIKE"], "only where no _ meets a line terminator, and a pattern of one run of text between two % meets no U+0000: the service's _ matches a line terminator, Calcite's none (Service.LikeOneOverEachClass), and it reads such a pattern as a CONTAINS (Service.NulEndsWhatReplaceAndContainsRead)"),
+            new("CONTAINS", ["CONTAINS_SUBSTR"], "only over letters of ASCII alone and a string with no U+0000: Calcite's ignores case, the service's true third operand folds ASCII case alone (Service.AffixesMatchByCodePoint), and its CONTAINS reads a string only up to its first U+0000 (Service.NulEndsWhatReplaceAndContainsRead)"),
+            new("=", ["@SqlStdOperatorTable.EQUALS", "@SqlStdOperatorTable.SEARCH"], "only where neither operand is null: the service's = is true of two nulls and false of a null and anything else (Service.EqualityAcrossTypesIsFalse), where Calcite's is unknown"),
+            new("<", ["@SqlStdOperatorTable.LESS_THAN"], OrderOverNull + "; " + StringOrder),
+            new("<=", ["@SqlStdOperatorTable.LESS_THAN_OR_EQUAL"], OrderOverNull + "; " + StringOrder),
+            new(">", ["@SqlStdOperatorTable.GREATER_THAN"], OrderOverNull + "; " + StringOrder),
+            new(">=", ["@SqlStdOperatorTable.GREATER_THAN_OR_EQUAL"], OrderOverNull + "; " + StringOrder),
+            new("BETWEEN", null, StringOrder),
+            new("IN", ["@SqlStdOperatorTable.IN"], "only where neither the value nor a member is null: the service's IN is true of null IN (null) and false where no member equals the value (Service.InIsMembership), where Calcite's is unknown over a null"),
+            new("MIN", ["@SqlStdOperatorTable.MIN"], StringOrder),
+            new("MAX", ["@SqlStdOperatorTable.MAX"], StringOrder),
+            new("SUM", ["@SqlStdOperatorTable.SUM", "@SqlStdOperatorTable.SUM0"], "over integers, only where the exact sum lies within their type: Calcite wraps on overflow (Calcite.IntegerArithmeticWraps); " + InDoubles),
+            new("AVG", ["@SqlStdOperatorTable.AVG"], "only over a type that is no integer: Calcite's average of integers truncates to their type"),
+            new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)"),
+            new("ARRAY_CONTAINS", null, "only where the value is not null: Spark's answers null there"),
+        ];
+
+        /// <summary>A row with the caveat of each part of its operator and forms appended to its reason, each named by its forms where the row names others too.</summary>
+        static Row Caveated(Row row, SqlOperator op)
+        {
+            var reasons = row.Reason.Length > 0 ? new List<string> { row.Reason } : [];
+            foreach (var group in Parts.Where(p => row.Functions.Contains(p.Function, StringComparer.Ordinal) && (p.Operators is null || p.Operators.Any(name => IsNamed(op, name)))).GroupBy(p => p.Caveat))
+            {
+                var functions = group.Select(p => p.Function).Distinct().ToList();
+                reasons.Add(functions.Count < row.Functions.Count ? string.Join(" and ", functions) + " " + group.Key : group.Key);
+            }
+
+            return row with { Reason = string.Join("; ", reasons) };
+        }
+
+        /// <summary>Whether a transcription's or a part's name names an operator: by a name it carries, as <c>@Class.FIELD</c>, or by its key.</summary>
+        static bool IsNamed(SqlOperator op, string name) =>
+            name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(op) == name[1..] : name.Contains(CosmosOperatorKey.FieldSeparator) ? CosmosOperatorKey.Of(op) == name : op.getName() == name;
 
         /// <summary>
         /// The operators whose name is a published form of another meaning, by the field that declares each or, where no
@@ -398,13 +529,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var transcribed in Transcriptions)
                 foreach (var name in transcribed.Operators)
                 {
-                    var matched = universe.Where(op => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(op) == name[1..] : name.Contains(CosmosOperatorKey.FieldSeparator) ? keys[op] == name : op.getName() == name).ToList();
+                    var matched = universe.Where(op => IsNamed(op, name)).ToList();
                     if (matched.Count == 0)
                         report.Add($"transcribed name no operator carries: {name} ({transcribed.Source})");
 
                     foreach (var op in matched)
                         Add(op, transcribed.Candidate, transcribed.Functions.Split(", "), transcribed.Template, transcribed.Closer, transcribed.Source, transcribed.Reason);
                 }
+
+            // Where each form holds over part of what its operator takes, before any key takes another's by meaning.
+            foreach (var op in universe)
+                own[op] = [.. own[op].Select(row => Caveated(row, op))];
+            foreach (var part in Parts.Where(p => universe.Any(op => own[op].Any(row => row.Reason.Contains(p.Caveat, StringComparison.Ordinal))) == false))
+                report.Add($"part no row carries: {part.Function}: {part.Caveat}");
 
             // By meaning, to a fixed point: a key with a body and no candidate takes those of each key it shares a bound
             // method or a meaning kind with, as they stand at the start of the pass.

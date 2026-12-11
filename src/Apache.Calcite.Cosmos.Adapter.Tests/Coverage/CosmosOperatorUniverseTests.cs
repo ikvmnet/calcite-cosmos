@@ -821,7 +821,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// running build: its integer arithmetic wraps on overflow, and raises under BigQuery's conformance, which plans
         /// the checked operators; a quotient of two integers truncates, and raises at a division by zero and at the least
         /// value divided by -1; <c>FLOOR</c> and <c>CEIL</c> also round a datetime; and Spark's <c>REVERSE</c> also binds
-        /// an array's reversal.
+        /// an array's reversal. And every part the review finds of the registry's rows and the published pages is carried
+        /// by each row of its operators that names its form, and names the row or page that records the service's side,
+        /// or is one whose Calcite side alone this test witnesses: a <c>BIGINT</c>'s bitwise operators and shifts in 64
+        /// bits, a shift by a negative count the other way, a remainder of a zero divisor raising and of decimals exact,
+        /// an infinity or NaN where the service fails, the trims of a space alone, the concatenations that read a null as
+        /// the empty string, and the rest each part names.
         /// </summary>
         [Fact]
         public void AFormOverPartOfItsOperatorsOperandsSaysWhere()
@@ -874,6 +879,106 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Reason(SqlLibraryOperators.REVERSE_SPARK, "REVERSE").Should().Contain("only over a string");
             Reason(SqlStdOperatorTable.LIKE, "LIKE").Should().Contain("TODO.md:772");
             Reason(SqlStdOperatorTable.COALESCE, "??").Should().Contain("TODO.md:775");
+
+            // What Calcite computes where each part's form parts from it.
+            static object?[] Over(string? fun, org.apache.calcite.sql.type.SqlTypeName type, string?[] values, string expression)
+            {
+                using var connection = Measurements.MaterialisedTable.Open(fun);
+                return Measurements.MaterialisedTable.Of(type, values).Values(connection, expression);
+            }
+
+            var integer = org.apache.calcite.sql.type.SqlTypeName.INTEGER;
+            var bigint = org.apache.calcite.sql.type.SqlTypeName.BIGINT;
+            var real = org.apache.calcite.sql.type.SqlTypeName.DOUBLE;
+            var exact = org.apache.calcite.sql.type.SqlTypeName.DECIMAL;
+            var text = org.apache.calcite.sql.type.SqlTypeName.VARCHAR;
+            Over(null, bigint, ["4294967296"], "\"v\" & \"v\"").Should().Equal(4294967296L);
+            Over(null, bigint, ["4294967296"], "\"v\" ^ 1").Should().Equal(4294967297L);
+            Over(null, bigint, ["4294967296"], "BITAND(\"v\", \"v\")").Should().Equal(4294967296L);
+            Over(null, bigint, ["4294967296"], "BITNOT(\"v\")").Should().Equal(-4294967297L);
+            Over(null, bigint, ["1"], "\"v\" << 40").Should().Equal(1099511627776L);
+            Over(null, bigint, ["1"], "LEFTSHIFT(\"v\", 40)").Should().Equal(1099511627776L);
+            Over(null, integer, ["1"], "LEFTSHIFT(\"v\", 40)").Should().Equal(256);
+            Over(null, integer, ["1"], "\"v\" << -1").Should().Equal(0);
+            Over(null, integer, ["1"], "LEFTSHIFT(\"v\", -1)").Should().Equal(0);
+            Over(null, integer, ["-8"], "\"v\" >> 1").Should().Equal(-4);
+            Over(null, integer, ["-8"], "RIGHTSHIFT(\"v\", 1)").Should().Equal(-4);
+            Over(null, integer, ["7"], "MOD(\"v\", 0)").Should().AllBeAssignableTo<Exception>();
+            Over(null, bigint, ["9223372036854775807"], "MOD(\"v\", 2)").Should().Equal(1);
+            Over(null, real, ["0.3"], "MOD(CAST(\"v\" AS DECIMAL(3, 1)), CAST(0.1 AS DECIMAL(3, 1)))").Should().Equal(0m);
+            Over(null, exact, ["0.1"], "\"v\" + 0.2").Should().Equal(0.3m);
+            Convert.ToDouble(Over(null, exact, ["2"], "\"v\" / 3").Single(), System.Globalization.CultureInfo.InvariantCulture).Should().NotBe(2.0 / 3.0);
+            foreach (var expression in new[] { "\"v\" * 1e200 * 1e200", "\"v\" / 0", "EXP(\"v\" * 1000)", "POWER(10, \"v\" * 400)", "COT(\"v\" - 1)", "DEGREES(\"v\" * 1e308)" })
+                Over(null, real, ["1"], expression).Should().Equal(double.PositiveInfinity);
+            foreach (var expression in new[] { "ASIN(\"v\" + 1)", "ACOS(\"v\" + 1)", "SQRT(-\"v\")", "POWER(-\"v\", 0.5)" })
+                Over(null, real, ["1"], expression).Single().Should().Be(double.NaN);
+            foreach (var (fun, expression) in new (string?, string)[] { (null, "LN(\"v\")"), (null, "LOG10(\"v\")"), ("bigquery", "LOG(\"v\")"), ("bigquery", "LOG(\"v\", 10)") })
+                Over(fun, real, ["0"], expression).Should().AllBeAssignableTo<Exception>();
+            Over(null, integer, ["-2147483648"], "ABS(\"v\")").Should().Equal(int.MinValue);
+            Over(null, real, ["2.75"], "TRUNCATE(\"v\", 1)").Should().Equal(2.7);
+            Over(null, text, ["\"\\tab\\t\"", "\"\\u00a0ab\\u00a0\"", "\"  ab  \""], "CHAR_LENGTH(TRIM(\"v\"))").Should().Equal(4, 4, 2);
+            foreach (var trim in new[] { "LTRIM", "RTRIM" })
+                Over("postgresql", text, ["\"\\tab\\t\"", "\"\\u00a0ab\\u00a0\""], $"CHAR_LENGTH({trim}(\"v\"))").Should().Equal(4, 4);
+            foreach (var fun in new[] { "postgresql", "mssql", "oracle" })
+                Over(fun, text, ["\"abc\"", null], "CONCAT('x', \"v\")").Should().Equal("xabc", "x");
+            Over(null, text, ["\"a\\ud83d\\ude00b\""], "CHAR_LENGTH(\"v\")").Should().Equal(4);
+            Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 0 FOR 2)").Should().Equal("a");
+            Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 1 FOR -1)").Should().AllBeAssignableTo<Exception>();
+            Over(null, text, ["\"stra\\u00dfe\""], "UPPER(\"v\")").Should().Equal("STRASSE");
+            Over(null, text, ["\"abc\""], "REPLACE(\"v\", '', 'x')").Should().Equal("abc");
+            Over("mysql", text, ["\"abc\""], "REPEAT(\"v\", -1)").Should().Equal("");
+            Over(null, text, ["\"a\\nb\""], "\"v\" LIKE 'a_b'").Should().Equal(false);
+            Over("bigquery", text, ["\"ABC\""], "CONTAINS_SUBSTR(\"v\", 'b')").Should().Equal(true);
+            foreach (var expression in new[] { "\"v\" = CAST(NULL AS INTEGER)", "\"v\" <= CAST(NULL AS INTEGER)", "\"v\" IN (1, CAST(NULL AS INTEGER))" })
+                Over(null, integer, [null, "3"], expression).Should().HaveCount(2).And.OnlyContain(value => value == null);
+            Over(null, integer, ["2147483647", "1"], "SUM(\"v\") OVER ()").Should().Equal(int.MinValue, int.MinValue);
+            Over(null, real, ["1.7e308", "1.7e308"], "SUM(\"v\") OVER ()").Should().Equal(double.PositiveInfinity, double.PositiveInfinity);
+            Over(null, integer, ["1", "2"], "AVG(\"v\") OVER ()").Should().Equal(1, 1);
+            Over("hive", integer, ["1"], "CARDINALITY(ARRAY_SLICE(ARRAY[1, 2, 3, 4], 1, 10))").Should().Equal(0);
+            Over("hive", integer, ["1"], "CARDINALITY(ARRAY_SLICE(ARRAY[1, 2, 3, 4], -2, 2))").Should().AllBeAssignableTo<Exception>();
+            Over("spark", integer, ["1"], "ARRAY_CONTAINS(ARRAY[1, CAST(NULL AS INTEGER)], CAST(NULL AS INTEGER))").Should().ContainSingle().Which.Should().BeNull();
+
+            // Each part is carried by every row of its operators that names its form, and names the row or page that
+            // records the service's side, a page the published list cites; or its Calcite side alone is witnessed above.
+            var pages = CosmosFunctionCrossing.Published.Select(f => System.Text.RegularExpressions.Regex.Match(f.Reference, "^query/[a-z-]+").Value[6..])
+                .Concat(CosmosFunctionCrossing.Published.Select(f => f.Name.ToLowerInvariant().Replace('_', '-'))).ToHashSet(StringComparer.Ordinal);
+            var witnessedAlone = new[] { "ABS", "AVG", "ARRAY_CONTAINS" };
+            foreach (var part in OperatorCrossingWriter.Parts)
+            {
+                var rows = CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && row.Functions.Contains(part.Function)
+                    && (part.Operators is null || part.Operators.Any(name => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(CosmosOperatorKey.OperatorOf(row.Key)) == name[1..] : CosmosOperatorKey.OperatorOf(row.Key).getName() == name))).ToList();
+                rows.Should().NotBeEmpty(part.Function).And.OnlyContain(row => row.Reason.Contains(part.Caveat), part.Function);
+
+                var grounds = System.Text.RegularExpressions.Regex.Matches(part.Caveat, @"\b(?:Service|Calcite)\.[A-Z][A-Za-z]+").Select(m => m.Value).ToList();
+                var cited = System.Text.RegularExpressions.Regex.Matches(part.Caveat, @"query/([a-z-]+)").Select(m => m.Groups[1].Value).ToList();
+                foreach (var id in grounds)
+                    CosmosAxioms.All.Should().Contain(axiom => axiom.Id == id, part.Function);
+                cited.Should().OnlyContain(page => pages.Contains(page), part.Function);
+                (grounds.Count + cited.Count > 0 || witnessedAlone.Contains(part.Function)).Should().BeTrue(part.Function);
+            }
+
+            string[] Reasons(SqlOperator op, params string[] functions) =>
+                [.. CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Functions.SequenceEqual(functions)).Select(row => row.Reason)];
+
+            foreach (var op in new SqlOperator[] { SqlStdOperatorTable.BITAND_OPERATOR, SqlStdOperatorTable.BITXOR_OPERATOR })
+                Reasons(op, op.getName()).Should().ContainSingle().Which.Should().Contain("32-bit signed integers");
+            foreach (var op in new SqlOperator[] { SqlStdOperatorTable.BIT_LEFT_SHIFT, SqlStdOperatorTable.BIT_RIGHT_SHIFT })
+                Reasons(op, op.getName()).Should().ContainSingle().Which.Should().Contain("the count from 0 to 31");
+            foreach (var (op, functions) in new (SqlOperator, string[])[] { (SqlStdOperatorTable.BITAND, ["INTBITAND", "&"]), (SqlStdOperatorTable.BITOR, ["INTBITOR", "|"]), (SqlStdOperatorTable.BITXOR, ["INTBITXOR", "^"]), (SqlStdOperatorTable.LEFTSHIFT, ["INTBITLEFTSHIFT", "<<"]), (SqlStdOperatorTable.RIGHTSHIFT, ["INTBITRIGHTSHIFT", ">>", ">>>"]) })
+                Reasons(op, functions).Should().ContainSingle().Which.Should().Contain(functions[0] + " only over integers").And.Contain(functions[1] + " only ").And.Contain("32-bit signed integers");
+            Reasons(SqlStdOperatorTable.PERCENT_REMAINDER, "%").Should().ContainSingle().Which.Should().Contain("the divisor is not zero");
+            Reasons(SqlStdOperatorTable.MOD, "%").Should().ContainSingle().Which.Should().Contain("the divisor is not zero");
+            Reasons(SqlStdOperatorTable.MOD, "INTMOD").Should().ContainSingle().Which.Should().Contain("the divisor not zero");
+            Reasons(SqlStdOperatorTable.DIVIDE, "/").Should().ContainSingle().Which.Should().Contain("the divisor is not zero and the result finite");
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.PLUS, "+"), (SqlStdOperatorTable.MINUS, "-"), (SqlStdOperatorTable.MULTIPLY, "*"), (SqlStdOperatorTable.CHECKED_PLUS, "+"), (SqlStdOperatorTable.CHECKED_MINUS, "-"), (SqlStdOperatorTable.CHECKED_MULTIPLY, "*") })
+                Reason(op, function).Should().Contain("over doubles, only where the result is finite");
+            Reason(SqlStdOperatorTable.UNARY_MINUS, "-").Should().NotContain("over doubles");
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlLibraryOperators.LTRIM, "LTRIM"), (SqlLibraryOperators.RTRIM, "RTRIM"), (SqlStdOperatorTable.TRIM, "TRIM") })
+                Reason(op, function).Should().Contain("Service.TrimRemovesWhiteSpace");
+            Reasons(SqlStdOperatorTable.TRIM, "LTRIM", "RTRIM").Should().ContainSingle().Which.Should().StartWith("only where the character trimmed is U+0020");
+            foreach (var op in new SqlOperator[] { SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL, SqlLibraryOperators.CONCAT2 })
+                Reason(op, "CONCAT").Should().Contain("only where no operand is null");
+            Reason(SqlLibraryOperators.CONCAT_FUNCTION, "CONCAT").Should().BeEmpty();
         }
 
         /// <summary>

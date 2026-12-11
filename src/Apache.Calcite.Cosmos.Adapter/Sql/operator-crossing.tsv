@@ -11,22 +11,22 @@ FILTER	none			not in the published list, 2026-04-16	refuses: Unsupported functio
 GROUPING	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 GROUPING_ID	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ||	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	today's spelling
-/#DIVIDE	rename	/		only where an operand is not an integer: over two integers Calcite truncates	writes (value): (c.d0 / @p0)		PR 6	name; today's spelling; review of the published list
-/#DIVIDE	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	writes (value): (c.d0 / @p0)		PR 7	review of the published list
-/#CHECKED_DIVIDE	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	refuses: Unsupported function '/'.		PR 7	review of the published list
-%	rename	%			writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
+/#DIVIDE	rename	/		only where an operand is not an integer: over two integers Calcite truncates; only where the divisor is not zero and the result finite: the service fails the statement over any number / 0 and over an infinite result (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the quotient exactly: Calcite divides a DECIMAL in decimal	writes (value): (c.d0 / @p0)		PR 6	name; today's spelling; review of the published list
+/#DIVIDE	shape	INTDIV	INTDIV($0, $1)	only where the divisor is not -1 under the least value: Calcite raises there; only over integers, the divisor not zero: the service's INTDIV is undefined over any other number and over a zero divisor and answers a 64-bit integer (query/intdiv and query/intbitand, 2025-11-10), where Calcite raises at a zero divisor	writes (value): (c.d0 / @p0)		PR 7	review of the published list
+/#CHECKED_DIVIDE	shape	INTDIV	INTDIV($0, $1)	only where the divisor is not -1 under the least value: Calcite raises there; only over integers, the divisor not zero: the service's INTDIV is undefined over any other number and over a zero divisor and answers a 64-bit integer (query/intdiv and query/intbitand, 2025-11-10), where Calcite raises at a zero divisor	refuses: Unsupported function '/'.		PR 7	review of the published list
+%	rename	%		only where the divisor is not zero and each operand is a double or an integer within 2^53: Calcite raises at a zero divisor and computes a DECIMAL and an integer past 2^53 exactly, where the service computes in doubles (Service.IntegerArithmeticIsExactWithinLong)	writes (value): (c.n0 % @p0)		PR 6	name; today's spelling
 RAND_INTEGER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'RAND_INTEGER'.			generated
 RAND	shape	RAND			refuses: Unsupported function 'RAND'.		PR 7	name; TODO.md:839
-/INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
-/INT#CHECKED_DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)	only over two integers, the divisor not zero and not -1 under the least value: Calcite raises at both	refuses: Unsupported function '/INT'.		PR 7	review of the published list
+/INT#DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)	only where the divisor is not -1 under the least value: Calcite raises there; only over integers, the divisor not zero: the service's INTDIV is undefined over any other number and over a zero divisor and answers a 64-bit integer (query/intdiv and query/intbitand, 2025-11-10), where Calcite raises at a zero divisor	refuses: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.		PR 7	review of the published list
+/INT#CHECKED_DIVIDE_INTEGER	shape	INTDIV	INTDIV($0, $1)	only where the divisor is not -1 under the least value: Calcite raises there; only over integers, the divisor not zero: the service's INTDIV is undefined over any other number and over a zero divisor and answers a 64-bit integer (query/intdiv and query/intbitand, 2025-11-10), where Calcite raises at a zero divisor	refuses: Unsupported function '/INT'.		PR 7	review of the published list
 DOT	shape	.property	$0.$1		no sample: no profile builds a call and its checker states no families		PR 6	review of the published list
-=	rename	=			writes (filter): (c.t0 = @p0)		PR 6	name; today's spelling
->	rename	>			writes (filter): (c.t0 > @p0)		PR 6	name; today's spelling
+=	rename	=		only where neither operand is null: the service's = is true of two nulls and false of a null and anything else (Service.EqualityAcrossTypesIsFalse), where Calcite's is unknown	writes (filter): (c.t0 = @p0)		PR 6	name; today's spelling
+>	rename	>		only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown; over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	writes (filter): (c.t0 > @p0)		PR 6	name; today's spelling
 IS DISTINCT FROM	shape	NOT, =	NOT(=($0, $1))	the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined	refuses: Unsupported function 'IS DISTINCT FROM'.		PR 7	review of the published list
 IS NOT DISTINCT FROM	shape	=	=($0, $1)	the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined	refuses: Unsupported function 'IS NOT DISTINCT FROM'.		PR 7	review of the published list
->=	rename	>=			writes (filter): (c.t0 >= @p0)		PR 6	name; today's spelling
-IN	rename	IN			no sample: no arity from 0 to 10 its count accepts		PR 6	name
-SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @p2))		PR 6	today's spelling
+>=	rename	>=		only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown; over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	writes (filter): (c.t0 >= @p0)		PR 6	name; today's spelling
+IN	rename	IN		only where neither the value nor a member is null: the service's IN is true of null IN (null) and false where no member equals the value (Service.InIsMembership), where Calcite's is unknown over a null	no sample: no arity from 0 to 10 its count accepts		PR 6	name
+SEARCH	shape	=, OR		= only where neither operand is null: the service's = is true of two nulls and false of a null and anything else (Service.EqualityAcrossTypesIsFalse), where Calcite's is unknown	writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @p2))		PR 6	today's spelling
 < SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 <= SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 > SOME	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
@@ -39,22 +39,22 @@ SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @
 >= ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 = ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 <> ALL	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
-<	rename	<			writes (filter): (c.t0 < @p0)		PR 6	name; today's spelling
-<=	rename	<=			writes (filter): (c.t0 <= @p0)		PR 6	name; today's spelling
--#MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 - @p0)		PR 6	name; today's spelling; review of the published list
--#MINUS	shape	INTSUB	INTSUB($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 - @p0)		PR 7	review of the published list
--#CHECKED_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '-'.		PR 6	name; review of the published list
+<	rename	<		only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown; over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	writes (filter): (c.t0 < @p0)		PR 6	name; today's spelling
+<=	rename	<=		only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown; over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	writes (filter): (c.t0 <= @p0)		PR 6	name; today's spelling
+-#MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow; over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	writes (value): (c.n0 - @p0)		PR 6	name; today's spelling; review of the published list
+-#MINUS	shape	INTSUB	INTSUB($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow; only over integers: the service's INTSUB is undefined over any other number and answers a 64-bit integer (query/intsub and query/intbitand, 2025-11-10)	writes (value): (c.n0 - @p0)		PR 7	review of the published list
+-#CHECKED_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow; over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	refuses: Unsupported function '-'.		PR 6	name; review of the published list
 -#UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (-c.n0)		PR 6	name; today's spelling; review of the published list
 -#CHECKED_UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '-'.		PR 6	name; review of the published list
 -#MINUS_DATE	stored-form rewrite	DATETIMEDIFF	-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)		writes (value): (c.ts0 - c.ts0)		PR 8	review of the published list
-*#MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 * @p0)		PR 6	name; today's spelling; review of the published list
-*#MULTIPLY	shape	INTMUL	INTMUL($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 * @p0)		PR 7	review of the published list
-*#CHECKED_MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '*'.		PR 6	name; review of the published list
+*#MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite wraps on overflow; over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	writes (value): (c.n0 * @p0)		PR 6	name; today's spelling; review of the published list
+*#MULTIPLY	shape	INTMUL	INTMUL($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow; only over integers: the service's INTMUL is undefined over any other number and answers a 64-bit integer (query/intmul and query/intbitand, 2025-11-10)	writes (value): (c.n0 * @p0)		PR 7	review of the published list
+*#CHECKED_MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite raises on overflow; over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	refuses: Unsupported function '*'.		PR 6	name; review of the published list
 <>	shape	IS_DEFINED, AND, NOT, IS_NULL, IS_PRIMITIVE, !=			writes (filter): (IS_DEFINED(c.t0) AND NOT IS_NULL(c.t0) AND IS_PRIMITIVE(c.t0) AND (c.t0 != @p0))		PR 6	today's spelling
 OR	rename	OR			writes (filter): (c.b0 OR @p0)		PR 6	name; today's spelling
-+#PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 + @p0)		PR 6	name; today's spelling; review of the published list
-+#PLUS	shape	INTADD	INTADD($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 + @p0)		PR 7	review of the published list
-+#CHECKED_PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '+'.		PR 6	name; review of the published list
++#PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite wraps on overflow; over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	writes (value): (c.n0 + @p0)		PR 6	name; today's spelling; review of the published list
++#PLUS	shape	INTADD	INTADD($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow; only over integers: the service's INTADD is undefined over any other number and answers a 64-bit integer (query/intadd and query/intbitand, 2025-11-10)	writes (value): (c.n0 + @p0)		PR 7	review of the published list
++#CHECKED_PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite raises on overflow; over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	refuses: Unsupported function '+'.		PR 6	name; review of the published list
 +#DATETIME_PLUS	stored-form rewrite	DATETIMEADD	+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)		no sample: an operand of a family the probe holds no value of: DATETIME_INTERVAL		PR 8	review of the published list
 +#UNARY_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
 MEMBER OF	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
@@ -85,13 +85,13 @@ JSON_TYPE#JSON_TYPE_OPERATOR	none			not in the published list, 2026-04-16	refuse
 JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_TYPE'.			TODO.md:892
 EXISTS#SqlStdOperatorTable.EXISTS	rename	EXISTS			refuses: Unsupported function 'EXISTS'.		PR 6	name
 NOT	rename	NOT			writes (filter): (NOT c.b0)		PR 6	name; today's spelling
-SUM	rename	SUM			writes (grouped aggregate): SUM(c.n0)		PR 12	name; today's spelling
+SUM	rename	SUM		over integers, only where the exact sum lies within their type: Calcite wraps on overflow (Calcite.IntegerArithmeticWraps); over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	writes (grouped aggregate): SUM(c.n0)		PR 12	name; today's spelling
 COUNT	rename	COUNT			writes (grouped aggregate): COUNT(1)		PR 12	name; today's spelling
 MODE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ARG_MAX	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ARG_MIN	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-MIN	rename	MIN			writes (grouped aggregate): MIN(c.n0)		PR 12	name; today's spelling
-MAX	rename	MAX			writes (grouped aggregate): MAX(c.n0)		PR 12	name; today's spelling
+MIN	rename	MIN		over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	writes (grouped aggregate): MIN(c.n0)		PR 12	name; today's spelling
+MAX	rename	MAX		over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	writes (grouped aggregate): MAX(c.n0)		PR 12	name; today's spelling
 EVERY	rename	MIN			writes (grouped aggregate): MIN(c.b0)		PR 12	today's spelling
 EVERY	rewrite	MIN, IIF	=(MIN(IIF($0, 1, 0)), 1)		writes (grouped aggregate): MIN(c.b0)		PR 12	TODO.md:869
 SOME	rename	MAX			writes (grouped aggregate): MAX(c.b0)		PR 12	today's spelling
@@ -104,27 +104,27 @@ LEAD	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanIm
 LAG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 NTILE	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
 SINGLE_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-AVG	rename	AVG			writes (grouped aggregate): AVG(c.d0)		PR 12	name; today's spelling
+AVG	rename	AVG		only over a type that is no integer: Calcite's average of integers truncates to their type	writes (grouped aggregate): AVG(c.d0)		PR 12	name; today's spelling
 STDDEV_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 REGR_COUNT	shape	COUNT		adopted by meaning, unreviewed over this operator's own operands	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	meaning: shares kind COUNT with COUNT
 STDDEV_SAMP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 VAR_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 VAR_SAMP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
 BITCOUNT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BITCOUNT'.			generated
-BITAND	shape	INTBITAND, &			refuses: Unsupported function 'BITAND'.		PR 7	TODO.md:838
-BITOR	shape	INTBITOR, |			refuses: Unsupported function 'BITOR'.		PR 7	TODO.md:838
-BITXOR	shape	INTBITXOR, ^			refuses: Unsupported function 'BITXOR'.		PR 7	TODO.md:838
-^	rename	^			refuses: Unsupported function '^'.		PR 6	name
-&	rename	&			refuses: Unsupported function '&'.		PR 6	name
-BITNOT	shape	INTBITNOT			refuses: Unsupported function 'BITNOT'.		PR 7	TODO.md:838
+BITAND	shape	INTBITAND, &		& only over integers within 32-bit signed integers: the service converts each operand to one as JavaScript does (query/operators, 2025-11-21), where Calcite computes a BIGINT in 64 bits; INTBITAND only over integers: the service's INTBITAND is undefined over any other number and answers a 64-bit integer (query/intbitand, 2025-11-10)	refuses: Unsupported function 'BITAND'.		PR 7	TODO.md:838
+BITOR	shape	INTBITOR, |		| only over integers within 32-bit signed integers: the service converts each operand to one as JavaScript does (query/operators, 2025-11-21), where Calcite computes a BIGINT in 64 bits; INTBITOR only over integers: the service's INTBITOR is undefined over any other number and answers a 64-bit integer (query/intbitor and query/intbitand, 2025-11-10)	refuses: Unsupported function 'BITOR'.		PR 7	TODO.md:838
+BITXOR	shape	INTBITXOR, ^		^ only over integers within 32-bit signed integers: the service converts each operand to one as JavaScript does (query/operators, 2025-11-21), where Calcite computes a BIGINT in 64 bits; INTBITXOR only over integers: the service's INTBITXOR is undefined over any other number and answers a 64-bit integer (query/intbitxor and query/intbitand, 2025-11-10)	refuses: Unsupported function 'BITXOR'.		PR 7	TODO.md:838
+^	rename	^		only over integers within 32-bit signed integers: the service converts each operand to one as JavaScript does (query/operators, 2025-11-21), where Calcite computes a BIGINT in 64 bits	refuses: Unsupported function '^'.		PR 6	name
+&	rename	&		only over integers within 32-bit signed integers: the service converts each operand to one as JavaScript does (query/operators, 2025-11-21), where Calcite computes a BIGINT in 64 bits	refuses: Unsupported function '&'.		PR 6	name
+BITNOT	shape	INTBITNOT		only over integers: the service's INTBITNOT is undefined over any other number and answers a 64-bit integer (query/intbitnot and query/intbitand, 2025-11-10)	refuses: Unsupported function 'BITNOT'.		PR 7	TODO.md:838
 BIT_AND	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 BIT_OR	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 BIT_XOR	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-<<	rename	<<			refuses: Unsupported function '<<'.		PR 6	name
-LEFTSHIFT	shape	INTBITLEFTSHIFT, <<			refuses: Unsupported function 'LEFTSHIFT'.		PR 7	TODO.md:838
->>	rename	>>			refuses: Unsupported function '>>'.		PR 6	name
-RIGHTSHIFT	shape	INTBITRIGHTSHIFT, >>, >>>			refuses: Unsupported function 'RIGHTSHIFT'.		PR 7	TODO.md:838
-$SUM0	rename	SUM			writes (ungrouped aggregate): SUM(c.n0)		PR 12	today's spelling
+<<	rename	<<		only where the value and the result lie within 32-bit signed integers and the count from 0 to 31: the service shifts a 32-bit signed integer as JavaScript does (query/operators, 2025-11-21), where Calcite shifts a BIGINT in 64 bits and shifts the other way by a negative count	refuses: Unsupported function '<<'.		PR 6	name
+LEFTSHIFT	shape	INTBITLEFTSHIFT, <<		<< only where the value and the result lie within 32-bit signed integers and the count from 0 to 31: the service shifts a 32-bit signed integer as JavaScript does (query/operators, 2025-11-21), where Calcite shifts a BIGINT in 64 bits and shifts the other way by a negative count; INTBITLEFTSHIFT only over integers and a count not negative, and over an INTEGER a count below 32 and a result within its type: the service's INTBITLEFTSHIFT is undefined over any other number and answers a 64-bit integer (query/intbitleftshift and query/intbitand, 2025-11-10), where Calcite shifts an INTEGER in 32 bits and shifts the other way by a negative count	refuses: Unsupported function 'LEFTSHIFT'.		PR 7	TODO.md:838
+>>	rename	>>		only where the value and the result lie within 32-bit signed integers and the count from 0 to 31: the service shifts a 32-bit signed integer as JavaScript does (query/operators, 2025-11-21), where Calcite shifts a BIGINT in 64 bits and shifts the other way by a negative count	refuses: Unsupported function '>>'.		PR 6	name
+RIGHTSHIFT	shape	INTBITRIGHTSHIFT, >>, >>>		>> only where the value and the result lie within 32-bit signed integers and the count from 0 to 31: the service shifts a 32-bit signed integer as JavaScript does (query/operators, 2025-11-21), where Calcite shifts a BIGINT in 64 bits and shifts the other way by a negative count; >>> only where the value is not negative and lies within 32-bit signed integers and the count from 0 to 31: the service's fills with zeros as JavaScript does (query/operators, 2025-11-21), where Calcite's RIGHTSHIFT keeps the sign, shifts a BIGINT in 64 bits and shifts the other way by a negative count; INTBITRIGHTSHIFT only over integers and a count not negative, and over an INTEGER a count below 32: the service's INTBITRIGHTSHIFT is undefined over any other number and answers a 64-bit integer (query/intbitrightshift and query/intbitand, 2025-11-10), where Calcite shifts an INTEGER in 32 bits and shifts the other way by a negative count	refuses: Unsupported function 'RIGHTSHIFT'.		PR 7	TODO.md:838
+$SUM0	rename	SUM		over integers, only where the exact sum lies within their type: Calcite wraps on overflow (Calcite.IntegerArithmeticWraps); over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)	writes (ungrouped aggregate): SUM(c.n0)		PR 12	today's spelling
 DENSE_RANK	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 RANK	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 ROW_NUMBER	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
@@ -152,10 +152,10 @@ JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	none			not in the published list, 20
 JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_REPLACE'.			TODO.md:892
 JSON_SET#SqlStdOperatorTable.JSON_SET	none			not in the published list, 2026-04-16	refuses: Unsupported function 'JSON_SET'.			TODO.md:892
 JSON_ARRAYAGG_ABSENT_ON_NULL	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-BETWEEN ASYMMETRIC	shape	BETWEEN	BETWEEN($0, $1, $2)		refuses: Unsupported function 'BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
-NOT BETWEEN ASYMMETRIC	shape	NOT, BETWEEN	NOT(BETWEEN($0, $1, $2))		refuses: Unsupported function 'NOT BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
+BETWEEN ASYMMETRIC	shape	BETWEEN	BETWEEN($0, $1, $2)	over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	refuses: Unsupported function 'BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
+NOT BETWEEN ASYMMETRIC	shape	NOT, BETWEEN	NOT(BETWEEN($0, $1, $2))	BETWEEN over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)	refuses: Unsupported function 'NOT BETWEEN ASYMMETRIC'.		PR 7	TODO.md:1327
 NOT LIKE	shape	NOT, STARTSWITH	NOT LIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p'))	only over a literal pattern with no escape whose one wildcard is a trailing %	writes (filter): STARTSWITH(c.t0, @p0)		PR 7	review of the published list
-LIKE	rename	LIKE		only over a pattern that holds no [: the service reads [...] as a range of characters, which SQL does not (TODO.md:772)	writes (filter): STARTSWITH(c.t0, @p0)		PR 6	name; review of the published list
+LIKE	rename	LIKE		only over a pattern that holds no [: the service reads [...] as a range of characters, which SQL does not (TODO.md:772); only where no _ meets a line terminator, and a pattern of one run of text between two % meets no U+0000: the service's _ matches a line terminator, Calcite's none (Service.LikeOneOverEachClass), and it reads such a pattern as a CONTAINS (Service.NulEndsWhatReplaceAndContainsRead)	writes (filter): STARTSWITH(c.t0, @p0)		PR 6	name; review of the published list
 LIKE	shape	STARTSWITH	LIKE($0, 'p%') -> STARTSWITH($0, 'p')	only over a literal pattern with no escape whose one wildcard is a trailing %	writes (filter): STARTSWITH(c.t0, @p0)		PR 6	today's spelling; review of the published list
 SIMILAR TO	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SIMILAR TO'.			generated
 POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'POSIX REGEX CASE SENSITIVE'.			generated
@@ -164,43 +164,43 @@ NEGATED POSIX REGEX CASE SENSITIVE	none			not in the published list, 2026-04-16	
 NEGATED POSIX REGEX CASE INSENSITIVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NEGATED POSIX REGEX CASE INSENSITIVE'.			generated
 CASE	shape	?:	?:($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	today's spelling; review of the published list
 CASE	shape	IIF	IIF($0, $1, $2)		writes (value): ((c.t0 = @p0) ? c.t1 : c.t2)		PR 10	review of the published list
-SUBSTRING	shape	SUBSTRING, -			writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	today's spelling
-REPLACE	rename	REPLACE			writes (value): REPLACE(c.t0, @p0, @p1)		PR 6	name; today's spelling
+SUBSTRING	shape	SUBSTRING, -		SUBSTRING only where the start is at least 1 and the length not negative: the service answers the empty string at a start before the string (Service.SubstringOfANegativeStartIsEmpty), where Calcite clips the window (Calcite.SubstringClipsAWindowBeforeTheString), and at a negative length, where Calcite raises (Service.StringFunctionAnswersByBand); SUBSTRING only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits)	writes (value): SUBSTRING(c.t0, (@p0 - 1), @p1)		PR 6	today's spelling
+REPLACE	rename	REPLACE		only where the search is not empty and neither the string nor the search holds U+0000: the service's is undefined for an empty search (Service.ReplaceOfAnEmptySearchIsUndefined), where Calcite's is the string (Calcite.ReplaceOfAnEmptySearchIsTheSubject), and reads the string and the search only up to a U+0000 (Service.NulEndsWhatReplaceAndContainsRead)	writes (value): REPLACE(c.t0, @p0, @p1)		PR 6	name; today's spelling
 CONVERT#CONVERT	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 TRANSLATE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 OVERLAY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'OVERLAY'.			generated
-TRIM	shape	TRIM			writes (value): TRIM(c.t0)		PR 6	name; today's spelling
-TRIM	shape	LTRIM, RTRIM	TRIM(LEADING ' ' FROM $0) -> LTRIM($0); TRIM(TRAILING ' ' FROM $0) -> RTRIM($0)		writes (value): TRIM(c.t0)		PR 7	review of the published list
+TRIM	shape	TRIM		only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)	writes (value): TRIM(c.t0)		PR 6	name; today's spelling
+TRIM	shape	LTRIM, RTRIM	TRIM(LEADING ' ' FROM $0) -> LTRIM($0); TRIM(TRAILING ' ' FROM $0) -> RTRIM($0)	only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)	writes (value): TRIM(c.t0)		PR 7	review of the published list
 POSITION	shape	INDEX_OF, +	+(INDEX_OF($1, $0), 1)		writes (value): (INDEX_OF(@p0, @p1) + 1)		PR 7	today's spelling; review of the published list
-CHAR_LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	today's spelling
-CHARACTER_LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	today's spelling
+CHAR_LENGTH	rename	LENGTH		only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits)	writes (value): LENGTH(c.t0)		PR 6	today's spelling
+CHARACTER_LENGTH	rename	LENGTH		only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits)	writes (value): LENGTH(c.t0)		PR 6	today's spelling
 OCTET_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'OCTET_LENGTH'.			generated
-UPPER	rename	UPPER			writes (value): UPPER(c.t0)		PR 6	name; today's spelling
-LOWER	rename	LOWER			writes (value): LOWER(c.t0)		PR 6	name; today's spelling
+UPPER	rename	UPPER		only where each character's full case mapping is its simple one: the service maps case simply (Service.CaseMappingIsSimple), Calcite by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)	writes (value): UPPER(c.t0)		PR 6	name; today's spelling
+LOWER	rename	LOWER		only where each character's full case mapping is its simple one: the service maps case simply (Service.CaseMappingIsSimple), Calcite by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)	writes (value): LOWER(c.t0)		PR 6	name; today's spelling
 INITCAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'INITCAP'.			TODO.md:892
 ASCII	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ASCII'.			TODO.md:892
-POWER#POWER	rename	POWER			writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
-SQRT	rename	SQRT			writes (value): SQRT(c.n0)		PR 6	name; today's spelling
-MOD	shape	%	%($0, $1)		writes (value): (c.n0 % @p0)		PR 6	today's spelling; review of the published list
-MOD	shape	INTMOD	INTMOD($0, $1)		writes (value): (c.n0 % @p0)		PR 7	review of the published list
-LN	rename	LOG			writes (value): LOG(c.n0)		PR 6	today's spelling
-LOG10	rename	LOG10			writes (value): LOG10(c.n0)		PR 6	name; today's spelling
-ABS	rename	ABS			writes (value): ABS(c.n0)		PR 6	name; today's spelling
-ACOS	rename	ACOS			writes (value): ACOS(c.n0)		PR 6	name; today's spelling
-ASIN	rename	ASIN			writes (value): ASIN(c.n0)		PR 6	name; today's spelling
+POWER#POWER	rename	POWER		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
+SQRT	rename	SQRT		only over a number not negative: the service fails the statement outside it, where Calcite answers NaN (Service.OutOfDomainArithmeticFailsTheStatement)	writes (value): SQRT(c.n0)		PR 6	name; today's spelling
+MOD	shape	%	%($0, $1)	only where the divisor is not zero and each operand is a double or an integer within 2^53: Calcite raises at a zero divisor and computes a DECIMAL and an integer past 2^53 exactly, where the service computes in doubles (Service.IntegerArithmeticIsExactWithinLong)	writes (value): (c.n0 % @p0)		PR 6	today's spelling; review of the published list
+MOD	shape	INTMOD	INTMOD($0, $1)	only over integers, the divisor not zero: the service's INTMOD is undefined over any other number and over a zero divisor and answers a 64-bit integer (query/intmod and query/intbitand, 2025-11-10), where Calcite raises at a zero divisor	writes (value): (c.n0 % @p0)		PR 7	review of the published list
+LN	rename	LOG		only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises	writes (value): LOG(c.n0)		PR 6	today's spelling
+LOG10	rename	LOG10		only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises	writes (value): LOG10(c.n0)		PR 6	name; today's spelling
+ABS	rename	ABS		over integers, only where the operand is not its type's least value, whose ABS is itself in Calcite, as Java's is	writes (value): ABS(c.n0)		PR 6	name; today's spelling
+ACOS	rename	ACOS		only from -1 to 1: the service fails the statement outside it, where Calcite answers NaN (Service.OutOfDomainArithmeticFailsTheStatement)	writes (value): ACOS(c.n0)		PR 6	name; today's spelling
+ASIN	rename	ASIN		only from -1 to 1: the service fails the statement outside it, where Calcite answers NaN (Service.OutOfDomainArithmeticFailsTheStatement)	writes (value): ASIN(c.n0)		PR 6	name; today's spelling
 ATAN	rename	ATAN			writes (value): ATAN(c.n0)		PR 6	name; today's spelling
 ATAN2	rename	ATN2			writes (value): ATN2(c.n0, @p0)		PR 6	today's spelling
 CBRT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CBRT'.			TODO.md:892
 COS	rename	COS			writes (value): COS(c.n0)		PR 6	name; today's spelling
-COT	rename	COT			writes (value): COT(c.n0)		PR 6	name; today's spelling
-DEGREES	rename	DEGREES			writes (value): DEGREES(c.n0)		PR 6	name; today's spelling
-EXP	rename	EXP			writes (value): EXP(c.n0)		PR 6	name; today's spelling
+COT	rename	COT		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	writes (value): COT(c.n0)		PR 6	name; today's spelling
+DEGREES	rename	DEGREES		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	writes (value): DEGREES(c.n0)		PR 6	name; today's spelling
+EXP	rename	EXP		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	writes (value): EXP(c.n0)		PR 6	name; today's spelling
 RADIANS	rename	RADIANS			writes (value): RADIANS(c.n0)		PR 6	name; today's spelling
 ROUND	rename	ROUND			writes (value): ROUND(c.n0)		PR 6	name; today's spelling
 SIGN	rename	SIGN			writes (value): SIGN(c.n0)		PR 6	name; today's spelling
 SIN	rename	SIN			writes (value): SIN(c.n0)		PR 6	name; today's spelling
 TAN	rename	TAN			writes (value): TAN(c.n0)		PR 6	name; today's spelling
-TRUNCATE	rename	TRUNC			writes (value): TRUNC(c.n0)		PR 6	today's spelling
+TRUNCATE	rename	TRUNC		with one operand only: the service's TRUNC takes one (query/trunc, 2026-01-23), where Calcite's also truncates to a count of digits	writes (value): TRUNC(c.n0)		PR 6	today's spelling
 PI	rename	PI			writes (value): PI()		PR 6	name; today's spelling
 TYPEOF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TYPEOF'.			generated
 VARIANTNULL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'VARIANTNULL'.			generated
@@ -447,11 +447,11 @@ DATEDIFF	stored-form rewrite	DATETIMEDIFF			no sample: no profile builds a call 
 CONVERT#CONVERT_ORACLE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 DATE_PART	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DATE_PART'.		PR 8	TODO.md:849
 DATEPART	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DATEPART'.		PR 8	TODO.md:849
-LENGTH	rename	LENGTH			writes (value): LENGTH(c.t0)		PR 6	name; today's spelling
+LENGTH	rename	LENGTH		only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits)	writes (value): LENGTH(c.t0)		PR 6	name; today's spelling
 LPAD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LPAD'.			TODO.md:892
 RPAD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'RPAD'.			TODO.md:892
-LTRIM	rename	LTRIM			refuses: Unsupported function 'LTRIM'.		PR 6	name
-RTRIM	rename	RTRIM			refuses: Unsupported function 'RTRIM'.		PR 6	name
+LTRIM	rename	LTRIM		only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)	refuses: Unsupported function 'LTRIM'.		PR 6	name
+RTRIM	rename	RTRIM		only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)	refuses: Unsupported function 'RTRIM'.		PR 6	name
 SPLIT	shape	STRINGSPLIT			refuses: Unsupported function 'SPLIT'.		PR 7	TODO.md:830
 SPLIT_PART	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SPLIT_PART'.			TODO.md:892
 STRPOS	shape	INDEX_OF, +	+(INDEX_OF($0, $1), 1)	two operands only, the string first: Calcite converts a call to POSITION, its operands swapped, before Rex	refuses: Unsupported function 'STRPOS'.		PR 7	review of the published list
@@ -527,12 +527,12 @@ SYSDATE	none			not in the published list, 2026-04-16	refuses: Unsupported functi
 SYSTIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SYSTIMESTAMP'.			generated
 DATE_FROM_UNIX_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DATE_FROM_UNIX_DATE'.			generated
 UNIX_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'UNIX_DATE'.			generated
-CONTAINS_SUBSTR	shape	CONTAINS			refuses: Unsupported function 'CONTAINS_SUBSTR'.		PR 7	TODO.md:829
+CONTAINS_SUBSTR	shape	CONTAINS	CONTAINS($0, $1, true)	only over letters of ASCII alone and a string with no U+0000: Calcite's ignores case, the service's true third operand folds ASCII case alone (Service.AffixesMatchByCodePoint), and its CONTAINS reads a string only up to its first U+0000 (Service.NulEndsWhatReplaceAndContainsRead)	refuses: Unsupported function 'CONTAINS_SUBSTR'.		PR 7	TODO.md:829
 MONTHNAME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MONTHNAME'.			TODO.md:892
 DAYNAME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DAYNAME'.			TODO.md:892
-LEFT	rename	LEFT			writes (value): LEFT(c.t0, @p0)		PR 6	name; today's spelling
-REPEAT	rename	REPLICATE			refuses: REPEAT is computed in process: S gives it no image over what the facts hold of its operands.		PR 6	review of the published list
-RIGHT	rename	RIGHT			writes (value): RIGHT(c.t0, @p0)		PR 6	name; today's spelling
+LEFT	rename	LEFT		only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits)	writes (value): LEFT(c.t0, @p0)		PR 6	name; today's spelling
+REPEAT	rename	REPLICATE		only where the count is not negative and the result holds at most 10,000 code points: the service's is undefined past either (Service.ReplicateStopsAtTenThousandCodePoints), where Calcite's REPEAT is the empty string at a negative count and unbounded (Calcite.RepeatOfANegativeCountIsEmpty)	refuses: REPEAT is computed in process: S gives it no image over what the facts hold of its operands.		PR 6	review of the published list
+RIGHT	rename	RIGHT		only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits)	writes (value): RIGHT(c.t0, @p0)		PR 6	name; today's spelling
 SPACE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SPACE'.			TODO.md:892
 STRCMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'STRCMP'.			TODO.md:892
 SOUNDEX#SOUNDEX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SOUNDEX'.			TODO.md:892
@@ -544,8 +544,8 @@ RLIKE	shape	REGEXMATCH			refuses: Unsupported function 'RLIKE'.		PR 7	review of 
 BIT_COUNT#BIT_COUNT_BIG_QUERY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_COUNT'.			TODO.md:892
 BIT_COUNT#BIT_COUNT_MYSQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'BIT_COUNT'.			TODO.md:892
 CONCAT#CONCAT_FUNCTION	rename	CONCAT			writes (value): CONCAT(c.t0, @p0)		PR 6	name; today's spelling
-CONCAT#CONCAT_FUNCTION_WITH_NULL	rename	CONCAT			writes (value): CONCAT(@p0, @p1)		PR 6	name; today's spelling
-CONCAT#CONCAT2	rename	CONCAT			writes (value): CONCAT(@p0, @p1)		PR 6	name; today's spelling
+CONCAT#CONCAT_FUNCTION_WITH_NULL	rename	CONCAT		only where no operand is null: Calcite reads a null as the empty string, where the service's CONCAT is undefined over one (Service.StringFunctionAnswersByBand)	writes (value): CONCAT(@p0, @p1)		PR 6	name; today's spelling
+CONCAT#CONCAT2	rename	CONCAT		only where no operand is null: Calcite reads a null as the empty string, where the service's CONCAT is undefined over one (Service.StringFunctionAnswersByBand)	writes (value): CONCAT(@p0, @p1)		PR 6	name; today's spelling
 CONCAT_WS#CONCAT_WS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
 CONCAT_WS#CONCAT_WS_POSTGRESQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
 CONCAT_WS#CONCAT_WS_MSSQL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CONCAT_WS'.			generated
@@ -556,7 +556,7 @@ ARRAY_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported f
 EXISTS#SqlLibraryOperators.EXISTS	shape	EXISTS, FROM ... IN	EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))		refuses: Unsupported function 'EXISTS'.		PR 17	review of the published list
 ARRAY_COMPACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_COMPACT'.			TODO.md:892
 ARRAY_CONCAT	rename	ARRAY_CONCAT			refuses: Function 'ARRAY_CONCAT' with 1 argument(s) has no Cosmos equivalent.		PR 6	name
-ARRAY_CONTAINS	rename	ARRAY_CONTAINS			refuses: Unsupported function 'ARRAY_CONTAINS'.		PR 6	name; TODO.md:822
+ARRAY_CONTAINS	rename	ARRAY_CONTAINS		only where the value is not null: Spark's answers null there	refuses: Unsupported function 'ARRAY_CONTAINS'.		PR 6	name; TODO.md:822
 ARRAY_DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_DISTINCT'.			TODO.md:892
 ARRAY_EXCEPT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_EXCEPT'.			TODO.md:892
 ARRAY_INSERT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_INSERT'.			TODO.md:892
@@ -569,9 +569,9 @@ ARRAY_POSITION	none			not in the published list, 2026-04-16	refuses: Unsupported
 ARRAY_PREPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_PREPEND'.			TODO.md:892
 ARRAY_REMOVE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REMOVE'.			TODO.md:892
 ARRAY_REPEAT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_REPEAT'.			TODO.md:892
-ARRAY_REVERSE	shape	REVERSE		adopted by meaning, unreviewed over this operator's own operands; only over a string: Spark's also reverses an array, which the service's does not	refuses: Unsupported function 'ARRAY_REVERSE'.		PR 7	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
+ARRAY_REVERSE	shape	REVERSE		adopted by meaning, unreviewed over this operator's own operands; only over a string: Spark's also reverses an array, which the service's does not; only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing)	refuses: Unsupported function 'ARRAY_REVERSE'.		PR 7	meaning: shares method org.apache.calcite.runtime.SqlFunctions.reverse(java.util.List) with REVERSE#REVERSE_SPARK
 ARRAY_SIZE	rename	ARRAY_LENGTH			refuses: Unsupported function 'ARRAY_SIZE'.		PR 6	TODO.md:821
-ARRAY_SLICE	rename	ARRAY_SLICE			writes (value): ARRAY_SLICE(c.a0, c.n0, @p0)		PR 6	name; today's spelling
+ARRAY_SLICE	rename	ARRAY_SLICE		only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)	writes (value): ARRAY_SLICE(c.a0, c.n0, @p0)		PR 6	name; today's spelling
 ARRAY_UNION	rename	SETUNION			writes (value): SETUNION(c.a0, c.a0)		PR 6	today's spelling
 ARRAY_TO_STRING	shape	STRINGJOIN			refuses: Unsupported function 'ARRAY_TO_STRING'.		PR 7	TODO.md:831
 ARRAYS_OVERLAP	shape	ARRAY_CONTAINS_ANY			refuses: Unsupported function 'ARRAYS_OVERLAP'.		PR 7	TODO.md:837
@@ -586,8 +586,8 @@ MAP_FROM_ARRAYS	none			not in the published list, 2026-04-16	refuses: Unsupporte
 MAP_FROM_ENTRIES	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			TODO.md:902
 STR_TO_MAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'STR_TO_MAP'.			generated
 SUBSTRING_INDEX	shape	SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER			refuses: Unsupported function 'SUBSTRING_INDEX'.		PR 7	TODO.md:835
-REVERSE#REVERSE	rename	REVERSE			writes (value): REVERSE(c.t0)		PR 6	name; today's spelling
-REVERSE#REVERSE_SPARK	rename	REVERSE		only over a string: Spark's also reverses an array, which the service's does not	writes (value): REVERSE(c.t0)		PR 6	name; today's spelling; review of the published list
+REVERSE#REVERSE	rename	REVERSE		only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing)	writes (value): REVERSE(c.t0)		PR 6	name; today's spelling
+REVERSE#REVERSE_SPARK	rename	REVERSE		only over a string: Spark's also reverses an array, which the service's does not; only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing)	writes (value): REVERSE(c.t0)		PR 6	name; today's spelling; review of the published list
 LEVENSHTEIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LEVENSHTEIN'.			TODO.md:892
 FROM_BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FROM_BASE64'.			TODO.md:892
 TO_BASE64	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_BASE64'.			TODO.md:892
@@ -666,14 +666,14 @@ SHA256	none			not in the published list, 2026-04-16	refuses: Unsupported functio
 SHA512	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SHA512'.			TODO.md:892
 IS_INF	shape	IS_FINITE_NUMBER			refuses: Unsupported function 'IS_INF'.		PR 7	TODO.md:836
 IS_NAN	shape	IS_FINITE_NUMBER			refuses: Unsupported function 'IS_NAN'.		PR 7	TODO.md:836
-LOG#LOG	rename	LOG			refuses: Unsupported function 'LOG'.		PR 6	name
-LOG#LOG_MYSQL	shape	LOG	LOG_MYSQL($0) -> LOG($0); LOG_MYSQL($0, $1) -> LOG($1, $0)		refuses: Unsupported function 'LOG'.		PR 7	name; review of the published list
-LOG#LOG_POSTGRES	shape	LOG	LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)		refuses: Unsupported function 'LOG'.		PR 7	name; review of the published list
+LOG#LOG	rename	LOG		only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises	refuses: Unsupported function 'LOG'.		PR 6	name
+LOG#LOG_MYSQL	shape	LOG	LOG_MYSQL($0) -> LOG($0); LOG_MYSQL($0, $1) -> LOG($1, $0)	only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises	refuses: Unsupported function 'LOG'.		PR 7	name; review of the published list
+LOG#LOG_POSTGRES	shape	LOG	LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)	only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises	refuses: Unsupported function 'LOG'.		PR 7	name; review of the published list
 LOG2	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOG2'.			TODO.md:892
 LOG1P	none			not in the published list, 2026-04-16	refuses: Unsupported function 'LOG1P'.			TODO.md:892
-POW	rename	POWER			refuses: Unsupported function 'POW'.		PR 6	TODO.md:817
-POWER#POWER_PG	rename	POWER			writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
-TRUNC	rename	TRUNC			refuses: Unsupported function 'TRUNC'.		PR 6	name; TODO.md:818
+POW	rename	POWER		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	refuses: Unsupported function 'POW'.		PR 6	TODO.md:817
+POWER#POWER_PG	rename	POWER		only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)	writes (value): POWER(c.n0, @p0)		PR 6	name; today's spelling
+TRUNC	rename	TRUNC		with one operand only: the service's TRUNC takes one (query/trunc, 2026-01-23), where Calcite's also truncates to a count of digits	refuses: Unsupported function 'TRUNC'.		PR 6	name; TODO.md:818
 SAFE_CAST	value itself		$0		writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
 TRY_CAST	value itself		$0		writes (projection): (IS_PRIMITIVE(c.t0) ? c.t0 : null)		PR 6	today's spelling
 OFFSET#SqlLibraryOperators.OFFSET	shape	[index]	$0[$1]	only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array and where $1 lies outside it	writes (filter, under IS NOT NULL): (IS_DEFINED(c.r0[0]) AND NOT IS_NULL(c.r0[0]))		PR 7	review of the published list
