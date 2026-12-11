@@ -58,10 +58,10 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// <summary>
         /// Whether the evaluator reads a mode beside the others its rows state: the text and the raw value's cast to it the
         /// first units; the typed one, where its type holds numbers, how a number is read and the box <c>RETURNING</c> reads,
-        /// and where it holds booleans the boolean point, the raise over digits where a number is read some way, and the exact
-        /// integers where by its value; the number cast a number read by its value, its parse, where it rounds from and the
-        /// <c>DECIMAL</c> column, the timestamp read beside a parse within the type or of a decimal, and the exact integers
-        /// beside a decimal's; any other none.
+        /// and where it holds booleans the boolean point, the raise over digits where a number is read some way and in no box,
+        /// which reads digits, and the exact integers where by its value; the number cast a number read by its value, its
+        /// parse, where it rounds from and the <c>DECIMAL</c> column, the timestamp read beside a parse within the type or of
+        /// a decimal, and the exact integers beside a decimal's; any other none.
         /// </summary>
         bool Reads(ReadingMode mode) => Evaluator switch
         {
@@ -70,7 +70,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             {
                 ReadingModeKind.NumberReads or ReadingModeKind.NumberBox => HoldsNumbers,
                 ReadingModeKind.BooleanPoint => Kinds.Contains(JsonValues.BooleanType),
-                ReadingModeKind.RaisesOverDigits => Modes.Contains(ReadingMode.ByValue) || Modes.Contains(ReadingMode.ByDouble) || Modes.Contains(ReadingMode.ByFloat),
+                ReadingModeKind.RaisesOverDigits => (Modes.Contains(ReadingMode.ByValue) || Modes.Contains(ReadingMode.ByDouble) || Modes.Contains(ReadingMode.ByFloat))
+                    && Modes.AsEnumerable().Any(other => other.Kind == ReadingModeKind.NumberBox) == false,
                 ReadingModeKind.ExactTo => Modes.Contains(ReadingMode.ByValue),
                 _ => false,
             },

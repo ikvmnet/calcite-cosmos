@@ -11450,8 +11450,8 @@ one reading do (`ReadingRows.Join`), rather than be evaluated as though they sai
 - a mode the evaluator has no reading for beside the others its rows state, such as a parse stated of a typed reading, a
   way of reading a number stated of the text, a float's way stated of a cast, a cast's timestamp read beside a double's
   parse, which returns through the double first, exact integers beside neither a typed reading by value nor a
-  decimal's parse, or a way of reading a number, a box or a boolean point stated of a typed reading whose type holds no
-  such value;
+  decimal's parse, a raise over digits beside a box, which reads the digits it would raise over, or a way of reading a
+  number, a box or a boolean point stated of a typed reading whose type holds no such value;
 - a typed reading of a type that holds numbers whose rows state no way of reading one: with a box or a boolean point
   alone it would answer a raise alone over a number its column reads;
 - a number cast whose rows state no parse or two, a parse being within the type, of a double or of a decimal;
