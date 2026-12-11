@@ -28,7 +28,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// <summary>
         /// Why the evaluator cannot be read as its modes say, or <c>null</c> where it can: a type no row states a mode of, a type
         /// spelled with its precision among them; a mode it has no reading for beside the others; and a number cast whose rows
-        /// state no parse or two. Each would otherwise be evaluated as though the rows said less.
+        /// state no parse or two, or no rounding from where a double's unit is whole, which the service's read-back gives every
+        /// parse. Each would otherwise be evaluated as though the rows said less.
         /// </summary>
         public string? Unreadable()
         {
@@ -39,7 +40,9 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 if (Reads(mode) == false)
                     return $"which has no reading for {mode}";
 
-            return Evaluator == CalciteEvaluator.NumberCast && Modes.AsEnumerable().Count(Parses) is var parses and not 1 ? $"which reads one parse where its rows state {parses}" : null;
+            return Evaluator != CalciteEvaluator.NumberCast ? null
+                : Modes.AsEnumerable().Count(Parses) is var parses and not 1 ? $"which reads one parse where its rows state {parses}"
+                : Modes.AsEnumerable().Any(mode => mode.Kind == ReadingModeKind.RoundsFrom) ? null : $"which reads one {ReadingModeKind.RoundsFrom} where its rows state 0";
         }
 
         /// <summary>

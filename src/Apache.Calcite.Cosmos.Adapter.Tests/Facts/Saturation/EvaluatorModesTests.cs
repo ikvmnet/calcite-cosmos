@@ -147,7 +147,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// modes do not. A type is matched by its whole spelling: <c>DECIMAL(19, 4)</c> restating <c>DECIMAL</c>'s
         /// modes answers as <c>DECIMAL</c>'s evaluator, and with no mode row of its own is given none and fails the
         /// reading of its rows. So does a row stating a mode its evaluator has no reading for, or a number cast's rows
-        /// stating no parse or two.
+        /// stating no parse or two, or no rounding from where a double's unit is whole.
         /// </summary>
         [Fact]
         public void EveryModeIsARow()
@@ -287,7 +287,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// answer is Calcite's; over any other stored value it holds Calcite's on every form each target returns, and what a
         /// row it keeps holds is every value Calcite gives that truth on. The same readings evaluated as rows naming another
         /// target say, <c>INTEGER</c>'s limits for <c>SMALLINT</c> and <c>INTEGER</c>'s parse for <c>FLOAT</c>, answer
-        /// otherwise than Calcite somewhere; and <c>FLOAT</c> read with no rounding from 2^52 keeps a row too narrowly.
+        /// otherwise than Calcite somewhere.
         /// </summary>
         static void AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite()
         {
@@ -306,11 +306,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     new J.Str("0.1"), new J.Str("1e30"), new J.Str(" 7"), new J.Str("NaN"), new J.Bool(false), new J.Null(), null, new J.Arr([])]);
             Holds(@float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble, ReadingMode.RoundsFrom(1L << 52)), true);
             Holds(@float, RegistryEvaluator(Float, "INTEGER"), false);
-
-            // With no rounding from 2^52, a TRUE comparison with 2^53 keeps no stored 2^53 + 1, which Calcite's double reads as 2^53.
-            var unrounded = TableOf(Float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble));
-            @float.Where(a => a.Calcite == T && a.Value is J.Num).Should().Contain(a => a.Cell is PathCell.Point && Kept(a.Atom.Kept(true, unrounded, RawTruths.Empty), a.Cell) == false,
-                "a double's parse past 2^52 keeps a row only as its rows say it rounds");
         }
 
         /// <summary>What Calcite answers of a reading compared with each literal by each operator over each stored value, on every form each target returns it in.</summary>
@@ -392,15 +387,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// Rows an evaluator cannot read fail the reading of its rows rather than be evaluated as though they said less: a mode
         /// stated of an evaluator with no reading for it beside the others, a float's under the number cast of <c>REAL</c>,
-        /// which reads a number by its value or its double alone, and the timestamp read beside a double's parse among them, and
-        /// a number cast whose rows state no parse, or two.
+        /// which reads a number by its value or its double alone, and the timestamp read beside a double's parse among them; and
+        /// a number cast whose rows state no parse, or two, or under any parse no rounding from where a double's unit is whole,
+        /// which the service's read-back gives every parse.
         /// </summary>
         static void ARowAnEvaluatorCannotReadFailsTheReading()
         {
             var real = PredicateAtom.CastReader("REAL", PredicateAtom.TextReader);
-            var (integer, @double) = (PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("DOUBLE"));
+            var (integer, @double, scaled) = (PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("DOUBLE"), PredicateAtom.TypedReader("DECIMAL(19, 4)"));
             foreach (var (reader, evaluator, why) in new[]
             {
+                (Float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble), "which reads one RoundsFrom where its rows state 0"),
+                (Smallint, Evaluator(Smallint, "SMALLINT", ReadingMode.ByValue, ReadingMode.Saturates), "which reads one RoundsFrom where its rows state 0"),
+                (scaled, Evaluator(scaled, "DECIMAL(19, 4)", ReadingMode.ParsesDecimal), "which reads one RoundsFrom where its rows state 0"),
                 (real, Evaluator(real, "REAL", ReadingMode.ByFloat, ReadingMode.RoundsFrom(1L << 52)), "which has no reading for NumberReads=float"),
                 (Float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble, ReadingMode.RoundsFrom(1L << 52), ReadingMode.ReadsTimestamp), "which has no reading for ReadsTimestamp"),
                 (Smallint, Evaluator(Smallint, "SMALLINT", ReadingMode.ByValue, ReadingMode.Saturates, ReadingMode.ExactTo(1L << 53)), "which has no reading for ExactTo=9007199254740992"),

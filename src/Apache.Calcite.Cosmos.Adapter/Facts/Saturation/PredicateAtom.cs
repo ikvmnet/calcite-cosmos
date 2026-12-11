@@ -2151,9 +2151,9 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 /// <summary>
                 /// Where the conversion may move a stored number by a whole unit, beyond which no window holds: where a double's
-                /// unit is whole (<see cref="ReadingModeKind.RoundsFrom"/>); <c>null</c> where no row states it.
+                /// unit is whole (<see cref="ReadingModeKind.RoundsFrom"/>), which the rows of every number cast state.
                 /// </summary>
-                readonly decimal? _roundsFrom;
+                readonly decimal _roundsFrom;
 
                 /// <summary>The magnitude up to which a double holds every integer (<see cref="ReadingModeKind.ExactTo"/>); <c>null</c> where no row states it.</summary>
                 readonly decimal? _exactTo;
@@ -2324,7 +2324,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                     _parsesDecimal = modes.Contains(ReadingMode.ParsesDecimal);
                     _decimalColumn = modes.Contains(ReadingMode.DecimalColumn);
                     _readsTimestamp = modes.Contains(ReadingMode.ReadsTimestamp);
-                    _roundsFrom = ModeOf(modes, ReadingModeKind.RoundsFrom)?.Magnitude;
+                    _roundsFrom = ModeOf(modes, ReadingModeKind.RoundsFrom)!.Magnitude!.Value;
                     _exactTo = ModeOf(modes, ReadingModeKind.ExactTo)?.Magnitude;
                     _parse = _saturates is not null ? R : Truths.None;
                 }
@@ -2415,7 +2415,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                     decimal? above = null;
                     decimal? below = null;
 
-                    if (_roundsFrom is decimal from && Math.Abs(bound) >= from)
+                    if (Math.Abs(bound) >= _roundsFrom)
                         return (null, null);
 
                     if (op is PredicateAtom.Equal or Greater or GreaterOrEqual && bound > decimal.MinValue + 1)
