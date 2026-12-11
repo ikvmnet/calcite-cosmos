@@ -742,7 +742,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             var samples = probe.AggregateSamples(aggregate);
             if (samples.Count == 0)
-                return "no sample: Calcite's inference types the aggregate over no fields of the probe's row";
+                return "no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types";
 
             var input = probe.InputRowType();
             var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();

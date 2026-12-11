@@ -486,6 +486,42 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// The probe keeps a call only where its operator's checker admits the operands' types, asked through Calcite's own
+        /// call binding with no coercion, so that no cell is frozen off a call no plan carries. Calcite's validator hands unary
+        /// minus no text but a text cast, and the probe freezes it over the row's integer; it takes <c>MEMBER OF</c> and <c>FUSION</c> over a multiset
+        /// alone, and the probe, whose row holds none, keeps no call of either; and each call it keeps of an operator whose
+        /// cell this moved, a geography function's among them, is one the checker admits.
+        /// </summary>
+        [Fact]
+        public void TheProbeKeepsOnlyTheCallsItsOperatorsCheckerAdmits()
+        {
+            var probe = new OperatorProbe();
+            var none = org.apache.calcite.sql.util.SqlOperatorTables.of(System.Array.Empty<SqlOperator>());
+            Validated(none, "SELECT -t FROM (VALUES ('t')) AS v(t)").Where(call => call.getOperator() == SqlStdOperatorTable.UNARY_MINUS).Should().NotBeEmpty()
+                .And.OnlyContain(call => org.apache.calcite.sql.type.SqlTypeUtil.isCharacter(((RexNode)call.getOperands().get(0)).getType()) == false, "the validator casts a text before unary minus takes it");
+            FluentActions.Invoking(() => Validated(none, "SELECT 'x' MEMBER OF ARRAY['x']")).Should().Throw<Exception>("Calcite takes MEMBER OF over a multiset alone");
+            Validated(none, "SELECT 'x' MEMBER OF MULTISET['x']").Should().Contain(call => call.getOperator() == SqlStdOperatorTable.MEMBER_OF);
+
+            probe.Admits(SqlStdOperatorTable.UNARY_MINUS, [probe.Ref(0)]).Should().BeFalse();
+            probe.Admits(SqlStdOperatorTable.UNARY_MINUS, [probe.Ref(OperatorProbe.Integer)]).Should().BeTrue();
+            probe.Admits(SqlStdOperatorTable.MEMBER_OF, [probe.Ref(0), probe.Ref(OperatorProbe.Array)]).Should().BeFalse();
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.UNARY_MINUS)).Should().NotBeEmpty().And.OnlyContain(row => row.Today == "writes (value): (-c.n0)");
+            probe.Calls(SqlStdOperatorTable.MEMBER_OF).Should().BeEmpty();
+            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.MEMBER_OF)).Should().OnlyContain(row => row.Today == "no sample: no profile builds a call its checker admits");
+            probe.AggregateSamples(SqlStdOperatorTable.FUSION).Should().BeEmpty();
+
+            var moved = new[] { "-#UNARY_MINUS", "ARRAY_CONCAT", "LEFT", "RIGHT", "CLR_ST_GEOG_DISTANCE", "CLR_ST_GEOG_DWITHIN", "CLR_ST_GEOG_GEOMETRYTYPE", "CLR_ST_GEOG_ASGEOJSON", "CLR_FT_RRF" };
+            foreach (var key in moved)
+            {
+                var op = CosmosOperatorKey.OperatorOf(key)!;
+                probe.Calls(op).Should().NotBeEmpty("{0} has a call over the row", key).And.OnlyContain(
+                    call => probe.Admits(op, ((RexCall)call).getOperands().toArray().Cast<RexNode>().ToList()), "{0}'s checker admits each call the probe keeps", key);
+            }
+
+            CosmosFunctionCrossing.CandidatesOf("CLR_ST_GEOG_DWITHIN").Should().ContainSingle().Which.Today.Should().Be("writes (filter): ST_DISTANCE(c.g0, c.g0) <= c.n0");
+        }
+
+        /// <summary>
         /// The eight boolean aggregates, whose checker admits a boolean alone, are sampled and frozen over the row's boolean,
         /// and each carries the rewrite of its twin of one kind: <c>BOOLAND_AGG</c> as <c>EVERY</c>, <c>BOOLOR_AGG</c> as
         /// <c>SOME</c>.
@@ -669,8 +705,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Today's write is a rename only where it applies one name to the call's own operands in order: a pattern match
-        /// written as a prefix test and a membership written with its operands swapped are shapes, and the negated and
-        /// case-blind matches, which today write the same prefix test, take no candidate from it.
+        /// written as a prefix test is a shape, and the negated and case-blind matches, which today write the same prefix
+        /// test, take no candidate from it.
         /// </summary>
         [Fact]
         public void ATodaysWriteIsARenameOnlyOverTheCallsOwnOperands()
@@ -679,7 +715,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Where(row => row.Source.Split("; ").Contains(OperatorCrossingWriter.TodaysSpelling));
 
             Today(SqlStdOperatorTable.LIKE).Should().ContainSingle().Which.Candidate.Should().Be(CosmosFunctionCrossing.Shape);
-            Today(SqlStdOperatorTable.MEMBER_OF).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "ARRAY_CONTAINS($1, $0)");
             new SqlOperator[] { SqlStdOperatorTable.NOT_LIKE, SqlLibraryOperators.ILIKE, SqlLibraryOperators.NOT_ILIKE }.SelectMany(Today).Should().BeEmpty();
             new SqlOperator[] { SqlStdOperatorTable.NOT_LIKE, SqlLibraryOperators.NOT_ILIKE }.SelectMany(op => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)))
                 .Should().NotBeEmpty().And.OnlyContain(row => row.Functions.Contains("NOT"));

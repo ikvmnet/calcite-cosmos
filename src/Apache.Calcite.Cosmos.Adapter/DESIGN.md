@@ -8094,10 +8094,11 @@ operator tables are fixed for the process: a raw fact, the same for every schema
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
 `OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every
 key any rule finds a candidate Cosmos form for: the published function, operator or keyword its name is; what the
-translator writes for it, asked of the translator through the completeness probe's sample calls and frozen into the
-`today` column, so the crossing never reads a record of later decisions; `TODO.md`'s crossing of the published list,
-transcribed; and, for a key with no candidate of its own, the candidates of a key that shares the method Calcite's
-implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over its own operands and so never a
+translator writes for it, asked of the translator through the completeness probe's sample calls, each one its operator's
+checker admits, and frozen into the `today` column, so the crossing never reads a record of later decisions; `TODO.md`'s
+crossing of the published list, transcribed; and, for a key with no candidate of its own, the candidates of a key that
+shares the method Calcite's implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over its
+own operands and so never a
 rename. A name gives a rename only where its operator computes the published function of that name: the review gives
 none to the period `CONTAINS`, to MATCH_RECOGNIZE's pattern alternation `|`, to `SUBSTRING`, which counts from 1, to the
 datetime `+` and `-`, to the array constructors and Spark's `EXISTS`, which are no subqueries, or to the planar `ST_*`

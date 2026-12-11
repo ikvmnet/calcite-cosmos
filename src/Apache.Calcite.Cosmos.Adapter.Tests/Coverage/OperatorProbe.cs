@@ -12,7 +12,9 @@ using org.apache.calcite.rel.type;
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
 using org.apache.calcite.sql.fun;
+using org.apache.calcite.sql.parser;
 using org.apache.calcite.sql.type;
+using org.apache.calcite.sql.validate;
 
 namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 {
@@ -35,7 +37,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// </para>
     /// <para>
     /// <b>What it cannot build</b> it says, with the reason: an operand of a family the row holds no value of (an interval,
-    /// a map, a multiset, a cursor, a time unit no special form supplies). Those operators are "probe owed".
+    /// a map, a multiset, a cursor, a time unit no special form supplies), or no call its checker admits. Those operators
+    /// are "probe owed".
     /// </para>
     /// </remarks>
     internal sealed class OperatorProbe
@@ -90,6 +93,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         readonly JavaTypeFactoryImpl _types = new();
         readonly RexBuilder _rex;
+        SqlValidatorImpl? _validator;
 
         /// <summary>Initializes a builder over a type factory and a Rex builder of its own.</summary>
         public OperatorProbe()
@@ -145,12 +149,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// over the row's fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve an arity;
         /// then, at most twelve an arity each, over an accessor's text cast to the field's type (<see cref="CastAccessor"/>),
         /// and with no row, over literals (<see cref="Literal"/>), parameters (<see cref="Parameter"/>) and parameters cast
-        /// to the field's type (<see cref="CastParameter"/>). A cast is built with its target type (<see cref="Casts"/>).
+        /// to the field's type (<see cref="CastParameter"/>). A call a profile builds is kept only where the operator's
+        /// checker admits its operands' types (<see cref="Admits"/>), as no plan carries one it refuses; a special form is
+        /// built as Calcite builds it. A cast is built with its target type (<see cref="Casts"/>).
         /// </summary>
         /// <param name="op">The operator.</param>
-        public IReadOnlyList<RexNode> Calls(SqlOperator op)
+        public IReadOnlyList<RexNode> Calls(SqlOperator op) => Collect(op, out _);
+
+        /// <summary>The calls <see cref="Calls"/> keeps, and how many a profile built that the operator's checker refuses.</summary>
+        IReadOnlyList<RexNode> Collect(SqlOperator op, out int refused)
         {
             var calls = new List<RexNode>();
+            var refusals = 0;
             var seen = new HashSet<string>(StringComparer.Ordinal);
             bool Keep(Func<RexNode?> build)
             {
@@ -176,20 +186,101 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     foreach (var call in Casts(op, read))
                         Keep(() => call);
 
+                refused = 0;
                 return calls;
             }
 
-            foreach (var reads in new[] { new Func<int, RexNode>[] { Ref, Accessor }, [CastAccessor], [Literal], [Parameter], [CastParameter] })
+            // A special form is Calcite's own, as its convertlets and rules build it; any other profile is asked of the checker.
+            RexNode? Made(IReadOnlyList<RexNode> operands, IReadOnlyList<IReadOnlyList<RexNode>> specials)
+            {
+                if (Special(op, operands) is { } special)
+                    return special;
+
+                var call = _rex.makeCall(op, operands.ToArray());
+                if (specials.Any(s => s.SequenceEqual(operands)) || Admits(op, operands))
+                    return call;
+
+                refusals++;
+                return null;
+            }
+
+            foreach (var (reads, group) in new[] { new Func<int, RexNode>[] { Ref, Accessor }, [CastAccessor], [Literal], [Parameter], [CastParameter] }.Select((reads, group) => (reads, group)))
                 foreach (var arity in Arities(op))
                 {
                     var built = 0;
+                    var before = refusals;
                     foreach (var read in reads)
+                    {
+                        var specials = Specials(op, arity, read).ToList();
                         foreach (var operands in Profiles(op, arity, read))
-                            if (operands is not null && built < 12 && Keep(() => Special(op, operands) ?? _rex.makeCall(op, operands.ToArray())))
+                            if (operands is not null && built < 12 && Keep(() => Made(operands, specials)))
                                 built++;
+                    }
+
+                    // Where the checker refuses every profile of an arity, the row's fields give the first call it admits.
+                    if (built == 0 && refusals > before && group == 0 && arity <= 3)
+                        foreach (var ordinals in Tuples(arity))
+                            if (Keep(() => Made([.. ordinals.Select(Ref)], [])))
+                                break;
                 }
 
+            refused = refusals;
             return calls;
+        }
+
+        /// <summary>Every tuple of an arity over the first field of each type the row holds, the document's excepted, in ordinal order.</summary>
+        static IEnumerable<int[]> Tuples(int arity) =>
+            arity == 0 ? [[]] : Tuples(arity - 1).SelectMany(head => Typed.Select(ordinal => (int[])[.. head, ordinal]));
+
+        /// <summary>The first field of each type the row holds, the document's excepted.</summary>
+        static readonly int[] Typed = [.. Enumerable.Range(0, Document).GroupBy(ordinal => Row[ordinal].Type).Select(g => g.First())];
+
+        /// <summary>
+        /// Whether an operator's checker admits operands of these types, asked through Calcite's own call binding as its
+        /// validator asks it of a call a statement names, with no coercion, which would wrap a refused operand in a cast:
+        /// a literal stands as its own node, a parameter as one, and any other operand as a name typed as it is. An
+        /// operator that states no checker and overrides no check is asked nothing, as Calcite builds its calls itself.
+        /// </summary>
+        internal bool Admits(SqlOperator op, IReadOnlyList<RexNode> operands)
+        {
+            var check = op.getClass().getMethod("checkOperandTypes", java.lang.Class.forName("org.apache.calcite.sql.SqlCallBinding"), java.lang.Boolean.TYPE);
+            if (op.getOperandTypeChecker() is null && check.getDeclaringClass().getName() == "org.apache.calcite.sql.SqlOperator")
+                return true;
+
+            _validator ??= (SqlValidatorImpl)SqlValidatorUtil.newValidator(SqlStdOperatorTable.instance(),
+                new org.apache.calcite.prepare.CalciteCatalogReader(CalciteSchema.createRootSchema(false, false), java.util.Collections.emptyList(), _types, new org.apache.calcite.config.CalciteConnectionConfigImpl(new java.util.Properties())),
+                _types, SqlValidator.Config.DEFAULT.withTypeCoercionEnabled(false));
+            var nodes = new SqlNode[operands.Count];
+            for (var i = 0; i < operands.Count; i++)
+            {
+                SqlNode name = new SqlIdentifier("o" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), SqlParserPos.ZERO);
+                try
+                {
+                    nodes[i] = operands[i] switch
+                    {
+                        RexLiteral literal when literal.isNull() == false => org.apache.calcite.rel.rel2sql.SqlImplementor.toSql(literal),
+                        RexDynamicParam parameter => new SqlDynamicParam(parameter.getIndex(), SqlParserPos.ZERO),
+                        _ => name,
+                    };
+                }
+                catch (Exception)
+                {
+                    // A literal the SQL writer cannot spell, a search argument among them, stands as a name of its type.
+                    nodes[i] = name;
+                }
+
+                _validator.setValidatedNodeType(nodes[i], operands[i].getType());
+            }
+
+            try
+            {
+                return op.checkOperandTypes(new SqlCallBinding(_validator, _validator.getEmptyScope(), op.createCall(SqlParserPos.ZERO, nodes)), false);
+            }
+            catch (Exception)
+            {
+                // The check refuses the call by raising, as a statement naming it fails to validate.
+                return false;
+            }
         }
 
         /// <summary>The fields a cast is built over, one of each scalar type: text, an integer, a double, a boolean, a date and a timestamp.</summary>
@@ -264,6 +355,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <param name="op">The operator.</param>
         public string? Unbuilt(SqlOperator op)
         {
+            if (Collect(op, out var refused).Count > 0)
+                return null;
+            if (refused > 0)
+                return "no profile builds a call its checker admits";
             if (Sample(op) is not null)
                 return null;
 
@@ -290,9 +385,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// An aggregate's sample calls over <see cref="InputRowType"/>: at each arity its count accepts, one argument list a
         /// field the row holds, the field of the family its checker states first and then the integers, each the call
-        /// Calcite's own inference types; an argument list it does not type has none. Inference checks no operand, so the
-        /// family is what puts first a call the validator admits. <c>COUNT</c> also has the call of no argument, which is
-        /// how a plan carries <c>COUNT(*)</c>.
+        /// Calcite's own inference types where its checker admits the fields' types (<see cref="Admits"/>); an argument
+        /// list it does not type or admit has none. <c>COUNT</c> also has the call of no argument, which is how a plan
+        /// carries <c>COUNT(*)</c>.
         /// </summary>
         /// <param name="aggregate">The aggregate.</param>
         public IReadOnlyList<AggregateCall> AggregateSamples(SqlAggFunction aggregate)
@@ -306,6 +401,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     try
                     {
                         var types = java.util.Arrays.asList([.. arguments.Select(i => (object)((RelDataTypeField)input.getFieldList().get(i)).getType())]);
+                        if (arity > 0 && Admits(aggregate, [.. arguments.Select(i => _rex.makeInputRef(((RelDataTypeField)input.getFieldList().get(i)).getType(), i))]) == false)
+                            continue;
+
                         var type = aggregate.inferReturnType(new Aggregate.AggCallBinding(_types, aggregate, java.util.Collections.emptyList(), types, false, false));
                         var list = java.util.Arrays.asList([.. arguments.Select(i => (object)java.lang.Integer.valueOf(i))]);
                         samples.Add(AggregateCall.create(aggregate, false, false, false, com.google.common.collect.ImmutableList.of(), list, -1, null, RelCollations.EMPTY, type, "a"));

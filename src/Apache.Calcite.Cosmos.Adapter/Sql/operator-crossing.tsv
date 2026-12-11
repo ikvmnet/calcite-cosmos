@@ -1,10 +1,10 @@
 key	candidate	functions	template	reason	today	delivered	closer	source
-MULTISET UNION DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET UNION DISTINCT'.			generated
-MULTISET UNION ALL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET UNION ALL'.			generated
-MULTISET EXCEPT DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET EXCEPT DISTINCT'.			generated
-MULTISET EXCEPT ALL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET EXCEPT ALL'.			generated
-MULTISET INTERSECT DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET INTERSECT DISTINCT'.			generated
-MULTISET INTERSECT ALL	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MULTISET INTERSECT ALL'.			generated
+MULTISET UNION DISTINCT	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+MULTISET UNION ALL	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+MULTISET EXCEPT DISTINCT	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+MULTISET EXCEPT ALL	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+MULTISET INTERSECT DISTINCT	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+MULTISET INTERSECT ALL	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 AND	rename	AND			writes (filter): (c.b0 AND @p0)		PR 6	name; today's spelling
 DEFAULT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DEFAULT'.			generated
 FILTER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FILTER'.			generated
@@ -44,7 +44,7 @@ SEARCH	shape	=, OR			writes (filter): ((c.t0 = @p0) OR (c.t0 = @p1) OR (c.t0 = @
 -#MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 - @p0)		PR 6	name; today's spelling; review of the published list
 -#MINUS	shape	INTSUB	INTSUB($0, $1)	over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 - @p0)		PR 7	review of the published list
 -#CHECKED_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '-'.		PR 6	name; review of the published list
--#UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (-c.t0)		PR 6	name; today's spelling; review of the published list
+-#UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (-c.n0)		PR 6	name; today's spelling; review of the published list
 -#CHECKED_UNARY_MINUS	rename	-		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '-'.		PR 6	name; review of the published list
 -#MINUS_DATE	stored-form rewrite	DATETIMEDIFF	-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)		writes (value): (c.ts0 - c.ts0)		PR 8	review of the published list
 *#MULTIPLY	rename	*		over integers, only where the exact result lies within their type: Calcite wraps on overflow	writes (value): (c.n0 * @p0)		PR 6	name; today's spelling; review of the published list
@@ -57,9 +57,9 @@ OR	rename	OR			writes (filter): (c.b0 OR @p0)		PR 6	name; today's spelling
 +#CHECKED_PLUS	rename	+		over integers, only where the exact result lies within their type: Calcite raises on overflow	refuses: Unsupported function '+'.		PR 6	name; review of the published list
 +#DATETIME_PLUS	stored-form rewrite	DATETIMEADD	+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)		no sample: an operand of a family the probe holds no value of: DATETIME_INTERVAL		PR 8	review of the published list
 +#UNARY_PLUS	rename	+			refuses: Unsupported function '+'.		PR 6	name
-MEMBER OF	shape	ARRAY_CONTAINS	ARRAY_CONTAINS($1, $0)		writes (filter): ARRAY_CONTAINS(@p0, c.t0)		PR 6	today's spelling
-SUBMULTISET OF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SUBMULTISET OF'.			generated
-NOT SUBMULTISET OF	none			not in the published list, 2026-04-16	refuses: Unsupported function 'NOT SUBMULTISET OF'.			generated
+MEMBER OF	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+SUBMULTISET OF	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+NOT SUBMULTISET OF	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 IS NOT NULL	shape	IS_DEFINED, AND, NOT, IS_NULL, IS_PRIMITIVE			writes (filter): (IS_DEFINED(c.t0) AND NOT IS_NULL(c.t0) AND IS_PRIMITIVE(c.t0))		PR 6	today's spelling
 IS NULL	shape	NOT, IS_DEFINED, OR, IS_NULL, IS_PRIMITIVE			writes (filter): (NOT IS_DEFINED(c.t0) OR IS_NULL(c.t0) OR NOT IS_PRIMITIVE(c.t0))		PR 6	today's spelling
 IS NOT TRUE	shape	NOT, IS_DEFINED, OR, =			writes (filter): (NOT IS_DEFINED(c.b0) OR (NOT (c.b0 = @p0)))		PR 6	today's spelling
@@ -102,7 +102,7 @@ FIRST_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregat
 NTH_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 LEAD	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 LAG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-NTILE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+NTILE	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
 SINGLE_VALUE	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 AVG	rename	AVG			writes (grouped aggregate): AVG(c.d0)		PR 12	name; today's spelling
 STDDEV_POP	rewrite	SUM, COUNT, *	SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan		refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not		PR 12	TODO.md:871
@@ -220,8 +220,8 @@ LOCALTIMESTAMP	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC	
 CURRENT_TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CURRENT_TIME'.			generated
 CURRENT_TIMESTAMP	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'CURRENT_TIMESTAMP'.		PR 8	TODO.md:855
 CURRENT_DATE	stored-form rewrite	GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC			refuses: Unsupported function 'CURRENT_DATE'.		PR 8	TODO.md:855
-TIMESTAMPADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMPADD'.		PR 8	TODO.md:850
-TIMESTAMPDIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'TIMESTAMPDIFF'.		PR 8	TODO.md:851
+TIMESTAMPADD	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
+TIMESTAMPDIFF	stored-form rewrite	DATETIMEDIFF			no sample: no profile builds a call its checker admits		PR 8	TODO.md:851
 CAST	value itself		$0		writes (value): c.t0		PR 6	today's spelling
 EXTRACT#EXTRACT	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'EXTRACT'.		PR 8	TODO.md:849
 YEAR	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'YEAR'.		PR 8	TODO.md:849
@@ -242,11 +242,11 @@ $SCALAR_QUERY	shape	(SELECT VALUE ...)			no sample: no profile builds a call and
 $STRUCT_ACCESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$STRUCT_ACCESS'.			generated
 CARDINALITY	rename	ARRAY_LENGTH			writes (value): ARRAY_LENGTH(c.a0)		PR 6	today's spelling
 COLLECT	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
-PERCENTILE_CONT#PERCENTILE_CONT	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
-PERCENTILE_DISC#PERCENTILE_DISC	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
+PERCENTILE_CONT#PERCENTILE_CONT	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
+PERCENTILE_DISC#PERCENTILE_DISC	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
 LISTAGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			TODO.md:874
-FUSION	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-INTERSECTION	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+FUSION	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
+INTERSECTION	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
 NEXT_VALUE	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 CURRENT_VALUE	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(org.locationtech.jts.geom.Geometry)	none			not in the published list, 2026-04-16	refuses: Unsupported function 'HILBERT'.			generated
@@ -437,13 +437,13 @@ ST_YMIN	none			not in the published list, 2026-04-16	refuses: Unsupported functi
 ST_Z	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_Z'.			TODO.md:906
 ST_ZMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ZMAX'.			TODO.md:906
 ST_ZMIN	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ST_ZMIN'.			TODO.md:906
-DATE_ADD#DATE_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_ADD'.		PR 8	TODO.md:850
+DATE_ADD#DATE_ADD	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
 DATE_ADD#DATE_ADD_SPARK	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_ADD'.		PR 8	TODO.md:850
-DATE_DIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'DATE_DIFF'.		PR 8	TODO.md:851
-DATEADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATEADD'.		PR 8	TODO.md:850
+DATE_DIFF	stored-form rewrite	DATETIMEDIFF			no sample: no profile builds a call its checker admits		PR 8	TODO.md:851
+DATEADD	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
 DATE_SUB#DATE_SUB_SPARK	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_SUB'.		PR 8	TODO.md:850
-DATE_SUB#DATE_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATE_SUB'.		PR 8	TODO.md:850
-DATEDIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'DATEDIFF'.		PR 8	TODO.md:851
+DATE_SUB#DATE_SUB	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
+DATEDIFF	stored-form rewrite	DATETIMEDIFF			no sample: no profile builds a call its checker admits		PR 8	TODO.md:851
 CONVERT#CONVERT_ORACLE	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			generated
 DATE_PART	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DATE_PART'.		PR 8	TODO.md:849
 DATEPART	stored-form rewrite	DATETIMEPART			refuses: Unsupported function 'DATEPART'.		PR 8	TODO.md:849
@@ -516,8 +516,8 @@ ARRAY_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.
 ARRAY_CONCAT_AGG	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 MAX_BY	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
 MIN_BY	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-PERCENTILE_CONT#PERCENTILE_CONT2	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
-PERCENTILE_DISC#PERCENTILE_DISC2	none			not in the published list, 2026-04-16	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not			generated
+PERCENTILE_CONT#PERCENTILE_CONT2	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
+PERCENTILE_DISC#PERCENTILE_DISC2	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
 DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'DATE'.			generated
 DATETIME	stored-form rewrite	DATETIMEFROMPARTS			refuses: Unsupported function 'DATETIME'.		PR 8	TODO.md:856
 TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TIME'.			generated
@@ -555,7 +555,7 @@ MAP#MAP	none			not in the published list, 2026-04-16	refuses: Unsupported functi
 ARRAY_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_APPEND'.			TODO.md:892
 EXISTS#SqlLibraryOperators.EXISTS	shape	EXISTS, FROM ... IN	EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))		refuses: Unsupported function 'EXISTS'.		PR 17	review of the published list
 ARRAY_COMPACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_COMPACT'.			TODO.md:892
-ARRAY_CONCAT	rename	ARRAY_CONCAT			writes (value): ARRAY_CONCAT(c.t0, @p0)		PR 6	name; today's spelling
+ARRAY_CONCAT	rename	ARRAY_CONCAT			refuses: Function 'ARRAY_CONCAT' with 1 argument(s) has no Cosmos equivalent.		PR 6	name
 ARRAY_CONTAINS	rename	ARRAY_CONTAINS			refuses: Unsupported function 'ARRAY_CONTAINS'.		PR 6	name; TODO.md:822
 ARRAY_DISTINCT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_DISTINCT'.			TODO.md:892
 ARRAY_EXCEPT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'ARRAY_EXCEPT'.			TODO.md:892
@@ -581,7 +581,7 @@ MAP_CONCAT	none			not in the published list, 2026-04-16	refuses: Unsupported fun
 MAP_ENTRIES	none			not in the published list, 2026-04-16	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
 MAP_KEYS	none			not in the published list, 2026-04-16	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
 MAP_VALUES	none			not in the published list, 2026-04-16	no sample: an operand of a family the probe holds no value of: MAP			TODO.md:902
-MAP_CONTAINS_KEY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP_CONTAINS_KEY'.			TODO.md:902
+MAP_CONTAINS_KEY	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			TODO.md:902
 MAP_FROM_ARRAYS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'MAP_FROM_ARRAYS'.			TODO.md:902
 MAP_FROM_ENTRIES	none			not in the published list, 2026-04-16	no sample: no profile builds a call and its checker states no families			TODO.md:902
 STR_TO_MAP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'STR_TO_MAP'.			generated
@@ -609,26 +609,26 @@ PARSE_TIME	none			not in the published list, 2026-04-16	refuses: Unsupported fun
 PARSE_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_DATE'.			generated
 PARSE_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_TIMESTAMP'.			generated
 PARSE_DATETIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'PARSE_DATETIME'.			generated
-FORMAT_TIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_TIME'.			generated
+FORMAT_TIME	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 FORMAT_DATE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_DATE'.			generated
-FORMAT_TIMESTAMP	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_TIMESTAMP'.			generated
+FORMAT_TIMESTAMP	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 FORMAT_DATETIME	none			not in the published list, 2026-04-16	refuses: Unsupported function 'FORMAT_DATETIME'.			generated
-TIMESTAMP_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_ADD'.		PR 8	TODO.md:850
-DATE_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'DATE_TRUNC'.		PR 8	TODO.md:852
-TIME_TRUNC	shape	FLOOR		adopted by meaning, unreviewed over this operator's own operands; only over a number: Calcite's also rounds a datetime down to a unit	refuses: Unsupported function 'TIME_TRUNC'.		PR 7	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
-TIME_TRUNC	stored-form rewrite	DATETIMEBIN		adopted by meaning, unreviewed over this operator's own operands	refuses: Unsupported function 'TIME_TRUNC'.		PR 8	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
-TIMESTAMP_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'TIMESTAMP_SUB'.		PR 8	TODO.md:850
-DATETIME_SUB	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATETIME_SUB'.		PR 8	TODO.md:850
-TIMESTAMP_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'TIMESTAMP_TRUNC'.		PR 8	TODO.md:852
-DATETIME_TRUNC	stored-form rewrite	DATETIMEBIN			refuses: Unsupported function 'DATETIME_TRUNC'.		PR 8	TODO.md:852
+TIMESTAMP_ADD	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
+DATE_TRUNC	stored-form rewrite	DATETIMEBIN			no sample: no profile builds a call its checker admits		PR 8	TODO.md:852
+TIME_TRUNC	shape	FLOOR		adopted by meaning, unreviewed over this operator's own operands; only over a number: Calcite's also rounds a datetime down to a unit	no sample: no profile builds a call its checker admits		PR 7	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
+TIME_TRUNC	stored-form rewrite	DATETIMEBIN		adopted by meaning, unreviewed over this operator's own operands	no sample: no profile builds a call its checker admits		PR 8	meaning: shares method org.apache.calcite.avatica.util.DateTimeUtils.unixDateFloor(org.apache.calcite.avatica.util.TimeUnitRange,long) with FLOOR#FLOOR
+TIMESTAMP_SUB	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
+DATETIME_SUB	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
+TIMESTAMP_TRUNC	stored-form rewrite	DATETIMEBIN			no sample: no profile builds a call its checker admits		PR 8	TODO.md:852
+DATETIME_TRUNC	stored-form rewrite	DATETIMEBIN			no sample: no profile builds a call its checker admits		PR 8	TODO.md:852
 TIMESTAMP_SECONDS	stored-form rewrite	TIMESTAMPTODATETIME			refuses: Unsupported function 'TIMESTAMP_SECONDS'.		PR 8	TODO.md:854
 TIMESTAMP_MILLIS	stored-form rewrite	TIMESTAMPTODATETIME			refuses: Unsupported function 'TIMESTAMP_MILLIS'.		PR 8	TODO.md:854
 TIMESTAMP_MICROS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TIMESTAMP_MICROS'.			generated
 UNIX_SECONDS	stored-form rewrite	DATETIMETOTIMESTAMP			refuses: Unsupported function 'UNIX_SECONDS'.		PR 8	TODO.md:853
 UNIX_MILLIS	stored-form rewrite	DATETIMETOTIMESTAMP			refuses: Unsupported function 'UNIX_MILLIS'.		PR 8	TODO.md:853
 UNIX_MICROS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'UNIX_MICROS'.			generated
-DATETIME_ADD	stored-form rewrite	DATETIMEADD			refuses: Unsupported function 'DATETIME_ADD'.		PR 8	TODO.md:850
-DATETIME_DIFF	stored-form rewrite	DATETIMEDIFF			refuses: Unsupported function 'DATETIME_DIFF'.		PR 8	TODO.md:851
+DATETIME_ADD	stored-form rewrite	DATETIMEADD			no sample: no profile builds a call its checker admits		PR 8	TODO.md:850
+DATETIME_DIFF	stored-form rewrite	DATETIMEDIFF			no sample: no profile builds a call its checker admits		PR 8	TODO.md:851
 SAFE_ADD	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_ADD'.			TODO.md:905
 SAFE_DIVIDE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_DIVIDE'.			TODO.md:905
 SAFE_MULTIPLY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_MULTIPLY'.			TODO.md:905
@@ -636,8 +636,8 @@ SAFE_NEGATE	none			not in the published list, 2026-04-16	refuses: Unsupported fu
 SAFE_SUBTRACT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'SAFE_SUBTRACT'.			TODO.md:905
 CHAR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CHAR'.			generated
 CHR	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CHR'.			TODO.md:892
-CODE_POINTS_TO_BYTES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CODE_POINTS_TO_BYTES'.			generated
-CODE_POINTS_TO_STRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CODE_POINTS_TO_STRING'.			TODO.md:892
+CODE_POINTS_TO_BYTES	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+CODE_POINTS_TO_STRING	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			TODO.md:892
 TO_CODE_POINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TO_CODE_POINTS'.			TODO.md:892
 TANH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'TANH'.			TODO.md:892
 COTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'COTH'.			TODO.md:892
@@ -715,11 +715,11 @@ CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	none			not in the published list, 2
 CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWktWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.			generated
 CLR_ST_GEOG_ASGEOM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASGEOM'.			generated
 CLR_ST_GEOM_ASGEOG	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOM_ASGEOG'.			generated
-CLR_ST_GEOG_DISTANCE	rename	ST_DISTANCE			writes (value): ST_DISTANCE(c.t0, @p0)		PR 6	today's spelling
-CLR_ST_GEOG_DWITHIN	shape	ST_DISTANCE, <=			writes (filter): ST_DISTANCE(c.t0, @p0) <= @p1		PR 6	today's spelling
-CLR_ST_GEOG_WITHIN	rename	ST_WITHIN			writes (filter): ST_WITHIN(c.t0, @p0)		PR 6	today's spelling
-CLR_ST_GEOG_INTERSECTS	rename	ST_INTERSECTS			writes (filter): ST_INTERSECTS(c.t0, @p0)		PR 6	today's spelling
-CLR_ST_GEOG_ISVALID	rename	ST_ISVALID			writes (filter): ST_ISVALID(c.t0)		PR 6	today's spelling
+CLR_ST_GEOG_DISTANCE	rename	ST_DISTANCE			writes (value): ST_DISTANCE(c.g0, c.g0)		PR 6	today's spelling
+CLR_ST_GEOG_DWITHIN	shape	ST_DISTANCE, <=			writes (filter): ST_DISTANCE(c.g0, c.g0) <= c.n0		PR 6	today's spelling
+CLR_ST_GEOG_WITHIN	rename	ST_WITHIN			writes (filter): ST_WITHIN(c.g0, c.g0)		PR 6	today's spelling
+CLR_ST_GEOG_INTERSECTS	rename	ST_INTERSECTS			writes (filter): ST_INTERSECTS(c.g0, c.g0)		PR 6	today's spelling
+CLR_ST_GEOG_ISVALID	rename	ST_ISVALID			writes (filter): ST_ISVALID(c.g0)		PR 6	today's spelling
 CLR_ST_GEOG_CONTAINS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_CONTAINS'.			generated
 CLR_ST_GEOG_COVERS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COVERS'.			generated
 CLR_ST_GEOG_COVEREDBY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COVEREDBY'.			generated
@@ -765,7 +765,7 @@ CLR_ST_GEOG_ZMIN	none			not in the published list, 2026-04-16	refuses: Unsupport
 CLR_ST_GEOG_ZMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ZMAX'.			generated
 CLR_ST_GEOG_COORDDIM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COORDDIM'.			generated
 CLR_ST_GEOG_DIMENSION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DIMENSION'.			generated
-CLR_ST_GEOG_GEOMETRYTYPE	shape	.property			writes (value): c.t0.type		PR 6	today's spelling
+CLR_ST_GEOG_GEOMETRYTYPE	shape	.property			writes (value): c.g0.type		PR 6	today's spelling
 CLR_ST_GEOG_GEOMETRYTYPECODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMETRYTYPECODE'.			generated
 CLR_ST_GEOG_NPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NPOINTS'.			generated
 CLR_ST_GEOG_NUMPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NUMPOINTS'.			generated
@@ -784,7 +784,7 @@ CLR_ST_GEOG_SRID	none			not in the published list, 2026-04-16	refuses: Unsupport
 CLR_ST_GEOG_ASTEXT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASTEXT'.			generated
 CLR_ST_GEOG_ASWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKT'.			generated
 CLR_ST_GEOG_ASEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKT'.			generated
-CLR_ST_GEOG_ASGEOJSON	value itself		$0		writes (projection): c.t0		PR 6	today's spelling
+CLR_ST_GEOG_ASGEOJSON	value itself		$0		writes (projection): c.g0		PR 6	today's spelling
 CLR_ST_GEOG_ASGML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASGML'.			generated
 CLR_ST_GEOG_ASBINARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASBINARY'.			generated
 CLR_ST_GEOG_ASWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKB'.			generated
@@ -794,9 +794,9 @@ CLR_ST_GEOG_GEOMETRYN	none			not in the published list, 2026-04-16	refuses: Unsu
 CLR_ST_GEOG_INTERIORRING	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_INTERIORRING'.			generated
 CLR_ST_GEOG_ORDERINGEQUALS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ORDERINGEQUALS'.			generated
 CLR_ST_GEOG_GEOMFROMEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMEWKT'.			generated
-CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKB'.			generated
-CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKB'.			generated
-CLR_ST_GEOG_GEOMFROMEWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMEWKB'.			generated
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkb	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkbWithSrid	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+CLR_ST_GEOG_GEOMFROMEWKB	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMGML'.			generated
 CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMGML'.			generated
 CLR_ST_GEOG_FLIPCOORDINATES	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_FLIPCOORDINATES'.			generated
@@ -836,8 +836,8 @@ CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon10	none			not in the published list,
 CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon11	none			not in the published list, 2026-04-16	no sample: no arity from 0 to 10 its count accepts			generated
 CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMTEXT'.			generated
 CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMTEXT'.			generated
-CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMWKB'.			generated
-CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LINEFROMWKB'.			generated
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkb	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkbWithSrid	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MLINEFROMTEXT'.			generated
 CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MLINEFROMTEXT'.			generated
 CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MPOINTFROMTEXT'.			generated
@@ -846,14 +846,14 @@ CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromText	none			not in the published lis
 CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MPOLYFROMTEXT'.			generated
 CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMTEXT'.			generated
 CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMTEXT'.			generated
-CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMWKB'.			generated
-CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POINTFROMWKB'.			generated
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkb	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkbWithSrid	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMTEXT'.			generated
 CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMTEXT'.			generated
-CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
-CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.			generated
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none			not in the published list, 2026-04-16	no sample: no profile builds a call its checker admits			generated
 $CYCLE_PATH_CONTAINS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$CYCLE_PATH_CONTAINS'.			generated
-LITERAL_AGG	none			not in the published list, 2026-04-16	no sample: Calcite's inference types the aggregate over no fields of the probe's row			generated
+LITERAL_AGG	none			not in the published list, 2026-04-16	no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types			generated
 -#MINUS_DATE2	stored-form rewrite	DATETIMEADD	-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)		refuses: Unsupported literal type 'INTERVAL_DAY'.		PR 8	review of the published list
 $RECURSIVE_PATH_APPEND	none			not in the published list, 2026-04-16	refuses: Unsupported function '$RECURSIVE_PATH_APPEND'.			generated
 $THROW_UNLESS	none			not in the published list, 2026-04-16	refuses: Unsupported function '$THROW_UNLESS'.			generated
@@ -861,7 +861,7 @@ CLR_FT_CONTAINS	rename	FULLTEXTCONTAINS			writes (filter): FULLTEXTCONTAINS(c.t0
 CLR_FT_CONTAINS_ALL	rename	FULLTEXTCONTAINSALL			writes (filter): FULLTEXTCONTAINSALL(c.t0, @p0)		PR 6	today's spelling
 CLR_FT_CONTAINS_ANY	rename	FULLTEXTCONTAINSANY			writes (filter): FULLTEXTCONTAINSANY(c.t0, @p0)		PR 6	today's spelling
 CLR_FT_SCORE	rename	FULLTEXTSCORE			writes (rank): FULLTEXTSCORE(c.t0, @p0)		PR 6	today's spelling
-CLR_FT_RRF	rename	RRF			writes (rank): RRF(c.t0, @p0)		PR 6	today's spelling
+CLR_FT_RRF	rename	RRF			writes (rank): RRF(c.n0, @p0)		PR 6	today's spelling
 CLR_FT_PHRASE	value itself		$0		writes (a full-text keyword's term): c.t0		PR 6	today's spelling
 CLR_FT_FUZZY	bound value	{object}	{"term": $0, "distance": $1}		writes (a full-text keyword's term): @p0		PR 6	today's spelling
 	composition	STRINGEQUALS	=(LOWER($0), LOWER($1)) -> STRINGEQUALS($0, $1, true)				PR 7	TODO.md:885
