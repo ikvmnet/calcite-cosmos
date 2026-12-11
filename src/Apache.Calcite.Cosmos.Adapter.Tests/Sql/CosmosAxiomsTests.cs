@@ -385,9 +385,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             const string Columns = "Calcite.ColumnReadsWholeNumbersAsItsType", Compares = "Calcite.ScalarsCompareByValue";
             (CalciteEvaluator, string, string, string)[] reads =
             [
-                (CalciteEvaluator.Typed, "TINYINT", "NumberReads=value", Columns),
+                (CalciteEvaluator.Typed, "TINYINT", "NumberReads=value", Columns), (CalciteEvaluator.Typed, "REAL", "NumberReads=float", Columns),
                 .. new[] { ("SMALLINT", "NumberReads=value"), ("INTEGER", "NumberReads=value"), ("BIGINT", "NumberReads=value"), ("FLOAT", "NumberReads=double"),
-                    ("DOUBLE", "NumberReads=double"), ("REAL", "NumberReads=float"), ("BOOLEAN", "BooleanPoint") }
+                    ("DOUBLE", "NumberReads=double"), ("BOOLEAN", "BooleanPoint") }
                     .SelectMany(t => new[] { Columns, Compares }.Select(row => (CalciteEvaluator.Typed, t.Item1, t.Item2, row))),
                 (CalciteEvaluator.NumberCast, "INTEGER", "NumberReads=value", Compares), (CalciteEvaluator.NumberCast, "BIGINT", "NumberReads=value", Compares),
                 (CalciteEvaluator.NumberCast, "DOUBLE", "NumberReads=double", "Calcite.CastOfTheAccessorParsesTheRendering"),

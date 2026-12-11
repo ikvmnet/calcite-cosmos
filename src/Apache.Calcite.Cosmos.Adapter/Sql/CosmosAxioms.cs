@@ -683,18 +683,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new(PredicateAtom.TypedReader("BOOLEAN"), CosmosReaderOrder.BooleanValue), new(PredicateAtom.CastReader("BOOLEAN", PredicateAtom.TextReader), CosmosReaderOrder.BooleanValue),
                 ],
                 // How each reading reads the numbers it compares: a SMALLINT, INTEGER or BIGINT reading and the text cast to INTEGER or
-                // BIGINT by the integer's value, a DOUBLE or FLOAT reading by its double and REAL by its float, and a BOOLEAN reading a
-                // boolean as itself; RETURNING INTEGER an int's box and RETURNING BIGINT a long's, each raising over a number the reader
-                // holds in another: 4294967296.0 raises under RETURNING BIGINT; RETURNING DOUBLE answering 0.1 and 1.5, numbers
-                // written with a point, as it raises over digits alone; and the text cast to INTEGER or BIGINT parsing an integer within
-                // the type, raising over 2147483648 and 9223372036854775808.
+                // BIGINT by the integer's value, a DOUBLE or FLOAT reading by its double, and a BOOLEAN reading a boolean as itself;
+                // RETURNING INTEGER an int's box and RETURNING BIGINT a long's, each raising over a number the reader holds in another:
+                // 4294967296.0 raises under RETURNING BIGINT; RETURNING DOUBLE answering 0.1 and 1.5, numbers written with a point, as it
+                // raises over digits alone; and the text cast to INTEGER or BIGINT parsing an integer within the type, raising over
+                // 2147483648 and 9223372036854775808.
                 Modes:
                 [
                     .. new[] { "SMALLINT", "INTEGER", "BIGINT" }.Select(type => TypedMode(type, ReadingMode.ByValue)),
                     .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.ByValue)),
                     .. new[] { "INTEGER", "BIGINT" }.Select(target => ParseMode(target, ReadingMode.Saturates)),
                     TypedMode("DOUBLE", ReadingMode.ByDouble), TypedMode("FLOAT", ReadingMode.ByDouble),
-                    TypedMode("REAL", ReadingMode.ByFloat), TypedMode("BOOLEAN", ReadingMode.BooleanPoint),
+                    TypedMode("BOOLEAN", ReadingMode.BooleanPoint),
                     TypedMode("INTEGER", ReadingMode.IntBox), TypedMode("BIGINT", ReadingMode.LongBox),
                     TypedMode("DOUBLE", ReadingMode.RaisesOverDigits),
                 ]),
