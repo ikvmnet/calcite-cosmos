@@ -232,6 +232,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosAxioms.Minus.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MINUS));
             CosmosAxioms.Multiply.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MULTIPLY));
             CosmosAxioms.Divide.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.DIVIDE));
+            CosmosAxioms.Mod.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MOD));
             CosmosAxioms.Power.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.POWER));
 
             var definition = CosmosRendering.Definition;

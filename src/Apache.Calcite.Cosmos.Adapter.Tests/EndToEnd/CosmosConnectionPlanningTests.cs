@@ -871,7 +871,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// service takes, is computed in process under both targets, nothing sent, and the statement fails as Calcite's plan
         /// fails, the test having no in-process body over anything but a path's <c>JSON_VALUE</c> or <c>JSON_QUERY</c>
         /// (Appendix B.5): the column is the document's JSON text, of which neither graph reads an atom. Each was sent as the
-        /// test of <c>c</c>, which answered. Beside <c>MOD</c>, a term the plan does not read, the condition is the older
+        /// test of <c>c</c>, which answered. Beside <c>FLOOR</c>, a term the plan does not read, the condition is the older
         /// writer's and is written whole, as before (<c>TODO.md</c>).
         /// </summary>
         [Theory]
@@ -902,16 +902,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 using (var source = Open(null, new RecordingExecutor(kept), target, functions: true))
                 using (var connection = source.OpenConnection())
                 {
-                    var predicate = $"{test}(c.\"DOC\") OR MOD({N}, 2) = 0";
+                    var predicate = $"{test}(c.\"DOC\") OR FLOOR({N}) = 0";
                     var run = () => Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", []);
                     run.Should().NotThrow($"{target}: {predicate} is written whole");
-                    kept.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({test}(c) OR ((c.n % @p", $"{target}: {predicate}");
+                    kept.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({test}(c) OR (FLOOR(c.n) = @p", $"{target}: {predicate}");
                 }
             }
         }
 
         /// <summary>
-        /// In a condition the adapter's older writer keeps whole, beside <c>MOD</c>, a term the plan does not read (Chapter
+        /// In a condition the adapter's older writer keeps whole, beside <c>FLOOR</c>, a term the plan does not read (Chapter
         /// 23), a type test with no in-process body is written as before and answered where Calcite's plan fails (Appendix
         /// B.5): of a parameter on Azure, sent as the test of <c>@p0</c>, the emulator computing the condition in process and
         /// failing as Calcite's plan does; and of a promoted column under both targets. Alone, each fails as Calcite's plan
@@ -931,7 +931,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 })
                 {
                     object?[] values = test.Contains('?', StringComparison.Ordinal) ? ["bound"] : [];
-                    foreach (var (predicate, kept) in new[] { ($"{test} OR MOD({N}, 2) = 0", true), (test, false) })
+                    foreach (var (predicate, kept) in new[] { ($"{test} OR FLOOR({N}) = 0", true), (test, false) })
                     {
                         var sql = $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}";
                         var sent = new System.Collections.Generic.List<string>();
@@ -941,7 +941,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         if (kept && spelled is not null)
                         {
                             run.Should().NotThrow($"{target}: {predicate} is written whole");
-                            sent.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({spelled} OR ((c.n % @p", $"{target}: {predicate}");
+                            sent.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({spelled} OR (FLOOR(c.n) = @p", $"{target}: {predicate}");
                         }
                         else
                         {

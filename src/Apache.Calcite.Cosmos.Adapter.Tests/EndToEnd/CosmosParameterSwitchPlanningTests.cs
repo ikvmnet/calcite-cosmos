@@ -181,7 +181,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A conjunct holding a term the plan does not read, a function such as <c>MOD</c>, is the translator's whole under
+        /// A conjunct holding a term the plan does not read, a function such as <c>FLOOR</c>, is the translator's whole under
         /// both targets, as one beside a <c>UUID</c> cast compared with a parameter is, so a
         /// comparison the rendering graph declines where the conjunct is its own is written in it as before: a
         /// <c>TINYINT</c> ordering against a parameter, which answers where Calcite fails, <c>RETURNING TINYINT</c> boxing no
@@ -196,8 +196,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var containers = RenderingInputs.Containers.Select(c => c.WithServiceTarget(target)).ToArray();
                 foreach (var (predicate, written, type) in new[]
                 {
-                    ("MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 2) = 0 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING TINYINT) < ?", "OR (c.k < @p", org.apache.calcite.sql.type.SqlTypeName.TINYINT),
-                    ("MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 3) = 1 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING REAL) > ?", "OR (c.k > @p", org.apache.calcite.sql.type.SqlTypeName.REAL),
+                    ("FLOOR(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER)) = 0 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING TINYINT) < ?", "OR (c.k < @p", org.apache.calcite.sql.type.SqlTypeName.TINYINT),
+                    ("FLOOR(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER)) = 1 OR JSON_VALUE(c.\"DOC\", '$.k' RETURNING REAL) > ?", "OR (c.k > @p", org.apache.calcite.sql.type.SqlTypeName.REAL),
                     ("-JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER) > ?", "((-c.k) > @p", org.apache.calcite.sql.type.SqlTypeName.INTEGER),
                 })
                 {
@@ -234,7 +234,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var (alone, _) = Plan($"SELECT c.\"id\" FROM reversed AS c WHERE {comparison}", container);
             ReadsInProcess(alone).Should().BeTrue($"{comparison} is Calcite's where the conjunct is the plan's: {alone}");
 
-            var predicate = $"{comparison} OR MOD(JSON_VALUE(c.\"DOC\", '$.i' RETURNING INTEGER), 2) = 0";
+            var predicate = $"{comparison} OR FLOOR(JSON_VALUE(c.\"DOC\", '$.i' RETURNING INTEGER)) = 0";
             var (plan, queries) = Plan($"SELECT c.\"id\" FROM reversed AS c WHERE {predicate}", container);
             ReadsInProcess(plan).Should().BeFalse($"{predicate} is the translator's: {plan}");
             queries.Single().Sql.Should().Contain(written, $"{predicate} is written whole");
@@ -269,7 +269,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     Slots(queries).Should().BeEmpty($"{target}: {predicate} sends no slot of its parameter");
                 }
 
-                var (kept, written) = Plan($"SELECT c.\"id\" FROM ordering AS c WHERE {Doc} > ? OR MOD(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER), 2) = 0", containers);
+                var (kept, written) = Plan($"SELECT c.\"id\" FROM ordering AS c WHERE {Doc} > ? OR FLOOR(JSON_VALUE(c.\"DOC\", '$.k' RETURNING INTEGER)) = 0", containers);
                 ReadsInProcess(kept).Should().BeFalse($"{target}: the condition is the older writer's: {kept}");
                 written.Single().Sql.Should().Contain("((c > @p0) OR", $"{target}: the condition is written whole");
             }
@@ -554,6 +554,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var (sent, sentQueries) = Plan("SELECT c.\"id\" FROM kinds AS c WHERE JSON_VALUE(c.\"DOC\", '$.n' RETURNING TINYINT) = ?", container);
                 ReadsInProcess(sent).Should().BeFalse($"{target}: the equality over a declared integer is the service's: {sent}");
                 sentQueries.Single().Sql.Should().Contain("(c.n = @p0)", $"{target}");
+            }
+        }
+
+        /// <summary>
+        /// A remainder compared is computed in process under both targets, against a literal or a parameter, by a zero
+        /// divisor and over a <c>BIGINT</c>, as the rows measured for the service's <c>%</c> say: they part from Calcite over
+        /// a number, Calcite raising at a zero divisor and Azure answering <c>%</c> of 2^63 - 1 by 2 as 0, and no key of a
+        /// number has a magnitude yet, so the plan proves no form of one and sends only the path's presence, which Calcite's
+        /// null over an absent path implies. Each was written whole as the service's <c>%</c> while <c>MOD</c> had no spelling
+        /// and its comparison was an opaque term (a correctness fix). Selected, a remainder is still written as the service's
+        /// <c>%</c>, as every arithmetic operator in a column is until the column's own reading decides it (<c>TODO.md</c>).
+        /// </summary>
+        [Fact]
+        public void ARemainderComparedIsComputedInProcessByTheRowsMeasuredForPercent()
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)", B = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING BIGINT)";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Kinds(target);
+                foreach (var predicate in new[] { $"MOD({N}, 3) = 1", $"MOD({N}, 3) = ?", $"MOD({N}, CAST(? AS INTEGER)) = 1", $"MOD({N}, 0) = 0", $"MOD({B}, 2) = 0" })
+                {
+                    var (plan, queries) = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE {predicate}", container);
+                    plan.Should().Contain("ClrCursorCalc", $"{target}: {predicate} is Calcite's: {plan}");
+                    queries.Single().Sql.Should().NotContain("%", $"{target}: {predicate} sends no remainder").And.Contain("IS_DEFINED(c.n)", $"{target}: {predicate} sends the presence it implies");
+                    Slots(queries).Should().BeEmpty($"{target}: {predicate} sends no slot of its parameter");
+                }
+
+                var (selected, selectedQueries) = Plan($"SELECT MOD({N}, 3) FROM kinds AS c", container);
+                selectedQueries.Single().Sql.Should().Contain("% @p0)", $"{target}: the selected remainder is written as the service's %: {selected}");
             }
         }
 

@@ -111,6 +111,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         internal const string Plus = "+#PLUS", Minus = "-#MINUS", Multiply = "*#MULTIPLY", Divide = "/#DIVIDE", Power = "POWER#POWER";
 
+        /// <summary>
+        /// The key of <c>MOD</c>, whose rows were measured as the service's <c>%</c>: Calcite converts SQL's <c>%</c> into
+        /// <c>MOD</c> before any Rex is read, so a remainder reaches the rows only by <c>MOD</c>'s key.
+        /// </summary>
+        internal const string Mod = "MOD";
+
         // An outcome's targets, those that ran its own witnesses: one alone where the two answered apart.
         const CosmosAxiomTarget Both = CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Emulator = CosmosAxiomTarget.Emulator, Azure = CosmosAxiomTarget.Azure;
 
@@ -384,7 +390,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 FunctionOutcomes:
                 [
                     .. new[] { "INTEGER", "BIGINT", "DECIMAL", "DOUBLE" }.SelectMany(type =>
-                        new[] { (Plus, CosmosFunctionAnswer.Differs), (Minus, CosmosFunctionAnswer.Differs), (Multiply, CosmosFunctionAnswer.Fails), (Divide, CosmosFunctionAnswer.Fails), ("%", CosmosFunctionAnswer.Differs) }
+                        new[] { (Plus, CosmosFunctionAnswer.Differs), (Minus, CosmosFunctionAnswer.Differs), (Multiply, CosmosFunctionAnswer.Fails), (Divide, CosmosFunctionAnswer.Fails), (Mod, CosmosFunctionAnswer.Differs) }
                             .SelectMany(op => Arithmetic(op.Item1, type, op.Item2))),
                 ]),
             new("Service.OutOfDomainArithmeticFailsTheStatement",

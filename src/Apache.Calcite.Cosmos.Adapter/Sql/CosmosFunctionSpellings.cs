@@ -321,6 +321,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // The checked, the unary and the datetime operators of these names are other operators, and spelled nowhere.
                 case CosmosAxioms.Plus or CosmosAxioms.Minus or CosmosAxioms.Multiply or CosmosAxioms.Divide or "%" when operands.Length == 2:
                     return $"({operands[0]} {CosmosOperatorKey.NameOf(call.Function)} {operands[1]})";
+                // MOD is the service's infix %, whose typed rows it is read by: Calcite converts SQL's % into MOD, so every
+                // remainder a plan carries is MOD's.
+                case CosmosAxioms.Mod when operands.Length == 2:
+                    return $"({operands[0]} % {operands[1]})";
             }
 
             if (call.Function.StartsWith("TRIM", StringComparison.Ordinal) || DirectFunctions.TryGetValue(call.Function, out var mapping) == false || operands.Length < mapping.MinArgs || operands.Length > mapping.MaxArgs)

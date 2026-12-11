@@ -109,6 +109,41 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             CosmosRendering.Definition.FunctionNames.Should().NotContain(name => name.Operator == @checked.Function, "no row is of the checked sum");
         }
 
+        /// <summary>
+        /// A remainder is read by the rows measured as the service's <c>%</c>. Calcite converts SQL's <c>%</c>, which a
+        /// conformance such as <c>LENIENT</c> admits, into <c>MOD</c> before any Rex is read, and the rows were measured of
+        /// <c>MOD</c> written as the service's <c>%</c>, so they are filed under <c>MOD</c>'s key at each type they measured,
+        /// and none under the key of <c>%</c>, which no plan carries. <c>MOD</c> over a typed reading is a place of its own,
+        /// spelled as the service's <c>%</c>, whose typed rows the rendering graph reads; compared, it is a comparison the
+        /// graph owns rather than an opaque term. While the rows were filed under <c>%</c> and <c>MOD</c> had no spelling, the
+        /// rows were reached by no statement and every comparison of a remainder was the older translator's, sent whole.
+        /// </summary>
+        [Fact]
+        public void ModIsReadByTheRowsMeasuredForPercent()
+        {
+            CosmosAxioms.Mod.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MOD));
+            var builder = new Apache.Calcite.Data.CalciteConnectionStringBuilder { Conformance = "LENIENT" };
+            using (var connection = new Apache.Calcite.Data.CalciteConnection(builder.ConnectionString))
+            {
+                connection.Open();
+                var name = Measurements.MaterialisedTable.Of(SqlTypeName.INTEGER, ["7"]).AddTo(connection);
+                using var explain = connection.CreateCommand();
+                explain.CommandText = $"EXPLAIN PLAN FOR SELECT \"v\" % 2 FROM \"{name}\"";
+                ((string?)explain.ExecuteScalar()).Should().Contain("MOD(").And.NotContain("%", "SQL's % is planned as MOD");
+            }
+
+            var names = CosmosRendering.Definition.FunctionNames;
+            names.Where(name => name.Operator == CosmosAxioms.Mod).Select(name => (name.Type, name.Name)).Should().BeEquivalentTo(
+                new[] { "INTEGER", "BIGINT", "DECIMAL", "DOUBLE" }.Select(type => ((string?)type, CosmosAxioms.Mod + ":" + type)));
+            names.Should().NotContain(name => name.Operator == CosmosOperatorKey.Of(SqlStdOperatorTable.PERCENT_REMAINDER), "no plan carries %, which Calcite converts into MOD");
+
+            var mod = One(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.MOD, JsonValue("n", SqlTypeName.INTEGER), Num(3)), Num(1))).Should().BeOfType<SqlPredicate.Compare>()
+                .Which.Left.Should().BeOfType<SqlValue.Call>().Subject;
+            mod.Function.Should().Be(CosmosAxioms.Mod);
+            mod.Type.Should().Be("INTEGER");
+            mod.Spelled.Should().Be("($[\"n\"] % integer|3)", "the service spells MOD as its infix %");
+        }
+
         [Fact]
         public void AnEqualityOverTheAccessorComparesItsText()
         {

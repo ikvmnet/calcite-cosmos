@@ -520,7 +520,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 var x = $"CAST(s AS {type})";
                 var name = type.Split('(')[0];
                 return new[] { (CosmosAxioms.Plus, $"{x} + CAST(1 AS {type})", "s + 1"), (CosmosAxioms.Minus, $"{x} - CAST(1 AS {type})", "s - 1"), (CosmosAxioms.Multiply, $"{x} * CAST(2 AS {type})", "s * 2"),
-                        (CosmosAxioms.Divide, $"{x} / CAST(2 AS {type})", "s / 2"), (CosmosAxioms.Divide, $"{x} / CAST(0 AS {type})", "s / 0"), ("%", $"MOD({x}, CAST(2 AS {type}))", "s % 2") }
+                        (CosmosAxioms.Divide, $"{x} / CAST(2 AS {type})", "s / 2"), (CosmosAxioms.Divide, $"{x} / CAST(0 AS {type})", "s / 0"), (CosmosAxioms.Mod, $"MOD({x}, CAST(2 AS {type}))", "s % 2") }
                     .Select(f => new CosmosFunctionSpelling(f.Item1 + ":" + name, FunctionKey.Every, f.Item2, f.Item3));
             }),
         ];

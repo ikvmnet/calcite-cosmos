@@ -3484,7 +3484,7 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared)
+  `TRY_CAST`, geography, full text, a function the plan does not read such as `FLOOR`, a `CASE` whose value is compared)
   or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
   rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
   translator refuses, a parse among them, takes its conjunct into process whole. The partition key's `VARIANT` ordered
@@ -4221,18 +4221,20 @@ across documents* and *A join of a container to itself* is the record.
   no input and held by no round trip. It lands with the first weakening that holds one, or with the affix's guarded
   template: `LIKE` over the reading the atom was judged over, or a call of `CosmosOperators`, whichever the loader reads
   back, which the printer's round trip then holds.
-- **No function row names `MOD`, `ABS`, `CEIL`, `FLOOR` or `SIGN`** — *small, a measurement; run 1 measured the rows as they stood.* Each is opaque to S, so
-  their 10 generated pushes are Unproven under both sets, and one real push of the suite's under `Emulator`. Each is a function row,
-  Calcite's measured here and the service's on each target.
-- **`MOD` compared is overridden by name under the emulator rule** — *small.* The owner overrode `MOD`'s one push
-  (`c.k % 3`), and 3 real pushes under `Emulator` of a raw column against a text, by name under the emulator rule
-  (2026-11-03): a *stopgap*. The second shape is a pair since 3B, a raw value read through a column being of the
+- **No function row names `ABS`, `CEIL`, `FLOOR` or `SIGN`** — *small, a measurement; run 1 measured the rows as they stood.* Each is opaque to S, so
+  their generated pushes are Unproven under both sets. Each is a function row, Calcite's measured here and the service's
+  on each target. `MOD` has its rows, those measured as the service's `%`, filed under its key (DESIGN.md, *Everything
+  that reads a call reads it by its key*).
+- **A raw column against a text is overridden by name under the emulator rule** — *small.* The owner overrode 3 real
+  pushes under `Emulator` of a raw column against a text by name under the emulator rule (2026-11-03): a *stopgap*. The
+  shape is a pair since 3B, a raw value read through a column being of the
   column's type (DESIGN.md, *A raw value read through a column is of the column's type*): the order differential's
   `<=($1, JSON_VALUE($0, '$.e'))`, `id` against `e`, is proved and sent under both sets over `orders_ascii`, whose
   declarations keep both strings below U+D800 and free of U+0000, as
   `CosmosDeclaredFactPlanningTests.ARawFieldComparedWithATextIsSentWhereTheDeclarationsProveIt` plans it. An `ANY` or a
-  `VARIANT` column against a text is two kinds, and still no pair. The census that would show a `Production` push of
-  `MOD`'s went at h16, so the stopgap ends with `MOD`'s function row, held by a planner test of its shape.
+  `VARIANT` column against a text is two kinds, and still no pair. The same stopgap overrode `MOD`'s one push
+  (`c.k % 3`) until `MOD`'s function rows were reached: a remainder compared is computed in process under both targets
+  (`CosmosParameterSwitchPlanningTests.ARemainderComparedIsComputedInProcessByTheRowsMeasuredForPercent`).
 - **Q3's declines are accepted by name; a magnitude class would recover them** — *medium, after 3A.* The owner accepted
   (2026-11-03) the 43 `Production` and 50 `Emulator` pushes S declines for integer overflow, an `INTEGER` column with a
   small integer added, subtracted or multiplied, then compared or null-tested, a ternary's arm among them, and the one

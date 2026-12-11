@@ -8099,8 +8099,15 @@ operator tables are fixed for the process: a raw fact, the same for every schema
 measured under a shared name are filed under the operator they measured: the arithmetic of numbers under `+#PLUS`,
 `-#MINUS`, `*#MULTIPLY` and `/#DIVIDE`, the string `REVERSE` under `REVERSE#REVERSE`, MySQL's and BigQuery's `CONCAT`
 under `CONCAT#CONCAT_FUNCTION`, and the two that read a null as empty, PostgreSQL's and SQL Server's and Oracle's, each
-under its own key with rows of its own. Each measurement's forms are held to convert to the operator its key names,
-under the library it was measured with. The strictness rows are keyed alike (*Strictness from rows*, above). The
+under its own key with rows of its own. The remainder's rows, measured of `MOD` written as the service's `%`, are filed
+under `MOD`, since Calcite converts SQL's `%` into `MOD` before any Rex is read and no plan carries `%`; `MOD` is spelled
+as the service's `%`, so a remainder compared is a place S reads, and declines while its rows say it parts from Calcite
+(a zero divisor, which Calcite raises at; 2^63 - 1 by 2 on Azure). Filed under `%`, with `MOD` unspelled, they were
+reached by no statement, and every comparison of a remainder was an opaque term the translator wrote whole. A
+remainder the translator writes, in a column, an order or a conjunct it keeps, is still the service's `%`, as `+` is
+there until the column switch (h36): its column bridge asks S's image only of a function rows name alone, and
+arithmetic's rows are typed (*Integer overflow is computed, not wrapped*). Each measurement's forms are held to
+convert to the operator its key names, under the library it was measured with. The strictness rows are keyed alike (*Strictness from rows*, above). The
 spelling table is keyed by operator, and the translator finds a function by its key: the checked sum, Spark's `REVERSE`
 and PostgreSQL's `POWER`, which no row measured, have no spelling and are computed in Calcite, and a host's function
 named like a built-in is the host's, which nothing spells, so a connection computes it with the host's body and sends

@@ -55,7 +55,7 @@ each is sent as the weakening proved for it and rechecked.
 | --- | --- |
 | `=`, `<>`, `<`, `<=`, `>`, `>=` | the same operators (`<>` as `!=`) — subject to 8.3 |
 | `AND`, `OR`, `NOT` | the same, with guards that keep SQL's three-valued logic (8.4) |
-| `+`, `-`, `*`, `%`, unary `-` | the same |
+| `+`, `-`, `*`, `%`, unary `-` | the same, but a remainder compared in a filter runs in process (8.8) |
 | `/` | the same, where Calcite computes the quotient as a `DOUBLE`; an integer or `DECIMAL` division runs in process |
 | `x IS NULL` | `(NOT IS_DEFINED(x) OR IS_NULL(x))`, and over an accessor whatever else it reads as null (8.4) |
 | `x IS NOT NULL` | `(IS_DEFINED(x) AND NOT IS_NULL(x))`, likewise |
@@ -540,7 +540,7 @@ declared strings stay below U+D800 (an `enum` or a `pattern`, Chapter 14.4), tha
 string that compares so with the value, as against text a number renders as (8.3); for `<>`,
 `(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
 condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
-through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `MOD`, a `CASE` whose
+through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `FLOOR`, a `CASE` whose
 value is compared or tested — is the exception, written whole as the adapter wrote it before (Chapter 23).
 So a comparison the plan cannot prove is computed in process where it was sent: a `REAL` one over a
 property that may hold a number, which Calcite compares as floats where the service compares the double it
@@ -706,6 +706,7 @@ documents it has to read.
 | a column computed from parameters alone, such as `UPPER(CAST(? AS VARCHAR))` | the service would hand back what it was sent, and a parameter holding a lone surrogate could not be sent |
 | an integer or `DECIMAL` division | Calcite truncates or rounds in the operands' type; the service divides in doubles |
 | `+`, `-`, `*` or `%` with a decimal fraction, such as `price * 1.1` | Calcite computes it exactly; the service in doubles, where `1.1` is not exact |
+| `%` or `MOD` compared in a filter, `MOD(n, 3) = 1`, but in a condition the adapter's older writer keeps (Chapter 23) | Calcite raises at a zero divisor, where the service does not, and Azure takes a `BIGINT`'s remainder in doubles past 2^53; only the property's presence is sent. A selected remainder is sent, as a selected sum is |
 | a comparison selected, grouped by, or compared with something, where it can be null | the service's comparison is false where SQL's is null (8.4) |
 | `<`, `<=`, `>`, `>=` or `=` between a computed value — arithmetic, a function, a `CASE` — and a path or another computed value, where either side may be null | where SQL reads null the service may hold a JSON null or another value, and compares it: a `CASE` writing `NULL` against a null property is true there |
 | `GROUP BY` or `DISTINCT` over `JSON_VALUE`, where the path is not declared a string | Calcite groups the text, the service the value — `30` and `"30"` are one group or two (Chapter 10) |

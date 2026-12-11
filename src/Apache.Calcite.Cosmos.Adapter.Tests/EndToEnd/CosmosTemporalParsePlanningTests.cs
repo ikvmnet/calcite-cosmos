@@ -975,7 +975,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             inProcess.Should().Contain("ClrCursorFilter", "the comparison is Calcite's: " + inProcess);
             alone.Parameters.Select(p => p.Value).OfType<Adapter.Sql.CosmosDynamicValue>().Should().BeEmpty("no slot reads the parameter: " + alone.Sql);
 
-            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP) OR MOD(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER), 2) = 0""", DatePattern);
+            var (query, plan) = PlanParameter($"""CAST({At} AS TIMESTAMP) {op} CAST(? AS TIMESTAMP) OR FLOOR(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER)) = 0""", DatePattern);
 
             query.Sql.Should().Contain(rendered, query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);
@@ -992,7 +992,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [Fact]
         public void ADateParameterAgainstADateCastIsWrittenAsTheStoredDate()
         {
-            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE) OR MOD(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER), 2) = 0""", DatePattern);
+            var (query, plan) = PlanParameter($"""CAST({At} AS DATE) < CAST(? AS DATE) OR FLOOR(JSON_VALUE(c."DOC", '$.n' RETURNING INTEGER)) = 0""", DatePattern);
 
             query.Sql.Should().Contain("(c.at < @p0)", query.Sql);
             plan.Should().NotContain("ClrCursorFilter", plan);
