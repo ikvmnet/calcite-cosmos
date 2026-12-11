@@ -1000,6 +1000,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             CanTranslate(Translator(), node).Should().BeFalse();
         }
 
+        /// <summary>
+        /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> are never written as a
+        /// subscript, at any index, as a value, a test or a column. They share <c>ITEM</c>'s kind, each at a base of its own,
+        /// and each raises where a path reads undefined: over a value that is not an array, and <c>SAFE_OFFSET</c> at the
+        /// array's length, whatever its flag says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>).
+        /// So each is computed in process. While every item call was written from one, <c>OFFSET(c, 1)</c> was <c>c[0]</c>,
+        /// the element <c>OFFSET</c> names <c>0</c>. <c>ITEM</c> itself is still the path's subscript, from one.
+        /// </summary>
+        [Fact]
+        public void AnOffsetIsNeverWrittenAsAnItem()
+        {
+            Translate(Call(SqlStdOperatorTable.ITEM, Ref(2, SqlTypeName.ANY), Num(1))).Should().Be("c[0]");
+
+            foreach (var op in new[] { SqlLibraryOperators.OFFSET, SqlLibraryOperators.ORDINAL, SqlLibraryOperators.SAFE_OFFSET, SqlLibraryOperators.SAFE_ORDINAL })
+                foreach (var index in new[] { 0, 1, 2 })
+                {
+                    var item = Call(op, Ref(2, SqlTypeName.ANY), Num(index));
+                    Translator().Invoking(translator => translator.TranslateValue(item)).Should().Throw<CosmosTranslationException>()
+                        .WithMessage($"{op.getName()} *computed in process.");
+                    Translator().TryTranslateConjunct(Call(SqlStdOperatorTable.IS_NOT_NULL, item), out _).Should().BeFalse("{0} is no path to test", item);
+                    Translator().TryTranslateProjection(item, out _, out _).Should().BeFalse("{0} is no path to project", item);
+                }
+        }
+
+        /// <summary>
+        /// <c>StringToArray</c> over a <c>JSON_VALUE</c> is the service's function over the text, no path, so it is held to
+        /// what every function over a rendering is: written where the container declares the path a string, whose text is
+        /// the value the service hands the function, and refused where nothing does, since a stored number renders as
+        /// text the service never sees. While any accessor beneath it was elided, the call was taken for an address and
+        /// written past that check.
+        /// </summary>
+        [Fact]
+        public void StringToArrayOverATextIsWrittenOnlyOverADeclaredString()
+        {
+            var text = _rex.makeCall(_types.createSqlType(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str("$.name")));
+            var parsed = Call(CosmosOperators.StringToArray, text);
+
+            Declared(new JsonClaim.OfType(JsonType.String)).TranslateValue(parsed).Should().Be("StringToArray(c.name)");
+            Translator().Invoking(translator => translator.TranslateValue(parsed)).Should().Throw<CosmosTranslationException>()
+                .WithMessage("JSON_VALUE read as text is the rendering of the value at the path*");
+        }
+
         // ── Refusal ───────────────────────────────────────────────────────────────
 
         /// <remarks>

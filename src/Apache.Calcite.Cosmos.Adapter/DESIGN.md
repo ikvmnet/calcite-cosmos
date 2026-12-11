@@ -8114,6 +8114,25 @@ the adapter's own but the type tests, are `Bodiless` rows of the rendering defin
 rows, and the split rule, the loader and the column gate ask whether an expression holds one through the key: a schema's
 wrapping of one is the operator it wraps, whatever case its name was written in. The theory reads none of them yet.
 
+**An item is read at its own base, and an array only out of a fragment.** Path resolution (`Sql/CosmosRexPaths.cs`)
+knows two calls by identity. An item addresses an element or a member only where its operator is `ITEM` itself
+(`CosmosRexShapes.IsPathItem`), its index read less `ITEM`'s own offset, 1, since the service counts from 0. BigQuery's
+`OFFSET`, `ORDINAL`, `SAFE_OFFSET` and `SAFE_ORDINAL` share its kind and its class, each at a base of its own, and each
+raises where a path reads undefined. Measured at the running build, all four raise over a value that is not an array,
+`OFFSET` and `ORDINAL` past either end, and `SAFE_OFFSET` at the array's length and one past it, whatever its flag says
+(`CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn`). So none of them addresses a path, the translator
+writes none, and Calcite computes each; the crossing's element access, under its caveat, is the candidate for the pull
+request whose facts prove a base an array and an index within it. `StringToArray` is elided to the path beneath it
+only where it is the adapter's operator, however a schema declared it, over a plain `JSON_QUERY`
+(`CosmosRexShapes.IsArrayFromJson`): the fragment's text is the array, and the service's `StringToArray` is undefined
+over one. Over a `JSON_VALUE`, null over an array, it is the service's function, which parses the string the path holds.
+It is no address there, so the translator holds it to what any function over a rendering is held to: written where the
+container declares the path a string, and otherwise refused, after which a statement holding it fails, since it has no
+body in Calcite; so `UNNEST(StringToArray(JSON_VALUE(…)))` traverses nothing at the service
+(`CosmosPredicateLoaderTests.AnItemIsReadAtItsOwnBase`, `CosmosPredicateLoaderTests.StringToArrayOverATextIsNoPath`,
+`CosmosRexTranslatorTests.AnOffsetIsNeverWrittenAsAnItem`,
+`CosmosRexTranslatorTests.StringToArrayOverATextIsWrittenOnlyOverADeclaredString`).
+
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
 `OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every
 key any rule finds a candidate Cosmos form for: the published function, operator or keyword its name is; what the

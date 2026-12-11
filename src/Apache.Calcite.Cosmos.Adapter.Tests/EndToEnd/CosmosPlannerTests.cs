@@ -677,18 +677,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// <c>StringToArray</c> over anything but an accessor is the service's own function and is
-        /// rendered, not elided.
+        /// <c>StringToArray</c> over anything but a <c>JSON_QUERY</c> is the service's own function and is
+        /// not elided, so nothing traverses the path.
         /// </summary>
         /// <remarks>
         /// The restriction that keeps the elision honest. A caller naming a path that genuinely holds
-        /// a string means Cosmos's function and means it to run; only the composition with an accessor
-        /// names an array that is already an array.
+        /// a string means Cosmos's function and means it to run; only the composition with a
+        /// <c>JSON_QUERY</c>, whose text is the fragment's, names an array that is already an array.
+        /// A <c>JSON_VALUE</c>'s text is a scalar's and null over an array, so over one, however it is
+        /// read, the call parses the string the path holds, and a traversal of the path would read the
+        /// elements of an array the statement names nothing of.
         /// </remarks>
-        [Fact]
-        public void StringToArrayOverAnythingButAnAccessorDoesNotTraverse()
+        [Theory]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.tags') AS VARCHAR)")]
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.tags')")]
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.tags' RETURNING VARCHAR)")]
+        public void StringToArrayOverAnythingButAJsonQueryDoesNotTraverse(string text)
         {
-            var plan = Plan(PlanToAsync("SELECT c.\"id\" FROM products AS c, UNNEST(StringToArray(CAST(JSON_VALUE(c.\"DOC\", '$.tags') AS VARCHAR))) AS t"));
+            var plan = Plan(PlanToAsync($"SELECT c.\"id\" FROM products AS c, UNNEST(StringToArray({text})) AS t"));
 
             plan.Should().NotContain("CosmosUnnest", "the operand names a string, so the call is the service's own function rather than an address: " + plan);
         }

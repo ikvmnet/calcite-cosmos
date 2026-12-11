@@ -150,6 +150,93 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             percent.Spelled.Should().Be("($[\"n\"] % integer|3)", "a call of % is a place no row names, not an opaque term written whole");
         }
 
+        /// <summary>
+        /// An item is read at its own operator's base and safety. <c>ITEM</c> counts from one and is null wherever a path
+        /// reads undefined, so <c>ITEM(tags, 1)</c> is the path's first element and <c>ITEM(tags, 0)</c> no path at all.
+        /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> share its kind and class, each
+        /// at a base of its own, and each raises where a path reads undefined: over a value that is not an array, and
+        /// <c>SAFE_OFFSET</c> at the array's length, whatever its flag says
+        /// (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>). So none is read as a path at any
+        /// index: each is a call keyed by its own operator, which no spelling writes, a type test over it a test of that call,
+        /// and its <c>IS NOT NULL</c> an opaque term.
+        /// While every item call was read from one, <c>OFFSET(tags, 1)</c> was the first element, which <c>OFFSET</c> names
+        /// <c>0</c>.
+        /// </summary>
+        [Fact]
+        public void AnItemIsReadAtItsOwnBase()
+        {
+            var tags = _rex.makeCall(Sql(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags")));
+            var paths = new CosmosRexPaths(_fields, spelled: false, _readings);
+            RexNode Item(org.apache.calcite.sql.SqlOperator op, long index) => Call(op, tags, Num(index));
+
+            One(Call(CosmosOperators.IsString, Item(SqlStdOperatorTable.ITEM, 1)))
+                .Should().Be(new SqlPredicate.TypeTest("IS_STRING", new SqlValue.Raw(P("tags").Element(0)) { Form = PredicateAtom.ItemForm }));
+            One(Call(CosmosOperators.IsString, Item(SqlStdOperatorTable.ITEM, 2)))
+                .Should().Be(new SqlPredicate.TypeTest("IS_STRING", new SqlValue.Raw(P("tags").Element(1)) { Form = PredicateAtom.ItemForm }));
+            paths.TryResolvePath(Item(SqlStdOperatorTable.ITEM, 1), out var first).Should().BeTrue();
+            first.Should().Be(CosmosPath.Root("c").Property("tags").Index(0));
+            paths.TryResolvePath(Item(SqlStdOperatorTable.ITEM, 0), out _).Should().BeFalse("ITEM names no element 0");
+
+            foreach (var op in new[] { SqlLibraryOperators.OFFSET, SqlLibraryOperators.ORDINAL, SqlLibraryOperators.SAFE_OFFSET, SqlLibraryOperators.SAFE_ORDINAL })
+                foreach (var index in new[] { 0L, 1L, 2L })
+                {
+                    var item = Item(op, index);
+                    paths.TryResolvePath(item, out _).Should().BeFalse("{0} raises where a path reads undefined", item);
+
+                    var tested = One(Call(CosmosOperators.IsString, item)).Should().BeOfType<SqlPredicate.TypeTest>().Which.Value.Should().BeOfType<SqlValue.Call>().Subject;
+                    tested.Function.Should().Be(CosmosOperatorKey.Of(op), "{0} is read as its own operator", item);
+                    tested.Spelled.Should().BeNull("no spelling writes {0}", op.getName());
+
+                    var statement = Load(Call(SqlStdOperatorTable.IS_NOT_NULL, item));
+                    statement.Conjuncts.Should().Equal(Opaque(0));
+                    statement.Opaques[0].Should().BeOfType<SqlValue.Call>().Which.Operands[0].Should().BeOfType<SqlValue.Call>()
+                        .Which.Function.Should().Be(CosmosOperatorKey.Of(op));
+                }
+        }
+
+        /// <summary>
+        /// <c>StringToArray</c> is the array at a path only over a <c>JSON_QUERY</c>, whose text is the fragment's. Over a
+        /// <c>JSON_VALUE</c>, read as text or as the raw value, it is the service's function, which parses a string the path
+        /// holds and is <c>undefined</c> over an array, where <c>JSON_VALUE</c> is null: so it addresses no path, and a test
+        /// of it is an opaque term. By the operator's identity, wherever it was declared: the schema's own declaration of it
+        /// is the adapter's operator, and a function merely named <c>StringToArray</c> is the host's. While any accessor
+        /// beneath it was elided, <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text names nothing of, and its
+        /// <c>IS NOT NULL</c> held where the path held an array.
+        /// </summary>
+        [Fact]
+        public void StringToArrayOverATextIsNoPath()
+        {
+            var paths = new CosmosRexPaths(_fields, spelled: false, _readings);
+            var query = _rex.makeCall(Sql(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.tags")));
+            var raw = _rex.makeCall(Sql(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags")));
+            var tags = CosmosPath.Root("c").Property("tags");
+
+            paths.TryResolvePath(Call(CosmosOperators.StringToArray, query), out var path).Should().BeTrue();
+            path.Should().Be(tags);
+            Load(Call(SqlStdOperatorTable.IS_NOT_NULL, Call(CosmosOperators.StringToArray, query))).Conjuncts.Should().ContainSingle()
+                .Which.Should().NotBeOfType<SqlPredicate.Opaque>("over a JSON_QUERY it is the array at the path");
+
+            foreach (var text in new[] { JsonValue("tags"), raw })
+            {
+                var parsed = Call(CosmosOperators.StringToArray, text);
+                paths.TryResolvePath(parsed, out _).Should().BeFalse("{0} parses the string the path holds", parsed);
+                One(Call(SqlStdOperatorTable.IS_NOT_NULL, parsed)).Should().BeOfType<SqlPredicate.Opaque>();
+            }
+
+            org.apache.calcite.sql.SqlOperator Wrapped(org.apache.calcite.schema.Function function) =>
+                new org.apache.calcite.sql.validate.SqlUserDefinedFunction(new org.apache.calcite.sql.SqlIdentifier("StringToArray", org.apache.calcite.sql.parser.SqlParserPos.ZERO),
+                    org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.ANY), null, null, function);
+
+            var declared = CosmosSchemaFunctions.Instance.get("StringToArray");
+            declared.size().Should().Be(1);
+            paths.TryResolvePath(Call(Wrapped((org.apache.calcite.schema.Function)declared.iterator().next()), query), out var schemas).Should().BeTrue("the schema's own declaration is the adapter's operator");
+            schemas.Should().Be(tags);
+            paths.TryResolvePath(Call(Wrapped(new CosmosSchemaFunction(CosmosOperators.StringToArray, 1)), query), out _).Should().BeFalse("a declaration this table does not hold is no schema's own");
+            var named = new org.apache.calcite.sql.SqlFunction("StringToArray", org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.ANY), null, OperandTypes.ANY,
+                org.apache.calcite.sql.SqlFunctionCategory.USER_DEFINED_FUNCTION);
+            paths.TryResolvePath(Call(named, query), out _).Should().BeFalse("a function merely named StringToArray may mean anything");
+        }
+
         [Fact]
         public void AnEqualityOverTheAccessorComparesItsText()
         {

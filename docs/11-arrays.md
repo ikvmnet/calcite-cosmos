@@ -66,7 +66,9 @@ among them, as Calcite's own rule evaluates it, and can fail there (Chapter 23).
 A traversal pushes the same way whichever accessor names the array — `JSON_QUERY(… RETURNING …
 ARRAY)` or `StringToArray(JSON_QUERY(…))` — because the adapter reads the path, not the function.
 Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that gives the right answer if a
-plan ever evaluates it in process.
+plan ever evaluates it in process. `StringToArray` over `JSON_VALUE` is not the array at the path:
+`JSON_VALUE` is null over an array, so the call is the service's function, which parses a string the
+path holds (11.4).
 
 Limits on what can share the statement:
 
@@ -94,6 +96,11 @@ need not be what the path holds: nothing of `(JSON_QUERY(c."DOC", '$.tags' RETUR
 is sent, and Calcite takes it over the document or over the array read as a column, whose elements
 are read as 11.1 says. Compare an element at the service through its JSON path. `ARRAY_SLICE` and
 `SUBSTRING`, which count from one, are adjusted for Cosmos's origin of zero.
+
+BigQuery's subscripts, `a[OFFSET(n)]`, `a[ORDINAL(n)]`, `a[SAFE_OFFSET(n)]` and `a[SAFE_ORDINAL(n)]`,
+are computed in process wherever they appear. Each fails the statement where the service's path
+would read nothing: all four over a value that is not an array, `OFFSET` and `ORDINAL` past either
+end, and `SAFE_OFFSET`, despite its name, at the array's length and one past it.
 
 An element holds whatever the document put there, and no declaration says otherwise: a schema states
 what a property holds, and none reaches an element. So a comparison of one read as text is decided as
@@ -127,7 +134,7 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
 | `ARRAY_SLICE(a, start, length)` | `ARRAY_SLICE(a, start - 1, length)` |
-| `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY` |
+| `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY`. Over `JSON_VALUE`, only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it |
 
 ```sql
 SELECT c."id" FROM "products" AS c

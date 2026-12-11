@@ -69,8 +69,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// A field reference, a field of this row's own correlation variable, a chain of constant <c>ITEM</c> accessors over
-        /// one, a plain SQL/JSON accessor, or <c>StringToArray</c> over one. Every clause that needs a path asks this, so a
-        /// spelling refused here is refused everywhere. See DESIGN.md, <i>The document column</i>.
+        /// one, a plain SQL/JSON accessor, or <c>StringToArray</c> over a plain <c>JSON_QUERY</c>. Every clause that needs a
+        /// path asks this, so a spelling refused here is refused everywhere. See DESIGN.md, <i>The document column</i>.
         /// </remarks>
         /// <param name="node">The expression to inspect.</param>
         /// <param name="path">On success, the resolved path.</param>
@@ -120,9 +120,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     return path is not null;
 
                 // An item of a typed array or map is the member converted to the element type, and addresses no path
-                // (CosmosRexShapes.IsConvertingItem).
+                // (CosmosRexShapes.IsConvertingItem). Nor does an item operator other than ITEM itself, each of which
+                // raises where a path reads undefined (CosmosRexShapes.IsPathItem); ITEM's index is read at its own base.
                 case RexCall call when KindOf(call) == nameof(SqlKind.__Enum.ITEM) && call.getOperands().size() == 2:
-                    if (IsConvertingItem(call) || TryResolvePath(Operand(call, 0), out var basePath) == false || Operand(call, 1) is not RexLiteral accessor)
+                    if (IsConvertingItem(call) || IsPathItem(call) == false || TryResolvePath(Operand(call, 0), out var basePath) == false || Operand(call, 1) is not RexLiteral accessor)
                         break;
 
                     object? value;
@@ -141,7 +142,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         return true;
                     }
 
-                    if (TryGetArrayIndex(value, out var index))
+                    if (TryGetArrayIndex(value, ((org.apache.calcite.sql.fun.SqlItemOperator)call.getOperator()).offset, out var index))
                     {
                         path = basePath!.Index(index);
                         return true;

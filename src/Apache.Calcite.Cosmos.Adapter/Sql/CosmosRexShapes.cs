@@ -2,6 +2,7 @@ using System;
 
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
 using org.apache.calcite.sql.type;
 
 namespace Apache.Calcite.Cosmos.Adapter.Sql
@@ -183,19 +184,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Determines whether a call is <c>StringToArray</c> over a SQL/JSON accessor, which addresses an array in the
-        /// document rather than parsing one out of a string.
+        /// Determines whether an item call addresses an element or a member as a path does: where its operator is
+        /// <c>ITEM</c> itself.
+        /// </summary>
+        /// <remarks>
+        /// By the operator's identity, not its kind. BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and
+        /// <c>SAFE_ORDINAL</c> share <c>ITEM</c>'s kind and class, each at a base of its own, and each raises where a path
+        /// reads undefined: over a value that is not an array, <c>OFFSET</c> and <c>ORDINAL</c> past either end, and
+        /// <c>SAFE_OFFSET</c> at the array's length and one past it, whatever its flag says
+        /// (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>). So none of them addresses a path,
+        /// and Calcite computes each. <c>ITEM</c> reads at its own base, the index less its offset
+        /// (<see cref="TryGetArrayIndex"/>). See DESIGN.md, <i>An operator is known by what it is, and what Cosmos offers for
+        /// it</i>.
+        /// </remarks>
+        internal static bool IsPathItem(RexCall call) =>
+            ReferenceEquals(call.getOperator(), SqlStdOperatorTable.ITEM) && call.getOperands().size() == 2;
+
+        /// <summary>
+        /// Determines whether a call is the adapter's <c>StringToArray</c> over a plain <c>JSON_QUERY</c>, which addresses
+        /// an array in the document rather than parsing one out of a string.
         /// </summary>
         /// <remarks>
         /// The path already holds the array, and the service's <c>StringToArray</c> is <c>undefined</c> over one, so the
-        /// composition is elided. Only over an accessor: over a path holding a string the caller means the function.
+        /// composition is elided. Only over a <c>JSON_QUERY</c>, whose text is the fragment's: a <c>JSON_VALUE</c>'s text is
+        /// a scalar's and null over an array, so over one the caller means the function, which parses a string the path
+        /// holds, and a path holding an array is <c>undefined</c> to it. By the operator's identity, wherever it was
+        /// declared: a host's function of the same name is the host's. See DESIGN.md, <i>An operator is known by what it
+        /// is, and what Cosmos offers for it</i>.
         /// </remarks>
         internal static bool IsArrayFromJson(RexCall call)
         {
-            return string.Equals(call.getOperator().getName(), "StringToArray", StringComparison.Ordinal)
-                && call.getOperands().size() == 1
-                && call.getOperands().get(0) is RexCall inner
-                && IsJsonAccessor(inner);
+            return call.getOperands().size() == 1
+                && ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), CosmosOperators.StringToArray)
+                && IsPlainJsonQuery(Operand(call, 0));
         }
 
         /// <summary>
@@ -345,24 +366,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Recognizes an array subscript and converts it to the service's origin.
+        /// Recognizes an array subscript and converts it to the service's origin, from the item operator's own.
         /// </summary>
         /// <remarks>
-        /// SQL subscripts from one and Cosmos from zero, so the subscript is <c>index - 1</c>; one below one names no element
-        /// and is refused. See DESIGN.md, <i>Differential testing</i>.
+        /// Cosmos subscripts from zero, so the subscript is the index less the operator's offset, <c>ITEM</c>'s 1; one below
+        /// the offset names no element and is refused. See DESIGN.md, <i>Differential testing</i>.
         /// </remarks>
-        internal static bool TryGetArrayIndex(object? value, out int index)
+        /// <param name="value">The index's literal value.</param>
+        /// <param name="offset">The index of the first element to the item operator, its <c>SqlItemOperator.offset</c>.</param>
+        /// <param name="index">On success, the subscript counted from zero.</param>
+        internal static bool TryGetArrayIndex(object? value, int offset, out int index)
         {
             switch (value)
             {
-                case long l when l >= 1 && l <= int.MaxValue:
-                    index = (int)l - 1;
+                case long l when l >= offset && l <= int.MaxValue:
+                    index = (int)l - offset;
                     return true;
-                case int i when i >= 1:
-                    index = i - 1;
+                case int i when i >= offset:
+                    index = i - offset;
                     return true;
-                case decimal m when m >= 1 && m <= int.MaxValue && decimal.Truncate(m) == m:
-                    index = (int)m - 1;
+                case decimal m when m >= offset && m <= int.MaxValue && decimal.Truncate(m) == m:
+                    index = (int)m - offset;
                     return true;
                 default:
                     index = 0;

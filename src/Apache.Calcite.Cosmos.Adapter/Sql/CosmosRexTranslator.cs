@@ -4049,11 +4049,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// <c>ITEM</c> reaches into a value typed <c>ANY</c> — an array subscript, or a property of a
         /// promoted column — and must become a path extension rather than a function call. Only
-        /// constant accessors can be resolved this way, since Cosmos paths are static.
+        /// constant accessors can be resolved this way, since Cosmos paths are static. An item is read
+        /// as a path reads it (<see cref="CosmosRexShapes.IsPathItem"/>): <c>ITEM</c> at its own base,
+        /// and no other item operator, each of which raises where a path reads undefined.
         /// </remarks>
         void WriteItem(StringBuilder builder, RexCall call)
         {
             RequireOperandCount(call, 2);
+
+            if (IsPathItem(call) == false)
+                throw new CosmosTranslationException($"{call.getOperator().getName()} raises where a path reads undefined, over a value that is not an array or an index outside it, and is computed in process.");
 
             if (Operand(call, 1) is not RexLiteral accessor)
                 throw new CosmosTranslationException("ITEM requires a constant accessor.");
@@ -4078,7 +4083,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 CosmosSql.WritePropertyAccess(builder, _spelled && EmulatorStoredText.Escapes(name)
                     ? throw new CosmosTranslationException("Under the emulator a member's name holding U+0000 or U+FDD0 is stored escaped, and an accessor naming one is computed in process.")
                     : name);
-            else if (TryGetArrayIndex(value, out var index))
+            else if (TryGetArrayIndex(value, ((org.apache.calcite.sql.fun.SqlItemOperator)call.getOperator()).offset, out var index))
                 CosmosSql.WriteIndexAccess(builder, index);
             else
                 throw new CosmosTranslationException("ITEM accessor must be a string property name or an array subscript of one or more.");
