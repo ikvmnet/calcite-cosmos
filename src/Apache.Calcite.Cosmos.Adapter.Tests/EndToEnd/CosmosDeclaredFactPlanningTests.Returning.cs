@@ -155,6 +155,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             PlanText(best).Should().NotContain(KeepsNothing, "a stored \" 2 \" beside a stored 2 is kept: " + PlanText(best));
         }
 
+        /// <summary>
+        /// <c>RETURNING ANY</c> written in a statement is Calcite's own accessor, null over an object or an array, and not
+        /// the raw value the adapter's accessor re-typed <c>ANY</c> stands for: a null test of it stays Calcite's, and
+        /// nothing of it is sent, no row reading it.
+        /// </summary>
+        /// <remarks>
+        /// Read as the raw value, <c>IS NULL</c> was sent exactly as <c>NOT IS_DEFINED(c.a) OR IS_NULL(c.a)</c>, losing
+        /// the documents holding an array or an object, and <c>IS NOT NULL</c> as <c>IS_DEFINED(c.a) AND NOT
+        /// IS_NULL(c.a)</c>, keeping them.
+        /// </remarks>
+        [Theory]
+        [InlineData("IS NULL")]
+        [InlineData("IS NOT NULL")]
+        public void AnAccessorReturningAnyIsNotTheRawValue(string test)
+        {
+            var container = Declaring("""{ "type": "object" }""");
+            var best = PlanToCosmos($"""SELECT c."id" FROM items AS c WHERE JSON_VALUE(c."DOC", '$.a' RETURNING ANY) {test}""", container, out _);
+
+            PlanText(best).Should().Contain("ClrCursorFilter", "the null test is Calcite's: " + PlanText(best));
+            Query(FindCosmos(best), container).Sql.Should().Be("SELECT VALUE c FROM items c", "no row reads RETURNING ANY, so nothing of the test is sent");
+        }
+
     }
 
 }

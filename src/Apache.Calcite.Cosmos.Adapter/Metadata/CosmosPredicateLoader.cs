@@ -815,16 +815,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
 
             /// <summary>
-            /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, re-typed <c>ANY</c> it is the raw
-            /// value, and under any other <c>RETURNING</c> it is that reading of the path, <c>RETURNING DECIMAL</c> among them,
-            /// whose parse of the rendering is the reading's own (<c>Calcite.ReturningDecimalParsesTheRendering</c>), though
-            /// the translator addresses no path through it (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
+            /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, re-typed <c>ANY</c> by the adapter it
+            /// is the raw value, and under any other <c>RETURNING</c> it is that reading of the path, <c>RETURNING DECIMAL</c>
+            /// among them, whose parse of the rendering is the reading's own (<c>Calcite.ReturningDecimalParsesTheRendering</c>),
+            /// though the translator addresses no path through it (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
             /// </summary>
             /// <remarks>
             /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> like the rest, not the raw value: it holds what it reads in no box,
             /// so it equals no value cast to <c>VARIANT</c>, where a <c>VARIANT</c> column holding the same equals its own
             /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). Read as the raw value, <c>= 'bikes'</c> over it was sent exactly
-            /// and kept the documents Calcite drops.
+            /// and kept the documents Calcite drops. So is <c>RETURNING ANY</c> written in a statement, which Calcite types
+            /// nullable, as every <c>JSON_VALUE</c> it validates: null over an object or an array, where the raw value holds
+            /// one (<c>CalciteItemMeasurementTests</c>), and read by no row. Read as the raw value, its <c>IS NULL</c> was sent
+            /// exactly and lost the documents holding a structure. The adapter's own accessor re-typed <c>ANY</c>
+            /// (<see cref="RenderingRexBuilder.RawValue"/>, <c>Retyped</c>) is typed <c>NOT NULL</c>, which no statement
+            /// spells.
             /// </remarks>
             SqlValue? Accessor(RexCall call)
             {
@@ -840,7 +845,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 if (IsCharacter(type))
                     return new SqlValue.Text(path);
 
-                if (type == SqlTypeName.ANY)
+                if (type == SqlTypeName.ANY && call.getType().isNullable() == false)
                     return new SqlValue.Raw(path);
 
                 return Returning(type) is string returned ? new SqlValue.Typed(path, returned) : null;
@@ -955,8 +960,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 _ => null,
             };
 
-            /// <summary>The type a <c>RETURNING</c> is read as: a scalar's, and <c>VARIANT</c>'s, which holds no box.</summary>
-            static string? Returning(SqlTypeName? type) => type == SqlTypeName.VARIANT ? type.getName() : Scalar(type);
+            /// <summary>The type a <c>RETURNING</c> is read as: a scalar's, and <c>VARIANT</c>'s and <c>ANY</c>'s, which hold no one type.</summary>
+            static string? Returning(SqlTypeName? type) => type == SqlTypeName.VARIANT || type == SqlTypeName.ANY ? type.getName() : Scalar(type);
 
             /// <summary>
             /// Numbers what is not read by the node itself, beside this reader, so that one predicate is one term and two are

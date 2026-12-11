@@ -76,13 +76,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         public void TheElementReadingKeepsEveryValueAndMayRaiseOverEveryClass()
         {
             const string element = PredicateAtom.ElementReader;
-            LoaderReadings.Unchecked.Keys.Should().Equal(element);
+            LoaderReadings.Unchecked.Keys.Should().Equal(element, PredicateAtom.TypedReader("ANY"));
+            KeepsEveryValueAndMayRaiseOverEveryClass(element);
+        }
 
-            var atoms = new[] { PredicateAtom.IsNull(element), PredicateAtom.Affix(element, PredicateAtom.LikeTest, "3%") }
+        /// <summary>
+        /// <c>typed:ANY</c>, <c>RETURNING ANY</c> written in a statement and a computed place Calcite types <c>ANY</c>, is
+        /// asked nothing for the element reading's reason: no row reads it, so every atom over it keeps every value under
+        /// either truth and may raise over every class. The loader builds it of both, and reads the adapter's own accessor
+        /// re-typed <c>ANY</c>, typed <c>NOT NULL</c>, as the raw value still.
+        /// </summary>
+        [Fact]
+        public void ATypedAnyReadingKeepsEveryValueAndMayRaiseOverEveryClass()
+        {
+            var any = PredicateAtom.TypedReader("ANY");
+            KeepsEveryValueAndMayRaiseOverEveryClass(any);
+
+            var probe = new LoaderReadings.Probe();
+            probe.Loading.ReadValue(probe.Accessor(probe.Type(org.apache.calcite.sql.type.SqlTypeName.ANY)!, "$.a")).Should().BeOfType<SqlValue.Typed>().Which.Type.Should().Be("ANY");
+            probe.Loading.ReadValue(probe.Accessor(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.ANY), "$.a")).Should().BeOfType<SqlValue.Raw>();
+            LoaderReadings.Readers.Should().Contain(any);
+        }
+
+        /// <summary>
+        /// Every atom over a reader its rows read as anything and a raise, but the presence test and the type tests, which ask
+        /// the document's kind whatever reads it, keeps every value under either truth, and every atom over it may raise over
+        /// every class.
+        /// </summary>
+        static void KeepsEveryValueAndMayRaiseOverEveryClass(string reader)
+        {
+            var atoms = new[] { PredicateAtom.IsNull(reader), PredicateAtom.Affix(reader, PredicateAtom.LikeTest, "3%") }
                 .Concat(new[] { PredicateAtom.Equal, PredicateAtom.NotEqual, PredicateAtom.Less, PredicateAtom.GreaterOrEqual }
-                    .SelectMany(op => new[] { PredicateAtom.CompareParameter(element, op), PredicateAtom.Compare(element, op, Of("30")), PredicateAtom.Compare(element, op, Of(30m)) }))
+                    .SelectMany(op => new[] { PredicateAtom.CompareParameter(reader, op), PredicateAtom.Compare(reader, op, Of("30")), PredicateAtom.Compare(reader, op, Of(30m)) }))
                 .ToList();
-            var kinds = FactsReadings.TestKinds.Where(row => row.Test != "IS_DEFINED").Select(row => PredicateAtom.TypeTest(element, row.Test, row.Kinds)).Append(PredicateAtom.IsDefined(element));
+            var kinds = FactsReadings.TestKinds.Where(row => row.Test != "IS_DEFINED").Select(row => PredicateAtom.TypeTest(reader, row.Test, row.Kinds)).Append(PredicateAtom.IsDefined(reader));
             var classes = new[] { PathValues.AbsentKind, NullType, BooleanType, IntegerType, FractionType, StringType, ObjectType, ArrayType }
                 .Select(kind => PathValues.OfKinds(ValueSet.Of(kind))).ToList();
 

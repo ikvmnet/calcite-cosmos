@@ -42,15 +42,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The reading shapes the loader writes, in order, each given what the shapes before it wrote of the type at the
-        /// path: a field, read as typed and as text; the accessor, plain, re-typed <c>ANY</c> and <c>RETURNING</c> of the
-        /// type; <c>JSON_QUERY</c>; an item chain, over the accessor re-typed and over the field; a cast of each reading
-        /// before it to each readable type, <c>ANY</c> among them; and a computed place, a call over each reading before it of
-        /// a type the call takes, as Calcite's validator types one: a string function's over text, <c>+</c> over a number.
+        /// path: a field, read as typed and as text; the accessor, plain and <c>RETURNING</c> of the type, each typed nullable
+        /// as Calcite types one, and the adapter's own re-typed <c>ANY</c>, typed <c>NOT NULL</c>; <c>JSON_QUERY</c>; an item
+        /// chain, over the accessor re-typed and over the field; a cast of each reading before it to each readable type,
+        /// <c>ANY</c> among them; and a computed place, a call over each reading before it of a type the call takes, as
+        /// Calcite's validator types one: a string function's over text, <c>+</c> over a number.
         /// </summary>
         public static readonly IReadOnlyList<Shape> Shapes =
         [
             new("a field", (d, type, path, _) => [d.Field(type, path, typed: true), d.Field(type, path, typed: false)]),
-            new("the accessor", (d, type, path, _) => [d.Accessor(type, path)]),
+            new("the accessor", (d, type, path, _) => [d.Accessor(type, path), d.Accessor(d.Sql(SqlTypeName.ANY), path)]),
             new("JSON_QUERY", (d, _, path, _) => [d.Call(d.Sql(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_QUERY, d.Doc, d.Rex.makeLiteral(path))]),
             new("an item chain", (d, type, path, _) => [.. (path == "$.a"
                 ? new[] { d.Item(d.Accessor(d.Sql(SqlTypeName.ANY), "$"), d.Rex.makeLiteral("a")) }
@@ -245,11 +246,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// anything and a raise, so that every atom over it keeps every value and may raise over every class
         /// (<c>LoaderReadingsTests.TheElementReadingKeepsEveryValueAndMayRaiseOverEveryClass</c>), and no stratum and no
         /// reduce rests on one; and which the audits' stand-in for Calcite reads as a raise over an element a traversal
-        /// yields and as its own reading over an index, neither of which a row measured.
+        /// yields and as its own reading over an index, neither of which a row measured. And <c>typed:ANY</c>,
+        /// <c>RETURNING ANY</c> written in a statement and a computed place Calcite types <c>ANY</c>, which no row reads, so
+        /// that its rows read it as anything and a raise too
+        /// (<c>LoaderReadingsTests.ATypedAnyReadingKeepsEveryValueAndMayRaiseOverEveryClass</c>).
         /// </summary>
         public static readonly IReadOnlyDictionary<string, string> Unchecked = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             [PredicateAtom.ElementReader] = "its rows read it as anything and a raise, which no run measured: every atom over it keeps every value and may raise over every class",
+            [PredicateAtom.TypedReader("ANY")] = "no row reads it, so its rows read it as anything and a raise: every atom over it keeps every value and may raise over every class",
         };
 
         /// <summary>Every reader the audits name: each the loader builds, and each it builds none of that they asked before.</summary>
