@@ -96,6 +96,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             probe.Loading.ReadValue(probe.Accessor(probe.Type(org.apache.calcite.sql.type.SqlTypeName.ANY)!, "$.a")).Should().BeOfType<SqlValue.Typed>().Which.Type.Should().Be("ANY");
             probe.Loading.ReadValue(probe.Accessor(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.ANY), "$.a")).Should().BeOfType<SqlValue.Raw>();
             LoaderReadings.Readers.Should().Contain(any);
+            LoaderReadings.Families(LoaderReadings.Predicates()).Should().Contain((any, "a computed place"));
         }
 
         /// <summary>

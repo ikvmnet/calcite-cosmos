@@ -47,7 +47,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// returning text and, as Calcite's validator writes one, an <c>ARRAY</c>; an item chain, over the accessor re-typed
         /// and over the field; a cast of each reading before it to each readable type, <c>ANY</c> among them; and a computed
         /// place, a call over each reading before it of a type the call takes, as Calcite's validator types one: a string
-        /// function's over text, <c>+</c> over a number.
+        /// function's over text, <c>+</c> over a number, and both over an <c>ANY</c>, which the validator passes to every family.
         /// </summary>
         public static readonly IReadOnlyList<Shape> Shapes =
         [
@@ -62,7 +62,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 .Select(target => d.Cast(target, reading)).OfType<RexNode>())]),
             new("a computed place", (d, _, _, before) => [.. before.SelectMany(reading => SqlTypeUtil.inCharFamily(reading.getType())
                 ? new[] { d.Infer(SqlStdOperatorTable.UPPER, reading), d.Infer(SqlStdOperatorTable.CHAR_LENGTH, reading), d.Infer(SqlStdOperatorTable.CONCAT, reading, reading) }
-                : SqlTypeUtil.isNumeric(reading.getType()) ? [d.Infer(SqlStdOperatorTable.PLUS, reading, reading)] : []).OfType<RexNode>()]),
+                : SqlTypeUtil.isNumeric(reading.getType()) ? [d.Infer(SqlStdOperatorTable.PLUS, reading, reading)]
+                : reading.getType()?.getSqlTypeName() == SqlTypeName.ANY ? [d.Infer(SqlStdOperatorTable.UPPER, reading), d.Infer(SqlStdOperatorTable.PLUS, reading, reading)] : []).OfType<RexNode>()]),
         ];
 
         /// <summary>
