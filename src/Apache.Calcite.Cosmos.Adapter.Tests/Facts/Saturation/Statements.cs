@@ -432,7 +432,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     4 => (new SqlValue.Call("SUBSTRING", [text, SqlValue.Of((decimal)random.Next(1, 3)), SqlValue.Of((decimal)random.Next(1, 3))]), "VARCHAR"),
                     5 => (new SqlValue.Call("CHAR_LENGTH", [text]), "INTEGER"),
                     6 => (new SqlValue.Call("POSITION", [SqlValue.Of(random.Next(2) == 0 ? "3" : "x"), text]), "INTEGER"),
-                    _ => (new SqlValue.Call(new[] { Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Plus, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Minus, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Multiply }[random.Next(3)], [new SqlValue.Typed(path, "INTEGER"), SqlValue.Of((decimal)random.Next(0, 3))]), "INTEGER"),
+                    _ => (new SqlValue.Call(new[] { Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Plus, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Minus, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Multiply, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Mod }[random.Next(4)], [new SqlValue.Typed(path, "INTEGER"), SqlValue.Of((decimal)random.Next(0, 3))]), "INTEGER"),
                 };
 
                 var place = Typed(call, type) ?? Typed(new SqlValue.Call("UPPER", [text]), "VARCHAR")!;
