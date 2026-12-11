@@ -25,6 +25,49 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// </summary>
         public ValueSet<ReadingMode> Modes { get; init; } = ValueSet<ReadingMode>.Empty;
 
+        /// <summary>
+        /// Why the evaluator cannot be read as its modes say, or <c>null</c> where it can: a type no row states a mode of, a type
+        /// spelled with its precision among them; a mode it has no reading for beside the others; and a number cast whose rows
+        /// state no parse or two. Each would otherwise be evaluated as though the rows said less.
+        /// </summary>
+        public string? Unreadable()
+        {
+            if (Type.Length > 0 && Modes.Count == 0)
+                return "of a type no row states a mode of";
+
+            foreach (var mode in Modes.AsEnumerable())
+                if (Reads(mode) == false)
+                    return $"which has no reading for {mode}";
+
+            return Evaluator == CalciteEvaluator.NumberCast && Modes.AsEnumerable().Count(Parses) is var parses and not 1 ? $"which reads one parse where its rows state {parses}" : null;
+        }
+
+        /// <summary>
+        /// Whether the evaluator reads a mode beside the others its rows state: the text and the raw value's cast to it the
+        /// first units; the typed one how a number is read, the box <c>RETURNING</c> reads and the boolean point, the raise over
+        /// digits where a number is read some way, and the exact integers where by its value; the number cast a number read by
+        /// its value, its parse, where it rounds from and the <c>DECIMAL</c> column, the timestamp read beside a parse within the
+        /// type or of a decimal, and the exact integers beside a decimal's; any other none.
+        /// </summary>
+        bool Reads(ReadingMode mode) => Evaluator switch
+        {
+            CalciteEvaluator.Text or CalciteEvaluator.RawText => mode.Kind == ReadingModeKind.FirstUnits,
+            CalciteEvaluator.Typed => mode.Kind switch
+            {
+                ReadingModeKind.NumberReads or ReadingModeKind.NumberBox or ReadingModeKind.BooleanPoint => true,
+                ReadingModeKind.RaisesOverDigits => Modes.Contains(ReadingMode.ByValue) || Modes.Contains(ReadingMode.ByDouble) || Modes.Contains(ReadingMode.ByFloat),
+                ReadingModeKind.ExactTo => Modes.Contains(ReadingMode.ByValue),
+                _ => false,
+            },
+            CalciteEvaluator.NumberCast => mode == ReadingMode.ByValue || Parses(mode) || mode.Kind is ReadingModeKind.RoundsFrom or ReadingModeKind.DecimalColumn
+                || mode.Kind == ReadingModeKind.ReadsTimestamp && (Modes.Contains(ReadingMode.Saturates) || Modes.Contains(ReadingMode.ParsesDecimal))
+                || mode.Kind == ReadingModeKind.ExactTo && Modes.Contains(ReadingMode.ParsesDecimal),
+            _ => false,
+        };
+
+        /// <summary>Whether a mode is a number cast's parse: within the type, of a double or of a decimal.</summary>
+        static bool Parses(ReadingMode mode) => mode == ReadingMode.Saturates || mode == ReadingMode.ByDouble || mode == ReadingMode.ParsesDecimal;
+
         /// <inheritdoc />
         /// <remarks>
         /// Every mode is read, mode by mode, since a set keeps one of two values that compare equal: two evaluators apart in a
