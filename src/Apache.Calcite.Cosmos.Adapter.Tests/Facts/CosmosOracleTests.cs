@@ -306,15 +306,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         }
 
         /// <summary>
-        /// A field typed <c>CHAR</c>, which the loader reads as the raw value through a column whose comparison with a literal
-        /// no row measured (<c>PredicateAtom.UnionColumns</c>), compared with a literal and with a parameter, is no sibling the
-        /// facts graph reads exactly: no later round's stratum rests on it, and no deletion, lowering or arm assumes it, where
-        /// the same comparison of a field typed <c>VARCHAR</c>, a column a row measured, is one. What the filter keeps still
-        /// assumes it.
+        /// A field typed <c>CHAR</c>, which the loader reads as the raw value through a column its own row reads
+        /// (<c>Calcite.ACharColumnComparesTheStringItHolds</c>) but the exactness row names by no cell, compared with a literal
+        /// and with a parameter, is no sibling the facts graph reads exactly: no later round's stratum rests on it, and no
+        /// deletion, lowering or arm assumes it, where the same comparison of a field typed <c>VARCHAR</c>, a column the
+        /// exactness row names, is one. What the filter keeps still assumes it.
         /// Keyed without its column (<c>Columnless</c>), the row's raw value named it exact.
         /// </summary>
         [Fact]
-        public void ACharFieldIsReadCoarselyUntilMeasured()
+        public void ACharFieldIsReadCoarselyUntilNamedExact()
         {
             var theory = Theory(When(Kind, "x", Label, Present), When(Kind, "x", Label, Type(JsonType.String)));
             var label = IsNotNull(Text(Label));

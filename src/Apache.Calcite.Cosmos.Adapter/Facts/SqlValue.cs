@@ -36,8 +36,8 @@ namespace Apache.Calcite.Cosmos.Facts
         {
 
             /// <summary>
-            /// The column the value is read through, where the loader knows it (<c>PredicateAtom.RawColumns</c>): a field
-            /// declared <c>VARIANT</c>, <c>ANY</c> or <c>VARCHAR</c>. <c>null</c> reads every column's union (h12).
+            /// The column the value is read through, where the loader knows it (<c>PredicateAtom.Columns</c>): a field
+            /// declared <c>VARIANT</c>, <c>ANY</c>, <c>VARCHAR</c> or <c>CHAR</c>. <c>null</c> reads every column's union (h12).
             /// </summary>
             public string? Column { get; init; }
 

@@ -239,8 +239,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The atoms a reduce rests on raise nowhere: the text over every class beside a string, its null test and a
-        /// parameter, and over strings a <c>LIKE</c> whose pattern holds no U+0000; a raw value in a <c>VARCHAR</c> over
-        /// strings beside a string, its null test and a parameter; a <c>VARIANT</c>'s equality over every class beside a
+        /// parameter, and over strings a <c>LIKE</c> whose pattern holds no U+0000; a raw value in a <c>VARCHAR</c> or a
+        /// <c>CHAR</c> column over strings beside a string, its null test and a parameter; a <c>VARIANT</c>'s equality over every class beside a
         /// literal of any class or a parameter; and the cast of the text to <c>DOUBLE</c> over numbers beside a number, its
         /// null test and a parameter.
         /// </summary>
@@ -269,7 +269,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             foreach (var pattern in Patterns.Where(p => p.Contains('\u0000') == false))
                 Quiet(PredicateAtom.Affix(Text, PredicateAtom.LikeTest, pattern), "a string", aString);
 
-            foreach (var atom in Beside(PredicateAtom.RawIn("VARCHAR"), strings))
+            foreach (var atom in new[] { "VARCHAR", "CHAR" }.SelectMany(column => Beside(PredicateAtom.RawIn(column), strings)))
                 Quiet(atom, "a string", aString);
 
             foreach (var (name, values) in Classes)
@@ -406,7 +406,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     .SelectMany(literal => Operators.Select(op => PredicateAtom.Compare(reader, op, literal))))
                 .Concat(Literals.Where(literal => Compared(reader, literal))
                     .Select(literal => PredicateAtom.In(reader, ValueSet.Of(literal, Beside(literal)))))
-                .Concat(Textual(reader) || reader == PredicateAtom.RawIn("VARCHAR") ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
+                .Concat(Textual(reader) || reader == PredicateAtom.RawIn("VARCHAR") || reader == PredicateAtom.RawIn("CHAR") ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
                 .Concat(BodyOf(reader) is { } body ? Tests(reader, body) : []));
 
         /// <summary>Each type test its row names and the definedness test over a reading, read as its body reads it.</summary>
@@ -426,13 +426,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// Whether the loader compares a reading with a literal: a raw value with any, but a <c>VARCHAR</c> column with a string
-        /// alone; the text, a typed text place and a cast of a raw value with a string; a boolean reading with a boolean; and
+        /// Whether the loader compares a reading with a literal: a raw value with any, but a <c>VARCHAR</c> or a <c>CHAR</c>
+        /// column with a string alone; the text, a typed text place and a cast of a raw value with a string; a boolean reading with a boolean; and
         /// every other with a number.
         /// </summary>
         static bool Compared(string reader, string literal) => reader switch
         {
-            _ when reader == PredicateAtom.RawIn("VARCHAR") => IsString(literal),
+            _ when reader == PredicateAtom.RawIn("VARCHAR") || reader == PredicateAtom.RawIn("CHAR") => IsString(literal),
             _ when PredicateAtom.IsRaw(reader) => true,
             _ when Textual(reader) => IsString(literal),
             "typed:BOOLEAN" or "cast:BOOLEAN:text" => TypeOf(literal) == BooleanType,
@@ -451,7 +451,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The readers a reading stands for, as the evaluator names them: a raw value and its cast through its own column, a
-        /// <c>CHAR</c>'s as the union reads it; unnamed, through none, a <c>VARIANT</c>, an <c>ANY</c> and, beside strings
+        /// <c>CHAR</c>'s by its own row (<c>Calcite.ACharColumnComparesTheStringItHolds</c>); unnamed, through none, a <c>VARIANT</c>, an <c>ANY</c> and, beside strings
         /// alone, a <c>VARCHAR</c>; <c>RETURNING</c> and a column for <c>typed</c>, but the columns of <c>DECIMAL</c> and the
         /// text places, which were not measured.
         /// </summary>

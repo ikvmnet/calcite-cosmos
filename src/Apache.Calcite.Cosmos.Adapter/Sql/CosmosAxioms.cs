@@ -498,7 +498,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // A VARCHAR column orders a string by its UTF-16 units, the text says, against another VARCHAR column and the
                 // accessor's text as against a literal: the raw value read through it reads a string as itself (G3), so a pair
                 // of it is placed by the order its cells part strings by. No other column's does: ANY orders across types by
-                // raising, VARIANT has no ordering, and no row measured CHAR's padding (PredicateAtom.UnionColumns).
+                // raising, VARIANT has no ordering, and a CHAR column's row measured it beside a literal and a parameter alone
+                // (Calcite.ACharColumnComparesTheStringItHolds).
                 ReaderOrders: [new(PredicateAtom.RawIn("VARCHAR"), CosmosReaderOrder.Itself)],
                 // The raw value through each column (G5): every value as its type, a null and an absent path SQL null; beside a
                 // literal of any class, or a VARCHAR column beside a string alone.
@@ -534,10 +535,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 ],
                 // The cast read by the raw text's evaluator, which its columns' readings take too (G7).
                 Evaluators: [new(CastOfRaw, CalciteEvaluator.RawText)]),
+            new("Calcite.ACharColumnComparesTheStringItHolds",
+                "A CHAR(n) column holds the string the reader read, neither padded nor cut, and fails the statement over anything else, and over a string holding a lone surrogate, which the reader does not decode, whatever it is compared with; a stored null and an absent path are SQL null, unknown to a comparison and true to IS NULL. Calcite compares it with a string literal of its own length as written, by UTF-16 unit and unpadded, as a VARCHAR column compares, under =, <> and each ordering. Written beside it in a comparison or an IN list, a shorter string literal it pads to the column's length first, and beside a longer one it casts the column to the literal's length, cutting or padding the string held, an IN list's points alike at the longest's; BETWEEN's bounds, in each of its forms, and a literal typed VARCHAR it compares as written, neither padded nor cut, as a VARCHAR column compares. A parameter is the column's CHAR, the string bound cut or padded to its length. LIKE matches the string held, unpadded, and the cast to VARCHAR is that string, compared as a VARCHAR is.",
+                CosmosAxiomTarget.Calcite, new(2026, 12, 10), "Measurements.CalciteCharColumnMeasurementTests.ACharColumnComparesTheStringItHolds",
+                // The raw value and its cast to text through a CHAR column (G5), each read as a VARCHAR column's: a
+                // string itself, the statement failing over anything else, a null and an absent path SQL null. Beside a
+                // string alone, of any length: Calcite compares the column as written with every string the loader
+                // reads it beside, since a shorter literal written beside it reaches the loader padded to the column's
+                // length and a longer one casts the column, which the loader reads as no raw value, while BETWEEN's
+                // bounds and a literal typed VARCHAR reach it as they are.
+                Columns:
+                [
+                    new("CHAR", PredicateAtom.RawReader, Column.Kinds(CalciteRead.Itself, CalciteRead.Raises, CalciteRead.Raises, CalciteRead.Raises, CalciteRead.Null, CalciteRead.Null),
+                        true, [Class.String], Column.Comparisons(true, true), new Dictionary<Test, Truths>()),
+                    new("CHAR", CastOfRaw, Column.Kinds(CalciteRead.Itself, CalciteRead.Raises, CalciteRead.Raises, CalciteRead.Raises, CalciteRead.Null, CalciteRead.Null),
+                        false, [Class.String], Column.Comparisons(true, true), new Dictionary<Test, Truths>()),
+                ]),
             new("Calcite.AParameterComparesAsItsComparand",
                 "Calcite types a parameter as the value it is compared with, and the driver binds a value to that type. A VARIANT's parameter is a VARIANT, which the driver writes from no .NET value: it binds null alone, and refuses a string, a number and a boolean before the statement runs, whatever is planned; and a VARIANT's ordering against a parameter fails to compile, whatever is bound, an absent path's row among it. An ANY's parameter holds the value bound as it is: unequal across types, an integer to its digits among them, and its ordering raises across types and over an object or an array. A VARCHAR column's parameter is a VARCHAR, a number or a boolean bound as its text, so 30 is equal to a stored \"30\"; a CHAR column's is its CHAR, of the column's length; and each fails the statement over any stored value but a string, null bound or not, so a CHAR column answers each class as a VARCHAR column does. A cast of a raw value to VARCHAR compares the text its column casts to with a VARCHAR parameter. A typed reading, a cast of the text and the text type theirs as their own type: the driver refuses a string bound to a number that it does not parse as one, and converts the rest, and each raises over a stored value where it raises against a literal. A value of a typed reading's type bound to its parameter is compared with each value of the type the column holds, TRUE or FALSE under =, <>, <, <=, > and >= and never failing the statement: an integer type's by its exact value, signed, 2^53 + 1 apart from 2^53, but a TINYINT's as an unsigned byte, as two TINYINT values compare; a FLOAT's and a DOUBLE's by its double, -0.0 equal to 0; a character type's by its UTF-16 units, unpadded; a boolean's false below true. A null bound is UNKNOWN wherever the value is read.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 11), "Measurements.CalciteParameterMeasurementTests.AParameterComparesAsItsComparand",
-                // A CHAR column, which no literal's row measured, compares with a parameter class by class as a VARCHAR column.
+                // A CHAR column compares with a parameter class by class as a VARCHAR column, as its own row reads it too
+                // (Calcite.ACharColumnComparesTheStringItHolds).
                 ParametersAs: [("CHAR", "VARCHAR")],
                 // The parameter's own reading of each type a typed reading is of (3B), the reading S reads its place by: a value
                 // of the type as itself and null as null, so its null test is FALSE over a value and TRUE over null, and no row
@@ -559,7 +577,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // and CosmosQueries.ReadCounts, which reads a count beside a request decided unsent.
                 CosmosAxiomTarget.Calcite, new(2026, 11, 21), "Measurements.CalciteParameterMeasurementTests.ARowCountIsTakenToItsCeiling"),
             new("Calcite.ReadingsAreNullOverAnAbsentPath",
-                "Every reading the predicate loader builds is null over an absent path: the text accessor; RETURNING of each scalar type, and a column of each; the raw value in a VARIANT, an ANY and a VARCHAR column; a cast of the accessor or of the raw value to INTEGER, BIGINT or DOUBLE; and a cast of the raw value to VARCHAR. Read as data by the rendering graph's strict readings (CosmosStrictness).",
+                "Every reading the predicate loader builds is null over an absent path: the text accessor; RETURNING of each scalar type, and a column of each; the raw value in a VARIANT, an ANY, a VARCHAR and a CHAR column; a cast of the accessor or of the raw value to INTEGER, BIGINT or DOUBLE; and a cast of the raw value to VARCHAR. Read as data by the rendering graph's strict readings (CosmosStrictness).",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 23), "Measurements.CalciteNullStrictnessMeasurementTests.EveryReadingIsNullOverAnAbsentPath",
                 Subjects: [PredicateAtom.TextReader, PredicateAtom.RawReader,
                     .. new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "DECIMAL", "BOOLEAN" }.Select(PredicateAtom.TypedReader),
@@ -605,7 +623,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 "LIKE with no ESCAPE written reads U+0000 in its pattern as its escape (Like.sqlToRegexLike, escapeChar 0): before _, % or another U+0000 it reads that unit as itself, 'a<U+0000>_' matching a_ alone, 'a<U+0000>%' a% alone and 'a<U+0000><U+0000>' a<U+0000> alone; before any other unit, or at the pattern's end, it raises Invalid escape sequence.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 8), "Measurements.CalciteLikeMeasurementTests.LikeEscapesByNul"),
             new("Calcite.EqualValuesReadAlikeCompareEqual",
-                "Two equal values read alike compare equal, = <= >= TRUE and <> < > FALSE, wherever the reading reads a value: the accessor's text; a boolean's and an integer's or DECIMAL's column or RETURNING, a CHAR's and a computed text place's; the text cast to BOOLEAN, INTEGER or BIGINT; a raw value cast to VARCHAR through a VARIANT, an ANY and a VARCHAR column. A double's reading is not so, a NaN being equal to nothing (Calcite.ANaNComparesAsNothingAlike).",
+                "Two equal values read alike compare equal, = <= >= TRUE and <> < > FALSE, wherever the reading reads a value: the accessor's text; a boolean's and an integer's or DECIMAL's column or RETURNING, a CHAR's and a computed text place's; the text cast to BOOLEAN, INTEGER or BIGINT; a raw value cast to VARCHAR through a VARIANT, an ANY, a VARCHAR and a CHAR column. A double's reading is not so, a NaN being equal to nothing (Calcite.ANaNComparesAsNothingAlike).",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 7), "Measurements.CalciteReaderOrderMeasurementTests.EqualValuesReadAlikeCompareEqual",
                 // Each reading S pairs that holds no NaN (G3); FLOAT, REAL, DOUBLE and the cast of the text to DOUBLE have no row.
                 ReaderOrders: [.. new string[]
@@ -697,12 +715,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // What a body that raises reads, read by the evaluator that raises over every value (G7).
                 Evaluators: [new(PredicateAtom.RaisesReader, CalciteEvaluator.Raising)]),
             new("Calcite.TheFactsGraphReadsTheseReadingsExactly",
-                "The facts graph reads a reading as Calcite does on every cell a stratum resting on it keeps, so the stratum leaves out no document Calcite keeps: the accessor's text, a boolean's column or RETURNING, the text cast to INTEGER or BIGINT, a type test, which asks the document's kind, and a presence test, which asks whether it holds the path, beside any literal; and the raw value beside any literal but a number, which a VARIANT compares by its boxed type, read through a column a row measured, a VARIANT, an ANY or a VARCHAR, or through their union, which the accessor re-typed ANY and an item chain read. It reads every other reading more widely, or by no row: an integer type's column reads a fraction whose double is whole, a double compares doubles, RETURNING DECIMAL reads a fraction's rendering, a cast of a raw value is its column's, and a raw value read through a CHAR column, whose comparison with a literal no row measured, is read as the measured columns' union.",
+                "The facts graph reads a reading as Calcite does on every cell a stratum resting on it keeps, so the stratum leaves out no document Calcite keeps: the accessor's text, a boolean's column or RETURNING, the text cast to INTEGER or BIGINT, a type test, which asks the document's kind, and a presence test, which asks whether it holds the path, beside any literal; and the raw value beside any literal but a number, which a VARIANT compares by its boxed type, read through a VARIANT, an ANY or a VARCHAR column, or through the columns' union, which the accessor re-typed ANY and an item chain read. It reads every other reading more widely, or by no row: an integer type's column reads a fraction whose double is whole, a double compares doubles, RETURNING DECIMAL reads a fraction's rendering, and a cast of a raw value is its column's; and this row names no cell of a raw value read through a CHAR column, which its own row reads.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 8), "Facts.Saturation.PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell",
                 // Which stratum a later round's atoms are stated beneath reads these cells (the facts graph's inexact rule): a
                 // reading no cell names is read coarsely, and a stratum never rests on it. The raw value is named with each
-                // column a row measured (Calcite.RawNullIsSqlNull), and as the union of them an accessor and an item read, so a
-                // column whose comparison with a literal no row measured, a CHAR's (PredicateAtom.UnionColumns), is named by none.
+                // column Calcite.RawNullIsSqlNull measured, and as the columns' union an accessor and an item read; through a
+                // CHAR column, which its own row measured (Calcite.ACharColumnComparesTheStringItHolds), by none yet.
                 ExactReadings:
                 [
                     .. new[]

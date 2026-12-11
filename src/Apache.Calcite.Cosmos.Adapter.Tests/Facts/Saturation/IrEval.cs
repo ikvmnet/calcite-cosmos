@@ -41,9 +41,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
     /// parse, and <see cref="Raises"/> counts that row as one an order of evaluation decides;</item>
     /// <item>a column typed as <c>typed</c> reads (<see cref="TypedAs.Column"/>) holds what the adapter's reader makes of
     /// the value, which is not what <c>RETURNING</c> asserts (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>);</item>
-    /// <item><c>raw</c> is one of three columns (<see cref="RawAs"/>), whose comparisons and null were measured
-    /// (<c>Calcite.RawStringEqualityIsOrdinal</c>, <c>Calcite.RawNullIsSqlNull</c>), and so was the cast of one to text
-    /// (<c>Calcite.CastOfARawValueToText</c>);</item>
+    /// <item><c>raw</c> is one of four columns (<see cref="RawAs"/>), whose comparisons and null were measured
+    /// (<c>Calcite.RawStringEqualityIsOrdinal</c>, <c>Calcite.RawNullIsSqlNull</c>, and a <c>CHAR</c> column's
+    /// <c>Calcite.ACharColumnComparesTheStringItHolds</c>), and so was the cast of one to text
+    /// (<c>Calcite.CastOfARawValueToText</c>, the <c>CHAR</c> column's row);</item>
     /// <item>the element a traversal yields is read on each row a document joins (<see cref="Joined"/>) as its row measured
     /// it, a <c>VARCHAR ARRAY</c>'s traversed without ordinality as the text of a path holding the same value, and through
     /// no other reading (<c>Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText</c>).</item>
@@ -78,8 +79,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// The column a <c>raw</c> reading reads, which the IR does not say (<c>CosmosPredicateLoader</c> reads all three as
-        /// one): a promoted path's <c>VARIANT</c>, an <c>ANY</c>, or a <c>VARCHAR</c> column read as the value it holds.
+        /// The column a <c>raw</c> reading reads, where the IR does not name it (<c>SqlValue.Raw.Column</c>): a promoted
+        /// path's <c>VARIANT</c>, an <c>ANY</c>, or a <c>VARCHAR</c> or <c>CHAR</c> column read as the value it holds.
         /// </summary>
         public enum RawAs
         {
@@ -89,6 +90,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             Any,
 
             Varchar,
+
+            /// <summary>
+            /// A <c>CHAR</c> column, read as a <c>VARCHAR</c> column beside a literal
+            /// (<c>Calcite.ACharColumnComparesTheStringItHolds</c>): the IR keeps no length, and Calcite compares the
+            /// column as written with every literal the loader reads it beside.
+            /// </summary>
+            Char,
 
         }
 
@@ -607,8 +615,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                         : Named(r.Column) is RawAs column && CastText(stored, column) is SqlDatum castText ? castText
                         : world.Unread("cast " + r.Column + " " + Documents.Json(document));
 
-                // A VARCHAR column reads a string as itself, a null as null, and fails over anything else (Calcite.RawNullIsSqlNull).
-                case SqlValue.Raw { Column: "VARCHAR" } r:
+                // A VARCHAR or a CHAR column reads a string as itself, unpadded, a null as null, and fails over anything else
+                // (Calcite.RawNullIsSqlNull, Calcite.ACharColumnComparesTheStringItHolds).
+                case SqlValue.Raw { Column: "VARCHAR" or "CHAR" } r:
                     return At(document, r.Path) switch { null or J.Null => SqlDatum.Null, J.Str s => new SqlDatum.Text(s.Value), _ => SqlDatum.Raise };
 
                 case SqlValue.Parameter p:
@@ -998,6 +1007,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             "VARIANT" => RawAs.Variant,
             "ANY" => RawAs.Any,
             "VARCHAR" => RawAs.Varchar,
+            "CHAR" => RawAs.Char,
             _ => null,
         };
 
@@ -1011,9 +1021,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             raw = Own(reading, raw);
             var stored = At(document, PathOf(reading));
 
-            // A CHAR column beside a parameter answers class by class as a VARCHAR column (Calcite.AParameterComparesAsItsComparand):
-            // it fails over anything but a string, null bound or not, and a string, read against a CHAR of the column's length, is a coin.
-            if (reading is SqlValue.Raw { Column: "CHAR" } && operand is SqlValue.Parameter)
+            // A CHAR column beside a parameter answers class by class as a VARCHAR column (Calcite.AParameterComparesAsItsComparand,
+            // Calcite.ACharColumnComparesTheStringItHolds): it fails over anything but a string, null bound or not, and a string,
+            // read against the string bound cut or padded to the column's length, which the IR does not keep, is a coin.
+            if (reading is SqlValue.Raw && raw == RawAs.Char && operand is SqlValue.Parameter)
                 return stored is null or J.Null ? U : stored is J.Str ? world.Choose(T | F | U, reading + " " + op + " " + operand + " @ " + Documents.Json(stored)) : R;
 
             // A number Calcite wrote cast (G8) is the value the cast makes, a cast that raises raising on every row; beside the
@@ -1154,13 +1165,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             if (stored is null or J.Null)
                 return U;
 
-            if (raw == RawAs.Varchar)
+            if (raw is RawAs.Varchar or RawAs.Char)
             {
                 // Beside anything but a string Calcite casts the column, which the loader reads as a cast, not as raw.
                 if (IsString(literal) == false)
-                    throw new InvalidOperationException($"A VARCHAR column is compared with {literal} through a cast: the generator built one the loader never does.");
+                    throw new InvalidOperationException($"A {raw.ToString().ToUpperInvariant()} column is compared with {literal} through a cast: the generator built one the loader never does.");
 
-                // The reader reads a string alone into a VARCHAR column, and fails the statement over anything else.
+                // The reader reads a string alone into a VARCHAR or a CHAR column, and fails the statement over anything else;
+                // a CHAR column's string is compared as a VARCHAR column's is.
                 if (stored is not J.Str)
                     return R;
             }
@@ -1222,14 +1234,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The cast to text of a stored value through one column (<c>Calcite.CastOfARawValueToText</c>): a string is itself
         /// and a null null; a <c>VARIANT</c> casts a number or a boolean to null and raises over a structure, a
-        /// <c>VARCHAR</c> column reads nothing else, and an <c>ANY</c> renders a scalar as Java renders the reader's box, a
-        /// long in its digits. An <c>ANY</c>'s structure, Java's map or list, is <c>null</c>: <see cref="RawText"/>'s coin.
+        /// <c>VARCHAR</c> or a <c>CHAR</c> column reads nothing else, and an <c>ANY</c> renders a scalar as Java renders the
+        /// reader's box, a long in its digits. An <c>ANY</c>'s structure, Java's map or list, is <c>null</c>:
+        /// <see cref="RawText"/>'s coin.
         /// </summary>
         static SqlDatum? CastText(J stored, RawAs raw) => (stored, raw) switch
         {
             (J.Null, _) => SqlDatum.Null,
             (J.Str s, _) => new SqlDatum.Text(s.Value),
-            (_, RawAs.Varchar) or (J.Obj or J.Arr, RawAs.Variant) => SqlDatum.Raise,
+            (_, RawAs.Varchar or RawAs.Char) or (J.Obj or J.Arr, RawAs.Variant) => SqlDatum.Raise,
             (_, RawAs.Variant) => SqlDatum.Null,
             (J.Bool b, _) => new SqlDatum.Text(b.Value ? "true" : "false"),
             (J.Num n, _) when LongSpelled(n) => new SqlDatum.Text(n.Value.ToString(CultureInfo.InvariantCulture)),
@@ -1288,7 +1301,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 (SqlValue.Cast { Target: "VARCHAR" or "CHAR" }, _) when raw is null && Unnamed(stored) is SqlDatum unnamed => IsNullOf(unnamed),
                 (SqlValue.Raw, J.Null) => T,
                 (SqlValue.Raw, J.Str) => F,
-                (SqlValue.Raw, _) => raw == RawAs.Varchar ? R : F,
+                (SqlValue.Raw, _) => raw is RawAs.Varchar or RawAs.Char ? R : F,
                 (SqlValue.Cast { Target: not ("VARCHAR" or "CHAR") }, J.Num or J.Huge) => F,
                 (SqlValue.Cast { Target: not ("VARCHAR" or "CHAR") }, J.Null or J.Obj or J.Arr) => world.Choose(T | R, question),
                 (SqlValue.Cast { Target: not ("VARCHAR" or "CHAR") }, _) => world.Choose(F | R, question),

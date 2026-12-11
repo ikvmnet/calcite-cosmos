@@ -807,7 +807,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     return null;
 
                 // The field's declared type is the column Calcite reads it through, named (rawtyped), as read: what each
-                // column reads is its rows', a CHAR's the union's until a row measures its padding (PredicateAtom.UnionColumns).
+                // column reads is its rows', a CHAR's its own (Calcite.ACharColumnComparesTheStringItHolds).
                 if (CosmosRexShapes.IsDocumentValueType(type) || IsCharacter(type))
                     return new SqlValue.Raw(path) { Column = type?.getName() };
 

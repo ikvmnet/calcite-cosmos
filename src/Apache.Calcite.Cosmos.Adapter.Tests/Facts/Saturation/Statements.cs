@@ -45,6 +45,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// The columns <see cref="Besides"/> draws a raw value's from, a field's typed <c>VARIANT</c>, <c>ANY</c> or
+        /// <c>VARCHAR</c>, three so that each seed's draw is kept. A <c>CHAR</c> column's raw value is read by
+        /// <see cref="Placed"/>'s twins and by the cell grids.
+        /// </summary>
+        static readonly string[] BesideColumns = ["VARIANT", "ANY", "VARCHAR"];
+
+        /// <summary>
         /// Draws a conjunct whose raise or window the reduce must read: a raw value in a named column against a parameter by
         /// an ordering or <c>&lt;&gt;</c>, as the loader builds a field, a <c>VARIANT</c>'s ordering failing to compile; a type
         /// or presence test of a <c>RETURNING</c> or of a raw value in a named column, which raise where the reading does and
@@ -56,7 +63,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         {
             var paths = new[] { Declaration.Kind, Declaration.A, Declaration.B, Declaration.N, Declaration.N, Declaration.V };
             var path = paths[random.Next(paths.Length)];
-            string Column() => PredicateAtom.RawColumns[random.Next(PredicateAtom.RawColumns.Count)];
+            string Column() => BesideColumns[random.Next(BesideColumns.Length)];
             SqlValue Returning() => new SqlValue.Typed(path, new[] { "INTEGER", "BIGINT", "DOUBLE", "DECIMAL", "BOOLEAN" }[random.Next(5)]);
 
             SqlPredicate drawn;
@@ -478,10 +485,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             }).ToList();
 
             // Each raw atom again through one column, as a loading reading places names a field's (rawtyped), bare and
-            // negated: drawn after the rest, so what the stream drew before moves not. A VARCHAR column is raw beside a
-            // string alone, the loader casting it beside anything else.
+            // negated: drawn after the rest, so what the stream drew before moves not. A VARCHAR or a CHAR column is raw
+            // beside a string alone, the loader casting it beside anything else.
             var twins = atoms.Skip(4).Select(atom => (atom, column: PredicateAtom.RawColumns[random.Next(PredicateAtom.RawColumns.Count)]))
-                .Select(t => InColumn(t.atom, t.column == "VARCHAR" && BesideNoString(t.atom) ? "ANY" : t.column));
+                .Select(t => InColumn(t.atom, t.column is "VARCHAR" or "CHAR" && BesideNoString(t.atom) ? "ANY" : t.column));
             return [.. roots.Concat(twins.SelectMany(t => new[] { t, new SqlPredicate.Not(t) })).Distinct()];
         }
 

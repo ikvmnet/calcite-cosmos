@@ -519,8 +519,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Then(RawUnion.Of().Is(Compute.Of(k, c, t, RawTruths.Of)));
             });
 
-            // A column no row measured, a CHAR's, answers each key as the union does until a row measures it: every measured
-            // column's answer joined under its key, as under the union's.
+            // A column no row measured (PredicateAtom.UnionColumns, which names none) answers each key as the union
+            // does until a row measures it: every measured column's answer joined under its key, as under the union's.
             reads.DefineRule("a raw column no row measured answers each key as the union of those that were", r =>
             {
                 var (k, c, u) = r.Vars<RawKey, string, string>("k", "c", "u");

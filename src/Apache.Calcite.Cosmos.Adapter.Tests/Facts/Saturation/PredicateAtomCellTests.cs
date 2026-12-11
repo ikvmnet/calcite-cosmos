@@ -28,7 +28,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
     /// </summary>
     /// <remarks>
     /// A cell's answer holds of every value in it, as <see cref="IrEval"/> reads the value as each target returns it
-    /// (<see cref="Documents.Returned"/>) through each reader the reading stands for: <c>RETURNING</c> and a column for <c>typed</c>, three columns for <c>raw</c> and its cast to text. It is
+    /// (<see cref="Documents.Returned"/>) through each reader the reading stands for: <c>RETURNING</c> and a column for <c>typed</c>, four columns for <c>raw</c> and its cast to text. It is
     /// within the coarse answer on the cell's state, but for what the coarse readings leave out (<c>TODO.md</c>), and a
     /// sub-cell's is within its cell's.
     /// </remarks>
@@ -172,9 +172,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// Every reading the rows call exact (<c>Calcite.TheFactsGraphReadsTheseReadingsExactly</c>, <c>readsexactly</c>), a
         /// raw value by each column it is named with and as their union, beside the literals the grid compares it with, and
-        /// beside a parameter under every comparison, is read by
-        /// the facts graph as its cells answer: the coarse answer on a cell's state holds every truth the cell gives, and
-        /// what a row of each truth can be (<see cref="PredicateAtom.Kept(bool, ReadingTable, RawTruths)"/>) admits every value Calcite gives that truth on,
+        /// beside a parameter under every comparison, is read by the facts graph as its cells answer: the coarse answer on a
+        /// cell's state holds every truth the cell gives, and what a row of each truth can be
+        /// (<see cref="PredicateAtom.Kept(bool, ReadingTable, RawTruths)"/>) admits every value Calcite gives that truth on,
         /// through every reader the reading stands for. So a stratum that assumes such an atom leaves out no document Calcite
         /// keeps. Coins are left out, counted; the rows call some reading coarse that this would hold. A presence test is
         /// held over every reading of the grid, its row keyed as a type test's is, whatever reads the path. Every reading the
@@ -351,7 +351,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The grid's atoms the loader builds, each literal of the kind its reading is compared with; and beside the numeric
         /// readings, the boundaries, which the coarse readings compare exactly where a double does not; and the type tests
-        /// of the raw value, and <c>LIKE</c> of the text, of the typed text places and of the cast of the raw value to text.
+        /// of the raw value, and <c>LIKE</c> of the text, of the typed text places, of a <c>VARCHAR</c> and a <c>CHAR</c>
+        /// column's raw value and of the cast of the raw value to text.
         /// </summary>
         static IEnumerable<PredicateAtom> Atoms(bool boundaries = false) =>
             Atoms(Readers, reader => boundaries ? PredicateAtom.Columnless(reader) == "cast:VARCHAR:raw" ? Rendered : Boundaries : []);
@@ -366,14 +367,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 .Where(row => row.Test != "IS_DEFINED")
                 .Select(row => PredicateAtom.TypeTest(PredicateAtom.RawReader, row.Test, row.Kinds)))
             .Concat(readers
-                .Where(r => r is PredicateAtom.TextReader || PredicateAtom.Columnless(r) == "cast:VARCHAR:raw" || r == PredicateAtom.RawIn("VARCHAR") || TextPlaces.Contains(r))
+                .Where(r => r is PredicateAtom.TextReader || PredicateAtom.Columnless(r) == "cast:VARCHAR:raw" || r == PredicateAtom.RawIn("VARCHAR") || r == PredicateAtom.RawIn("CHAR") || TextPlaces.Contains(r))
                 .SelectMany(reader => Patterns.Select(pattern => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, pattern))))
             .Concat(readers.SelectMany(reader => beside(reader)
                 .SelectMany(literal => new[] { "=", "<", ">=" }.Select(op => PredicateAtom.Compare(reader, op, literal)))))
             .Where(atom => Literals(atom).All(literal => atom.Reader switch
         {
-            // A VARCHAR column is raw beside a string alone: the loader casts it beside anything else.
-            "raw:VARCHAR" => IsString(literal),
+            // A VARCHAR or a CHAR column is raw beside a string alone: the loader casts it beside anything else.
+            "raw:VARCHAR" or "raw:CHAR" => IsString(literal),
             _ when PredicateAtom.IsRaw(atom.Reader) => true,
             _ when PredicateAtom.Columnless(atom.Reader) is PredicateAtom.TextReader or "cast:VARCHAR:raw" || TextPlaces.Contains(atom.Reader) => IsString(literal),
             "typed:BOOLEAN" or "cast:BOOLEAN:text" => TypeOf(literal) == BooleanType,

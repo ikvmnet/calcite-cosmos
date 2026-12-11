@@ -72,7 +72,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             SqlTypeName.DECIMAL, SqlTypeName.BOOLEAN,
         ];
 
-        /// <summary>The columns a raw value is read through, the one no literal's row measured among them.</summary>
+        /// <summary>The columns a raw value is read through, a CHAR column among them.</summary>
         static readonly (string Column, SqlTypeName Type)[] RawColumns =
             [("VARIANT", SqlTypeName.VARIANT), ("ANY", SqlTypeName.ANY), ("VARCHAR", SqlTypeName.VARCHAR), ("CHAR", SqlTypeName.CHAR)];
 

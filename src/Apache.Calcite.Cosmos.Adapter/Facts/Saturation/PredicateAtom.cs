@@ -112,16 +112,17 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             reader.StartsWith("cast:", StringComparison.Ordinal) && reader.IndexOf(':', "cast:".Length) is var colon and > 0 ? reader.Substring(0, colon) : reader;
 
         /// <summary>
-        /// The columns a raw value is read through, as <c>Calcite.RawNullIsSqlNull</c> names them: a promoted path's
-        /// <c>VARIANT</c>, an <c>ANY</c>, a field typed <c>VARCHAR</c>.
+        /// The columns a raw value is read through, as the rows name them: <c>Calcite.RawNullIsSqlNull</c> a promoted path's
+        /// <c>VARIANT</c>, an <c>ANY</c> and a field typed <c>VARCHAR</c>, and <c>Calcite.ACharColumnComparesTheStringItHolds</c>
+        /// a field typed <c>CHAR</c>.
         /// </summary>
-        public static readonly IReadOnlyList<string> RawColumns = ["VARIANT", "ANY", "VARCHAR"];
+        public static readonly IReadOnlyList<string> RawColumns = ["VARIANT", "ANY", "VARCHAR", "CHAR"];
 
         /// <summary>
         /// The columns a raw value is read through that no row measured, each read as the measured columns' union until one
-        /// does: a field typed <c>CHAR</c>, whose padding no row measured. S's rules give each the union's rows (rawtyped).
+        /// does: none. S's rules give each the union's rows (rawtyped).
         /// </summary>
-        public static readonly IReadOnlyList<string> UnionColumns = ["CHAR"];
+        public static readonly IReadOnlyList<string> UnionColumns = [];
 
         /// <summary>Every column a raw value is read through: the measured ones, and those read as their union.</summary>
         public static IEnumerable<string> Columns => RawColumns.Concat(UnionColumns);
