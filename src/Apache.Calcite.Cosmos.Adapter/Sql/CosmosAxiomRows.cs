@@ -251,8 +251,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .Distinct()];
 
         /// <summary>
-        /// One row per reading a <c>Calcite</c> row names, by its readings, the readings it reads as another and the tests it
-        /// takes through, beside the row (G7): what a reading's answers rest on, <c>calciterows</c>.
+        /// One row per reading a <c>Calcite</c> row names, by its readings, the readings it reads as another, the tests it
+        /// takes through and the raw columns it states, each through its column, beside the row (G7): what a reading's answers
+        /// rest on, <c>calciterows</c>.
         /// </summary>
         public static IReadOnlyList<(string Reader, string Row)> ReadCalciteRows(IEnumerable<CosmosAxiom> axioms) =>
         [
@@ -260,6 +261,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .SelectMany(axiom => (axiom.CalciteReadings ?? []).Select(r => r.Reader)
                     .Concat((axiom.ReadAs ?? []).Select(r => r.Reader))
                     .Concat((axiom.Through ?? []).Select(r => r.Reader))
+                    .Concat((axiom.Columns ?? []).Select(c => PredicateAtom.InColumn(c.Reader, c.Name)))
                     .Select(reader => (reader, axiom.Id)))
                 .Distinct(),
         ];

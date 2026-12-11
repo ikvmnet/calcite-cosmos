@@ -343,8 +343,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Each reading rests on the rows that name its evaluator, beside its own, in both graphs: the null test's rows of the
-        /// text, the raw value through a <c>VARIANT</c>, its cast to text through an <c>ANY</c>, a typed reading, <c>RETURNING
-        /// DECIMAL</c>, a numeric cast and the boolean cast of the text, and <c>typed:VARCHAR</c>, the text's beside its own.
+        /// text, the raw value through a <c>VARIANT</c>, its cast to text through an <c>ANY</c>, both through a <c>CHAR</c>,
+        /// whose own is the row stating that column, a typed reading, <c>RETURNING DECIMAL</c>, a numeric cast and the boolean
+        /// cast of the text, and <c>typed:VARCHAR</c>, the text's beside its own.
         /// </summary>
         [Fact]
         public void EachReadingRestsOnTheRowsThatNameItsEvaluator()
@@ -355,6 +356,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 [PredicateAtom.TextReader] = text,
                 [PredicateAtom.RawIn("VARIANT")] = ["Calcite.RawNullIsSqlNull", "Calcite.RawStringEqualityIsOrdinal"],
                 [PredicateAtom.InColumn(CastOfRaw, "ANY")] = ["Calcite.CastOfARawValueToText", "Calcite.TextOrderIsByCodeUnit"],
+                [PredicateAtom.RawIn("CHAR")] = ["Calcite.ACharColumnComparesTheStringItHolds", "Calcite.RawNullIsSqlNull", "Calcite.RawStringEqualityIsOrdinal"],
+                [PredicateAtom.InColumn(CastOfRaw, "CHAR")] = ["Calcite.ACharColumnComparesTheStringItHolds", "Calcite.CastOfARawValueToText", "Calcite.TextOrderIsByCodeUnit"],
                 [PredicateAtom.TypedReader("INTEGER")] = ["Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.ReturningAsserts"],
                 [PredicateAtom.TypedReader("DECIMAL")] = ["Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.JsonValueRendersScalarsAsText", "Calcite.ReturningDecimalParsesTheRendering"],
                 [PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader)] = ["Calcite.CastOfTheAccessorParsesTheRendering", "Calcite.JsonValueRendersScalarsAsText"],

@@ -571,8 +571,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             });
 
             // A raw reading through one column is evaluated as the reading through every column is, by the evaluator the rows
-            // name for the latter and resting on them, as its rows are its column's (rawtyped); a column no row measured
-            // likewise, as it reads as the union.
+            // name for the latter, and rests on them beside the row stating its column, which names it (rawtyped); a column
+            // no row measured is evaluated likewise, as it reads as the union.
             reads.DefineRule("a raw column's reading is evaluated as its reading through every column is", r =>
             {
                 var (rd, c, a, row) = r.Vars<string, string, string, string>("rd", "c", "a", "row");
