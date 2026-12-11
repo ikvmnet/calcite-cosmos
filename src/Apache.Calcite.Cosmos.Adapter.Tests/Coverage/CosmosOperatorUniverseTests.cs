@@ -839,8 +839,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// or is one whose Calcite side alone this test witnesses: a <c>BIGINT</c>'s bitwise operators and shifts in 64
         /// bits, a shift by a negative count the other way, a remainder of a zero divisor raising and of decimals exact,
         /// an infinity or NaN where the service fails, the trims of a space alone, the concatenations that read a null as
-        /// the empty string, and the rest each part names. A write of the operand itself or of a bound value says where
-        /// the call converts nothing, as a cast that parses or renders and the package's GeoJSON do. The geography forms
+        /// the empty string, a <c>CONCAT</c> or <c>ARRAY_CONCAT</c> of one operand, and the rest each part names. A write
+        /// of the operand itself or of a bound value says where the call converts nothing, as a cast that parses or renders
+        /// and the package's GeoJSON do. The geography forms
         /// say where they hold, the package reading a polygon's ring as the smaller region and judging validity its own way.
         /// </summary>
         [Fact]
@@ -956,6 +957,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Over("hive", integer, ["1"], "CARDINALITY(ARRAY_SLICE(ARRAY[1, 2, 3, 4], -2, 2))").Should().AllBeAssignableTo<Exception>();
             Over("spark", integer, ["1"], "ARRAY_CONTAINS(ARRAY[1, CAST(NULL AS INTEGER)], CAST(NULL AS INTEGER))").Should().ContainSingle().Which.Should().BeNull();
 
+            // Calcite takes and computes CONCAT and ARRAY_CONCAT over one operand, where the service takes two or more; and
+            // TRUNC over two, where the service takes one.
+            foreach (var fun in new[] { "mysql", "bigquery" })
+                Over(fun, text, ["\"abc\""], "CONCAT('abc')").Should().Equal("abc");
+            foreach (var fun in new[] { "postgresql", "mssql" })
+                Over(fun, text, ["\"abc\"", null], "CONCAT(\"v\")").Should().Equal("abc", "");
+            Over("bigquery", integer, ["1"], "CARDINALITY(ARRAY_CONCAT(ARRAY[\"v\", 2]))").Should().Equal(2);
+            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlLibraryOperators.CONCAT_FUNCTION, "CONCAT"), (SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL, "CONCAT"), (SqlLibraryOperators.ARRAY_CONCAT, "ARRAY_CONCAT") })
+            {
+                op.getOperandCountRange().getMin().Should().Be(1);
+                Reason(op, function).Should().StartWith($"with two operands or more: the service's {function} takes two or more (query/{function.ToLowerInvariant().Replace('_', '-')}, 2025-11-21), where Calcite's also takes one");
+            }
+
+            foreach (var op in new SqlOperator[] { SqlStdOperatorTable.CONCAT, SqlLibraryOperators.CONCAT2 })
+            {
+                op.getOperandCountRange().getMin().Should().Be(2);
+                Reason(op, "CONCAT").Should().NotContain("with two operands or more");
+            }
+
+            foreach (var op in new SqlOperator[] { SqlStdOperatorTable.TRUNCATE, SqlLibraryOperators.TRUNC_BIG_QUERY })
+                Reason(op, "TRUNC").Should().StartWith("with one operand only: the service's TRUNC takes one (query/trunc, 2026-01-23), where Calcite's also truncates to a count of digits");
+
             // A cast of the accessor parses its rendering and a cast to text renders a value, where the value itself is
             // the operand; the package parses GeoJSON text into a shape, and writes a shape's text with a crs member.
             using (var connection = Measurements.MaterialisedTable.Open(null))
@@ -1043,7 +1066,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Reasons(SqlStdOperatorTable.TRIM, "LTRIM", "RTRIM").Should().ContainSingle().Which.Should().StartWith("only where the character trimmed is U+0020");
             foreach (var op in new SqlOperator[] { SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL, SqlLibraryOperators.CONCAT2 })
                 Reason(op, "CONCAT").Should().Contain("only where no operand is null");
-            Reason(SqlLibraryOperators.CONCAT_FUNCTION, "CONCAT").Should().StartWith("on the emulator").And.NotContain("only where no operand is null");
+            Reason(SqlLibraryOperators.CONCAT_FUNCTION, "CONCAT").Should().StartWith("with two operands or more").And.Contain("; on the emulator").And.NotContain("only where no operand is null");
         }
 
         /// <summary>

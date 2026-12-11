@@ -265,6 +265,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         static string Ring(string function) =>
             $"only where each polygon is one ring with the smaller region on its left: the service reads the region on a ring's left, a clockwise ring's the inverse of what it bounds (query/{function.ToLowerInvariant().Replace('_', '-')}, 2026-01-23), and the package the smaller region";
 
+        /// <summary>The caveat of a function the service takes over two operands or more, where Calcite's takes one too.</summary>
+        static string TwoOrMore(string function) =>
+            $"with two operands or more: the service's {function} takes two or more (query/{function.ToLowerInvariant().Replace('_', '-')}, 2025-11-21), where Calcite's also takes one";
+
         /// <summary>The caveat of a case mapping, which the service makes simply.</summary>
         const string CaseMapping = "only over a string whose cased letters are ASCII: beyond it the service leaves letters Java's full mapping changes, U+017F and U+212A among them though their simple mapping is their full one (Service.CaseMappingIsSimple), where Calcite maps by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)";
 
@@ -272,8 +276,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// Every form the review of the registry's rows and the published pages finds holding over part of what its
         /// operator takes, applied to the rows of a key's own rules, from which a key that takes them by meaning takes them
         /// too: the width of the service's bitwise operators, a zero divisor, a result no number JSON holds, white space,
-        /// a null operand, the conversion a write of the operand itself leaves out, the emulator's reading of a string as
-        /// it stores it, and the rest the rows record of a function the crossing names.
+        /// a null operand, how many operands a function takes, the conversion a write of the operand itself leaves out, the
+        /// emulator's reading of a string as it stores it, and the rest the rows record of a function the crossing names.
         /// </summary>
         internal static readonly Part[] Parts =
         [
@@ -313,6 +317,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("TRIM", null, Trims),
             new("LTRIM", null, Trims),
             new("RTRIM", null, Trims),
+            new("CONCAT", ["@SqlLibraryOperators.CONCAT_FUNCTION", "@SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL"], TwoOrMore("CONCAT")),
             new("CONCAT", ["@SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL", "@SqlLibraryOperators.CONCAT2"], "only where no operand is null: Calcite reads a null as the empty string, where the service's CONCAT is undefined over one (Service.StringFunctionAnswersByBand)"),
             new("CONCAT", null, "on the emulator, only where no operand holds U+0000 or U+FDD0: it fails the statement where a literal or a parameter holding U+0000 meets a path (Service.EmulatorFailsANulMadeFromAPath), and a stored operand holding either is read as parting (Service.StringFunctionAnswersByBand)"),
             new("LENGTH", null, "only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits); " + CountsStored),
@@ -344,6 +349,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("AVG", ["@SqlStdOperatorTable.AVG"], "only over a type that is no integer: Calcite's average of integers truncates to their type"),
             new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)"),
             new("ARRAY_CONTAINS", null, "only where the value is not null: Spark's answers null there"),
+            new("ARRAY_CONCAT", null, TwoOrMore("ARRAY_CONCAT")),
             new("ST_WITHIN", null, Ring("ST_WITHIN")),
             new("ST_INTERSECTS", null, Ring("ST_INTERSECTS")),
             new("ST_DISTANCE", null, Ring("ST_DISTANCE")),
