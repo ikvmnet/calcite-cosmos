@@ -200,7 +200,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <c>JSON_QUERY</c>, which answers a structure as its JSON and null for anything else
         /// (<c>Calcite.JsonQueryAnswersStructureOnly</c>), under the null test, an equality with a box and <c>LIKE</c>: over
         /// population D's values and the witnesses a reading may part, a padded string, U+0000, a noncharacter and a lone
-        /// surrogate, a negative zero, 2^53's neighbours and an int's edge, a structure holding them, null and an absent path.
+        /// surrogate, a negative zero, 2^53's neighbours and an int's edge, a structure holding them or a number Java spells
+        /// otherwise and a character past ASCII, null and an absent path.
         /// </summary>
         [Fact]
         public void TheReadingsOnlyTheLoaderReachesAgreeWithCalcite()
@@ -210,10 +211,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 .. new[] { new SqlValue.Box("VARCHAR", SqlValue.Of("x")), new SqlValue.Box("BOOLEAN", SqlValue.Of(true)), new SqlValue.Box("INTEGER", SqlValue.Of(30m)) }
                     .SelectMany(box => new[] { "=", "<>" }.Select(op => new SqlPredicate.Compare(op, variant, box))),
                 new SqlPredicate.IsNull(query),
-                .. new[] { "%", "", "{%", "[%", "%]", "%\u0000%", "{\"%", "x%" }.Select(pattern => new SqlPredicate.Affix("LIKE", query, pattern))];
+                .. new[] { "%", "", "{%", "[%", "%]", "%\u0000%", "{\"%", "x%", "%.0E%", "%\u00E9%" }.Select(pattern => new SqlPredicate.Affix("LIKE", query, pattern))];
             J[] witnesses = [new J.Str("a  "), new J.Str("\u0000"), new J.Str("\uFDD0"), new J.Str("\uD800"), new J.Num(-0.0m), new J.Num(9007199254740993m), new J.Num(9007199254740992m),
                 new J.Num(2147483647m), new J.Num(2147483648m), new J.Arr([new J.Null(), new J.Str("\u0000")]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["\uD800"] = new J.Num(-0.0m) }),
-                new J.Arr([]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))];
+                new J.Arr([new J.Huge(1e300), new J.Num(0.0000001m), new J.Str("\u00E9")]), new J.Arr([]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))];
             var documents = Values.Concat(witnesses).Select(v => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }))
                 .Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))).ToArray();
             var (world, drawn, mismatches, compared) = (new World(0), new Drawn(IrEval.TypedAs.Returning, IrEval.RawAs.Any), new List<string>(), 0);
@@ -237,6 +238,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared");
             if (mismatches.Count > 0)
                 Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(30)));
+        }
+
+        /// <summary>
+        /// <c>JSON_QUERY</c> answers a structure as the text the evaluator reads it as, to the character: Jackson's writing
+        /// of what it read, a number not written as an integer as Java spells its double, <c>1.0E300</c>, <c>1.0E-7</c> and
+        /// <c>9.007199254740992E15</c>, and a string with a quote, a backslash and a control character escaped, a character
+        /// past ASCII, a line separator and a noncharacter as themselves.
+        /// </summary>
+        [Fact]
+        public void JsonQueryAnswersTheTextTheEvaluatorReads()
+        {
+            J[] held = [new J.Huge(1e300), new J.Huge(-1e300), new J.Huge(1e-300), new J.Num(0.0000001m), new J.Num(0.0001m), new J.Num(0.001m), new J.Num(9007199254740993.0m),
+                new J.Num(9007199254740993m), new J.Num(30.0m), new J.Num(30m), new J.Num(2.5m), new J.Num(-0.0m), new J.Num(12345678.9m), new J.Num(10000000.0m),
+                new J.Num(123456789012345678901234567m), new J.Num(-2147483649m), new J.Str("\u00E9"), new J.Str("\u0001"), new J.Str("\u007F"), new J.Str("\u2028"),
+                new J.Str("\uFDD0"), new J.Str("\""), new J.Str("\\"), new J.Str("/"), new J.Str("<>&'+`"), new J.Str("\t\n\r\b\f"), new J.Str("\u0000"), new J.Str("a  "),
+                new J.Str(""), new J.Bool(true), new J.Null()];
+            var structures = held.Select(value => (J)new J.Arr([value])).Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal)
+                { ["\u00E9"] = new J.Huge(1e300), ["b"] = new J.Arr([new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal)), new J.Num(2.5m)]) }));
+            var documents = structures.Select(s => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = s })).ToList();
+
+            using var connection = MaterialisedTable.Open();
+            var answered = MaterialisedTable.Of(documents.Select(Documents.Json)).Values(connection, "JSON_QUERY(\"d\", '$.a')");
+            var read = documents.Select(d => IrEval.Read(new SqlValue.Query(Declaration.A), d, new World(0)) is SqlDatum.Text text ? text.Value : null);
+
+            answered.Select(a => a as string).Should().Equal(read, "Calcite writes each structure as the evaluator reads it");
         }
 
         /// <summary>

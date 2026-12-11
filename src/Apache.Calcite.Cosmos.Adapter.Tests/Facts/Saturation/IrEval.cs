@@ -507,6 +507,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         };
 
         /// <summary>
+        /// Returns what <c>JSON_QUERY</c> answers a structure as: the JSON Jackson writes of what it read, compactly, a
+        /// number as <c>JSON_VALUE</c> renders one (<see cref="Rendering"/>), an integer in its digits and any other as Java
+        /// spells a double, and a string with a quote, a backslash and a control character escaped and every other character
+        /// as itself.
+        /// </summary>
+        static string Written(J value) => value switch
+        {
+            J.Null => "null",
+            J.Str s => Quoted(s.Value),
+            J.Obj o => "{" + string.Join(",", o.Properties.Select(kv => Quoted(kv.Key) + ":" + Written(kv.Value))) + "}",
+            J.Arr a => "[" + string.Join(",", a.Elements.Select(Written)) + "]",
+            _ => Rendering(value)!,
+        };
+
+        /// <summary>A string as Jackson writes it: a quote and a backslash escaped, a control character by its short escape or its code, and nothing else.</summary>
+        static string Quoted(string text) => "\"" + string.Concat(text.Select(c => c switch
+        {
+            '"' => "\\\"",
+            '\\' => "\\\\",
+            '\b' => "\\b",
+            '\t' => "\\t",
+            '\n' => "\\n",
+            '\f' => "\\f",
+            '\r' => "\\r",
+            < ' ' => "\\u" + ((int)c).ToString("X4", CultureInfo.InvariantCulture),
+            _ => c.ToString(),
+        })) + "\"";
+
+        /// <summary>
         /// Whether Jackson reads a stored number as an integer: written without a point or an exponent.
         /// </summary>
         static bool IntegerSpelled(J.Num number) => number.Value.ToString(CultureInfo.InvariantCulture).IndexOfAny(new[] { '.', 'E', 'e' }) < 0;
@@ -592,10 +621,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlValue.Null:
                     return SqlDatum.Null;
 
-                // JSON_QUERY with no clause answers an object or an array as its JSON and null for anything else
-                // (Calcite.JsonQueryAnswersStructureOnly, G8).
+                // JSON_QUERY with no clause answers an object or an array as the JSON Jackson writes of it and null for
+                // anything else (Calcite.JsonQueryAnswersStructureOnly, G8).
                 case SqlValue.Query q:
-                    return At(document, q.Path) is J.Obj or J.Arr ? new SqlDatum.Text(Documents.Json(At(document, q.Path)!)) : SqlDatum.Null;
+                    return At(document, q.Path) is J.Obj or J.Arr ? new SqlDatum.Text(Written(At(document, q.Path)!)) : SqlDatum.Null;
 
                 // A number Calcite wrote cast, as a loading that reads places reads one (G8): to DOUBLE the double nearest it.
                 case SqlValue.Cast { Target: "DOUBLE", PathRead: null } c:
