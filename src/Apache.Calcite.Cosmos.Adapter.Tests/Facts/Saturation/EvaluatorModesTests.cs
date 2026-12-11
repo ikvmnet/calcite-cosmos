@@ -1,0 +1,389 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
+
+using Apache.Calcite.Cosmos.Adapter.Metadata;
+using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
+using Apache.Calcite.Cosmos.Adapter.Tests.Measurements;
+using Apache.Calcite.Cosmos.Facts.Rendering;
+using Apache.Calcite.Cosmos.Facts.Saturation;
+
+using Eggnog;
+
+using FluentAssertions;
+
+using org.apache.calcite.sql.type;
+
+using Xunit;
+
+using static Apache.Calcite.Cosmos.Facts.Saturation.JsonValues;
+
+namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
+{
+
+    /// <summary>
+    /// An evaluator reads how it reads, compares, raises over, parses and places a value from the modes its rows state, and the
+    /// type's limits where its row is read (<c>Reading.Named</c>), never from the type's name: no evaluator's body names a type
+    /// or reads its limits, every typed and parse evaluator answers as the modes it is given say, and an evaluator of a target
+    /// no production row names answers as Calcite does in process from rows the test writes.
+    /// </summary>
+    public sealed class EvaluatorModesTests
+    {
+
+        const Truths T = Truths.True, F = Truths.False, U = Truths.Unknown, R = Truths.Raises;
+
+        /// <summary>The row the test's own evaluator rows cite.</summary>
+        const string Written = "Test.EvaluatorModes";
+
+        static readonly string Smallint = PredicateAtom.CastReader("SMALLINT", PredicateAtom.TextReader), Float = PredicateAtom.CastReader("FLOAT", PredicateAtom.TextReader);
+
+        /// <summary>
+        /// No evaluator reads a type by its name: the method bodies of <c>PredicateAtom.Reading</c> and of every type nested in
+        /// it, the compiler's closures, local functions and state machines included, load no string that is a SQL type's name,
+        /// case for case, and call <see cref="PredicateAtom.IntegerLimits"/> nowhere but in <c>Reading.Named</c>, where the
+        /// row is read and the limits are given to the evaluator as a parameter. The kinds' lowercase names are not type names.
+        /// </summary>
+        [Fact]
+        public void NoEvaluatorReadsATypeByName()
+        {
+            var names = ((SqlTypeName[])SqlTypeName.values()).Select(type => type.name()).ToHashSet(StringComparer.Ordinal);
+            var reading = typeof(PredicateAtom).GetNestedType("Reading", BindingFlags.Public | BindingFlags.NonPublic)!;
+            var limits = (MethodDefinitionHandle)MetadataTokens.EntityHandle(typeof(PredicateAtom).GetMethod(nameof(PredicateAtom.IntegerLimits))!.MetadataToken);
+            var codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (OpCode)field.GetValue(null)!)
+                .DistinctBy(code => code.Value).ToDictionary(code => (ushort)code.Value);
+
+            using var pe = new PEReader(File.OpenRead(typeof(PredicateAtom).Assembly.Location));
+            var md = pe.GetMetadataReader();
+            var found = new SortedSet<string>(StringComparer.Ordinal);
+            foreach (var type in Nested(md, (TypeDefinitionHandle)MetadataTokens.EntityHandle(reading.MetadataToken)))
+                foreach (var handle in md.GetTypeDefinition(type).GetMethods())
+                {
+                    var method = md.GetMethodDefinition(handle);
+                    if (method.RelativeVirtualAddress == 0)
+                        continue;
+
+                    var member = MemberOf(md, type, handle);
+                    var il = pe.GetMethodBody(method.RelativeVirtualAddress).GetILReader();
+                    while (il.RemainingBytes > 0)
+                    {
+                        var first = il.ReadByte();
+                        var code = codes[first == 0xFE ? (ushort)(0xFE00 | il.ReadByte()) : first];
+                        switch (code.OperandType)
+                        {
+                            case OperandType.InlineNone:
+                                break;
+                            case OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar:
+                                il.ReadByte();
+                                break;
+                            case OperandType.InlineVar:
+                                il.ReadInt16();
+                                break;
+                            case OperandType.InlineI8 or OperandType.InlineR:
+                                il.ReadInt64();
+                                break;
+                            case OperandType.InlineSwitch:
+                                il.Offset += 4 * il.ReadInt32();
+                                break;
+                            case OperandType.InlineString:
+                                if (md.GetUserString(MetadataTokens.UserStringHandle(il.ReadInt32() & 0xFFFFFF)) is var text && names.Contains(text))
+                                    found.Add($"{member} loads \"{text}\"");
+                                break;
+                            case OperandType.InlineMethod:
+                                if (MetadataTokens.EntityHandle(il.ReadInt32()) is { Kind: HandleKind.MethodDefinition } called && (MethodDefinitionHandle)called == limits && member != "Reading.Named")
+                                    found.Add($"{member} calls IntegerLimits");
+                                break;
+                            default:
+                                il.ReadInt32();
+                                break;
+                        }
+                    }
+                }
+
+            string.Join(Environment.NewLine, found).Should().BeEmpty("an evaluator applies the modes its rows give it, and the limits Reading.Named reads where the row is read");
+        }
+
+        /// <summary>A type and every type nested in it, at any depth.</summary>
+        static IEnumerable<TypeDefinitionHandle> Nested(MetadataReader md, TypeDefinitionHandle type) =>
+            md.GetTypeDefinition(type).GetNestedTypes().SelectMany(nested => Nested(md, nested)).Prepend(type);
+
+        /// <summary>
+        /// The member a method's body belongs to, by its declaring type: a lambda's, a local function's and a state machine's
+        /// as the member the compiler wrote them for.
+        /// </summary>
+        static string MemberOf(MetadataReader md, TypeDefinitionHandle type, MethodDefinitionHandle handle)
+        {
+            var name = md.GetString(md.GetMethodDefinition(handle).Name);
+            var member = Regex.Match(name, "^<([^>]+)>") is { Success: true } written ? written.Groups[1].Value
+                : Regex.Match(md.GetString(md.GetTypeDefinition(type).Name), "^<([^>]+)>d__") is { Success: true } machine ? machine.Groups[1].Value
+                : name;
+            return OwnerOf(md, type) + "." + member;
+        }
+
+        /// <summary>A type's name, or for a type the compiler generated, its declaring type's.</summary>
+        static string OwnerOf(MetadataReader md, TypeDefinitionHandle type)
+        {
+            var definition = md.GetTypeDefinition(type);
+            var name = md.GetString(definition.Name);
+            return name.StartsWith('<') ? OwnerOf(md, definition.GetDeclaringType()) : name;
+        }
+
+        /// <summary>
+        /// Every mode is a row. Each typed and parse evaluator the rows name, given another's modes and kinds, answers as that
+        /// one does wherever both types' ranges hold the values, and otherwise than itself where the modes part, so its answers
+        /// are its modes', never its type's; one given a mode read within a type's range, of a type no range is given for,
+        /// fails rather than read with none. A cast to <c>SMALLINT</c> and to <c>FLOAT</c>, which no production row names, built
+        /// from rows the test writes stating the modes Calcite's own casts give, answers as Calcite does in process; the same
+        /// readings built from rows stating another target's modes do not. A type is matched by its whole spelling:
+        /// <c>DECIMAL(19, 4)</c> restating <c>DECIMAL</c>'s modes answers as <c>DECIMAL</c>'s evaluator, and with no mode row
+        /// of its own is given none and fails the reading of its rows.
+        /// </summary>
+        [Fact]
+        public void EveryModeIsARow()
+        {
+            EachEvaluatorAnswersAsItsModes();
+            AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite();
+            ATypeIsMatchedByItsWholeSpelling();
+        }
+
+        /// <summary>The readings' own cells: points of every class within <c>TINYINT</c>'s range, and cells of them.</summary>
+        static readonly PathCell[] Small =
+        [
+            Point(0m), Point(7m), Point(-7m), Point(30m), Point(2.5m), Point(0.1m), Point(30.0000001m), Point("30"), Point(" 7"), Point("x"),
+            Point("1990-01-01 00:00:00"), Point(true), Point(false), new PathCell.Null(), new PathCell.Absent(), new PathCell.Structure(ObjectType),
+            new PathCell.Structure(ArrayType), new PathCell.Numbers(true, Bound.AtLeast(1m), Bound.AtMost(10m), ValueSet<string>.Empty),
+            new PathCell.Numbers(false, Bound.Above(0.5m), Bound.Below(1m), ValueSet<string>.Empty),
+        ];
+
+        /// <summary>Points past every integer type's range but <c>BIGINT</c>'s, and past a double's exact integers, where boxes and parses part.</summary>
+        static readonly PathCell[] Wide = [Point(2147483648m), Point(-2147483649m), Point(9007199254740993m), Point("2147483648"), Point("9007199254740993")];
+
+        /// <summary>A reading's null test, and its comparisons with numbers, a string and a boolean within <c>TINYINT</c>'s range.</summary>
+        static IEnumerable<PredicateAtom> Atoms(string reader) =>
+        [
+            PredicateAtom.IsNull(reader), .. new[] { PredicateAtom.Equal, PredicateAtom.NotEqual, PredicateAtom.Less, PredicateAtom.GreaterOrEqual }
+                .Select(op => PredicateAtom.Compare(reader, op, Of(30m))),
+            PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(2.5m)), PredicateAtom.Compare(reader, PredicateAtom.Greater, Of(-7m)),
+            PredicateAtom.Compare(reader, PredicateAtom.Equal, Of("30")), PredicateAtom.Compare(reader, PredicateAtom.Less, Of("30")),
+            PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(true)),
+        ];
+
+        /// <summary>
+        /// Each typed and parse evaluator the rows name, given another's modes and kinds, answers as the other on every cell
+        /// both types' ranges hold, and keeps what it keeps where the other reads no range; where the modes it was given part
+        /// from its own, it answers otherwise than itself on some cell, past those ranges where they part there alone, as an
+        /// int's box and a long's do. Given a mode read within a type's range, of a type no range is given for, it fails.
+        /// </summary>
+        static void EachEvaluatorAnswersAsItsModes()
+        {
+            var named = CosmosAxiomRows.ReadCalciteEvaluators(CosmosAxioms.All).Where(e => e.Evaluator.Evaluator is CalciteEvaluator.Typed or CalciteEvaluator.NumberCast)
+                .GroupBy(e => e.Evaluator).Select(g => (Reader: g.First().Reader, Evaluator: g.Key)).ToList();
+            named.Should().HaveCount(12, "eight typed columns and four parse targets");
+
+            foreach (var (reader, own) in named)
+                foreach (var (_, other) in named.Where(n => n.Evaluator.Evaluator == own.Evaluator && n.Evaluator != own))
+                {
+                    var given = own with { Kinds = other.Kinds, Modes = other.Modes };
+                    var table = TableOf(reader, given);
+                    if (Ranged(other) && Ranged(own) == false)
+                    {
+                        FluentActions.Invoking(() => PredicateAtom.IsNull(reader).OnCell(Point(30m), RawTruths.Empty, table)).Should().Throw<InvalidOperationException>($"{own} given {other}'s modes")
+                            .WithMessage("*within the range of a type no range is given for*");
+                        continue;
+                    }
+
+                    var (theirs, mine) = (TableOf(reader, other), TableOf(reader, own));
+                    Atoms(reader).SelectMany(atom => Small.Where(cell => atom.OnCell(cell, RawTruths.Empty, table) != atom.OnCell(cell, RawTruths.Empty, theirs))
+                        .Select(cell => $"{atom} on {cell}: {atom.OnCell(cell, RawTruths.Empty, table)}, where {other} answers {atom.OnCell(cell, RawTruths.Empty, theirs)}"))
+                        .Should().BeEmpty($"{own} given {other}'s modes and kinds");
+                    if (given != own)
+                        Atoms(reader).Should().Contain(atom => Small.Concat(Wide).Any(cell => atom.OnCell(cell, RawTruths.Empty, table) != atom.OnCell(cell, RawTruths.Empty, mine)),
+                            $"{own} given {other}'s modes and kinds reads them");
+
+                    if (Ranged(other) == false)
+                        foreach (var atom in Atoms(reader))
+                            foreach (var truth in new[] { true, false })
+                                atom.Kept(truth, table, RawTruths.Empty).Should().Be(atom.Kept(truth, theirs, RawTruths.Empty), $"{atom} kept {truth} by {own} given {other}'s modes and kinds");
+                }
+        }
+
+        /// <summary>Whether an evaluator reads a number within its type's range, by its value or its parse.</summary>
+        static bool Ranged(ReadingEvaluator evaluator) => evaluator.Modes.Contains(ReadingMode.ByValue) || evaluator.Modes.Contains(ReadingMode.Saturates);
+
+        /// <summary>
+        /// A parse of a target no production row names answers as Calcite's cast does in process, from rows the test writes
+        /// stating the modes that cast gives: <c>SMALLINT</c> parses an integer within its range, raising past it, and
+        /// <c>FLOAT</c>, which Calcite runs as a double, parses a double, rounding from 2^52. Over stored strings of digits at
+        /// and past the type's edges and across a double's units, each one rendering as itself on both targets, the cell's
+        /// answer is Calcite's; over any other stored value it holds Calcite's on every form each target returns, and what a
+        /// row it keeps holds is every value Calcite gives that truth on. The same readings evaluated as rows naming another
+        /// target say, <c>INTEGER</c>'s limits for <c>SMALLINT</c> and <c>INTEGER</c>'s parse for <c>FLOAT</c>, answer
+        /// otherwise than Calcite somewhere; and <c>FLOAT</c> read with no rounding from 2^52 keeps a row too narrowly.
+        /// </summary>
+        static void AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite()
+        {
+            using var connection = MaterialisedTable.Open();
+            var smallint = Asked(connection, Smallint, "SMALLINT", [30m, 32767m, -32768m],
+                ["0", "30", "32767", "32768", "-32768", "-32769"],
+                [new J.Num(30m), new J.Num(30.0m), new J.Num(32767m), new J.Num(32768m), new J.Num(2.5m), new J.Str("+7"), new J.Str(" 7"), new J.Str("30.0"),
+                    new J.Str("1990-01-01 00:00:00"), new J.Bool(true), new J.Null(), null, new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))]);
+            Holds(smallint, Evaluator(Smallint, "SMALLINT", ReadingMode.ByValue, ReadingMode.Saturates, ReadingMode.RoundsFrom(1L << 52)), true);
+            Holds(smallint, RegistryEvaluator(Smallint, "INTEGER"), false);
+
+            var @float = Asked(connection, Float, "FLOAT", [0.1m, 4503599627370496m, 9007199254740992m, 9007199254740993m],
+                ["0", "30", "4503599627370495", "4503599627370496", "4503599627370497", "9007199254740991", "9007199254740992", "9007199254740993",
+                    "9007199254740994", "9007199254740995", "18014398509481985", "-9007199254740993"],
+                [new J.Num(30.0m), new J.Num(0.1m), new J.Num(4503599627370497m), new J.Num(4503599627370496.5m), new J.Num(9007199254740993m), new J.Num(9007199254740994m),
+                    new J.Str("0.1"), new J.Str("1e30"), new J.Str(" 7"), new J.Str("NaN"), new J.Bool(false), new J.Null(), null, new J.Arr([])]);
+            Holds(@float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble, ReadingMode.RoundsFrom(1L << 52)), true);
+            Holds(@float, RegistryEvaluator(Float, "INTEGER"), false);
+
+            // With no rounding from 2^52, a TRUE comparison with 2^53 keeps no stored 2^53 + 1, which Calcite's double reads as 2^53.
+            var unrounded = TableOf(Float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble));
+            @float.Where(a => a.Calcite == T && a.Value is J.Num).Should().Contain(a => a.Cell is PathCell.Point && Kept(a.Atom.Kept(true, unrounded, RawTruths.Empty), a.Cell) == false,
+                "a double's parse past 2^52 keeps a row only as its rows say it rounds");
+        }
+
+        /// <summary>What Calcite answers of a reading compared with each literal by each operator over each stored value, on every form each target returns it in.</summary>
+        static List<(PredicateAtom Atom, J? Value, PathCell Cell, bool Digits, Truths Calcite)> Asked(System.Data.Common.DbConnection connection, string reader, string type, decimal[] literals, string[] digits, J?[] others)
+        {
+            var stored = digits.Select(text => (Value: (J?)new J.Str(text), Digits: true)).Concat(others.Select(value => (Value: value, Digits: false)))
+                .SelectMany(s => Documents.Returned(s.Value).Select(form => (s.Value, s.Digits, Form: form))).ToList();
+            var table = MaterialisedTable.Of(stored.Select(s => s.Form is null ? "{}" : "{\"a\":" + Documents.Json(s.Form) + "}"));
+            var ops = new[] { PredicateAtom.Equal, PredicateAtom.NotEqual, PredicateAtom.Less, PredicateAtom.GreaterOrEqual };
+            return [.. ops.SelectMany(op => literals.Select(literal => (Op: op, Literal: literal))).SelectMany(c =>
+                table.Values(connection, $"CAST(JSON_VALUE(\"d\", '$.a') AS {type}) {c.Op} {c.Literal.ToString(CultureInfo.InvariantCulture)}")
+                    .Select((answer, i) => (PredicateAtom.Compare(reader, c.Op, Of(c.Literal)), stored[i].Value, CellOf(stored[i].Value), stored[i].Digits, TruthOf(answer))))];
+        }
+
+        /// <summary>
+        /// Holds an evaluator of a reading to what Calcite answered of it, or, where it should not hold, that it answers
+        /// otherwise than Calcite on some value.
+        /// </summary>
+        static void Holds(List<(PredicateAtom Atom, J? Value, PathCell Cell, bool Digits, Truths Calcite)> asked, ReadingEvaluator evaluator, bool holds)
+        {
+            var table = TableOf(asked[0].Atom.Reader, evaluator);
+            var wrong = asked.Select(a => (a.Atom, a.Value, a.Digits, a.Calcite, Answer: a.Atom.OnCell(a.Cell, RawTruths.Empty, table)))
+                .Where(a => a.Digits ? a.Answer != a.Calcite : (a.Answer & a.Calcite) == 0)
+                .Select(a => $"{a.Atom} over {a.Value?.ToString() ?? "absent"}: {a.Answer}, where Calcite answers {a.Calcite}").ToList();
+            if (holds == false)
+            {
+                wrong.Should().NotBeEmpty($"{evaluator} answers as another target's rows say, not as Calcite's cast of this one");
+                return;
+            }
+
+            wrong.Should().BeEmpty($"{evaluator} answers as its rows say, as Calcite does");
+            foreach (var (atom, value, cell, _, calcite) in asked.Where(a => a.Calcite is T or F))
+                Kept(atom.Kept(calcite == T, table, RawTruths.Empty), cell).Should().BeTrue($"{atom} is {calcite} over {value?.ToString() ?? "absent"} in Calcite, so a row {evaluator} keeps so may hold it");
+        }
+
+        /// <summary>Whether what a path holds may be the cell's value.</summary>
+        static bool Kept(PathValues kept, PathCell cell) => cell switch
+        {
+            PathCell.Point { Value: var v } => kept.Admits(v),
+            PathCell.Null => kept.Admits(NullValue),
+            PathCell.Absent => kept.IsPresent == false,
+            PathCell.Structure { Type: var type } => kept.Kinds.Contains(type),
+            _ => true,
+        };
+
+        /// <summary>
+        /// A type is matched by its whole spelling: an evaluator of <c>DECIMAL(19, 4)</c> whose rows restate <c>DECIMAL</c>'s
+        /// modes answers and keeps as <c>DECIMAL</c>'s on every cell; one no mode row names is given no other type's modes,
+        /// <c>DECIMAL</c>'s included, and fails the reading of its rows in both graphs, as two evaluators for one reading do.
+        /// </summary>
+        static void ATypeIsMatchedByItsWholeSpelling()
+        {
+            const string scaled = "DECIMAL(19, 4)";
+            var reader = PredicateAtom.TypedReader("DECIMAL");
+            var own = CosmosAxiomRows.ReadCalciteEvaluators(CosmosAxioms.All).First(e => e.Reader == reader).Evaluator;
+            var decimals = CosmosAxiomRows.ReadEvaluatorModes(CosmosAxioms.All).Where(m => m.Evaluator == CalciteEvaluator.NumberCast && m.Type == "DECIMAL").Select(m => m.Mode).ToArray();
+            var restated = Evaluator(reader, scaled, decimals);
+            (restated.Type, restated.Modes).Should().Be((scaled, own.Modes));
+
+            var (mine, theirs) = (TableOf(reader, restated), TableOf(reader, own));
+            var cells = Small.Concat([Point(9007199254740993m), Point(9223372036854775808m), Point(1.23456m), Point("1.23456"), Point("1e30"),
+                new PathCell.Numbers(true, Bound.AtLeast(9007199254740992m), Bound.AtMost(9007199254740999m), ValueSet<string>.Empty)]).ToList();
+            var atoms = Atoms(reader).Concat(new[] { 1.2345m, 9007199254740993m }.Select(literal => PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(literal)))).ToList();
+            foreach (var atom in atoms)
+            {
+                cells.Where(cell => atom.OnCell(cell, RawTruths.Empty, mine) != atom.OnCell(cell, RawTruths.Empty, theirs)).Should().BeEmpty($"{atom} by {restated} answers as by {own}");
+                foreach (var truth in new[] { true, false })
+                    atom.Kept(truth, mine, RawTruths.Empty).Should().Be(atom.Kept(truth, theirs, RawTruths.Empty), $"{atom} kept {truth}");
+            }
+
+            var unstated = PredicateAtom.TypedReader(scaled);
+            var read = CosmosAxiomRows.ReadCalciteEvaluators([.. CosmosAxioms.All, Row(new(unstated, CalciteEvaluator.NumberCast, scaled))]).Single(e => e.Reader == unstated);
+            read.Evaluator.Modes.AsEnumerable().Should().BeEmpty("no mode row names the type as it is spelled");
+            foreach (var (graph, settle) in SettledWith((unstated, read.Evaluator, read.Row)))
+                FluentActions.Invoking(settle).Should().Throw<RuleEvaluationException>(graph).WithInnerException<InvalidOperationException>()
+                    .WithMessage($"The reading {unstated} is evaluated by *, of a type no row states a mode of.");
+        }
+
+        /// <summary>The evaluator rows the test writes name for a reading: the number cast's of a type, with the modes they state of it.</summary>
+        static ReadingEvaluator Evaluator(string reader, string type, params ReadingMode[] modes) =>
+            CosmosAxiomRows.ReadCalciteEvaluators([Row(new(reader, CalciteEvaluator.NumberCast, type), [.. modes.Select(mode => new CosmosEvaluatorMode(CalciteEvaluator.NumberCast, type, mode))])])
+                .Single().Evaluator;
+
+        /// <summary>The evaluator of a reading where a row the test writes names the number cast of a type the registry's rows state the modes of.</summary>
+        static ReadingEvaluator RegistryEvaluator(string reader, string type) =>
+            CosmosAxiomRows.ReadCalciteEvaluators([.. CosmosAxioms.All, Row(new(reader, CalciteEvaluator.NumberCast, type))]).Single(e => e.Reader == reader).Evaluator;
+
+        /// <summary>A row the test writes, naming an evaluator and stating modes.</summary>
+        static CosmosAxiom Row(CosmosCalciteEvaluator evaluator, IReadOnlyList<CosmosEvaluatorMode>? modes = null) =>
+            new(Written, "A row the test writes.", CosmosAxiomTarget.Calcite, new(2026, 12, 11), nameof(EveryModeIsARow), Evaluators: [evaluator], Modes: modes);
+
+        /// <summary>A reading evaluated by an evaluator over every class, as the readings rules settle a row naming it.</summary>
+        static ReadingTable TableOf(string reader, ReadingEvaluator evaluator) =>
+            CosmosValueClasses.Cells.AsEnumerable().Select(kind => ReadingTable.EvaluatedBy(reader, kind, evaluator, Written)).Aggregate(ReadingTable.Union.Merge);
+
+        /// <summary>
+        /// Both graphs' readings settled from the registry's rows with these evaluator rows beside them: S defined, and the
+        /// facts graph's root built.
+        /// </summary>
+        static IEnumerable<(string Graph, Action Settle)> SettledWith(params (string Reader, ReadingEvaluator Evaluator, string Row)[] added) =>
+        [
+            ("S", () => RenderingTheory.Define(ProbeRows.Measured with { CalciteEvaluators = [.. ProbeRows.Measured.CalciteEvaluators, .. added] })),
+            ("the facts graph", () => new JsonContexts(CosmosReasoning.Rows with { Calcite = CosmosReasoning.Rows.Calcite with { Evaluators = [.. CosmosReasoning.Rows.Calcite.Evaluators, .. added] } })),
+        ];
+
+        /// <summary>The cell of a stored value, or of an absent path.</summary>
+        static PathCell CellOf(J? value) => value switch
+        {
+            null => new PathCell.Absent(),
+            J.Null => new PathCell.Null(),
+            J.Num n => Point(n.Value),
+            J.Str s => Point(s.Value),
+            J.Bool b => Point(b.Value),
+            J.Obj => new PathCell.Structure(ObjectType),
+            J.Arr => new PathCell.Structure(ArrayType),
+            _ => throw new NotSupportedException(value.GetType().Name),
+        };
+
+        /// <summary>What Calcite's value of a comparison is as a truth: a raise where the row's evaluation threw.</summary>
+        static Truths TruthOf(object? answer) => answer switch
+        {
+            true => T,
+            false => F,
+            null => U,
+            Exception => R,
+            _ => throw new NotSupportedException(answer.GetType().Name),
+        };
+
+        static PathCell Point(decimal value) => new PathCell.Point(Of(value));
+
+        static PathCell Point(string value) => new PathCell.Point(Of(value));
+
+        static PathCell Point(bool value) => new PathCell.Point(Of(value));
+
+    }
+
+}
