@@ -50,12 +50,11 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public static ReadingRows Cited(string row) => None with { Cites = ValueSet.Of(row) };
 
         /// <summary>
-        /// Read by itself over the class, by the evaluator a row names, resting on that row. An evaluator of a type the rows
-        /// state no mode of, a type spelled with its precision among them, fails the run, as two evaluators for one reading do,
-        /// rather than be read with none.
+        /// Read by itself over the class, by the evaluator a row names, resting on that row. An evaluator its modes cannot be
+        /// read into (<see cref="ReadingEvaluator.Unreadable"/>) fails the run, as two evaluators for one reading do.
         /// </summary>
         public static ReadingRows EvaluatedBy(CosmosValueClass kind, string reader, ReadingEvaluator evaluator, string row) =>
-            evaluator.Type.Length > 0 && evaluator.Modes.Count == 0 ? throw new InvalidOperationException($"The reading {reader} is evaluated by {evaluator}, of a type no row states a mode of.")
+            evaluator.Unreadable() is { } why ? throw new InvalidOperationException($"The reading {reader} is evaluated by {evaluator}, {why}.")
             : None with { As = ValueSet.Of(new ClassAlias(kind, reader)), Evaluators = ValueSet.Of(evaluator), Cites = ValueSet.Of(row) };
 
         /// <summary>Both's rows; a class evaluated as two readings, or a reading two evaluators read, is a conflict, which fails the run.</summary>

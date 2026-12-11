@@ -144,7 +144,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// from rows the test writes stating the modes Calcite's own casts give, answers as Calcite does in process; the same
         /// readings built from rows stating another target's modes do not. A type is matched by its whole spelling:
         /// <c>DECIMAL(19, 4)</c> restating <c>DECIMAL</c>'s modes answers as <c>DECIMAL</c>'s evaluator, and with no mode row
-        /// of its own is given none and fails the reading of its rows.
+        /// of its own is given none and fails the reading of its rows. So does a row stating a mode its evaluator has no reading
+        /// for, or a number cast's rows stating no parse or two.
         /// </summary>
         [Fact]
         public void EveryModeIsARow()
@@ -152,6 +153,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             EachEvaluatorAnswersAsItsModes();
             AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite();
             ATypeIsMatchedByItsWholeSpelling();
+            ARowAnEvaluatorCannotReadFailsTheReading();
         }
 
         /// <summary>The readings' own cells: points of every class within <c>TINYINT</c>'s range, and cells of them.</summary>
@@ -328,10 +330,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     .WithMessage($"The reading {unstated} is evaluated by *, of a type no row states a mode of.");
         }
 
+        /// <summary>
+        /// Rows an evaluator cannot read fail the reading of its rows rather than be evaluated as though they said less: a mode
+        /// stated of an evaluator with no reading for it beside the others, a float's under the number cast of <c>REAL</c>,
+        /// which reads a number by its value or its double alone, and the timestamp read beside a double's parse among them, and
+        /// a number cast whose rows state no parse, or two.
+        /// </summary>
+        static void ARowAnEvaluatorCannotReadFailsTheReading()
+        {
+            var real = PredicateAtom.CastReader("REAL", PredicateAtom.TextReader);
+            var (integer, @double) = (PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("DOUBLE"));
+            foreach (var (reader, evaluator, why) in new[]
+            {
+                (real, Evaluator(real, "REAL", ReadingMode.ByFloat, ReadingMode.RoundsFrom(1L << 52)), "which has no reading for NumberReads=float"),
+                (Float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble, ReadingMode.RoundsFrom(1L << 52), ReadingMode.ReadsTimestamp), "which has no reading for ReadsTimestamp"),
+                (Smallint, Evaluator(Smallint, "SMALLINT", ReadingMode.ByValue, ReadingMode.Saturates, ReadingMode.ExactTo(1L << 53)), "which has no reading for ExactTo=9007199254740992"),
+                (Smallint, Evaluator(Smallint, "SMALLINT", ReadingMode.RoundsFrom(1L << 52)), "which reads one parse where its rows state 0"),
+                (Smallint, Evaluator(Smallint, "SMALLINT", ReadingMode.ByValue, ReadingMode.Saturates, ReadingMode.ParsesDecimal), "which reads one parse where its rows state 2"),
+                (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.ByValue, ReadingMode.Saturates), "which has no reading for Saturates"),
+                (@double, Evaluator(CalciteEvaluator.Typed, @double, "DOUBLE", ReadingMode.ByDouble, ReadingMode.ExactTo(1L << 53)), "which has no reading for ExactTo=9007199254740992"),
+                (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.IntBox, ReadingMode.RaisesOverDigits), "which has no reading for RaisesOverDigits"),
+                (PredicateAtom.TextReader, Evaluator(CalciteEvaluator.Text, PredicateAtom.TextReader, "", ReadingMode.FirstUnits('+', '9'), ReadingMode.ByValue), "which has no reading for NumberReads=value"),
+                (PredicateAtom.RawReader, Evaluator(CalciteEvaluator.Raw, PredicateAtom.RawReader, "", ReadingMode.FirstUnits('+', '9')), "which has no reading for FirstUnits=+..9"),
+            })
+                FluentActions.Invoking(() => TableOf(reader, evaluator)).Should().Throw<InvalidOperationException>($"{evaluator} cannot be read").WithMessage($"The reading {reader} is evaluated by {evaluator}, {why}.");
+        }
+
         /// <summary>The evaluator rows the test writes name for a reading: the number cast's of a type, with the modes they state of it.</summary>
-        static ReadingEvaluator Evaluator(string reader, string type, params ReadingMode[] modes) =>
-            CosmosAxiomRows.ReadCalciteEvaluators([Row(new(reader, CalciteEvaluator.NumberCast, type), [.. modes.Select(mode => new CosmosEvaluatorMode(CalciteEvaluator.NumberCast, type, mode))])])
-                .Single().Evaluator;
+        static ReadingEvaluator Evaluator(string reader, string type, params ReadingMode[] modes) => Evaluator(CalciteEvaluator.NumberCast, reader, type, modes);
+
+        /// <summary>The evaluator rows the test writes name for a reading, of a type, with the modes they state of it.</summary>
+        static ReadingEvaluator Evaluator(CalciteEvaluator evaluator, string reader, string type, params ReadingMode[] modes) =>
+            CosmosAxiomRows.ReadCalciteEvaluators([Row(new(reader, evaluator, type), [.. modes.Select(mode => new CosmosEvaluatorMode(evaluator, type, mode))])]).Single().Evaluator;
 
         /// <summary>The evaluator of a reading where a row the test writes names the number cast of a type the registry's rows state the modes of.</summary>
         static ReadingEvaluator RegistryEvaluator(string reader, string type) =>
