@@ -141,7 +141,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// Every mode is a row. Each evaluator the rows state modes of answers otherwise without any one of them, or
-        /// with its magnitude or units moved. Each typed and parse evaluator the rows name, given another's modes and
+        /// with its magnitude or units moved, and without any of them decides less, never more, but for a target's measured
+        /// facts. Each typed and parse evaluator the rows name, given another's modes and
         /// kinds, answers as that one does wherever both types' ranges hold the values, and otherwise than itself where
         /// the modes part, so its answers are its modes', never its type's; one given a mode read within a type's
         /// range, of a type no range is given for, fails the reading of its rows. A cast to <c>SMALLINT</c> and to
@@ -149,13 +150,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// casts give, answers as Calcite does in process; the same readings built from rows stating another target's
         /// modes do not. A type is matched by its whole spelling: <c>DECIMAL(19, 4)</c> restating <c>DECIMAL</c>'s
         /// modes answers as <c>DECIMAL</c>'s evaluator, and with no mode row of its own is given none and fails the
-        /// reading of its rows. So do rows stating a mode its evaluator has no reading for or two of one kind, and a number
-        /// cast's stating no parse or two, or no rounding from where a double's unit is whole.
+        /// reading of its rows. So do rows stating a mode its evaluator has no reading for or two of one kind, a typed
+        /// reading's of a type that holds numbers stating no way of reading one, and a number cast's stating no parse or two,
+        /// or no rounding from where a double's unit is whole.
         /// </summary>
         [Fact]
         public void EveryModeIsARow()
         {
             EachModeIsRead();
+            EachUnstatedModeDecidesLess();
             EachEvaluatorAnswersAsItsModes();
             AnEvaluatorOfAnUnnamedTargetAnswersAsCalcite();
             ATypeIsMatchedByItsWholeSpelling();
@@ -266,16 +269,76 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             try
             {
                 var (table, columns) = (TableOf(reader, evaluator), ProbeRows.Columns);
-                var atoms = Atoms(reader).Concat([PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(9007199254740992m)),
-                    PredicateAtom.Compare(reader, PredicateAtom.Less, Of("-")), PredicateAtom.Compare(reader, PredicateAtom.Less, Of("x"))]);
-                return [.. atoms.SelectMany(atom => Small.Concat(Wide).Select(cell => (object)atom.OnCell(cell, columns, table))
+                return [.. Probed(reader).SelectMany(atom => Small.Concat(Wide).Select(cell => (object)atom.OnCell(cell, columns, table))
                         .Concat(new[] { true, false }.Select(truth => (object)atom.Kept(truth, table, columns)))),
-                    PredicateAtom.CompareReadings(reader, PredicateAtom.Equal, reader).OnCell(new PathCell.Pair(Point(9223372036854775808m), Point(1m)), columns, table)];
+                    Paired(reader).OnCell(PastEveryInteger, columns, table)];
             }
             catch (InvalidOperationException failed)
             {
                 return [failed.Message];
             }
+        }
+
+        /// <summary>A reading's atoms, beside a comparison with 2^53 and of text compared with strings starting with <c>-</c> and with <c>x</c>.</summary>
+        static IEnumerable<PredicateAtom> Probed(string reader) => Atoms(reader).Concat([PredicateAtom.Compare(reader, PredicateAtom.Equal, Of(9007199254740992m)),
+            PredicateAtom.Compare(reader, PredicateAtom.Less, Of("-")), PredicateAtom.Compare(reader, PredicateAtom.Less, Of("x"))]);
+
+        /// <summary>The reading compared with itself.</summary>
+        static PredicateAtom Paired(string reader) => PredicateAtom.CompareReadings(reader, PredicateAtom.Equal, reader);
+
+        /// <summary>A pair past every integer type's range, where a number cast reading a number by its value within the type shows it.</summary>
+        static readonly PathCell PastEveryInteger = new PathCell.Pair(Point(9223372036854775808m), Point(1m));
+
+        /// <summary>
+        /// A mode left unstated decides less, never more: every proper subset of the modes stated of an evaluator the registry
+        /// names, where its rows can be read from it, answers every truth the whole set answers on each cell beside the registry's
+        /// raw columns, and keeps every value the whole set keeps; but where it leaves out the timestamp read or the
+        /// <c>DECIMAL</c> column, which are a target's measured facts rather than narrowings. So a typed reading of a type
+        /// that holds numbers states how it reads one, since with a box or a boolean point alone it would answer a raise alone
+        /// over a number its column reads.
+        /// </summary>
+        static void EachUnstatedModeDecidesLess()
+        {
+            var named = CosmosAxiomRows.ReadCalciteEvaluators(CosmosAxioms.All).Where(e => e.Evaluator.Modes.Count > 0)
+                .GroupBy(e => e.Evaluator).Select(g => (Reader: g.First().Reader, Evaluator: g.Key)).ToList();
+            ReadingMode[] facts = [ReadingMode.ReadsTimestamp, ReadingMode.DecimalColumn];
+            var (cells, columns) = (Small.Concat(Wide).ToList(), ProbeRows.Columns);
+            var more = new List<string>();
+            foreach (var (reader, own) in named)
+            {
+                var whole = TableOf(reader, own);
+                var modes = own.Modes.AsEnumerable().ToArray();
+                foreach (var subset in Enumerable.Range(0, (1 << modes.Length) - 1).Select(mask => ValueSet.From(modes.Where((_, i) => (mask & (1 << i)) != 0))))
+                {
+                    if (facts.Any(fact => own.Modes.Contains(fact) && subset.Contains(fact) == false))
+                        continue;
+
+                    var given = own with { Modes = subset };
+                    ReadingTable table;
+                    try
+                    {
+                        table = TableOf(reader, given);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        continue;
+                    }
+
+                    foreach (var atom in Probed(reader))
+                    {
+                        more.AddRange(cells.Where(cell => (atom.OnCell(cell, columns, whole) & ~atom.OnCell(cell, columns, table)) != 0)
+                            .Select(cell => $"{given}: {atom} on {cell} answers {atom.OnCell(cell, columns, table)}, where {own} answers {atom.OnCell(cell, columns, whole)}"));
+                        foreach (var truth in new[] { true, false })
+                            more.AddRange(cells.Where(cell => Kept(atom.Kept(truth, whole, columns), cell) && Kept(atom.Kept(truth, table, columns), cell) == false)
+                                .Select(cell => $"{given}: {atom} kept {truth} leaves out {cell}, which {own} keeps"));
+                    }
+
+                    if ((Paired(reader).OnCell(PastEveryInteger, columns, whole) & ~Paired(reader).OnCell(PastEveryInteger, columns, table)) != 0)
+                        more.Add($"{given}: {Paired(reader)} on {PastEveryInteger} answers less than {own}");
+                }
+            }
+
+            more.Should().BeEmpty("a mode left unstated decides less, never more");
         }
 
         /// <summary>Whether an evaluator reads a number within its type's range, by its value or its parse.</summary>
@@ -389,15 +452,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// Rows an evaluator cannot read fail the reading of its rows rather than be evaluated as though they said less: a mode
         /// stated of an evaluator with no reading for it beside the others, a float's under the number cast of <c>REAL</c>,
-        /// which reads a number by its value or its double alone, and the timestamp read beside a double's parse among them; two
-        /// modes of one kind; a number cast whose rows state no parse, or two, or under any parse no rounding from where a
-        /// double's unit is whole, which the service's read-back gives every parse; and a mode read within a type's range, of
-        /// a type no range is given for.
+        /// which reads a number by its value or its double alone, the timestamp read beside a double's parse, and a way of
+        /// reading a number, a box or a boolean point stated of a typed reading of a type that holds no such value among them;
+        /// two modes of one kind; a typed reading of a type that holds numbers whose rows state no way of reading one; a number
+        /// cast whose rows state no parse, or two, or under any parse no rounding from where a double's unit is whole, which the
+        /// service's read-back gives every parse; and a mode read within a type's range, of a type no range is given for.
         /// </summary>
         static void ARowAnEvaluatorCannotReadFailsTheReading()
         {
             var real = PredicateAtom.CastReader("REAL", PredicateAtom.TextReader);
             var (integer, bigint, @double, scaled) = (PredicateAtom.TypedReader("INTEGER"), PredicateAtom.TypedReader("BIGINT"), PredicateAtom.TypedReader("DOUBLE"), PredicateAtom.TypedReader("DECIMAL(19, 4)"));
+            var boolean = PredicateAtom.TypedReader("BOOLEAN");
             foreach (var (reader, evaluator, why) in new[]
             {
                 (Float, Evaluator(Float, "FLOAT", ReadingMode.ByDouble), "which reads one RoundsFrom where its rows state 0"),
@@ -414,6 +479,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.ByValue, ReadingMode.Saturates), "which has no reading for Saturates"),
                 (@double, Evaluator(CalciteEvaluator.Typed, @double, "DOUBLE", ReadingMode.ByDouble, ReadingMode.ExactTo(1L << 53)), "which has no reading for ExactTo=9007199254740992"),
                 (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.IntBox, ReadingMode.RaisesOverDigits), "which has no reading for RaisesOverDigits"),
+                (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.IntBox), "which reads one NumberReads where its rows state 0"),
+                (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.BooleanPoint), "which has no reading for BooleanPoint"),
+                (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.ByValue, ReadingMode.BooleanPoint), "which has no reading for BooleanPoint"),
+                (boolean, Evaluator(CalciteEvaluator.Typed, boolean, "BOOLEAN", ReadingMode.BooleanPoint, ReadingMode.IntBox), "which has no reading for NumberBox=int"),
+                (boolean, Evaluator(CalciteEvaluator.Typed, boolean, "BOOLEAN", ReadingMode.BooleanPoint, ReadingMode.ByDouble), "which has no reading for NumberReads=double"),
                 (PredicateAtom.TextReader, Evaluator(CalciteEvaluator.Text, PredicateAtom.TextReader, "", ReadingMode.FirstUnits('+', '9'), ReadingMode.ByValue), "which has no reading for NumberReads=value"),
                 (PredicateAtom.RawReader, Evaluator(CalciteEvaluator.Raw, PredicateAtom.RawReader, "", ReadingMode.FirstUnits('+', '9')), "which has no reading for FirstUnits=+..9"),
             })
