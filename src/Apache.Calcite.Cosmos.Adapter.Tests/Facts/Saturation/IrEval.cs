@@ -159,7 +159,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlPredicate.Compare c:
                 {
                     var (left, right) = (Read(c.Left, document, world, typed), c.Right is SqlValue.Literal or SqlValue.Parameter
-                        ? Operand(c.Left, Read(c.Right, document, world, typed)) : Read(c.Right, document, world, typed));
+                        ? Operand(c.Left, c.Right, Read(c.Right, document, world, typed)) : Read(c.Right, document, world, typed));
                     return Compare(c.Op, right is SqlDatum.Text ? AsText(c.Left, left) : left, left is SqlDatum.Text ? AsText(c.Right, right) : right);
                 }
 
@@ -169,7 +169,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlPredicate.In i:
                 {
                     var value = Read(i.Value, document, world, typed);
-                    return Any(i.Points.Select(point => Compare(PredicateAtom.Equal, value, Operand(i.Value, Datum(point)))).ToArray());
+                    return Any(i.Points.Select(point => Compare(PredicateAtom.Equal, value, Operand(i.Value, new SqlValue.Literal(point), Datum(point)))).ToArray());
                 }
 
                 case SqlPredicate.IsNull n when IsRaw(n.Value):
@@ -344,18 +344,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             });
 
         /// <summary>
-        /// The value a literal is compared as: itself, but beside <c>RETURNING DECIMAL</c>, which Calcite types
+        /// The value a literal or a parameter is compared as: itself, but beside <c>RETURNING DECIMAL</c>, which Calcite types
         /// <c>DECIMAL(19, 0)</c>, cast to that scale — <c>2.5</c> is compared as <c>2</c>, and the value read keeps its
-        /// fraction; and beside a <c>REAL</c>, cast to the float nearest its double.
+        /// fraction; and beside a <c>REAL</c>, an exact literal and a parameter cast to the float nearest its double. An
+        /// approximate literal is a <c>DOUBLE</c>, beside which Calcite widens the <c>REAL</c> to a double instead, so a stored
+        /// 3.4028235677973366E+38, which the column reads as the float Infinity, is unequal to 1.7976931348623157E+308.
         /// </summary>
-        static SqlDatum Operand(SqlValue reading, SqlDatum operand) => (reading, operand) switch
+        static SqlDatum Operand(SqlValue reading, SqlValue operand, SqlDatum value) => (reading, operand, value) switch
         {
-            (SqlValue.Typed { Type: "DECIMAL" }, SqlDatum.Exact e) => new SqlDatum.Exact(decimal.Truncate(e.Value)),
+            (SqlValue.Typed { Type: "DECIMAL" }, _, SqlDatum.Exact e) => new SqlDatum.Exact(decimal.Truncate(e.Value)),
 
-            // A REAL compares floats, what it is compared with cast to REAL (Calcite.ColumnReadsWholeNumbersAsItsType).
-            (SqlValue.Typed { Type: "REAL" }, SqlDatum.Exact e) => new SqlDatum.Double((float)DoubleBound.Of(e.Value)),
-            (SqlValue.Typed { Type: "REAL" }, SqlDatum.Double d) => new SqlDatum.Double((float)d.Value),
-            _ => operand,
+            // A REAL compares floats beside an exact literal cast to REAL (Calcite.ColumnReadsWholeNumbersAsItsType) and
+            // beside a parameter, which is typed as it is (Calcite.AParameterComparesAsItsComparand).
+            (SqlValue.Typed { Type: "REAL" }, _, SqlDatum.Exact e) => new SqlDatum.Double((float)DoubleBound.Of(e.Value)),
+            (SqlValue.Typed { Type: "REAL" }, SqlValue.Parameter, SqlDatum.Double d) => new SqlDatum.Double((float)d.Value),
+            _ => value,
         };
 
         /// <summary>
@@ -871,7 +874,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                         _ => SqlDatum.Raise,
                     };
 
-                // The float nearest the number's double, which compares as a float (Operand casts what it is compared with).
+                // The float nearest the number's double (Operand says what it is compared with).
                 case "REAL":
                     return value switch
                     {
