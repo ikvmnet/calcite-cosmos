@@ -891,8 +891,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 "A number reads back as the service holds it: 30, 30.0, 3e1 and 300e-1 read back 30, equal 30 and are IS_INTEGER, and -0 and -0.0 read back 0; an integer written without a point is held exactly, 9007199254740993 as itself, and one written with a point by the emulator as a double, 9007199254740993.0 as 9007199254740992, and by Azure as an int64 where it is one, 9007199254740993.0 as itself, IS_INTEGER either way; 1e20, 1E21 and 1.5e300 read back with an exponent and are not IS_INTEGER.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Cases, "Measurements.CosmosJsonTypeMeasurementTests.IntegralNumbersReadBackAsHeld",
                 // What the evaluators read of a number as the service returns it: a whole one as its digits, which RETURNING DOUBLE
-                // raises over; one written with a point as its double on the emulator, 9007199254740993.0 as 2^53, so a parse may
-                // read a stored integer as its double from a binade below, where a double's unit is whole, and RETURNING DECIMAL
+                // raises over; one written with a point as its double on the emulator, 9007199254740993.0 as 2^53, and from 2^52,
+                // a binade below, a double is whole, so a parse may read a stored fraction as a whole number; and RETURNING DECIMAL
                 // reads a number's double and its digits apart past 2^53.
                 Modes:
                 [
