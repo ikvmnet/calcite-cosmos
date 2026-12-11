@@ -7,18 +7,26 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
     /// <summary>
     /// A mode a row states of an evaluator of a SQL type (<see cref="ReadingEvaluator.Modes"/>), keyed by the evaluator and the
     /// type together, since two evaluators of one type read it otherwise: what it is, and the value it carries where it carries
-    /// one, a way of reading a number, a box, a magnitude or a range of units.
+    /// one, a way of reading a number, a box, a magnitude or a range of units. The ways and the boxes are the ones here and no
+    /// other, and a magnitude is a whole number, so every mode a row can state is one an evaluator reads and spells one way.
     /// </summary>
-    /// <param name="Kind">What the mode says.</param>
-    /// <param name="Value">What it carries, spelled as the theory's digest reads it; empty where it carries nothing.</param>
-    internal readonly record struct ReadingMode(ReadingModeKind Kind, string Value) : IComparable<ReadingMode>
+    internal sealed record ReadingMode : IComparable<ReadingMode>
     {
 
-        /// <summary>The ways a number is read (<see cref="ReadingModeKind.NumberReads"/>): by its value within the type's range, its double or its float.</summary>
-        public const string ByValue = "value", ByDouble = "double", ByFloat = "float";
+        /// <summary>A number read by its value within the type's range (<see cref="ReadingModeKind.NumberReads"/>).</summary>
+        public static readonly ReadingMode ByValue = new(ReadingModeKind.NumberReads, "value");
 
-        /// <summary>The boxes <c>RETURNING</c> reads a number in (<see cref="ReadingModeKind.NumberBox"/>).</summary>
-        public const string IntBox = "int", LongBox = "long";
+        /// <summary>A number read by its double.</summary>
+        public static readonly ReadingMode ByDouble = new(ReadingModeKind.NumberReads, "double");
+
+        /// <summary>A number read by its float.</summary>
+        public static readonly ReadingMode ByFloat = new(ReadingModeKind.NumberReads, "float");
+
+        /// <summary>A number <c>RETURNING</c> reads in an int's box (<see cref="ReadingModeKind.NumberBox"/>).</summary>
+        public static readonly ReadingMode IntBox = new(ReadingModeKind.NumberBox, "int");
+
+        /// <summary>A number <c>RETURNING</c> reads in a long's box.</summary>
+        public static readonly ReadingMode LongBox = new(ReadingModeKind.NumberBox, "long");
 
         /// <summary>A boolean compared as itself.</summary>
         public static readonly ReadingMode BooleanPoint = new(ReadingModeKind.BooleanPoint, "");
@@ -38,29 +46,31 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// <summary>Text shaped as a timestamp read as one.</summary>
         public static readonly ReadingMode ReadsTimestamp = new(ReadingModeKind.ReadsTimestamp, "");
 
-        /// <summary>A number read one way: <see cref="ByValue"/>, <see cref="ByDouble"/> or <see cref="ByFloat"/>.</summary>
-        public static ReadingMode NumberReads(string way) => new(ReadingModeKind.NumberReads, way);
+        ReadingMode(ReadingModeKind kind, string value) => (Kind, Value) = (kind, value);
 
-        /// <summary>A number read in one box: <see cref="IntBox"/> or <see cref="LongBox"/>.</summary>
-        public static ReadingMode NumberBox(string box) => new(ReadingModeKind.NumberBox, box);
+        /// <summary>What the mode says.</summary>
+        public ReadingModeKind Kind { get; }
+
+        /// <summary>What it carries, spelled as the theory's digest reads it; empty where it carries nothing.</summary>
+        public string Value { get; }
 
         /// <summary>Rounded as a double from the magnitude where its unit is whole.</summary>
-        public static ReadingMode RoundsFrom(decimal magnitude) => new(ReadingModeKind.RoundsFrom, magnitude.ToString(CultureInfo.InvariantCulture));
+        public static ReadingMode RoundsFrom(long magnitude) => new(ReadingModeKind.RoundsFrom, magnitude.ToString(CultureInfo.InvariantCulture));
 
         /// <summary>A double holding every integer up to the magnitude.</summary>
-        public static ReadingMode ExactTo(decimal magnitude) => new(ReadingModeKind.ExactTo, magnitude.ToString(CultureInfo.InvariantCulture));
+        public static ReadingMode ExactTo(long magnitude) => new(ReadingModeKind.ExactTo, magnitude.ToString(CultureInfo.InvariantCulture));
 
         /// <summary>A number's rendering starting with a unit from the first to the last.</summary>
         public static ReadingMode FirstUnits(char first, char last) => new(ReadingModeKind.FirstUnits, first + ".." + last);
 
         /// <summary>The magnitude a <see cref="ReadingModeKind.RoundsFrom"/> or <see cref="ReadingModeKind.ExactTo"/> mode carries; <c>null</c> for any other.</summary>
-        public decimal? Magnitude => Kind is ReadingModeKind.RoundsFrom or ReadingModeKind.ExactTo ? decimal.Parse(Value, NumberStyles.None, CultureInfo.InvariantCulture) : null;
+        public decimal? Magnitude => Kind is ReadingModeKind.RoundsFrom or ReadingModeKind.ExactTo ? long.Parse(Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) : null;
 
         /// <summary>The first and the last unit a <see cref="ReadingModeKind.FirstUnits"/> mode carries; <c>null</c> for any other.</summary>
         public (char First, char Last)? Units => Kind == ReadingModeKind.FirstUnits ? (Value[0], Value[^1]) : null;
 
         /// <inheritdoc />
-        public int CompareTo(ReadingMode other) => Kind != other.Kind ? Kind.CompareTo(other.Kind) : string.CompareOrdinal(Value, other.Value);
+        public int CompareTo(ReadingMode? other) => other is null ? 1 : Kind != other.Kind ? Kind.CompareTo(other.Kind) : string.CompareOrdinal(Value, other.Value);
 
         /// <summary>The mode spelled by its kind, and its value after <c>=</c> where it carries one.</summary>
         public override string ToString() => Value.Length == 0 ? Kind.ToString() : Kind + "=" + Value;

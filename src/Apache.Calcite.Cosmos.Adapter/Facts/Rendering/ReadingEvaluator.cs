@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 using Eggnog;
 
@@ -26,13 +27,14 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <inheritdoc />
         /// <remarks>
-        /// Every mode is read, since a set keeps one of two values that compare equal: two evaluators apart in a mode alone
-        /// would otherwise be one, where <see cref="ReadingRows.Join"/> must refuse them.
+        /// Every mode is read, mode by mode, since a set keeps one of two values that compare equal: two evaluators apart in a
+        /// mode alone would otherwise be one, where <see cref="ReadingRows.Join"/> must refuse them.
         /// </remarks>
         public int CompareTo(ReadingEvaluator other) => Evaluator != other.Evaluator ? Evaluator.CompareTo(other.Evaluator)
             : string.CompareOrdinal(Type, other.Type) is var byType and not 0 ? byType
             : string.CompareOrdinal(string.Join(",", Kinds), string.Join(",", other.Kinds)) is var byKinds and not 0 ? byKinds
-            : string.CompareOrdinal(string.Join(",", Modes), string.Join(",", other.Modes));
+            : Modes.AsEnumerable().Zip(other.Modes.AsEnumerable(), (a, b) => a.CompareTo(b)).FirstOrDefault(byMode => byMode != 0) is var byMode and not 0 ? byMode
+            : Modes.Count.CompareTo(other.Modes.Count);
 
         /// <summary>
         /// The evaluator spelled by its name, its type in parentheses where it takes one, its kinds in braces where it holds
