@@ -8029,15 +8029,17 @@ Beside them Calcite declares `Strong.Policy.ANY` of the comparisons, `LIKE`, the
 `TRIM`, `FLOOR`, `CEIL` and `EXTRACT`. `CosmosStrictness` is the one reader of the three, into the definition's
 `strictop` and `strictreader` rows; the rules join them, and no rule was added.
 
-**One row an operator, met by name in S.** The loader spells a call by its operator's name, a `TRIM` by its flag and a
-cast from text to text as `CAST`, so the IR cannot tell apart two operators of one name. The reader writes one row for
-each operator under each name it is read by — the standard table's, every library's, the adapter's and the geography
-functions' — strict or not by that operator's own declaration or measurement, and combines nothing. `strictop` is a
-`Min` over booleans, so the theory meets the rows of a name as it loads them: a name is strict only where every
-operator it may stand for is, and that conclusion is Eggnog's. It holds `EXTRACT` not strict, since a library also
-names a path into XML so and declares nothing of it; the loader never reads an `EXTRACT` as a value, its unit being no
-value, so nothing is lost. `CAST` would be held not strict too, since `TRY_CAST` is read by the same name, so the row
-measures `TRY_CAST` beside `SAFE_CAST`. A call no row and no declaration names is strict in nothing.
+**One row an operator, by its key.** The loader reads a call by its operator's key (*An operator is known by what it
+is*, below), a `TRIM` by its flag, and a cast from text to text as `CAST`, so the IR tells apart two operators of one
+name. The reader writes one row for each operator the universe holds under each name it is read by, strict or not by
+that operator's own declaration or measurement, and combines nothing. A key is one operator's, so its row is that
+operator's alone: the datetime `EXTRACT` is strict, as Calcite declares it, beside a library's `EXTRACT` of a path into
+XML, which declares nothing and is not; MSSQL's `CONVERT`, a cast, is strict beside the standard `CONVERT`; and
+BigQuery's and Oracle's `GREATEST` and `LEAST` beside PostgreSQL's, which skip a null. `strictop` is a `Min` over
+booleans, so the theory meets the rows of a reading several operators share as it loads them: `CAST`, which every
+operator of kind `CAST` or `SAFE_CAST` is read as from text to text, is strict only where each is, so the row measures
+`TRY_CAST` beside `SAFE_CAST`; and that conclusion is Eggnog's. A call no row and no declaration names is strict in
+nothing.
 
 **An opaque conjunct is read as a value beside its term.** `Loading.Opaque` keeps the node it numbered, and a
 statement's `Opaques` reads each when first asked, which planning never does: the only new work on a planning path is
@@ -8053,8 +8055,9 @@ still given, where the split rule refused any expression that observes absence. 
 rule: a connective inside the term, read for its truth or falsity (`TODO.md`).
 
 **What holds it.** The two rows' measurements; `CosmosStrictnessTests`, reading S's lattice (the declared and measured
-names strict, a name another operator declares nothing for not); the loader's reading of an opaque conjunct beside a
-digest that does not move; `RenderingGenerateTests` over the three conjuncts through the loader.
+keys strict, an operator strict by its own row whatever another of its name declares, every row a key or a reading the
+loader spells); the loader's reading of an opaque conjunct beside a digest that does not move; `RenderingGenerateTests`
+over the three conjuncts through the loader.
 
 ### An operator is known by what it is, and what Cosmos offers for it
 
@@ -8090,6 +8093,21 @@ in all of these share a key, as Calcite's own equality takes their wrappings and
 is computed each time it is met and held nowhere, so a host function named `REVERSE` never borrows the built-in's rows,
 and nothing a schema declares reaches a process-wide table. The universe and the key table are static because Calcite's
 operator tables are fixed for the process: a raw fact, the same for every schema.
+
+**Everything that reads a call reads it by its key.** The loader names a call by its operator's key
+(`CosmosPredicateLoader.NameOf`), so the rows, S's places and the column gate all meet a call through it. The rows
+measured under a shared name are filed under the operator they measured: the arithmetic of numbers under `+#PLUS`,
+`-#MINUS`, `*#MULTIPLY` and `/#DIVIDE`, the string `REVERSE` under `REVERSE#REVERSE`, MySQL's and BigQuery's `CONCAT`
+under `CONCAT#CONCAT_FUNCTION`, and the two that read a null as empty, PostgreSQL's and SQL Server's and Oracle's, each
+under its own key with rows of its own. Each measurement's forms are held to convert to the operator its key names,
+under the library it was measured with. The strictness rows are keyed alike (*Strictness from rows*, above). The
+spelling table is keyed by operator, and the translator finds a function by its key: the checked sum, Spark's `REVERSE`
+and PostgreSQL's `POWER`, which no row measured, have no spelling and are computed in Calcite, and a host's function
+named like a built-in is the host's, which nothing spells, so a connection computes it with the host's body and sends
+the service no `REVERSE` of its own. The functions only the service computes, the adapter's own but the type tests, are
+`Bodiless` rows of the rendering definition, one a key beside the measured rows, and the split rule, the loader and the
+column gate ask whether an expression holds one through the key: a schema's wrapping of one is the operator it wraps,
+whatever case its name was written in. The theory reads none of them yet.
 
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by
 `OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every
@@ -10284,12 +10302,10 @@ the operand; and each case is declined under every set it asks.
   answers it by G8's form, the comparand's casts read as terms whose meaning S's rules and rows derive (*The comparand's
   casts are S's*, below), and the guard is gone.
 - **The PostgreSQL, SQL Server and Oracle `CONCAT`** (item 3), `CONCAT_FUNCTION_WITH_NULL` and `CONCAT2`, which read a
-  null as empty, were loaded as `CONCAT`, whose rows answer `Same` over a null. They have a name of their own now,
-  `CONCAT NULL AS EMPTY` (`StringCalls.NullAsEmpty`), which the loader reads by their kind
-  (`CosmosPredicateLoader.NameOf`), and rows of their own: `CONCAT`'s over a string, spelled as the service's `CONCAT`,
-  and `Undefined` over a null, an absent path, an object and an array. Their Azure rows are run 1's `CONCAT(c.v, "z")`
-  lines judged against Calcite's own, as they share the service's spelling. The translator still refuses them by
-  operator identity until h42.
+  null as empty, were loaded as `CONCAT`, whose rows answer `Same` over a null. Each is read by its own key now
+  (*An operator is known by what it is*), and has rows of its own: `CONCAT`'s over a string, spelled as the service's
+  `CONCAT`, and `Undefined` over a null, an absent path, an object and an array. Their Azure rows are run 1's `CONCAT(c.v, "z")`
+  lines judged against Calcite's own, as they share the service's spelling.
 - **`REPLACE` of a search holding U+0000** (item 4) and **of a replacement that is no string** (found beside item 6).
   `REPLACE` was keyed on its subject alone. Its search and replacement are keyed now (F2, ordinals 1 and 2): on the
   emulator from its 2026-11-06 record (`Runs/Emulator/2026-11-06-EN20261019.tsv`, both releases alike), an empty search

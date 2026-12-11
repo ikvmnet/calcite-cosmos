@@ -41,11 +41,19 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
     {
 
         /// <summary>
-        /// The name the loader reads a concatenation that reads a null as the empty string by, PostgreSQL's and SQL Server's
-        /// <c>CONCAT</c> and Oracle's two-argument one, which share the name <c>CONCAT</c> and not its meaning
-        /// (<c>CosmosPredicateLoader.NameOf</c>).
+        /// The key of MySQL's and BigQuery's <c>CONCAT</c>, null over a null operand: one of three operators named
+        /// <c>CONCAT</c>, each keyed by the field that declares it (<c>CosmosOperatorKey</c>).
         /// </summary>
-        public const string NullAsEmpty = "CONCAT NULL AS EMPTY";
+        public const string ConcatFunction = "CONCAT#CONCAT_FUNCTION";
+
+        /// <summary>The key of PostgreSQL's and SQL Server's <c>CONCAT</c>, which reads a null as the empty string.</summary>
+        public const string ConcatFunctionWithNull = "CONCAT#CONCAT_FUNCTION_WITH_NULL";
+
+        /// <summary>The key of Oracle's two-argument <c>CONCAT</c>, which reads a null as the empty string.</summary>
+        public const string Concat2 = "CONCAT#CONCAT2";
+
+        /// <summary>The key of the string <c>REVERSE</c>, apart from Spark's, which reverses an array too.</summary>
+        public const string Reverse = "REVERSE#REVERSE";
 
         /// <summary>A pair's units cut apart: a surrogate may be left unpaired.</summary>
         static readonly JsonClassMap Cut = new(SurrogateBand, UnpairedClass);
@@ -57,7 +65,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         static readonly JsonClassMap Upper = new(HighBand, NonAsciiBand);
 
         /// <summary>
-        /// The functions, by the name the loader spells a call of each with: the operands its value draws characters from,
+        /// The functions, by the key the loader reads a call of each by (an operator's, or a trim's with its flag): the operands its value draws characters from,
         /// by the loader's ordinals, <see cref="FunctionKey.Every"/> where it draws from each alike, as a function row names
         /// every operand; and the rows of what it makes of each one's beyond keeping every class (<see cref="JsonClassMap"/>).
         /// The root's data, assumed once a function, every function the theory reads among them.
@@ -65,15 +73,16 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         public static IReadOnlyList<(string Function, ValueSet<long> Draws, ValueSet<JsonClassMap> Maps)> Rows { get; } =
         [
             Row("||", [FunctionKey.Every]),
-            Row("CONCAT", [FunctionKey.Every]),
-            Row(NullAsEmpty, [FunctionKey.Every]),
+            Row(ConcatFunction, [FunctionKey.Every]),
+            Row(ConcatFunctionWithNull, [FunctionKey.Every]),
+            Row(Concat2, [FunctionKey.Every]),
             Row("CASE", [FunctionKey.Every]),
             Row("UPPER", [0], Upper),
             Row("LOWER", [0]),
             Row("SUBSTRING", [0], Cut),
             Row("LEFT", [0], Cut),
             Row("RIGHT", [0], Cut),
-            Row("REVERSE", [0]),
+            Row(Reverse, [0]),
             Row("REPEAT", [0]),
             Row("CAST", [0]),
             Row("REPLACE", [0, 2]),

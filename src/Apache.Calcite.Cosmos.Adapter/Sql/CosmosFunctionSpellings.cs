@@ -40,11 +40,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
         /// <summary>
         /// Scalar functions whose Cosmos counterpart takes the same arguments in the same order
-        /// and means the same thing, mapped from the SQL name to the Cosmos name.
+        /// and means the same thing, mapped from the operator's key to the Cosmos name.
         /// </summary>
         /// <remarks>
         /// Verified against the service. Functions needing an argument adjustment are handled
-        /// separately below; anything absent from both is declined.
+        /// separately below; anything absent from both is declined. Keyed by operator, not by name
+        /// (<see cref="CosmosOperatorKey"/>): where operators of other meanings share a name, the one
+        /// spelled is the one its key names — the string <c>REVERSE</c>, not Spark's, the standard
+        /// <c>POWER</c>, not PostgreSQL's — and a host's function named like one of these is the
+        /// host's, which no key here names.
         /// </remarks>
         public static readonly IReadOnlyDictionary<string, (string Name, int MinArgs, int MaxArgs)> DirectFunctions = new Dictionary<string, (string Name, int MinArgs, int MaxArgs)>(StringComparer.Ordinal)
         {
@@ -54,16 +58,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             ["CHAR_LENGTH"] = ("LENGTH", 1, 1),
             ["CHARACTER_LENGTH"] = ("LENGTH", 1, 1),
             ["REPLACE"] = ("REPLACE", 3, 3),
-            ["CONCAT"] = ("CONCAT", 2, int.MaxValue),
+            [StringCalls.ConcatFunction] = ("CONCAT", 2, int.MaxValue),
             ["||"] = ("CONCAT", 2, int.MaxValue),
-            // The concatenation that reads a null as the empty string, by the name the loader reads it by: spelled as CONCAT,
-            // its own rows saying where the two answer alike.
-            [Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.NullAsEmpty] = ("CONCAT", 2, int.MaxValue),
+            // The concatenations that read a null as the empty string, each by its key: spelled as CONCAT, their own rows
+            // saying where the two answer alike.
+            [StringCalls.ConcatFunctionWithNull] = ("CONCAT", 2, int.MaxValue),
+            [StringCalls.Concat2] = ("CONCAT", 2, int.MaxValue),
             ["ABS"] = ("ABS", 1, 1),
             ["EXP"] = ("EXP", 1, 1),
             ["LN"] = ("LOG", 1, 1),
             ["LOG10"] = ("LOG10", 1, 1),
-            ["POWER"] = ("POWER", 2, 2),
+            [CosmosAxioms.Power] = ("POWER", 2, 2),
             ["SQRT"] = ("SQRT", 1, 1),
             ["SIGN"] = ("SIGN", 1, 1),
             ["ROUND"] = ("ROUND", 1, 1),
@@ -96,7 +101,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // than fail on a count longer than the string at both ends; REVERSE is a reversal.
             ["LEFT"] = ("LEFT", 2, 2),
             ["RIGHT"] = ("RIGHT", 2, 2),
-            ["REVERSE"] = ("REVERSE", 1, 1),
+            [StringCalls.Reverse] = ("REVERSE", 1, 1),
             // SQL repeats a string with REPEAT and Cosmos with REPLICATE. Same arguments, same order,
             // same meaning.
             ["REPEAT"] = ("REPLICATE", 2, 2),
@@ -132,10 +137,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // The geography operators, whose Cosmos spellings are the unprefixed ones. The prefix exists
             // because Calcite's own ST_* are planar and mean something else — see DESIGN.md — and it goes
             // away here because the service has only the one reading, which is the geodesic one.
-            [Geography.Sql.GeographyOperatorTable.ClrStGeogDistance.getName()] = ("ST_DISTANCE", 2, 2),
-            [Geography.Sql.GeographyOperatorTable.ClrStGeogWithin.getName()] = ("ST_WITHIN", 2, 2),
-            [Geography.Sql.GeographyOperatorTable.ClrStGeogIntersects.getName()] = ("ST_INTERSECTS", 2, 2),
-            [Geography.Sql.GeographyOperatorTable.ClrStGeogIsValid.getName()] = ("ST_ISVALID", 1, 1),
+            [CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogDistance)] = ("ST_DISTANCE", 2, 2),
+            [CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogWithin)] = ("ST_WITHIN", 2, 2),
+            [CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogIntersects)] = ("ST_INTERSECTS", 2, 2),
+            [CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogIsValid)] = ("ST_ISVALID", 1, 1),
         };
 
         /// <summary>The two characters the emulator stores escaped, U+0000 and U+FDD0, the second read as the high band.</summary>
@@ -160,8 +165,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             "the emulator matches a pattern against the units it stores, so `_` matches one unit of an escape and a 0 or a 1 an escape's second unit");
 
         /// <summary>
-        /// The rows' name of a call as the loader names it (<see cref="CosmosPredicateLoader.NameOf"/>): its operator's, a trim
-        /// with its flag, or <c>null</c> for a trim whose flag is no literal.
+        /// The rows' name of a call as the loader names it (<see cref="CosmosPredicateLoader.NameOf"/>): its operator's key, a
+        /// trim with its flag, or <c>null</c> for a trim whose flag is no literal.
         /// </summary>
         public static string? KeyOf(RexCall call) =>
             call.getKind().name() != "TRIM" ? CosmosPredicateLoader.NameOf(call.getOperator())
@@ -193,12 +198,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 yield break;
             }
 
-            switch (call.getOperator().getName())
+            switch (CosmosPredicateLoader.NameOf(call.getOperator()))
             {
                 case "REPLACE":
                     yield return stored ? ReplacedStored : SearchedFor;
                     break;
-                case "CONCAT" or "||" when stored:
+                case StringCalls.ConcatFunction or StringCalls.ConcatFunctionWithNull or StringCalls.Concat2 or "||" when stored:
                     yield return ConcatenatedStored with { Asked = [.. Enumerable.Range(0, call.getOperands().size())] };
                     break;
                 case "REPEAT" when stored:
@@ -312,9 +317,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     return $"REPLACE({operands[0]}, {operands[1]}, {operands[2]})";
                 case "REPEAT" or "REPLACE" or "SUBSTRING" or "POSITION":
                     return null;
-                // An arithmetic operator is infix at both ends; what it computes is its typed rows'.
-                case "+" or "-" or "*" or "/" or "%" when operands.Length == 2:
-                    return $"({operands[0]} {call.Function} {operands[1]})";
+                // An arithmetic operator is infix at both ends, written by its key's name; what it computes is its typed rows'.
+                // The checked, the unary and the datetime operators of these names are other operators, and spelled nowhere.
+                case CosmosAxioms.Plus or CosmosAxioms.Minus or CosmosAxioms.Multiply or CosmosAxioms.Divide or "%" when operands.Length == 2:
+                    return $"({operands[0]} {CosmosOperatorKey.NameOf(call.Function)} {operands[1]})";
             }
 
             if (call.Function.StartsWith("TRIM", StringComparison.Ordinal) || DirectFunctions.TryGetValue(call.Function, out var mapping) == false || operands.Length < mapping.MinArgs || operands.Length > mapping.MaxArgs)

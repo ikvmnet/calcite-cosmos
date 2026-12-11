@@ -75,25 +75,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         }
 
         /// <summary>
-        /// Every name a call of an operator may be read by as a function of values: its own (<see cref="NameOf"/>), and as
+        /// Every name a call of an operator may be read by as a function of values: its key (<see cref="NameOf"/>), and as
         /// <c>Computed</c> spells a <c>TRIM</c> by its flag, a cast from text to text and a <c>CASE</c>.
         /// </summary>
         internal static IEnumerable<string> Spellings(SqlOperator op) => op.getKind().name() switch
         {
-            nameof(SqlKind.__Enum.TRIM) => [op.getName(), .. new[] { org.apache.calcite.sql.fun.SqlTrimFunction.Flag.BOTH, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.LEADING, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.TRAILING }.Select(f => "TRIM " + f.name())],
-            nameof(SqlKind.__Enum.CAST) or nameof(SqlKind.__Enum.SAFE_CAST) => [op.getName(), "CAST"],
-            nameof(SqlKind.__Enum.CASE) => [op.getName(), "CASE"],
+            nameof(SqlKind.__Enum.TRIM) => [NameOf(op), .. new[] { org.apache.calcite.sql.fun.SqlTrimFunction.Flag.BOTH, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.LEADING, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.TRAILING }.Select(f => "TRIM " + f.name())],
+            nameof(SqlKind.__Enum.CAST) or nameof(SqlKind.__Enum.SAFE_CAST) => [NameOf(op), "CAST"],
+            nameof(SqlKind.__Enum.CASE) => [NameOf(op), "CASE"],
             _ => [NameOf(op)],
         };
 
         /// <summary>
-        /// The name a call of an operator is read by: its own, but the concatenation that reads a null as the empty string,
-        /// PostgreSQL's and SQL Server's <c>CONCAT</c> and Oracle's two-argument one, which share <c>CONCAT</c>'s name and
-        /// not its meaning, by a name of its own found by its kind (<see cref="Cosmos.Facts.Saturation.StringCalls.NullAsEmpty"/>),
-        /// so that rows of its own answer for it.
+        /// The name a call of an operator is read by: its key (<see cref="CosmosOperatorKey.Of"/>), so that rows measured of
+        /// one operator answer for it and for no other sharing its name. The concatenations are three keys of one name:
+        /// MySQL's and BigQuery's <c>CONCAT</c>, null over a null, and PostgreSQL's and SQL Server's and Oracle's
+        /// two-argument one, which read a null as the empty string, each answered by rows of its own; checked arithmetic is
+        /// no plain operator, and a host's function named like a built-in is neither.
         /// </summary>
-        internal static string NameOf(SqlOperator op) =>
-            op.getKind().name() is nameof(SqlKind.__Enum.CONCAT_WITH_NULL) or nameof(SqlKind.__Enum.CONCAT2) ? Cosmos.Facts.Saturation.StringCalls.NullAsEmpty : op.getName();
+        internal static string NameOf(SqlOperator op) => CosmosOperatorKey.Of(op);
 
         /// <summary>
         /// One binding being read: the paths its fields address, how each is read, and the numbering of what is opaque,
@@ -690,7 +690,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// not read.
             /// </summary>
             /// <remarks>
-            /// Spelled as the operator is, so that what the theory knows of a function is what it knows of that name. A
+            /// Named by its operator's key (<see cref="NameOf"/>), so that what the theory knows of a function is what it knows of that operator. A
             /// <c>TRIM</c>'s flag is spelled into the name, <c>TRIM BOTH</c>; a <c>CASE</c> is read as its conditions and its
             /// arms (<see cref="SqlValue.Case"/>), whose characters are its arms'. A cast is read only from text to text, a
             /// conversion being a function of its own. Read <paramref name="partial"/>ly, an operand that is no value is left

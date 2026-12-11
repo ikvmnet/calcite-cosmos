@@ -4160,24 +4160,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <summary>
         /// Writes a function whose Cosmos form differs from SQL's only in name.
         /// </summary>
+        /// <remarks>
+        /// Each is found by its operator's key (<see cref="Metadata.CosmosOperatorKey"/>), not its name: of operators sharing
+        /// a name, the one written is the one its key names, and a host's function named like one of these is the host's,
+        /// which no key here names, so it is refused and computed in process with the host's body.
+        /// </remarks>
         void WriteNamedFunction(StringBuilder builder, RexCall call)
         {
             var name = call.getOperator().getName();
+            var key = Metadata.CosmosPredicateLoader.NameOf(call.getOperator());
 
             if (GeographyFunctions.Contains(name))
             {
                 RequireGeographyReading(name);
 
                 // Cosmos has no ST_DWITHIN and no constructor, so both are shapes rather than renames.
-                // Written as comparisons rather than switch labels because the names belong to the
+                // Written as comparisons rather than switch labels because the keys belong to the
                 // operators and a case label has to be a constant.
-                if (name == Geography.Sql.GeographyOperatorTable.ClrStGeogDWithin.getName())
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogDWithin))
                 {
                     WriteGeographyDWithin(builder, call);
                     return;
                 }
 
-                if (name == Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName())
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson))
                 {
                     WriteGeographyLiteral(builder, call);
                     return;
@@ -4185,14 +4191,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
                 // GeoJSON records the geometry type as a member of the shape, so over a stored geography
                 // this is a path rather than a function and no spatial machinery is involved.
-                if (name == Geography.Sql.GeographyOperatorTable.ClrStGeogGeometryType.getName())
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogGeometryType))
                 {
                     WriteGeographyType(builder, call);
                     return;
                 }
             }
 
-            switch (name)
+            switch (key)
             {
                 case "SUBSTRING":
                     WriteSubstring(builder, call);
@@ -4220,7 +4226,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 case "FULLTEXTCONTAINS":
                 case "FULLTEXTCONTAINSALL":
                 case "FULLTEXTCONTAINSANY":
-                    WriteFullTextPredicate(builder, call, name);
+                    WriteFullTextPredicate(builder, call, key);
                     return;
 
                 // The shared vocabulary, rendered as the service's own. Every one of these is a rename
@@ -4272,7 +4278,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         throw new CosmosTranslationException($"'{name}' is only legal in an ORDER BY RANK clause.");
 
                     // Same shape as the predicates: a property path, then the terms.
-                    WriteFullTextPredicate(builder, call, name);
+                    WriteFullTextPredicate(builder, call, key);
                     return;
 
                 case "RRF":
@@ -4286,7 +4292,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // What a call its rows name computes, its count, result, search and null-as-empty concatenation among them, is S's
             // image, which the column gate asked before anything was written (G6); the table is the spelling and the arity.
 
-            if (CosmosFunctionSpellings.DirectFunctions.TryGetValue(name, out var mapping) == false)
+            if (CosmosFunctionSpellings.DirectFunctions.TryGetValue(key, out var mapping) == false)
                 throw new CosmosTranslationException($"Unsupported function '{name}'.");
 
             var count = call.getOperands().size();
@@ -4294,7 +4300,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException($"Function '{name}' with {count} argument(s) has no Cosmos equivalent.");
 
             // REPLACE's search is matched against the subject, a compared position (_spelled); its replacement is not.
-            WriteFunctionCall(builder, call, mapping.Name, name == "REPLACE" ? 1 : -1);
+            WriteFunctionCall(builder, call, mapping.Name, key == "REPLACE" ? 1 : -1);
         }
 
         /// <summary>

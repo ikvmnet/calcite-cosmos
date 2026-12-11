@@ -1240,11 +1240,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         ];
 
         /// <summary>
-        /// Each function by the name its rule reads it by, as Calcite and as the service write it over <c>s</c>, the one
+        /// Each function by the key its rule reads it by, as Calcite and as the service write it over <c>s</c>, the one
         /// lower-case <c>s</c> in either, keyed at the operand <c>s</c> stands for; the other operands are adversarial on the
         /// emulator, a <c>0</c> or a <c>1</c> its escapes' second units hold, each keyed as the literal it is where the row
-        /// names it, and a function spelled twice answers the worse of the two. The concatenation that reads a null as the
-        /// empty string is Calcite's <c>CONCAT</c> under PostgreSQL's library and Oracle's, the service's spelling CONCAT's.
+        /// names it, and a function spelled twice answers the worse of the two. The concatenations that read a null as the
+        /// empty string are Calcite's <c>CONCAT</c> under PostgreSQL's library and Oracle's, each its own operator and key,
+        /// the service's spelling CONCAT's.
         /// </summary>
         /// <remarks>
         /// Added on 2026-11-06: the two concatenations that read a null as empty, whose service spelling is
@@ -1274,11 +1275,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             new("REPLACE", 0, "REPLACE(s, '1', 'x')", "REPLACE(s, \"1\", \"x\")", Fixed: [Search, Replacement]),
             new("POSITION", 1, "POSITION('0' IN s)", "INDEX_OF(s, \"0\") + 1", Fixed: [Needle]),
             new("POSITION", 1, "POSITION('1' IN s)", "INDEX_OF(s, \"1\") + 1", Fixed: [Needle]),
-            new("REVERSE", 0, "REVERSE(s)", "REVERSE(s)"),
+            new(StringCalls.Reverse, 0, "REVERSE(s)", "REVERSE(s)"),
             new("||", FunctionKey.Every, "s || 'z'", "CONCAT(s, \"z\")", Fixed: [Joined("||", JsonCharacterBand.None)]),
-            new("CONCAT", FunctionKey.Every, "CONCAT(s, 'z')", "CONCAT(s, \"z\")", Fixed: [Joined("CONCAT", JsonCharacterBand.None)]),
-            new(StringCalls.NullAsEmpty, FunctionKey.Every, "CONCAT(s, 'z')", "CONCAT(s, \"z\")", "postgresql", [Joined(StringCalls.NullAsEmpty, JsonCharacterBand.None)]),
-            new(StringCalls.NullAsEmpty, FunctionKey.Every, "CONCAT(s, 'z')", "CONCAT(s, \"z\")", "oracle", [Joined(StringCalls.NullAsEmpty, JsonCharacterBand.None)]),
+            new(StringCalls.ConcatFunction, FunctionKey.Every, "CONCAT(s, 'z')", "CONCAT(s, \"z\")", Fixed: [Joined(StringCalls.ConcatFunction, JsonCharacterBand.None)]),
+            new(StringCalls.ConcatFunctionWithNull, FunctionKey.Every, "CONCAT(s, 'z')", "CONCAT(s, \"z\")", "postgresql", [Joined(StringCalls.ConcatFunctionWithNull, JsonCharacterBand.None)]),
+            new(StringCalls.Concat2, FunctionKey.Every, "CONCAT(s, 'z')", "CONCAT(s, \"z\")", "oracle", [Joined(StringCalls.Concat2, JsonCharacterBand.None)]),
             new("REPEAT", 0, "REPEAT(s, 2)", "REPLICATE(s, 2)", Fixed: [Key("REPEAT", FunctionKey.Literal, CosmosValueClass.Number, JsonCharacterBand.None, FunctionValueClass.AtLeastOne),
                 Key("REPEAT", FunctionKey.Result, CosmosValueClass.String, JsonCharacterBand.None, FunctionValueClass.WithinRepetitionBound)]),
             new("TRIM BOTH", 1, "TRIM(BOTH ' ' FROM s)", "TRIM(s)"),
@@ -1292,13 +1293,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             new("SUBSTRING", null, "SUBSTRING(s FROM 2 FOR 0)", "SUBSTRING(s, 1, 0)", Fixed: [Key("SUBSTRING", 2, CosmosValueClass.Number, JsonCharacterBand.None, FunctionValueClass.Zero)]),
             new("SUBSTRING", null, "SUBSTRING(s FROM 2 FOR -1)", "SUBSTRING(s, 1, -1)", Fixed: [Key("SUBSTRING", 2, CosmosValueClass.Number, JsonCharacterBand.None, FunctionValueClass.Negative)]),
             new("||", null, "s || U&'\\0000'", "CONCAT(s, \"\\u0000\")", Fixed: [Joined("||", JsonCharacterBand.Nul)]),
-            new("CONCAT", null, "CONCAT(s, U&'\\0000')", "CONCAT(s, \"\\u0000\")", Fixed: [Joined("CONCAT", JsonCharacterBand.Nul)]),
-            new(StringCalls.NullAsEmpty, null, "CONCAT(s, U&'\\0000')", "CONCAT(s, \"\\u0000\")", "postgresql", [Joined(StringCalls.NullAsEmpty, JsonCharacterBand.Nul)]),
-            new(StringCalls.NullAsEmpty, null, "CONCAT(s, U&'\\0000')", "CONCAT(s, \"\\u0000\")", "oracle", [Joined(StringCalls.NullAsEmpty, JsonCharacterBand.Nul)]),
+            new(StringCalls.ConcatFunction, null, "CONCAT(s, U&'\\0000')", "CONCAT(s, \"\\u0000\")", Fixed: [Joined(StringCalls.ConcatFunction, JsonCharacterBand.Nul)]),
+            new(StringCalls.ConcatFunctionWithNull, null, "CONCAT(s, U&'\\0000')", "CONCAT(s, \"\\u0000\")", "postgresql", [Joined(StringCalls.ConcatFunctionWithNull, JsonCharacterBand.Nul)]),
+            new(StringCalls.Concat2, null, "CONCAT(s, U&'\\0000')", "CONCAT(s, \"\\u0000\")", "oracle", [Joined(StringCalls.Concat2, JsonCharacterBand.Nul)]),
             new("||", null, "s || U&'\\FDD0' || '1'", "CONCAT(s, \"\\uFDD0\", \"1\")", Fixed: [Joined("||", JsonCharacterBand.HighBmp)]),
-            new("CONCAT", null, "CONCAT(s, U&'\\FDD0', '1')", "CONCAT(s, \"\\uFDD0\", \"1\")", Fixed: [Joined("CONCAT", JsonCharacterBand.HighBmp)]),
-            new(StringCalls.NullAsEmpty, null, "CONCAT(s, U&'\\FDD0', '1')", "CONCAT(s, \"\\uFDD0\", \"1\")", "postgresql", [Joined(StringCalls.NullAsEmpty, JsonCharacterBand.HighBmp)]),
-            new(StringCalls.NullAsEmpty, null, "CONCAT(CONCAT(s, U&'\\FDD0'), '1')", "CONCAT(s, \"\\uFDD0\", \"1\")", "oracle", [Joined(StringCalls.NullAsEmpty, JsonCharacterBand.HighBmp)]),
+            new(StringCalls.ConcatFunction, null, "CONCAT(s, U&'\\FDD0', '1')", "CONCAT(s, \"\\uFDD0\", \"1\")", Fixed: [Joined(StringCalls.ConcatFunction, JsonCharacterBand.HighBmp)]),
+            new(StringCalls.ConcatFunctionWithNull, null, "CONCAT(s, U&'\\FDD0', '1')", "CONCAT(s, \"\\uFDD0\", \"1\")", "postgresql", [Joined(StringCalls.ConcatFunctionWithNull, JsonCharacterBand.HighBmp)]),
+            new(StringCalls.Concat2, null, "CONCAT(CONCAT(s, U&'\\FDD0'), '1')", "CONCAT(s, \"\\uFDD0\", \"1\")", "oracle", [Joined(StringCalls.Concat2, JsonCharacterBand.HighBmp)]),
             new("REPEAT", null, "REPEAT(U&'\\0000', 2)", "REPLICATE(\"\\u0000\", 2)", Fixed: [Key("REPEAT", FunctionKey.Literal, CosmosValueClass.String, JsonCharacterBand.Nul, FunctionValueClass.NonEmpty)]),
             new("REPEAT", null, "REPEAT(U&'\\FDD0' || U&'0', 2)", "REPLICATE(CONCAT(\"\\uFDD0\", \"0\"), 2)", Fixed: [Key("REPEAT", 0, CosmosValueClass.String, JsonCharacterBand.HighBmp, FunctionValueClass.NonEmpty)]),
         ];

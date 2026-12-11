@@ -1,4 +1,7 @@
-﻿using org.apache.calcite.rex;
+﻿using System.Collections.Generic;
+using System.Linq;
+
+using org.apache.calcite.rex;
 using org.apache.calcite.sql;
 using org.apache.calcite.sql.type;
 using org.apache.calcite.sql.util;
@@ -205,20 +208,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// operator Calcite evaluates perfectly well. The one here is the Cosmos function that asks what
         /// a document holds at a path, and it is not the same question.
         /// </para>
+        /// <para>
+        /// The functions are the rendering definition's <c>Bodiless</c> rows, one a key (<see cref="BodilessKeys"/>), and a
+        /// call is matched by its operator's key, not its name: a host's function of one of these names is the host's.
+        /// </para>
         /// </remarks>
         /// <param name="node">The expression to examine.</param>
         /// <returns><c>true</c> where the expression names a Cosmos-only function anywhere within it.</returns>
-        public static bool ReferencesServiceOnlyFunction(RexNode node)
+        public static bool ReferencesServiceOnlyFunction(RexNode node) => ReferencesBodiless(node, Metadata.CosmosRendering.Definition.Bodiless);
+
+        /// <summary>
+        /// Whether an expression holds a call whose operator's key a <c>Bodiless</c> row names. The operator is read as the
+        /// universe holds it (<see cref="Metadata.CosmosOperatorUniverse.HeldAs"/>), so a schema's wrapping of one of these
+        /// is the operator it wraps, whatever case its name was written in; an operator the universe does not hold is a
+        /// host's, whose <c>udf|</c> key no row names, and its key is not computed.
+        /// </summary>
+        static bool ReferencesBodiless(RexNode node, IReadOnlyList<string> bodiless)
         {
             if (node is not RexCall call)
                 return false;
 
-            if (ServiceOnly.Contains(call.getOperator().getName()))
+            if (Metadata.CosmosOperatorUniverse.HeldAs(call.getOperator()) is { } held && bodiless.Contains(Metadata.CosmosOperatorKey.Of(held)))
                 return true;
 
             var operands = call.getOperands();
             for (var i = 0; i < operands.size(); i++)
-                if (ReferencesServiceOnlyFunction((RexNode)operands.get(i)))
+                if (ReferencesBodiless((RexNode)operands.get(i), bodiless))
                     return true;
 
             return false;
@@ -262,8 +277,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// The names in <see cref="Instance"/> that have no in-process body, which is what a rendered
-        /// call is matched by.
+        /// The keys of the operators <see cref="Instance"/> carries that have no in-process body: the rendering definition's
+        /// <c>Bodiless</c> rows (<see cref="Metadata.CosmosRendering"/>), which <see cref="ReferencesServiceOnlyFunction"/>
+        /// reads.
         /// </summary>
         /// <remarks>
         /// The type tests are excluded because <see cref="CosmosFunctionBodies"/> answers them, and
@@ -272,23 +288,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// the scoring functions, which read a value the service never returns, and the conversions and
         /// <c>REGEXMATCH</c>, which could each acquire a body and have not been given one.
         /// </remarks>
-        static readonly System.Collections.Generic.HashSet<string> ServiceOnly = Names();
-
-        static System.Collections.Generic.HashSet<string> Names()
-        {
-            var names = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
-
-            var operators = Instance.getOperatorList();
-            for (var i = 0; i < operators.size(); i++)
-            {
-                var name = ((SqlOperator)operators.get(i)).getName();
-
-                if (CosmosTypeTestImplementor.Answers(name) == false)
-                    names.Add(name);
-            }
-
-            return names;
-        }
+        internal static IReadOnlyList<string> BodilessKeys() =>
+            [.. OwnOperators().Where(op => HasInProcessBody(op.getName()) == false).Select(Metadata.CosmosOperatorKey.Of)];
 
         /// <summary>
         /// Determines whether an operator can tell an absent property from a present one.

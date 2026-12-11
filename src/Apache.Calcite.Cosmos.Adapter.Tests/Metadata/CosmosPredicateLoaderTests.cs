@@ -84,6 +84,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
         SqlPredicate One(RexNode condition) => Load(condition).Conjuncts.Should().ContainSingle().Subject;
 
+        /// <summary>
+        /// Checked arithmetic is no plain operator: Calcite raises where a checked sum leaves its type and wraps where a plain
+        /// one does. Each call is read by its operator's key, so the plain sum is the place its typed rows answer for and the
+        /// service spells, and the checked one is a call no row names and no spelling writes, compared, an opaque term.
+        /// While the loader read a call by its name, both were <c>+</c>, and the checked sum took the plain one's rows and
+        /// spelling.
+        /// </summary>
+        [Fact]
+        public void CheckedArithmeticIsNotThePlainOperator()
+        {
+            var n = JsonValue("n", SqlTypeName.INTEGER);
+            var plain = One(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.PLUS, n, Num(1)), Num(2))).Should().BeOfType<SqlPredicate.Compare>()
+                .Which.Left.Should().BeOfType<SqlValue.Call>().Subject;
+            plain.Function.Should().Be(CosmosAxioms.Plus);
+            plain.Spelled.Should().NotBeNull("the service spells the plain sum");
+            CosmosRendering.Definition.FunctionNames.Should().Contain(name => name.Operator == plain.Function);
+
+            var statement = Load(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CHECKED_PLUS, n, Num(1)), Num(2)));
+            statement.Conjuncts.Should().Equal(Opaque(0));
+            var @checked = statement.Opaques[0].Should().BeOfType<SqlValue.Call>().Which.Operands[0].Should().BeOfType<SqlValue.Call>().Subject;
+            @checked.Function.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.CHECKED_PLUS)).And.NotBe(plain.Function);
+            @checked.Spelled.Should().BeNull("no spelling writes a checked sum");
+            CosmosRendering.Definition.FunctionNames.Should().NotContain(name => name.Operator == @checked.Function, "no row is of the checked sum");
+        }
+
         [Fact]
         public void AnEqualityOverTheAccessorComparesItsText()
         {
@@ -553,9 +578,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
             statement.Conjuncts.Should().Equal(Opaque(0), Opaque(1), Opaque(2));
             Load(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.UPPER, JsonValue("label")), Str("X"))).Conjuncts.Should().ContainSingle().Which.Should().BeOfType<SqlPredicate.Compare>();
-            var read = new SqlValue.Call("=", [new SqlValue.Call("SOUNDEX", [Text(Label)]), Lit("X")]);
+            var read = new SqlValue.Call("=", [new SqlValue.Call(CosmosOperatorKey.Of(SqlLibraryOperators.SOUNDEX), [Text(Label)]), Lit("X")]);
             Enumerable.Range(0, 3).Select(i => statement.Opaques[i]).Should().Equal(read, new SqlValue.Call("<>", [read, Typed(P("flag"), "BOOLEAN")]),
-                new SqlValue.Call("=", [new SqlValue.Call("SOUNDEX", [Text(Label)])]));
+                new SqlValue.Call("=", [new SqlValue.Call(CosmosOperatorKey.Of(SqlLibraryOperators.SOUNDEX), [Text(Label)])]));
             statement.Digest.Should().Be(new PredicateStatement(statement.Conjuncts).Digest);
         }
 
@@ -603,7 +628,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             alike.Read(like).Should().Be(Opaque(4));
 
             // Each statement reads its opaque terms through the reader that numbered them.
-            var read = new SqlValue.Call("=", [new SqlValue.Call("SOUNDEX", [Text(Label)]), Lit("X")]);
+            var read = new SqlValue.Call("=", [new SqlValue.Call(CosmosOperatorKey.Of(SqlLibraryOperators.SOUNDEX), [Text(Label)]), Lit("X")]);
             statement.Opaques.Keys.Should().Equal(0L);
             statement.Opaques[0].Should().Be(read);
             var scanned = overScan.Statement(CosmosFilterStatement.ConjunctsOf(soundex));

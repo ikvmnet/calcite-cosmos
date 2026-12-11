@@ -104,6 +104,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         static IEnumerable<CosmosCalciteEvaluator> TypedEvaluators() =>
             new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "BOOLEAN" }.Select(type => new CosmosCalciteEvaluator(PredicateAtom.TypedReader(type), CalciteEvaluator.Typed, type));
 
+        /// <summary>
+        /// The keys of the operators measured under a name others share (<c>CosmosOperatorKey</c>): the arithmetic of numbers,
+        /// apart from the checked, the unary and the datetime operators of its names, and the standard <c>POWER</c>, apart
+        /// from PostgreSQL's. The string <c>REVERSE</c> and the concatenations are <see cref="StringCalls"/>'.
+        /// </summary>
+        internal const string Plus = "+#PLUS", Minus = "-#MINUS", Multiply = "*#MULTIPLY", Divide = "/#DIVIDE", Power = "POWER#POWER";
+
         // An outcome's targets, those that ran its own witnesses: one alone where the two answered apart.
         const CosmosAxiomTarget Both = CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Emulator = CosmosAxiomTarget.Emulator, Azure = CosmosAxiomTarget.Azure;
 
@@ -377,7 +384,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 FunctionOutcomes:
                 [
                     .. new[] { "INTEGER", "BIGINT", "DECIMAL", "DOUBLE" }.SelectMany(type =>
-                        new[] { ("+", CosmosFunctionAnswer.Differs), ("-", CosmosFunctionAnswer.Differs), ("*", CosmosFunctionAnswer.Fails), ("/", CosmosFunctionAnswer.Fails), ("%", CosmosFunctionAnswer.Differs) }
+                        new[] { (Plus, CosmosFunctionAnswer.Differs), (Minus, CosmosFunctionAnswer.Differs), (Multiply, CosmosFunctionAnswer.Fails), (Divide, CosmosFunctionAnswer.Fails), ("%", CosmosFunctionAnswer.Differs) }
                             .SelectMany(op => Arithmetic(op.Item1, type, op.Item2))),
                 ]),
             new("Service.OutOfDomainArithmeticFailsTheStatement",
@@ -569,8 +576,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             new("Calcite.ListedFunctionsAreNullOverANullOperand",
                 "||, UPPER, LOWER, INITCAP, SUBSTRING, CHAR_LENGTH, CHARACTER_LENGTH, POSITION, REPLACE, LEFT, RIGHT, REVERSE, REPEAT, MOD, ABS, ROUND, POWER, SAFE_CAST, TRY_CAST and IN over literals are null wherever an operand is null, in every form each takes, though Calcite declares no null policy for them. Read as data by the rendering graph's strict operators (CosmosStrictness).",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 23), "Measurements.CalciteNullStrictnessMeasurementTests.EachListedFunctionIsNullOverANullOperand",
-                Subjects: ["||", "UPPER", "LOWER", "INITCAP", "SUBSTRING", "CHAR_LENGTH", "CHARACTER_LENGTH", "POSITION", "REPLACE", "LEFT", "RIGHT", "REVERSE", "REPEAT",
-                    "MOD", "ABS", "ROUND", "POWER", "SAFE_CAST", "TRY_CAST", "IN"]),
+                Subjects: ["||", "UPPER", "LOWER", "INITCAP", "SUBSTRING", "CHAR_LENGTH", "CHARACTER_LENGTH", "POSITION", "REPLACE", "LEFT", "RIGHT", StringCalls.Reverse, "REPEAT",
+                    "MOD", "ABS", "ROUND", Power, "SAFE_CAST", "TRY_CAST", "IN"]),
             new("Calcite.TextOrderIsByCodeUnit",
                 "Text compares by UTF-16 code unit, as String.compareTo does: U+E000 and U+FFFD above U+1F600, which code point order puts above both, and 'true' and 'false' above 'bikes', '30' below.",
                 CosmosAxiomTarget.Calcite, new(2026, 10, 20), "Measurements.CalciteTextOrderMeasurementTests.TextComparesByUtf16Unit",
@@ -998,18 +1005,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     new("SUBSTRING", 2, Class.Number, JsonCharacterBand.None, Both, CosmosFunctionAnswer.Same, CalciteYield.Value, FunctionValueClass.AtLeastOne),
                     new("SUBSTRING", 2, Class.Number, JsonCharacterBand.None, Both, CosmosFunctionAnswer.Same, CalciteYield.Value, FunctionValueClass.Zero),
                     new("SUBSTRING", 2, Class.Number, JsonCharacterBand.None, Both, CosmosFunctionAnswer.Differs, CalciteYield.Value, FunctionValueClass.Negative),
-                    .. StringFunction("REVERSE", 0, JsonCharacterBand.HighBmp | JsonCharacterBand.Nul, JsonCharacterBand.None),
+                    .. StringFunction(StringCalls.Reverse, 0, JsonCharacterBand.HighBmp | JsonCharacterBand.Nul, JsonCharacterBand.None),
                     .. StringFunction("TRIM BOTH", 1, JsonCharacterBand.Trimmed, JsonCharacterBand.Trimmed),
                     .. StringFunction("TRIM LEADING", 1, JsonCharacterBand.Trimmed, JsonCharacterBand.Trimmed),
                     .. StringFunction("TRIM TRAILING", 1, JsonCharacterBand.Trimmed, JsonCharacterBand.Trimmed),
                     // What the emulator makes of a literal it would store escaped: a U+0000 fails the statement, and a U+FDD0
                     // before a 0 or a 1 is read back as an escape's first unit (Service.EmulatorFailsANulMadeFromAPath,
                     // Service.EmulatorDecodesWhatItReturns). A stored operand of either answered as Calcite's, and is read as
-                    // parting still, as it was while a literal shared its key. The concatenation that reads a null as empty is
-                    // CONCAT's spelling.
+                    // parting still, as it was while a literal shared its key. The two concatenations that read a null as empty,
+                    // PostgreSQL's and SQL Server's and Oracle's, are CONCAT's spelling, each keyed as its operator is.
                     .. StringFunction("||", FunctionKey.Every, JsonCharacterBand.HighBmp, JsonCharacterBand.None, JsonCharacterBand.Nul),
-                    .. StringFunction("CONCAT", FunctionKey.Every, JsonCharacterBand.HighBmp, JsonCharacterBand.None, JsonCharacterBand.Nul),
-                    .. StringFunction(StringCalls.NullAsEmpty, FunctionKey.Every, JsonCharacterBand.HighBmp, JsonCharacterBand.None, JsonCharacterBand.Nul, CosmosFunctionAnswer.Undefined, CalciteYield.Value),
+                    .. StringFunction(StringCalls.ConcatFunction, FunctionKey.Every, JsonCharacterBand.HighBmp, JsonCharacterBand.None, JsonCharacterBand.Nul),
+                    .. new[] { StringCalls.ConcatFunctionWithNull, StringCalls.Concat2 }.SelectMany(concat =>
+                        StringFunction(concat, FunctionKey.Every, JsonCharacterBand.HighBmp, JsonCharacterBand.None, JsonCharacterBand.Nul, CosmosFunctionAnswer.Undefined, CalciteYield.Value)),
                     .. StringFunction("REPEAT", 0, JsonCharacterBand.HighBmp, JsonCharacterBand.None, JsonCharacterBand.Nul),
                     // A literal operand, keyed apart (FunctionKey.Literal): the rows above were measured over a stored operand
                     // beside a literal held fixed, z and a count of 2, each a row of its own here, and the literals the emulator
@@ -1019,8 +1027,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     // U+0000 alone and never of no band, which every string is keyed by too, so none pushes yet. REPEAT's
                     // count of 0 on Azure is Service.ReplicateStopsAtTenThousandCodePoints's REPLICATE(c.s, 0).
                     .. Joined("||", CosmosFunctionAnswer.Differs),
-                    .. Joined("CONCAT", CosmosFunctionAnswer.Same),
-                    .. Joined(StringCalls.NullAsEmpty, CosmosFunctionAnswer.Same),
+                    .. Joined(StringCalls.ConcatFunction, CosmosFunctionAnswer.Same),
+                    .. Joined(StringCalls.ConcatFunctionWithNull, CosmosFunctionAnswer.Same),
+                    .. Joined(StringCalls.Concat2, CosmosFunctionAnswer.Same),
                     new("REPEAT", FunctionKey.Literal, Class.Number, JsonCharacterBand.None, Both, CosmosFunctionAnswer.Same, CalciteYield.Value, FunctionValueClass.AtLeastOne),
                     new("REPEAT", FunctionKey.Literal, Class.Number, JsonCharacterBand.None, Azure, CosmosFunctionAnswer.Same, CalciteYield.Value, FunctionValueClass.Zero, Evidence: "Service.ReplicateStopsAtTenThousandCodePoints"),
                     new("REPEAT", FunctionKey.Literal, Class.String, JsonCharacterBand.Nul, Emulator, CosmosFunctionAnswer.Fails, CalciteYield.Value, FunctionValueClass.NonEmpty),
@@ -1047,7 +1056,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // What S reads of a pair of REVERSE's place and a parameter's (3B): the comparison lies anywhere under each
                 // comparison where the value sent may hold a surrogate pair, on a target the set serves.
                 FilterParts: [.. new[] { Test.Equal, Test.In, Test.NotEqual, Test.Less, Test.LessOrEqual, Test.Greater, Test.GreaterOrEqual }
-                    .Select(test => new CosmosFilterPart("REVERSE", test, JsonValues.SurrogateBand, Azure))]),
+                    .Select(test => new CosmosFilterPart(StringCalls.Reverse, test, JsonValues.SurrogateBand, Azure))]),
             new("Service.LikeOneOverEachClass",
                 "LIKE's _ matches one code point of every class as written: each Java line terminator, a tab, U+000B, U+00A0 and U+3000, U+FFFD, a surrogate pair, U+00E9 and U+E000, where Calcite's _ matches no line terminator; U+000D U+000A is two. U+FDD0 and U+0000 the emulator reads as it stores them, two code points each, so a_b matches neither and a__b both, and Azure (run 2) as written, one code point each. % matches a run of any of them. Both emulator images answer alike. An unpaired surrogate the emulator refuses to store, and Azure stores as U+FFFD and matches as it.",
                 CosmosAxiomTarget.Emulator | CosmosAxiomTarget.Azure, Edges, "Measurements.CosmosStringFunctionMeasurementTests.LikeOneOverEachClass",

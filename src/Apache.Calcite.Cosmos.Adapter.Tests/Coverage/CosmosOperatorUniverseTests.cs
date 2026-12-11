@@ -6,6 +6,8 @@ using System.Text;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.Measurements;
+using Apache.Calcite.Cosmos.Facts.Saturation;
 using Apache.Calcite.Geography.Runtime;
 
 using FluentAssertions;
@@ -175,12 +177,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// A schema function of the host's own named <c>REVERSE</c> is keyed apart from the built-in, the universe does not
         /// hold it, no crossing row names its key, and the key is computed from the operator each time, held nowhere. The
-        /// older translator still writes it by its name, and a connection sends one that upper-cases as the service's
-        /// <c>REVERSE</c>, in a filter and in a projection: the defect the spellings named by key end, where this record
-        /// flips.
+        /// spellings are named by key, so the translator refuses it, and a connection computes one that upper-cases with the
+        /// host's body, in a filter and in a projection, sending the service neither: before the key, it wrote the host's
+        /// function by its name, and a connection sent it as the service's <c>REVERSE</c>.
         /// </summary>
         [Fact]
-        public void AHostFunctionNamedLikeABuiltInIsKeyedApart()
+        public void AHostFunctionNamedLikeABuiltInIsNeverSent()
         {
             var method = java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("reverse", java.lang.Class.forName("java.lang.String"));
             var host = Wrap("REVERSE", ScalarFunctionImpl.create(method));
@@ -201,13 +203,123 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             var probe = new OperatorProbe();
             var call = probe.Rex.makeCall(probe.TypeOf(0), host, java.util.Arrays.asList(probe.Ref(0)));
-            OperatorCrossingWriter.Ask(probe, translator => translator.TranslateValue(call)).Text.Should().Be("REVERSE(c.t0)", "the older translator writes a host's function by its name");
+            var (written, _, error) = OperatorCrossingWriter.Ask(probe, translator => translator.TranslateValue(call));
+            written.Should().BeNull("the translator writes no function its key does not name");
+            error.Should().Be("Unsupported function 'REVERSE'.");
+            var builtIn = probe.Rex.makeCall(probe.TypeOf(0), SqlLibraryOperators.REVERSE, java.util.Arrays.asList(probe.Ref(0)));
+            OperatorCrossingWriter.Ask(probe, translator => translator.TranslateValue(builtIn)).Text.Should().Be("REVERSE(c.t0)", "the built-in is the service's");
 
             var upper = ScalarFunctionImpl.create(java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("upper", java.lang.Class.forName("java.lang.String")));
             Sent(upper, """SELECT c."id" FROM "items" AS c WHERE REVERSE(c."id") = 'ABC'""")
-                .Should().Be("""SELECT VALUE { "id": c.id } FROM items c WHERE (REVERSE(c.id) = @p0) | @p0=ABC""", "today a filter sends the host's function as the service's");
+                .Should().Be("""SELECT VALUE { "id": c.id } FROM items c""", "a filter computes the host's function in process");
             Sent(upper, """SELECT REVERSE(c."id") AS r FROM "items" AS c""")
-                .Should().Be("""SELECT VALUE { "R": REVERSE(c.id) } FROM items c""", "today a projection sends the host's function as the service's");
+                .Should().Be("""SELECT VALUE { "$f0": c.id } FROM items c""", "a projection computes the host's function in process");
+        }
+
+        /// <summary>
+        /// Every function the rows, the spellings, the character rows, the strict rows and the bodiless rows name is an
+        /// operator's key, or a reading the loader spells of one, a <c>TRIM</c> by its flag: none is a name operators of
+        /// other meanings share. Each key the rows write as a constant is the key of the operator they were measured of.
+        /// </summary>
+        [Fact]
+        public void EveryFunctionTheRowsAndTheSpellingsNameIsAKey()
+        {
+            StringCalls.ConcatFunction.Should().Be(CosmosOperatorKey.Of(SqlLibraryOperators.CONCAT_FUNCTION));
+            StringCalls.ConcatFunctionWithNull.Should().Be(CosmosOperatorKey.Of(SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL));
+            StringCalls.Concat2.Should().Be(CosmosOperatorKey.Of(SqlLibraryOperators.CONCAT2));
+            StringCalls.Reverse.Should().Be(CosmosOperatorKey.Of(SqlLibraryOperators.REVERSE));
+            CosmosAxioms.Plus.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.PLUS));
+            CosmosAxioms.Minus.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MINUS));
+            CosmosAxioms.Multiply.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MULTIPLY));
+            CosmosAxioms.Divide.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.DIVIDE));
+            CosmosAxioms.Power.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.POWER));
+
+            var definition = CosmosRendering.Definition;
+            var named = new (string Where, IEnumerable<string> Names)[]
+            {
+                ("the function rows", definition.FunctionNames.Select(n => n.Operator)),
+                ("the spellings", CosmosFunctionSpellings.DirectFunctions.Keys),
+                ("the call spellings", definition.CallSpellings.Select(c => c.Function)),
+                ("the filter parts", definition.FilterParts.Select(f => f.Function)),
+                ("the folds", definition.Folds.Select(f => f.Function)),
+                ("the character rows", StringCalls.Rows.Select(r => r.Function)),
+                ("the measured strict rows", CosmosAxioms.Get(CosmosStrictness.Functions).Subjects!),
+                ("the bodiless rows", definition.Bodiless),
+            };
+
+            named.SelectMany(n => n.Names.Distinct()
+                    .Where(name => CosmosOperatorKey.OperatorOf(name) is null && name is not ("TRIM BOTH" or "TRIM LEADING" or "TRIM TRAILING"))
+                    .Select(name => $"{n.Where}: {name}"))
+                .Should().BeEmpty("every function is read by its operator's key");
+            named.SelectMany(n => n.Names.Where(CosmosOperatorKey.SharedNames.Contains).Select(name => $"{n.Where}: {name}")).Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// A row measured under a name operators of other meanings share is keyed to the operator its forms convert to, under
+        /// the library each form was measured with: the string functions' and the arithmetic's measured spellings, and the
+        /// forms measured null over a null operand. So <c>REVERSE</c> is the string one, <c>POWER</c> the standard one,
+        /// <c>CONCAT</c> MySQL's and BigQuery's under every library, PostgreSQL's under PostgreSQL's and Oracle's under
+        /// Oracle's, and the arithmetic of numbers no checked operator.
+        /// </summary>
+        [Fact]
+        public void ARowMeasuredUnderASharedNameIsKeyedToTheOperatorItsFormsConvertTo()
+        {
+            const string Text = "JSON_VALUE(\"d\", '$.v')";
+            var measured = CosmosStringFunctionMeasurementTests.Functions.Select(f => (Key: f.Function, Expression: f.Calcite.Replace("s", Text, StringComparison.Ordinal), f.Library))
+                .Concat(CosmosJsonTypeMeasurementTests.Arithmetic.Select(f => (Key: f.Function[..f.Function.LastIndexOf(':')], Expression: f.Calcite.Replace("s", Text, StringComparison.Ordinal), f.Library)))
+                .Concat(CalciteNullStrictnessMeasurementTests.Forms.SelectMany(p => p.Value.Select(f => (Key: p.Key,
+                    Expression: string.Format(System.Globalization.CultureInfo.InvariantCulture, f.Form, [.. f.Kinds.Select(k => k switch { 's' => (object)$"CAST({Text} AS VARCHAR)", 'n' => "2", _ => "2.5e0" })]), Library: "all"))))
+                .Where(m => m.Key.Contains(CosmosOperatorKey.FieldSeparator))
+                .Distinct()
+                .ToList();
+
+            measured.Select(m => m.Key).Distinct().Should().BeEquivalentTo([StringCalls.Reverse, StringCalls.ConcatFunction, StringCalls.ConcatFunctionWithNull, StringCalls.Concat2,
+                CosmosAxioms.Plus, CosmosAxioms.Minus, CosmosAxioms.Multiply, CosmosAxioms.Divide, CosmosAxioms.Power]);
+            foreach (var (key, expression, library) in measured)
+            {
+                var table = MaterialisedTable.Of(["{\"v\":\"a\"}"]);
+                using var connection = MaterialisedTable.Open(library);
+                var name = table.AddTo(connection);
+                var plans = new List<RelNode>();
+                using (org.apache.calcite.runtime.Hook.CONVERTED.addThread(new Capture(plans)))
+                {
+                    using var command = connection.CreateCommand();
+                    command.CommandText = $"EXPLAIN PLAN FOR SELECT ({expression}) FROM \"{name}\"";
+                    command.ExecuteScalar();
+                }
+
+                CallsOf(plans[0]).Select(call => CosmosOperatorKey.Of(call.getOperator())).Should().Contain(key, "{0} under {1} converts to {2}", expression, library, key);
+            }
+        }
+
+        /// <summary>
+        /// The bodiless rows are the adapter's own operators that have no body in process, each by its key, as the name set
+        /// they replace held them: the full text family, the scoring functions, <c>REGEXMATCH</c> and the conversions, the
+        /// type tests apart. The test of an expression that holds one reads them through the key: a call on the operator,
+        /// or on a schema's wrapping of it under a name in another case, at any depth, holds one; a type test, and a host's
+        /// function of one of their names, do not.
+        /// </summary>
+        [Fact]
+        public void TheBodilessRowsAreTheAdaptersOperatorsWithNoBodyByKey()
+        {
+            var own = CosmosOperators.Instance.getOperatorList().toArray().Cast<SqlOperator>().ToList();
+            var bodiless = CosmosRendering.Definition.Bodiless;
+            bodiless.Should().Equal(own.Where(op => CosmosOperators.HasInProcessBody(op.getName()) == false).Select(op => op.getName()));
+            bodiless.Should().BeEquivalentTo(["FULLTEXTCONTAINS", "FULLTEXTCONTAINSALL", "FULLTEXTCONTAINSANY", "FULLTEXTSCORE", "RRF", "VECTORDISTANCE", "REGEXMATCH",
+                "ToString", "StringToNumber", "StringToObject", "StringToArray", "StringToBoolean", "ObjectToArray"]);
+            bodiless.Should().OnlyContain(key => CosmosOperatorUniverse.SourcesOf(CosmosOperatorKey.OperatorOf(key)!).Contains(CosmosOperatorUniverse.Cosmos));
+
+            var probe = new OperatorProbe();
+            RexNode On(SqlOperator op, RexNode operand) => probe.Rex.makeCall(probe.TypeOf(0), op, java.util.Arrays.asList(operand));
+            var declared = (org.apache.calcite.schema.Function)CosmosSchemaFunctions.Instance.get("ToString").iterator().next();
+            var wrapped = Wrap("tostring", declared);
+            var upper = ScalarFunctionImpl.create(java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("upper", java.lang.Class.forName("java.lang.String")));
+
+            CosmosOperators.ReferencesServiceOnlyFunction(On(CosmosOperators.ToStringFunction, probe.Ref(0))).Should().BeTrue();
+            CosmosOperators.ReferencesServiceOnlyFunction(On(SqlStdOperatorTable.UPPER, On(CosmosOperators.ToStringFunction, probe.Ref(0)))).Should().BeTrue("at any depth");
+            CosmosOperators.ReferencesServiceOnlyFunction(On(wrapped, probe.Ref(0))).Should().BeTrue("a schema's wrapping is the operator it wraps, whatever the case of its name");
+            CosmosOperators.ReferencesServiceOnlyFunction(On(CosmosOperators.IsString, probe.Ref(0))).Should().BeFalse("a type test has a body");
+            CosmosOperators.ReferencesServiceOnlyFunction(On(Wrap("ToString", upper), probe.Ref(0))).Should().BeFalse("a host's function of the name is the host's");
         }
 
         /// <summary>
@@ -395,9 +507,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 ("\"v\"[SAFE_ORDINAL(4)]", ["null", Raises, Raises, Raises]),
             };
 
-            using var connection = Measurements.MaterialisedTable.Open("bigquery");
+            using var connection = MaterialisedTable.Open("bigquery");
             foreach (var (expression, answers) in computed)
-                Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.ANY, ["[\"a\",\"b\",\"c\"]", "\"abc\"", "5", "{\"k\":\"m\"}"])
+                MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.ANY, ["[\"a\",\"b\",\"c\"]", "\"abc\"", "5", "{\"k\":\"m\"}"])
                     .Values(connection, $"CAST({expression} AS VARCHAR)")
                     .Select(value => value switch { null => "null", Exception => Raises, _ => value.ToString() })
                     .Should().Equal(answers, "Calcite computes {0} so at the running build", expression);
@@ -813,8 +925,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             // What Calcite computes, over 100 and 8: BigQuery's LOG as the service's, MySQL's with the base first, PostgreSQL's one operand in base 10.
             static object?[] Computed(string fun, string expression)
             {
-                using var connection = Measurements.MaterialisedTable.Open(fun);
-                return Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.DOUBLE, ["100", "8"]).Values(connection, expression);
+                using var connection = MaterialisedTable.Open(fun);
+                return MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.DOUBLE, ["100", "8"]).Values(connection, expression);
             }
 
             Computed("bigquery", "ROUND(LOG(\"v\", 2), 9)").Should().Equal(6.643856190, 3.0);
@@ -822,8 +934,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Computed("mysql", "ROUND(LOG(\"v\"), 9)").Should().Equal(4.605170186, 2.079441542);
             Computed("postgresql", "ROUND(LOG(\"v\"), 9)").Should().Equal(2.0, 0.903089987);
             Computed("postgresql", "ROUND(LOG(2, \"v\"), 9)").Should().Equal(6.643856190, 3.0);
-            using (var connection = Measurements.MaterialisedTable.Open())
-                Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.VARCHAR, ["\"abc\""]).Values(connection, "SUBSTRING(\"v\" FROM 1 FOR 2)").Should().Equal("ab");
+            using (var connection = MaterialisedTable.Open())
+                MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.VARCHAR, ["\"abc\""]).Values(connection, "SUBSTRING(\"v\" FROM 1 FOR 2)").Should().Equal("ab");
 
             CosmosFunctionCrossing.Rows.Where(row => row.Source.StartsWith("meaning", StringComparison.Ordinal)).Should().NotBeEmpty()
                 .And.OnlyContain(row => row.Candidate != CosmosFunctionCrossing.Rename && row.Reason.StartsWith(OperatorCrossingWriter.Unreviewed, StringComparison.Ordinal));
@@ -863,7 +975,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             static object?[] Computed(string? conformance, string expression)
             {
                 using var connection = Open(conformance);
-                return Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.INTEGER, ["2147483647", "7", "-2147483648"]).Values(connection, expression);
+                return MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.INTEGER, ["2147483647", "7", "-2147483648"]).Values(connection, expression);
             }
 
             Computed(null, "\"v\" + 1").Should().Equal(int.MinValue, 8, int.MinValue + 1);
@@ -879,7 +991,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             }
 
             using (var connection = Open(null))
-                Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.INTEGER, ["1"]).Values(connection, "CAST(FLOOR(TIMESTAMP '2024-01-01 12:34:56' TO HOUR) AS VARCHAR)").Should().Equal("2024-01-01 12:00:00");
+                MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.INTEGER, ["1"]).Values(connection, "CAST(FLOOR(TIMESTAMP '2024-01-01 12:34:56' TO HOUR) AS VARCHAR)").Should().Equal("2024-01-01 12:00:00");
             OperatorImplementors.MethodsOf(SqlLibraryOperators.REVERSE_SPARK).Should().Contain(method => method.EndsWith(".reverse(java.util.List)", StringComparison.Ordinal));
 
             string Reason(SqlOperator op, string function) =>
@@ -901,8 +1013,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             // What Calcite computes where each part's form parts from it.
             static object?[] Over(string? fun, org.apache.calcite.sql.type.SqlTypeName type, string?[] values, string expression)
             {
-                using var connection = Measurements.MaterialisedTable.Open(fun);
-                return Measurements.MaterialisedTable.Of(type, values).Values(connection, expression);
+                using var connection = MaterialisedTable.Open(fun);
+                return MaterialisedTable.Of(type, values).Values(connection, expression);
             }
 
             var integer = org.apache.calcite.sql.type.SqlTypeName.INTEGER;
@@ -983,9 +1095,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             // A cast of the accessor parses its rendering and a cast to text renders a value, where the value itself is
             // the operand; the package parses GeoJSON text into a shape, and writes a shape's text with a crs member.
-            using (var connection = Measurements.MaterialisedTable.Open(null))
+            using (var connection = MaterialisedTable.Open(null))
             {
-                var documents = Measurements.MaterialisedTable.Of(["{\"b0\":\"true\"}", "{\"n0\":\" 42 \"}"]);
+                var documents = MaterialisedTable.Of(["{\"b0\":\"true\"}", "{\"n0\":\" 42 \"}"]);
                 documents.Values(connection, "CAST(JSON_VALUE(\"d\", '$.b0') AS BOOLEAN)")[0].Should().Be(true);
                 documents.Values(connection, "CAST(JSON_VALUE(\"d\", '$.n0') AS INTEGER)")[1].Should().Be(42);
             }
@@ -1077,9 +1189,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         [Fact]
         public void AFormSaysWhereItHoldsOnTheEmulatorToo()
         {
-            using (var connection = Measurements.MaterialisedTable.Open(null))
+            using (var connection = MaterialisedTable.Open(null))
             {
-                var strings = Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.VARCHAR, ["\"a\\u0000b\"", "\"x\\ufdd0\""]);
+                var strings = MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.VARCHAR, ["\"a\\u0000b\"", "\"x\\ufdd0\""]);
                 strings.Values(connection, "CHAR_LENGTH(\"v\")").Should().Equal(3, 2);
                 strings.Values(connection, "POSITION('b' IN \"v\")").Should().Equal(3, 0);
                 strings.Values(connection, "\"v\" LIKE 'a_b'").Should().Equal(true, false);

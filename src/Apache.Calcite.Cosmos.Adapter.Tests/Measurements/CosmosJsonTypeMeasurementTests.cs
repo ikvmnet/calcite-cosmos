@@ -510,7 +510,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         }
 
         /// <summary>
-        /// Each arithmetic operator by a typed name, as Calcite computes it over a value read as that type and as the
+        /// Each arithmetic operator by its key and a type, as Calcite computes it over a value read as that type and as the
         /// service writes it; <c>/</c> twice, by two and by zero.
         /// </summary>
         internal static readonly CosmosFunctionSpelling[] Arithmetic =
@@ -519,8 +519,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             {
                 var x = $"CAST(s AS {type})";
                 var name = type.Split('(')[0];
-                return new[] { ("+", $"{x} + CAST(1 AS {type})", "s + 1"), ("-", $"{x} - CAST(1 AS {type})", "s - 1"), ("*", $"{x} * CAST(2 AS {type})", "s * 2"),
-                        ("/", $"{x} / CAST(2 AS {type})", "s / 2"), ("/", $"{x} / CAST(0 AS {type})", "s / 0"), ("%", $"MOD({x}, CAST(2 AS {type}))", "s % 2") }
+                return new[] { (CosmosAxioms.Plus, $"{x} + CAST(1 AS {type})", "s + 1"), (CosmosAxioms.Minus, $"{x} - CAST(1 AS {type})", "s - 1"), (CosmosAxioms.Multiply, $"{x} * CAST(2 AS {type})", "s * 2"),
+                        (CosmosAxioms.Divide, $"{x} / CAST(2 AS {type})", "s / 2"), (CosmosAxioms.Divide, $"{x} / CAST(0 AS {type})", "s / 0"), ("%", $"MOD({x}, CAST(2 AS {type}))", "s % 2") }
                     .Select(f => new CosmosFunctionSpelling(f.Item1 + ":" + name, FunctionKey.Every, f.Item2, f.Item3));
             }),
         ];
