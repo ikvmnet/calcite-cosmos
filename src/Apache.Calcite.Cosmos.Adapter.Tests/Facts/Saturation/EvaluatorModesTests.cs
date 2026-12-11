@@ -484,6 +484,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 (integer, Evaluator(CalciteEvaluator.Typed, integer, "INTEGER", ReadingMode.ByValue, ReadingMode.BooleanPoint), "which has no reading for BooleanPoint"),
                 (boolean, Evaluator(CalciteEvaluator.Typed, boolean, "BOOLEAN", ReadingMode.BooleanPoint, ReadingMode.IntBox), "which has no reading for NumberBox=int"),
                 (boolean, Evaluator(CalciteEvaluator.Typed, boolean, "BOOLEAN", ReadingMode.BooleanPoint, ReadingMode.ByDouble), "which has no reading for NumberReads=double"),
+                (@double, Evaluator(CalciteEvaluator.Typed, @double, "DOUBLE", ReadingMode.ByDouble, ReadingMode.RaisesOverDigits, ReadingMode.IntBox), "which has no reading for RaisesOverDigits"),
                 (PredicateAtom.TextReader, Evaluator(CalciteEvaluator.Text, PredicateAtom.TextReader, "", ReadingMode.FirstUnits('+', '9'), ReadingMode.ByValue), "which has no reading for NumberReads=value"),
                 (PredicateAtom.RawReader, Evaluator(CalciteEvaluator.Raw, PredicateAtom.RawReader, "", ReadingMode.FirstUnits('+', '9')), "which has no reading for FirstUnits=+..9"),
             })
