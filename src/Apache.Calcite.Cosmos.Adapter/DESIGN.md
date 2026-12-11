@@ -8114,10 +8114,11 @@ over a value that is not an array, so each element access carries those values a
 over part of what its operator takes says where and names the registry row or published page that records the service's
 side: Calcite's integer arithmetic wrapping or raising on overflow, the service's 32-bit bitwise operators, a zero
 divisor, a result no number JSON holds, white space, a null operand and a polygon's ring, which the service and the
-geography package read as bounding different regions, among them. A key none of these reaches reads "none", not in the
-published list, with its latest revision. Rows that name a combination of operators rather than one, `STRINGEQUALS` for
-two `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form is named by a row
-or says why no Calcite expression stands for it.
+geography package read as bounding different regions, among them, and says where it holds on the emulator too, which
+counts, cuts and matches a string as it stores it, U+0000 and U+FDD0 two code points each. A key none of these reaches
+reads "none", not in the published list, with its latest revision. Rows that name a combination of operators rather than
+one, `STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published
+form is named by a row or says why no Calcite expression stands for it.
 
 **A candidate is only a candidate.** Nothing is sent on the crossing. Each candidate row names the pull request whose
 measurements decide it, and until a measured row says a form answers as Calcite does, the spelling table and the

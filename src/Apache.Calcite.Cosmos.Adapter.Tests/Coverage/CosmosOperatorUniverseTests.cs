@@ -968,8 +968,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             GeographyFunctions.IsValid(GeographyFunctions.FromGeoJson("{\"type\":\"LineString\",\"coordinates\":[[0,0],[180,0]]}"))!.booleanValue().Should().BeTrue();
             FluentActions.Invoking(() => GeographyFunctions.FromGeoJson("{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[10,0],[10,10],[0,10]]]}")).Should().Throw<Exception>();
 
-            // Each part is carried by every row of its operators that names its form, or, where it names none, by every
-            // row of its operators that names no function, and names the row or page that records the service's side, a
+            // Each part is carried by every row of its operators that names its form, a composition's too where it names no
+            // operator, or, where it names no form, by every row of its operators that names no function, and names the row or page that records the service's side, a
             // page the published list cites; or its Calcite side alone is witnessed above.
             var pages = CosmosFunctionCrossing.Published.Select(f => System.Text.RegularExpressions.Regex.Match(f.Reference, "^query/[a-z-]+").Value[6..])
                 .Concat(CosmosFunctionCrossing.Published.Select(f => f.Name.ToLowerInvariant().Replace('_', '-'))).ToHashSet(StringComparer.Ordinal);
@@ -978,9 +978,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             {
                 (part.Function.Length > 0 || part.Operators is { Length: > 0 }).Should().BeTrue(part.Caveat);
                 var label = part.Function.Length > 0 ? part.Function : part.Operators![0];
-                var rows = CosmosFunctionCrossing.Rows.Where(row => row.Key.Length > 0 && row.Candidate != CosmosFunctionCrossing.None
+                var rows = CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None
                     && (part.Function.Length > 0 ? row.Functions.Contains(part.Function) : row.Functions.Count == 0)
-                    && (part.Operators is null || part.Operators.Any(name => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(CosmosOperatorKey.OperatorOf(row.Key)) == name[1..] : CosmosOperatorKey.OperatorOf(row.Key).getName() == name))).ToList();
+                    && (part.Operators is null || row.Key.Length > 0 && part.Operators.Any(name => name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(CosmosOperatorKey.OperatorOf(row.Key)) == name[1..] : CosmosOperatorKey.OperatorOf(row.Key).getName() == name))).ToList();
                 rows.Should().NotBeEmpty(label).And.OnlyContain(row => row.Reason.Contains(part.Caveat), label);
 
                 var grounds = System.Text.RegularExpressions.Regex.Matches(part.Caveat, @"\b(?:Service|Calcite)\.[A-Z][A-Za-z]+").Select(m => m.Value).ToList();
@@ -1031,7 +1031,63 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Reasons(SqlStdOperatorTable.TRIM, "LTRIM", "RTRIM").Should().ContainSingle().Which.Should().StartWith("only where the character trimmed is U+0020");
             foreach (var op in new SqlOperator[] { SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL, SqlLibraryOperators.CONCAT2 })
                 Reason(op, "CONCAT").Should().Contain("only where no operand is null");
-            Reason(SqlLibraryOperators.CONCAT_FUNCTION, "CONCAT").Should().BeEmpty();
+            Reason(SqlLibraryOperators.CONCAT_FUNCTION, "CONCAT").Should().StartWith("on the emulator").And.NotContain("only where no operand is null");
+        }
+
+        /// <summary>
+        /// A form says where it holds on the emulator too, which counts, cuts and matches a string as it stores it, U+0000
+        /// and U+FDD0 two code points each, where Calcite reads what was written: every registry row measured on the
+        /// emulator alone names the functions it records parting from Calcite's, and each row naming one cites it; and a
+        /// row whose reason cites a registry row that records the emulator's side says where it holds there, but where
+        /// that side already lies within the caveat.
+        /// </summary>
+        [Fact]
+        public void AFormSaysWhereItHoldsOnTheEmulatorToo()
+        {
+            using (var connection = Measurements.MaterialisedTable.Open(null))
+            {
+                var strings = Measurements.MaterialisedTable.Of(org.apache.calcite.sql.type.SqlTypeName.VARCHAR, ["\"a\\u0000b\"", "\"x\\ufdd0\""]);
+                strings.Values(connection, "CHAR_LENGTH(\"v\")").Should().Equal(3, 2);
+                strings.Values(connection, "POSITION('b' IN \"v\")").Should().Equal(3, 0);
+                strings.Values(connection, "\"v\" LIKE 'a_b'").Should().Equal(true, false);
+                strings.Values(connection, "\"v\" LIKE '%1%'").Should().Equal(false, false);
+                strings.Values(connection, "REPLACE(\"v\", '1', 'y')").Should().Equal("a\u0000b", "x\ufdd0");
+            }
+
+            var emulatorAlone = new Dictionary<string, string[]>
+            {
+                ["Service.EmulatorCountsTheStringItStores"] = ["LENGTH", "SUBSTRING", "LEFT", "RIGHT", "REVERSE", "INDEX_OF"],
+                ["Service.EmulatorFailsANulMadeFromAPath"] = ["CONCAT", "REPLACE"],
+                ["Service.EmulatorComparesTheSpellingItIsSent"] = ["ENDSWITH", "CONTAINS"],
+                // It reads past U+0000 as Calcite does, where Azure stops, so the caveat that leaves U+0000 out holds there.
+                ["Service.EmulatorContainsReadsPastNul"] = [],
+                // It decodes a constant it returns, which the statement's spelling decides and no function.
+                ["Service.EmulatorDecodesWhatItReturns"] = [],
+                // A point read, no function.
+                ["Service.EmulatorPointReadOfAnEscapedId"] = [],
+            };
+            CosmosAxioms.All.Where(axiom => axiom.MeasuredOn == CosmosAxiomTarget.Emulator).Select(axiom => axiom.Id).Should().BeEquivalentTo(emulatorAlone.Keys);
+            foreach (var (id, functions) in emulatorAlone)
+            {
+                functions.Should().OnlyContain(function => CosmosFunctionCrossing.Published.Any(published => published.Name == function)
+                    && CosmosFunctionCrossing.Rows.Any(row => row.Candidate != CosmosFunctionCrossing.None && row.Functions.Contains(function)), id);
+                CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && row.Functions.Intersect(functions).Any())
+                    .Should().OnlyContain(row => row.Reason.Contains(id), id);
+            }
+
+            // Where the emulator's side lies within the caveat already.
+            var within = new Dictionary<string, string>
+            {
+                ["Service.IntegerArithmeticIsExactWithinLong"] = "where the emulator parts from Azure, % of 2^63 - 1 by 2, it answers as Calcite does",
+                ["Service.TrimRemovesWhiteSpace"] = "the emulator removes less only before EN20261123, and the caveat leaves no white space but U+0020 at a string's ends",
+                ["Service.CaseMappingIsSimple"] = "the emulator maps more only before EN20261123, and beyond ASCII alone, which the caveat leaves out",
+            };
+            var records = CosmosAxioms.All.Where(axiom => axiom.Statement.Contains("emulator", StringComparison.OrdinalIgnoreCase)).Select(axiom => axiom.Id).ToHashSet(StringComparer.Ordinal);
+            var citing = CosmosFunctionCrossing.Rows.Select(row => (Row: row, Ids: System.Text.RegularExpressions.Regex.Matches(row.Reason, @"\b(?:Service|Calcite)\.[A-Z][A-Za-z]+")
+                .Select(m => m.Value).Where(records.Contains).ToList())).ToList();
+            within.Keys.Where(id => records.Contains(id) == false || citing.Any(c => c.Ids.Contains(id)) == false).Should().BeEmpty();
+            citing.Where(c => c.Ids.Except(within.Keys).Any()).Select(c => c.Row).Should().NotBeEmpty()
+                .And.OnlyContain(row => row.Reason.Contains("on the emulator"));
         }
 
         /// <summary>

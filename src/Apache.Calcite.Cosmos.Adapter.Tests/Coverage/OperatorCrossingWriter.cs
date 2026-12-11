@@ -250,13 +250,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         const string OrderOverNull = "only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown";
 
         /// <summary>The caveat of an ordering of strings, which the service orders by code point.</summary>
-        const string StringOrder = "over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit)";
+        const string StringOrder = "over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit); on the emulator, also only where none holds U+0000, which it orders above U+0001 to U+FDCF (Service.StringOrderIsCodePoint)";
 
         /// <summary>The caveat of a trim, which the service makes of every white space.</summary>
         const string Trims = "only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)";
 
+        /// <summary>The caveat the emulator adds to a count or a cut of a string, which it makes over the string as it stores it.</summary>
+        const string CountsStored = "on the emulator, only over a string with no character beyond the basic plane, U+0000 or U+FDD0: it counts the code points of what it stores, U+0000 and U+FDD0 two each, where Calcite counts UTF-16 units (Service.EmulatorCountsTheStringItStores, Calcite.StringCountsAreInUnits)";
+
         /// <summary>The caveat of a window of a string, which the service cuts as Calcite does but for a split surrogate pair.</summary>
-        const string SplitPair = "only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits)";
+        const string SplitPair = "only where the window splits no surrogate pair: the service returns the half as U+FFFD, where Calcite returns a lone surrogate (Service.SubstringCountsUnits); " + CountsStored;
 
         /// <summary>The caveat of a spatial function over a polygon, whose ring the service and the package read as bounding different regions.</summary>
         static string Ring(string function) =>
@@ -269,8 +272,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// Every form the review of the registry's rows and the published pages finds holding over part of what its
         /// operator takes, applied to the rows of a key's own rules, from which a key that takes them by meaning takes them
         /// too: the width of the service's bitwise operators, a zero divisor, a result no number JSON holds, white space,
-        /// a null operand, the conversion a write of the operand itself leaves out, and the rest the rows record of a
-        /// function the crossing names.
+        /// a null operand, the conversion a write of the operand itself leaves out, the emulator's reading of a string as
+        /// it stores it, and the rest the rows record of a function the crossing names.
         /// </summary>
         internal static readonly Part[] Parts =
         [
@@ -311,18 +314,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("LTRIM", null, Trims),
             new("RTRIM", null, Trims),
             new("CONCAT", ["@SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL", "@SqlLibraryOperators.CONCAT2"], "only where no operand is null: Calcite reads a null as the empty string, where the service's CONCAT is undefined over one (Service.StringFunctionAnswersByBand)"),
-            new("LENGTH", null, "only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits)"),
+            new("CONCAT", null, "on the emulator, only where no operand holds U+0000 or U+FDD0: it fails the statement where a literal or a parameter holding U+0000 meets a path (Service.EmulatorFailsANulMadeFromAPath), and a stored operand holding either is read as parting (Service.StringFunctionAnswersByBand)"),
+            new("LENGTH", null, "only over a string with no character beyond the basic plane: the service counts code points (Service.LengthCountsCodePoints), Calcite UTF-16 units (Calcite.StringCountsAreInUnits); " + CountsStored),
+            new("INDEX_OF", null, CountsStored),
             new("SUBSTRING", null, "only where the start is at least 1 and the length not negative: the service answers the empty string at a start before the string (Service.SubstringOfANegativeStartIsEmpty), where Calcite clips the window (Calcite.SubstringClipsAWindowBeforeTheString), and at a negative length, where Calcite raises (Service.StringFunctionAnswersByBand)"),
             new("SUBSTRING", null, SplitPair),
             new("LEFT", null, SplitPair),
             new("RIGHT", null, SplitPair),
             new("UPPER", ["@SqlStdOperatorTable.UPPER"], CaseMapping),
             new("LOWER", ["@SqlStdOperatorTable.LOWER"], CaseMapping),
-            new("REPLACE", null, "only where the search is not empty and neither the string nor the search holds U+0000: the service's is undefined for an empty search (Service.ReplaceOfAnEmptySearchIsUndefined), where Calcite's is the string (Calcite.ReplaceOfAnEmptySearchIsTheSubject), and reads the string and the search only up to a U+0000 (Service.NulEndsWhatReplaceAndContainsRead)"),
-            new("REPLICATE", null, "only where the count is not negative and the result holds at most 10,000 code points: the service's is undefined past either (Service.ReplicateStopsAtTenThousandCodePoints), where Calcite's REPEAT is the empty string at a negative count and unbounded (Calcite.RepeatOfANegativeCountIsEmpty)"),
-            new("REVERSE", null, "only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing)"),
-            new("LIKE", ["@SqlStdOperatorTable.LIKE"], "only where no _ meets a line terminator, and a pattern of one run of text between two % meets no U+0000: the service's _ matches a line terminator, Calcite's none (Service.LikeOneOverEachClass), and it reads such a pattern as a CONTAINS (Service.NulEndsWhatReplaceAndContainsRead)"),
-            new("CONTAINS", ["CONTAINS_SUBSTR"], "only over letters of ASCII alone and a string with no U+0000: Calcite's ignores case, the service's true third operand folds ASCII case alone (Service.AffixesMatchByCodePoint), and its CONTAINS reads a string only up to its first U+0000 (Service.NulEndsWhatReplaceAndContainsRead)"),
+            new("REPLACE", null, "only where the search is not empty and neither the string nor the search holds U+0000: the service's is undefined for an empty search (Service.ReplaceOfAnEmptySearchIsUndefined), where Calcite's is the string (Calcite.ReplaceOfAnEmptySearchIsTheSubject), and reads the string and the search only up to a U+0000 (Service.NulEndsWhatReplaceAndContainsRead); on the emulator, also only where neither the string nor the replacement holds U+0000 or U+FDD0: it replaces within what it stores, U+0000 and U+FDD0 two code points each (Service.StringFunctionAnswersByBand), and fails the statement where a replacement holding U+0000 is found (Service.EmulatorFailsANulMadeFromAPath)"),
+            new("REPLICATE", null, "only where the count is not negative and the result holds at most 10,000 code points: the service's is undefined past either (Service.ReplicateStopsAtTenThousandCodePoints), where Calcite's REPEAT is the empty string at a negative count and unbounded (Calcite.RepeatOfANegativeCountIsEmpty); on the emulator, also only over a string with no U+0000 or U+FDD0, over which it is read as parting (Service.StringFunctionAnswersByBand)"),
+            new("REVERSE", null, "only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing); on the emulator, only over a string with no U+0000 or U+FDD0: it reverses what it stores, U+0000 and U+FDD0 two code points each (Service.EmulatorCountsTheStringItStores)"),
+            new("LIKE", ["@SqlStdOperatorTable.LIKE"], "only where no _ meets a line terminator, and a pattern of one run of text between two % meets no U+0000: the service's _ matches a line terminator, Calcite's none (Service.LikeOneOverEachClass), and it reads such a pattern as a CONTAINS (Service.NulEndsWhatReplaceAndContainsRead); on the emulator, also only over a string with no U+0000 or U+FDD0: it matches what it stores, each two code points, the second 0 or 1 (Service.LikeOneOverEachClass)"),
+            new("CONTAINS", ["CONTAINS_SUBSTR"], "only over letters of ASCII alone: Calcite's ignores case, the service's true third operand folds ASCII case alone (Service.AffixesMatchByCodePoint)"),
+            new("CONTAINS", null, "only over a string with no U+0000: the service's CONTAINS reads a string only up to its first U+0000 (Service.NulEndsWhatReplaceAndContainsRead); on the emulator, also only where the string holds no U+FDD0 or the needle does not begin with 1: it matches what it stores, U+FDD0 as U+FDD0 followed by 1 (Service.EmulatorComparesTheSpellingItIsSent)"),
+            new("ENDSWITH", null, "on the emulator, only where the string holds neither U+0000 nor U+FDD0 or the suffix begins with neither 0 nor 1: it matches what it stores, U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1 (Service.EmulatorComparesTheSpellingItIsSent)"),
             new("=", ["@SqlStdOperatorTable.EQUALS", "@SqlStdOperatorTable.SEARCH"], "only where neither operand is null: the service's = is true of two nulls and false of a null and anything else (Service.EqualityAcrossTypesIsFalse), where Calcite's is unknown"),
             new("!=", null, "only where neither operand is null: the service's != is true over a null (Service.InequalityOverNullIsTrue), where Calcite's is unknown"),
             new("<", ["@SqlStdOperatorTable.LESS_THAN"], OrderOverNull + "; " + StringOrder),
@@ -348,13 +355,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// A row with the caveat of each part of its operator and forms appended to its reason, each named by its forms where
-        /// the row names others too; a row that names no function takes the parts of its operator that name none.
+        /// the row names others too; a row that names no function takes the parts of its operator that name none, and a
+        /// composition, which has no operator, the parts that name none.
         /// </summary>
-        static Row Caveated(Row row, SqlOperator op)
+        static Row Caveated(Row row, SqlOperator? op)
         {
             var reasons = row.Reason.Length > 0 ? new List<string> { row.Reason } : [];
             bool Reaches(Part part) => part.Function.Length > 0 ? row.Functions.Contains(part.Function, StringComparer.Ordinal) : row.Functions.Count == 0;
-            foreach (var group in Parts.Where(p => Reaches(p) && (p.Operators is null || p.Operators.Any(name => IsNamed(op, name)))).GroupBy(p => p.Caveat))
+            foreach (var group in Parts.Where(p => Reaches(p) && (p.Operators is null || op is { } named && p.Operators.Any(name => IsNamed(named, name)))).GroupBy(p => p.Caveat))
             {
                 var functions = group.Select(p => p.Function).Distinct().ToList();
                 reasons.Add(functions.Count < row.Functions.Count ? string.Join(" and ", functions) + " " + group.Key : group.Key);
@@ -610,7 +618,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], "", "", NoFormLine(op) ?? "generated"));
             }
 
-            crossing.AddRange(CompositionRows.Select(c => new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source)));
+            crossing.AddRange(CompositionRows.Select(c => Caveated(new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source), null)));
 
             var named = crossing.SelectMany(r => r.Functions).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var function in Published.Where(f => named.Contains(f.Name) == false))
