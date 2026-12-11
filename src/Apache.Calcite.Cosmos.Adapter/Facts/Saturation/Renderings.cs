@@ -46,8 +46,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// A cast to <c>DOUBLE</c> rounds a stored integer and the literal it is compared with by up to half of that unit
         /// each, so from here two whole numbers a unit apart may compare equal — measured, <c>= 2^60</c> keeps a stored
         /// 2^60 + 1 — and no window a unit wide holds around a bound. The parses read where they round from as their rows
-        /// state it (<c>RoundsFrom</c>); this is the magnitude <see cref="PointedSide"/> and a cell's pointed side read, held equal to those rows by the
-        /// registry's test.
+        /// state it (<c>RoundsFrom</c>); this is the magnitude <see cref="PointedSide"/> and a cell's pointed side read,
+        /// held equal to those rows by the registry's test.
         /// </remarks>
         public const long DoubleUnitFrom = 1L << 52;
 
