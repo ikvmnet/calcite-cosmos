@@ -4058,7 +4058,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             RequireOperandCount(call, 2);
 
             if (IsPathItem(call) == false)
-                throw new CosmosTranslationException($"{call.getOperator().getName()} raises where a path reads undefined, over a value that is not an array or an index outside it, and is computed in process.");
+                throw new CosmosTranslationException($"{call.getOperator().getName()} raises over a value that is not an array, where a path reads undefined, and is computed in process.");
 
             if (Operand(call, 1) is not RexLiteral accessor)
                 throw new CosmosTranslationException("ITEM requires a constant accessor.");
