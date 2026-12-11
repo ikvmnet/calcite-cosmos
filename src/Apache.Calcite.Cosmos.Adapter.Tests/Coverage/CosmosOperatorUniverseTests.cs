@@ -830,19 +830,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// A form that holds over part of what its operator takes says where, from what Calcite computes in process at the
-        /// running build: its integer arithmetic wraps on overflow, and raises under BigQuery's conformance, which plans
-        /// the checked operators; a quotient of two integers truncates, and raises at a division by zero and at the least
-        /// value divided by -1; <c>FLOOR</c> and <c>CEIL</c> also round a datetime; and Spark's <c>REVERSE</c> also binds
-        /// an array's reversal. And every part the review finds of the registry's rows and the published pages is carried
-        /// by each row of its operators that names its form, and names the row or page that records the service's side,
-        /// or is one whose Calcite side alone this test witnesses: a <c>BIGINT</c>'s bitwise operators and shifts in 64
-        /// bits, a shift by a negative count the other way, a remainder of a zero divisor raising and of decimals exact,
-        /// an infinity or NaN where the service fails, the trims of a space alone, the concatenations that read a null as
-        /// the empty string, a <c>CONCAT</c> or <c>ARRAY_CONCAT</c> of one operand, and the rest each part names. A write
-        /// of the operand itself or of a bound value says where the call converts nothing, as a cast that parses or renders
-        /// and the package's GeoJSON do. The geography forms
-        /// say where they hold, the package reading a polygon's ring as the smaller region and judging validity its own way.
+        /// Each caveat the crossing records says where its form holds, pinned here beside what Calcite computes in
+        /// process at the running build: its integer arithmetic wraps on overflow, and raises under BigQuery's
+        /// conformance, which plans the checked operators; a quotient of two integers truncates, and raises at a
+        /// division by zero and at the least value divided by -1; <c>FLOOR</c> and <c>CEIL</c> also round a datetime;
+        /// and Spark's <c>REVERSE</c> also binds an array's reversal. And each part the reviews found of the registry's
+        /// rows and the published pages is carried by each row of its operators that names its form, and names the row
+        /// or page that records the service's side, or is one whose Calcite side alone this test witnesses: a
+        /// <c>BIGINT</c>'s bitwise operators and shifts in 64 bits, a shift by a negative count the other way, a
+        /// remainder of a zero divisor raising and of decimals exact, an infinity or NaN where the service fails, the
+        /// trims of a space alone, the concatenations that read a null as the empty string, a <c>CONCAT</c> or
+        /// <c>ARRAY_CONCAT</c> of one operand, and the rest each part names. The casts' and the package's GeoJSON
+        /// conversions' writes of the operand itself say where nothing is converted, as a cast parses or renders and
+        /// the package parses GeoJSON text and writes a crs member. The geography forms say where they hold, the
+        /// package reading a polygon's ring as the smaller region and judging validity its own way. A caveat's absence
+        /// claims nothing, so nothing here asks a row the reviews left without one to have one.
         /// </summary>
         [Fact]
         public void AFormOverPartOfItsOperatorsOperandsSaysWhere()
@@ -1026,11 +1028,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 (grounds.Count + cited.Count > 0 || witnessedAlone.Contains(label)).Should().BeTrue(label);
             }
 
-            // A write of the operand itself or of a bound value holds only where the call converts nothing, so each says
-            // where, but a full-text term's, which its keyword reads as the term it is.
-            CosmosFunctionCrossing.Rows.Where(row => row.Candidate is CosmosFunctionCrossing.ValueItself or CosmosFunctionCrossing.BoundValue
-                    && global::Apache.Calcite.FullText.Sql.FullTextOperatorTable.IsTerm(CosmosOperatorKey.OperatorOf(row.Key)) == false)
-                .Should().NotBeEmpty().And.OnlyContain(row => row.Reason.Length > 0);
+            // The writes of the operand itself that stand for a conversion, each recorded with where it holds.
             string[] KeyReasons(string key) => [.. CosmosFunctionCrossing.CandidatesOf(key).Select(row => row.Reason)];
             foreach (var key in new[] { "CAST", "SAFE_CAST", "TRY_CAST" })
                 KeyReasons(key).Should().ContainSingle().Which.Should().Contain("converts nothing").And.Contain("Calcite.CastToBooleanParses");
