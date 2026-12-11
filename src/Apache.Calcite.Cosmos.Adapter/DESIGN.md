@@ -11330,7 +11330,8 @@ spelled one way:
   cast to `DOUBLE`; by its float under `REAL`'s.
 - `NumberBox`, the box `RETURNING` reads a number in, raising over a number the reader holds in another: an int's under
   `INTEGER`, a long's under `BIGINT`. `TINYINT` and `SMALLINT` state none, so their `RETURNING` raises over every
-  number.
+  number. It is a kind of its own, not a way of `NumberReads`, since an integer type's `RETURNING` reads a number both
+  by its value and in a box, and an evaluator reads one mode of a kind.
 - `BooleanPoint`, `BOOLEAN`'s: a boolean compared as itself.
 - `RaisesOverDigits`, `DOUBLE`'s: its `RETURNING` raises over a number the service returns as digits alone. Any other
   `RETURNING` that states no box raises over every number, `FLOAT`'s among them.
@@ -11392,8 +11393,8 @@ within the type; reads which numbers a side of a pair holds by value where its r
 from `RoundsFrom`; settles a decimal's equal doubles below `ExactTo`; and reads a timestamp's text and the `DECIMAL`
 column where its rows state them. `Text` places a number's rendering by `FirstUnits`. A mode left unstated decides less
 wherever it narrows: with no exact integers equal doubles settle nothing, with no first units a rendering is placed on
-no side, and with no box `RETURNING` raises anywhere. The timestamp read and the `DECIMAL` column are a target's
-measured facts, not narrowings, so a new target's rows state them wherever its measurement shows them.
+no side of a non-empty string, and with no box `RETURNING` raises anywhere. The timestamp read and the `DECIMAL` column
+are a target's measured facts, not narrowings, so a new target's rows state them wherever its measurement shows them.
 
 **Rows an evaluator cannot be read from fail the run.** Where the readings rule reads an evaluator for a reading
 (`ReadingRows.EvaluatedBy`), rows the evaluator cannot be read from fail the run in both graphs, as two evaluators for
@@ -11442,11 +11443,13 @@ and the two calls, and a literal planted in an evaluator's body, or in a lambda 
   and `BIGINT` answer otherwise on the integers between, not only keep otherwise;
 - a mode left unstated decides less: every proper subset of those modes the reading accepts answers every truth the
   whole set answers and keeps every value it keeps, but where it leaves out the timestamp read or the `DECIMAL` column;
-- each evaluator answers as its modes: given another evaluator's modes and kinds, it answers as that one does;
+- each evaluator answers as its modes: given another evaluator's modes and kinds, it answers as that one does over
+  values both types' ranges hold;
 - an evaluator of a target no row of the registry names reads its modes from its rows: casts to `SMALLINT` and to
   `FLOAT` built from rows the test writes answer as Calcite does in process over strings of digits at and past
   `SMALLINT`'s edges and across a double's units, hold Calcite's answer over every other value, and keep every value
-  Calcite gives a truth on; given `INTEGER`'s modes in place of their own, they answer otherwise than Calcite;
+  Calcite gives a truth on; named as `INTEGER`'s cast instead, which gives `SMALLINT` `INTEGER`'s limits and `FLOAT`
+  `INTEGER`'s parse, they answer otherwise than Calcite;
 - a type is matched by its whole spelling: a cast to `DECIMAL(19, 4)` whose rows restate `DECIMAL`'s modes answers and
   keeps as `DECIMAL`'s evaluator, and is never compared with Calcite, whose answers under a scale no row states; one
   with no mode row fails the reading in both graphs;
