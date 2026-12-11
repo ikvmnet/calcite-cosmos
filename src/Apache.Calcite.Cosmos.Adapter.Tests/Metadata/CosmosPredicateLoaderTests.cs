@@ -151,8 +151,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
-        /// An item is read at its own operator's base and safety. <c>ITEM</c> counts from one and is null wherever a path
-        /// reads undefined, so <c>ITEM(tags, 1)</c> is the path's first element and <c>ITEM(tags, 0)</c> no path at all.
+        /// An item is read at its own operator's base and safety. <c>ITEM</c> counts from one, so <c>ITEM(tags, 1)</c> is the
+        /// path's first element and <c>ITEM(tags, 0)</c> no path at all.
         /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> share its kind and class, each
         /// at a base of its own, and each raises where a path reads undefined: over a value that is not an array, and
         /// <c>SAFE_OFFSET</c> at the array's length, whatever its flag says
