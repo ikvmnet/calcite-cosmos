@@ -39,13 +39,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         static readonly string CastToDouble = PredicateAtom.CastReader("DOUBLE", Text);
 
         /// <summary>
-        /// Every reading the vocabulary defines: the grid's, <c>BIGINT</c> and the narrow typed columns, the typed text places,
-        /// and a raw value and its cast to text in each column (<c>RawIn</c>).
+        /// The readers asked: every reader the loader builds, a raw value and its cast to text through each column and a
+        /// computed place among them, but those it names and asks nothing of (<see cref="LoaderReadings.Asked"/>).
         /// </summary>
-        static readonly string[] Readers = [.. PredicateAtomTests.Readers, PredicateAtom.TypedReader("BIGINT"),
-            .. new[] { "FLOAT", "REAL", "TINYINT", "SMALLINT" }.Select(PredicateAtom.TypedReader), .. TextPlaces,
-            .. PredicateAtom.Columns.SelectMany(column => new[] { Raw, CastOfRaw }
-                .Select(reader => PredicateAtom.InColumn(reader, column)))];
+        static readonly string[] Asked = LoaderReadings.Asked;
+
+        /// <summary>
+        /// The readers asked that no atom says raises nowhere over any class, so that nothing here is checked of them, each
+        /// with its reason: <c>RETURNING VARIANT</c>, which the facts graph reads by no row, every atom over it anything and a
+        /// raise, though <c>Calcite.VariantEqualsOnlyItsOwnBox</c> measured its null test and its equality with a box.
+        /// </summary>
+        static readonly IReadOnlyDictionary<string, string> RaiseEverywhere = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [PredicateAtom.TypedReader("VARIANT")] = "the facts graph reads it by no row: every atom over it may raise over every class, so no reduce rests on one",
+        };
 
         /// <summary>The grid's literals, beside numbers a double holds only near, past 2^53 and whole-valued, and strings that render a number or none.</summary>
         static readonly string[] Literals = [.. PredicateAtomTests.Literals, Of(0.1m), Of(0.10000000000000001m), Of(9007199254740993m), Of(6.0000000000000001m), Of(""), Of("2.5")];
@@ -105,7 +112,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             foreach (var atom in Atoms())
             {
                 atoms++;
-                readers.Add(atom.Reader);
                 var predicate = Predicate(atom);
                 foreach (var (name, values) in Classes)
                 {
@@ -116,16 +122,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     }
 
                     quiet++;
+                    var decided = false;
                     if (IrEval.FailsToCompile(predicate))
                         missed.Add($"{atom} fails to compile, and says it raises nowhere over {name}");
-                    else if (FirstRaise(atom, predicate, values, ref asked) is { } raise)
+                    else if (FirstRaise(atom, predicate, values, ref asked, ref decided) is { } raise)
                         missed.Add($"{atom} raises on {raise}, and says it raises nowhere over {name}");
+
+                    // Checked where the evaluator gave TRUE or FALSE on a value of a class the atom says raises nowhere.
+                    if (decided)
+                        readers.Add(atom.Reader);
                 }
             }
 
             TestContext.Current.TestOutputHelper?.WriteLine($"{atoms:N0} atoms; {raising:N0} classes may raise, {quiet:N0} raise nowhere, over which {asked:N0} answers were asked");
             missed.Should().BeEmpty("the facts graph assumes nothing of an atom that may raise");
-            readers.Should().BeEquivalentTo(Readers, "every reading is asked");
+            readers.Should().BeEquivalentTo(Asked.Except(RaiseEverywhere.Keys), "every reading is checked on some value of a class an atom over it says raises nowhere");
+            Atoms().Where(atom => RaiseEverywhere.ContainsKey(atom.Reader)).Should().NotBeEmpty()
+                .And.OnlyContain(atom => Classes.All(c => atom.RaisesOver(c.Values, FactsReadings.Columns, FactsReadings.Rows)), "nothing is checked of a reading only where every atom over it may raise everywhere");
         }
 
         /// <summary>
@@ -177,9 +190,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The first value of a class, reader and world on which the evaluator raises, as each target returns the value
         /// (<see cref="Documents.Returned"/>), which is what Calcite reads; <c>null</c> for none. An answer that read no
-        /// parameter and tossed no coin is the same in every world, and is asked in the first alone.
+        /// parameter and tossed no coin is the same in every world, and is asked in the first alone. Whether the evaluator
+        /// answered TRUE or FALSE on any value asked is <paramref name="decided"/>.
         /// </summary>
-        static string? FirstRaise(PredicateAtom atom, SqlPredicate predicate, PathValues values, ref int asked)
+        static string? FirstRaise(PredicateAtom atom, SqlPredicate predicate, PathValues values, ref int asked, ref bool decided)
         {
             foreach (var value in Pool.Where(v => PopulationD.Admits(values, v)))
                 foreach (var returned in Documents.Returned(value))
@@ -188,8 +202,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     {
                         asked++;
                         var (document, world) = (Document(returned), new World(seed));
-                        if (IrEval.Truth(predicate, document, world, typed, raw) == Truths.Raises || IrEval.Raises(predicate, document, world, typed, raw))
+                        var truth = IrEval.Truth(predicate, document, world, typed, raw);
+                        if (truth == Truths.Raises || IrEval.Raises(predicate, document, world, typed, raw))
                             return $"{PathCellTests.Show(value)}, returned as {PathCellTests.Show(returned)}, read {typed} {raw} in world {seed}";
+
+                        decided |= truth is Truths.True or Truths.False;
 
                         if (atom.Parameter == false && world.Tossed == 0)
                             break;
@@ -301,7 +318,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         {
             var wrong = new List<string>();
             var bodies = new HashSet<string>();
-            foreach (var reader in Readers)
+            foreach (var reader in Asked)
             {
                 if (BodyOf(reader) is not { } body)
                     continue;
@@ -396,17 +413,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The atoms over every reading: its null test, a parameter by every operator, each literal it is compared with by
-        /// every operator and in a membership, <c>LIKE</c> over the readings that read text, and each test over the readings a
-        /// row names.
+        /// every operator and in a membership, <c>LIKE</c> over the readings that read text, <c>JSON_QUERY</c>'s among them,
+        /// and each test over the readings a row names.
         /// </summary>
         static IEnumerable<PredicateAtom> Atoms() =>
-            Readers.SelectMany(reader => new[] { PredicateAtom.IsNull(reader) }
+            Asked.SelectMany(reader => new[] { PredicateAtom.IsNull(reader) }
                 .Concat(Operators.Select(op => PredicateAtom.CompareParameter(reader, op)))
                 .Concat(Literals.Where(literal => Compared(reader, literal))
                     .SelectMany(literal => Operators.Select(op => PredicateAtom.Compare(reader, op, literal))))
                 .Concat(Literals.Where(literal => Compared(reader, literal))
                     .Select(literal => PredicateAtom.In(reader, ValueSet.Of(literal, Beside(literal)))))
-                .Concat(Textual(reader) || reader == PredicateAtom.RawIn("VARCHAR") || reader == PredicateAtom.RawIn("CHAR") ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
+                .Concat(Textual(reader) || reader is PredicateAtom.QueryReader || reader == PredicateAtom.RawIn("VARCHAR") || reader == PredicateAtom.RawIn("CHAR") ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
                 .Concat(BodyOf(reader) is { } body ? Tests(reader, body) : []));
 
         /// <summary>Each type test its row names and the definedness test over a reading, read as its body reads it.</summary>
@@ -419,7 +436,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <c>RETURNING</c> by their constructors, a raw value in a column by its own reading; <c>null</c> for a cast, which no
         /// row names.
         /// </summary>
-        static string? BodyOf(string reader)
+        internal static string? BodyOf(string reader)
         {
             var key = reader.StartsWith(PredicateAtom.TypedReaders + ":", StringComparison.Ordinal) ? PredicateAtom.TypedReaders : reader;
             return CosmosAxiomRows.ReadTestReads(CosmosAxioms.All).Where(row => row.Reader == key).Select(row => row.As).FirstOrDefault();
@@ -427,11 +444,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// Whether the loader compares a reading with a literal: a raw value with any, but a <c>VARCHAR</c> or a <c>CHAR</c>
-        /// column with a string alone; the text, a typed text place and a cast of a raw value with a string; a boolean reading with a boolean; and
-        /// every other with a number.
+        /// column with a string alone; the text, a typed text place and a cast of a raw value with a string; a boolean reading with a boolean;
+        /// <c>JSON_QUERY</c> with none (<c>Compares</c>), nor <c>RETURNING VARIANT</c>, which Calcite's validator compares with
+        /// a string alone, boxed, and the facts graph reads no atom of a box; and every other with a number.
         /// </summary>
         static bool Compared(string reader, string literal) => reader switch
         {
+            PredicateAtom.QueryReader or "typed:VARIANT" => false,
             _ when reader == PredicateAtom.RawIn("VARCHAR") || reader == PredicateAtom.RawIn("CHAR") => IsString(literal),
             _ when PredicateAtom.IsRaw(reader) => true,
             _ when Textual(reader) => IsString(literal),
@@ -453,7 +472,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// The readers a reading stands for, as the evaluator names them: a raw value and its cast through its own column, a
         /// <c>CHAR</c>'s by its own row (<c>Calcite.ACharColumnComparesTheStringItHolds</c>); unnamed, through none, a <c>VARIANT</c>, an <c>ANY</c> and, beside strings
         /// alone, a <c>VARCHAR</c>; <c>RETURNING</c> and a column for <c>typed</c>, but the columns of <c>DECIMAL</c> and the
-        /// text places, which were not measured.
+        /// text places, which were not measured, and of <c>VARIANT</c>, since the loader reads a field typed <c>VARIANT</c> as
+        /// <c>raw:VARIANT</c>.
         /// </summary>
         static IEnumerable<(IrEval.TypedAs Typed, IrEval.RawAs? Raw)> Modes(PredicateAtom atom)
         {
@@ -465,7 +485,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     .Where(raw => raw != IrEval.RawAs.Varchar || new[] { atom.Operand }.OfType<string>().Concat(atom.Points ?? ValueSet<string>.Empty).All(IsString))
                     .Select(raw => (IrEval.TypedAs.Returning, raw));
 
-            if (atom.Reader.StartsWith(PredicateAtom.TypedReaders + ":", StringComparison.Ordinal) && atom.Reader != "typed:DECIMAL" && TextPlaces.Contains(atom.Reader) == false)
+            if (atom.Reader.StartsWith(PredicateAtom.TypedReaders + ":", StringComparison.Ordinal) && atom.Reader is not ("typed:DECIMAL" or "typed:VARIANT") && TextPlaces.Contains(atom.Reader) == false)
                 return [(IrEval.TypedAs.Returning, null), (IrEval.TypedAs.Column, null)];
 
             return [(IrEval.TypedAs.Returning, null)];
@@ -490,6 +510,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         static SqlValue Reading(string reader) => reader.Split(':', 3) switch
         {
             [Text] => new SqlValue.Text(A),
+            [PredicateAtom.QueryReader] => new SqlValue.Query(A),
             [Raw] => new SqlValue.Raw(A),
             [Raw, var column] => new SqlValue.Raw(A) { Column = column },
             ["typed", var type] => new SqlValue.Typed(A, type),

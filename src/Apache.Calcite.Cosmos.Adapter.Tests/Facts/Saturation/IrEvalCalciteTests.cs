@@ -11,6 +11,8 @@ using Apache.Calcite.Cosmos.Adapter.Tests.Measurements;
 
 using Eggnog;
 
+using FluentAssertions;
+
 using org.apache.calcite.sql.type;
 
 using Xunit;
@@ -190,6 +192,51 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared over three columns");
             if (mismatches.Count > 0)
                 Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(20)));
+        }
+
+        /// <summary>
+        /// The readings the audits reach only through what the loader builds: <c>RETURNING VARIANT</c>, which holds a scalar
+        /// in no box, unequal to every box and null over a structure (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>), and
+        /// <c>JSON_QUERY</c>, which answers a structure as its JSON and null for anything else
+        /// (<c>Calcite.JsonQueryAnswersStructureOnly</c>), under the null test, an equality with a box and <c>LIKE</c>: over
+        /// population D's values and the witnesses a reading may part, a padded string, U+0000, a noncharacter and a lone
+        /// surrogate, a negative zero, 2^53's neighbours and an int's edge, a structure holding them, null and an absent path.
+        /// </summary>
+        [Fact]
+        public void TheReadingsOnlyTheLoaderReachesAgreeWithCalcite()
+        {
+            var (variant, query) = (new SqlValue.Typed(Declaration.A, "VARIANT"), new SqlValue.Query(Declaration.A));
+            SqlPredicate[] predicates = [new SqlPredicate.IsNull(variant),
+                .. new[] { new SqlValue.Box("VARCHAR", SqlValue.Of("x")), new SqlValue.Box("BOOLEAN", SqlValue.Of(true)), new SqlValue.Box("INTEGER", SqlValue.Of(30m)) }
+                    .SelectMany(box => new[] { "=", "<>" }.Select(op => new SqlPredicate.Compare(op, variant, box))),
+                new SqlPredicate.IsNull(query),
+                .. new[] { "%", "", "{%", "[%", "%]", "%\u0000%", "{\"%", "x%" }.Select(pattern => new SqlPredicate.Affix("LIKE", query, pattern))];
+            J[] witnesses = [new J.Str("a  "), new J.Str("\u0000"), new J.Str("\uFDD0"), new J.Str("\uD800"), new J.Num(-0.0m), new J.Num(9007199254740993m), new J.Num(9007199254740992m),
+                new J.Num(2147483647m), new J.Num(2147483648m), new J.Arr([new J.Null(), new J.Str("\u0000")]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["\uD800"] = new J.Num(-0.0m) }),
+                new J.Arr([]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))];
+            var documents = Values.Concat(witnesses).Select(v => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }))
+                .Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))).ToArray();
+            var (world, drawn, mismatches, compared) = (new World(0), new Drawn(IrEval.TypedAs.Returning, IrEval.RawAs.Any), new List<string>(), 0);
+
+            using var connection = MaterialisedTable.Open();
+            foreach (var predicate in predicates)
+            {
+                var truths = documents.Select(d => IrEval.Truth(predicate, d, world)).ToArray();
+                truths.Should().NotContain(Truths.Raises, $"neither reading raises under {predicate}");
+                var rows = Ask(connection, predicate, drawn, documents);
+                rows.Should().NotBeNull($"Calcite answers {predicate} over every document");
+                for (var k = 0; k < documents.Length; k++)
+                {
+                    compared++;
+                    if (rows![k] != Letter(truths[k]))
+                        mismatches.Add($"{predicate} is {rows[k]} of {Documents.Json(documents[k])} in Calcite, and {truths[k]} to the evaluator");
+                }
+            }
+
+            world.Tossed.Should().Be(0, "no coin is tossed where a row says what Calcite answers");
+            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared");
+            if (mismatches.Count > 0)
+                Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(30)));
         }
 
         /// <summary>
@@ -568,6 +615,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             _ when Column(value, drawn) is { } column => "\"" + Name(column) + "\"",
             SqlValue.Text t => $"JSON_VALUE(\"d\", '{Path(t.Path)}')",
             SqlValue.Typed t => $"JSON_VALUE(\"d\", '{Path(t.Path)}' RETURNING {t.Type})",
+            SqlValue.Query q => $"JSON_QUERY(\"d\", '{Path(q.Path)}')",
+            SqlValue.Box b => $"CAST({(b.Value is SqlValue.Literal { Value: var held } && TryNumberOf(held, out _) ? $"CAST({Sql(b.Value, drawn)} AS {b.Type})" : Sql(b.Value, drawn))} AS VARIANT)",
             SqlValue.Cast { Value: SqlValue.Text text } c => $"CAST(JSON_VALUE(\"d\", '{Path(text.Path)}') AS {c.Target})",
             SqlValue.Literal l when IsString(l.Value) => "'" + StringOf(l.Value).Replace("'", "''") + "'",
             SqlValue.Literal l when TypeOf(l.Value) == BooleanType => beside is SqlValue.Raw && drawn.Raw == IrEval.RawAs.Variant

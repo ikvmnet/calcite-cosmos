@@ -134,8 +134,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 // so within the literal's kind's box the raw value compared with the literal decides. Null where it holds null.
                 case SqlPredicate.Compare { Op: PredicateAtom.Equal or PredicateAtom.NotEqual, Right: SqlValue.Box { Value: SqlValue.Literal literal } right } c:
                 {
+                    // RETURNING VARIANT holds what it reads in no box, so it is within none: unequal to every box over a scalar,
+                    // and null over a structure, a null and an absent path.
                     var held = c.Left is SqlValue.Box box ? box.Value : c.Left;
-                    var alike = c.Left is SqlValue.Box ? BoxOf(Apache.Calcite.Cosmos.Facts.Rendering.RenderingFamily.ReaderOf(held)) is { } own && own == BoxOf(right.Type)
+                    var alike = c.Left is SqlValue.Typed { Type: "VARIANT" } ? false
+                        : c.Left is SqlValue.Box ? BoxOf(Apache.Calcite.Cosmos.Facts.Rendering.RenderingFamily.ReaderOf(held)) is { } own && own == BoxOf(right.Type)
                         : BoxOf(literal.Kind) is { } kind && kind == BoxOf(right.Type);
                     if (alike)
                         return Truth(new SqlPredicate.Compare(c.Op, held, literal), document, world, typed, raw);
@@ -799,7 +802,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         };
 
         /// <summary>
-        /// <c>JSON_VALUE … RETURNING type</c>: the value Jackson read, cast to the type's class, which raises on any other.
+        /// <c>JSON_VALUE … RETURNING type</c>: the value Jackson read, cast to the type's class, which raises on any other;
+        /// <c>VARIANT</c> holds a scalar of any class in no box.
         /// </summary>
         static SqlDatum Returning(J? value, string type)
         {
@@ -829,6 +833,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
                 case "BOOLEAN":
                     return value is J.Bool b ? new SqlDatum.Boolean(b.Value) : SqlDatum.Raise;
+
+                // A scalar held in no box, of whatever kind (Calcite.VariantEqualsOnlyItsOwnBox): never a raise, and null
+                // where the value is a structure, as above.
+                case "VARIANT":
+                    return new SqlDatum.Unboxed();
 
                 default:
                     // SMALLINT, TINYINT, REAL, FLOAT: Jackson never reads a value of their class.
