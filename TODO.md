@@ -3089,8 +3089,10 @@ across documents* and *A join of a container to itself* is the record.
   `2.5` raises over 10^18 and -2^63, and with `42.5` over 2^63 − 1, where it compares 2^53 + 1. Both graphs' cells
   answer TRUE or FALSE alone over all of these but the last, which they answer with the raise; a `SMALLINT` or `TINYINT`
   column raises the same way, and its cells already answer the raise, since its `RETURNING` raises over every number.
-  Neither mode of `IrEval` models the cast and no row states it, and nothing either is held to reaches it; a row
-  measuring it, read by the typed orderings over number cells, would.
+  `Calcite.ColumnReadsWholeNumbersAsItsType` states it of the column and measures it over a `TINYINT` (127 beside
+  0.10000000149011612), but no mode states it and neither mode of `IrEval` models it, so nothing either is held to
+  reaches it; a mode on that row, its measurement widened to `RETURNING` and the text's casts, read by the typed
+  orderings over number cells, would.
 - **The text's cast to `DOUBLE` reads a signed `NaN`, which Calcite's parse refuses** — *small; older than the
   evaluators' modes.* `Renderings.ParseDouble` takes a sign before `NaN` as it does before `Infinity`, where Java's
   parse takes one before `Infinity` alone: in process `CAST('+NaN' AS DOUBLE)` raises `NumberFormatException`, while
@@ -4705,11 +4707,11 @@ across documents* and *A join of a container to itself* is the record.
   integer type beside a number, which holds only where the coarse answer on a cell's state holds every truth the cell
   gives. Under `BIGINT` it does not beside a literal from 2^52 on, or past the type's limits: `CAST(JSON_VALUE(…) AS
   BIGINT) = 9007199254740992` answers TRUE or FALSE on a stored 9007199254740993, which the emulator returns as 2^53
-  where it was written with a point, and FALSE or a raise on its cell's state; and so do `<` and `>=` there, and `=`,
-  `<` and `>=` beside 2^63, -2^63, -2^63 − 1 and 4503599627370496.5, over cells of integers whose doubles are the
-  literal's. The cell reads a stored integer from 2^52 on as the emulator may return one written with a point, as its
-  double (`Renderings.PointedSide`), and the coarse answer reads it as written and as the service returns a number not
-  written as an int64 alone. `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` finds all twenty with those
+  where it was written with a point, and FALSE or a raise on its cell's state; and so do `<` and `>=` there and beside
+  -2^63, and `=`, `<` and `>=` beside 2^63, -2^63 − 1 and 4503599627370496.5, over cells of integers whose doubles are
+  the literal's. The cell reads a stored integer from 2^52 on as the emulator may return one written with a point, as
+  its double (`Renderings.PointedSide`), and the coarse answer reads it as written and as the service returns a number
+  not written as an int64 alone. `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` finds all twenty with those
   literals added to its grid, alike before the modes and after; its own literals reach none. Whether a plan reaches one
   is unchecked. The proper fix has the coarse reading read the pointed side as the cell does, beside the audit of what
   every reading keeps (above).
@@ -4945,13 +4947,13 @@ across documents* and *A join of a container to itself* is the record.
   hold U+0000 or a line terminator and stay in process as at h15, and the two emulator statements in the census that
   hold an affix call and move do so for another conjunct, the call byte-equal.
 - **A type's limits are a C# table** — *small, with the type's range read from Calcite's type system.*
-  `PredicateAtom.IntegerLimits` names the four signed integer types' limits, and four places read it: `Reading.Named`,
-  which gives them to the typed and parse evaluators where their rows state a mode read within the type (DESIGN.md, *How
-  an evaluator reads a value is its rows'*); the edges table's cuts (`ReaderEdgesTable`); and `RenderingTheory.RangeOf`,
-  from which the rendering graph's `typerange` is assumed. They are Calcite's limits, but no row pins them, and a type
-  the table does not name, an unsigned one among them, has none. The fix reads `typerange` from Calcite's type system,
-  pinned by a row measured through the bind's own conversion, has all four places read it and deletes `IntegerLimits`,
-  so that a type's limits have one source; the four signed types' plans stay byte-equal.
+  `PredicateAtom.IntegerLimits` names the four signed integer types' limits, and three methods read it: `Reading.Named`,
+  once for each of the typed and parse evaluators, which apply the limits where their rows state a mode read within the
+  type (DESIGN.md, *How an evaluator reads a value is its rows'*); the edges table's cuts (`ReaderEdgesTable`); and
+  `RenderingTheory.RangeOf`, from which the rendering graph's `typerange` is assumed. They are Calcite's limits, but no
+  row pins them, and a type the table does not name, an unsigned one among them, has none. The fix reads `typerange`
+  from Calcite's type system, pinned by a row measured through the bind's own conversion, has every reader read it and
+  deletes `IntegerLimits`, so that a type's limits have one source; the four signed types' plans stay byte-equal.
 - **A constant stands beside the rows that state it** — *small.* The integer typed readings' and the decimal parse's
   rows state that a double holds every integer up to 2^53 (`ExactTo`), and the evaluators read those rows (DESIGN.md,
   *How an evaluator reads a value is its rows'*). `PathCell.OwnDoubles`, the same magnitude, is still read beside them,
