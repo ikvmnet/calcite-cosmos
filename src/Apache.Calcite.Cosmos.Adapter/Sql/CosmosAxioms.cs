@@ -609,7 +609,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // So each place is read as the accessor's text over every class both read alike, LIKE among its tests (G7).
                 ReadAs: [new(PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.TextReader), new(PredicateAtom.TypedReader("CHAR"), PredicateAtom.TextReader)]),
             new("Calcite.LikeReadsItsPatternsUnits",
-                "LIKE reads % as any run of characters, line terminators among them; _ as one code point, a surrogate pair one, that is no Java line terminator; and every other unit but U+0000 as the character itself, a backslash escaping nothing, a bracket no range and a dot no wildcard.",
+                "LIKE reads % as any run of characters, line terminators among them; _ as one code point, a surrogate pair one, that is no Java line terminator; and every other unit but U+0000 as the character itself, a backslash escaping nothing, a bracket no range and a dot no wildcard. A value that is no string, which an ANY column and the accessor RETURNING ANY carry to it uncast, it casts to a string and raises over, a number, a boolean and a structure alike, but where the pattern is % alone, which it reads as a null test; a VARIANT the validator casts to text first.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 8), "Measurements.CalciteLikeMeasurementTests.LikeReadsItsPatternsUnits",
                 // What a cell and the facts graph decide a match of a known string by; a unit no row reads is undecided (G7).
                 // U+0000 is no unit read as itself but Calcite's escape (Calcite.LikeEscapesByNul), so the row reads every other

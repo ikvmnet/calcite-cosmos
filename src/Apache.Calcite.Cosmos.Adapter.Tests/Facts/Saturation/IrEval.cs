@@ -251,7 +251,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         };
 
         /// <summary>
-        /// <c>LIKE</c> over text, as Calcite's runtime matches it: UNKNOWN over null. A cast to text of a raw value is read
+        /// <c>LIKE</c> over text, as Calcite's runtime matches it: UNKNOWN over null. A raw value is read as it stands, a
+        /// <c>VARCHAR</c> or a <c>CHAR</c> column's as that column reads it, and any other's as an <c>ANY</c>'s, the only
+        /// raw value <c>LIKE</c> reads uncast (the validator casting a <c>VARIANT</c> to <c>VARCHAR</c> first): a string
+        /// matched, and anything else cast to a string, which raises, but under <c>%</c> alone, which Calcite reads as a
+        /// null test (<c>Calcite.LikeReadsItsPatternsUnits</c>). A cast to text of a raw value is read
         /// through its column, or unnamed as either a <c>VARIANT</c> or an <c>ANY</c> reads it, an <c>ANY</c>'s structure as
         /// Java's map or list renders, between its brackets, a coin where the pattern may match that; and a cast of a
         /// rendering to a character type, whose length the IR does not keep, is a coin where it is not null.
@@ -271,6 +275,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var question = affix + " @ " + Documents.Json(document);
             switch (affix.Value)
             {
+                case SqlValue.Raw r when Own(r, raw) is RawAs.Varchar or RawAs.Char && r.Column is null:
+                    return Of(Read(r with { Column = Own(r, raw) is RawAs.Char ? "CHAR" : "VARCHAR" }, document, world, typed));
+
+                case SqlValue.Raw r when Own(r, raw) is not (RawAs.Varchar or RawAs.Char):
+                    return At(document, r.Path) switch
+                    {
+                        null or J.Null => U,
+                        J.Str s => Of(new SqlDatum.Text(s.Value)),
+                        _ => affix.Pattern.Length > 0 && affix.Pattern.All(c => c == '%') ? T : R,
+                    };
+
                 case SqlValue.Cast { Value: SqlValue.Raw r }:
                     raw = Own(r, raw);
                     var stored = At(document, r.Path);

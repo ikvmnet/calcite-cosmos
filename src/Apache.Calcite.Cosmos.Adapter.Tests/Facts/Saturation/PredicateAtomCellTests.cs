@@ -410,8 +410,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// The grid's atoms the loader builds over every reading asked, each literal of the kind its reading is compared with;
         /// and beside the numeric readings, the boundaries, which the coarse readings compare exactly where a double does not;
         /// and the type tests of the raw value and of the readings <see cref="TypeTested"/> names, and <c>LIKE</c> of the
-        /// text, of the typed text places, of <c>JSON_QUERY</c>, of a <c>VARCHAR</c> and a <c>CHAR</c> column's raw value and
-        /// of the cast of the raw value to text.
+        /// text, of the typed text places, of <c>JSON_QUERY</c>, of the raw value, unnamed and through each column but a
+        /// <c>VARIANT</c>, which Calcite's validator casts to text before <c>LIKE</c>, and of the cast of the raw value to text.
         /// </summary>
         static IEnumerable<PredicateAtom> Atoms(bool boundaries = false) =>
             Atoms(Asked, reader => boundaries ? PredicateAtom.Columnless(reader) == "cast:VARCHAR:raw" ? Rendered : Boundaries : []);
@@ -432,7 +432,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 .SelectMany(row => new[] { PredicateAtom.TypeTest(PredicateAtom.RawReader, row.Test, row.Kinds) }
                     .Concat(TypeTested.Where(readers.Contains).Select(reader => PredicateAtom.TypeTest(reader, row.Test, row.Kinds, PredicateAtomRaiseTests.BodyOf(reader)!)))))
             .Concat(readers
-                .Where(r => r is PredicateAtom.TextReader or PredicateAtom.QueryReader || PredicateAtom.Columnless(r) == "cast:VARCHAR:raw" || r == PredicateAtom.RawIn("VARCHAR") || r == PredicateAtom.RawIn("CHAR") || TextPlaces.Contains(r))
+                .Where(r => r is PredicateAtom.TextReader or PredicateAtom.QueryReader || PredicateAtom.Columnless(r) == "cast:VARCHAR:raw" || Liked(r) || TextPlaces.Contains(r))
                 .SelectMany(reader => Patterns.Select(pattern => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, pattern))))
             .Concat(readers.SelectMany(reader => beside(reader)
                 .SelectMany(literal => new[] { "=", "<", ">=" }.Select(op => PredicateAtom.Compare(reader, op, literal)))))
@@ -451,6 +451,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary><c>LIKE</c>'s patterns: whole, prefix, suffix, infix, every string, and two that F does not decide.</summary>
         static readonly string[] Patterns = ["30", "3%", "%0", "%r%", "%", "", "_0", @"a\%"];
+
+        /// <summary>
+        /// Whether the loader reads <c>LIKE</c> of a raw reading: unnamed, and through each column but a <c>VARIANT</c>, which
+        /// Calcite's validator casts to text first.
+        /// </summary>
+        internal static bool Liked(string reader) => PredicateAtom.IsRaw(reader) && reader != PredicateAtom.RawIn("VARIANT");
 
         static IEnumerable<string> Literals(PredicateAtom atom) => new[] { atom.Operand }.OfType<string>().Concat(atom.Points ?? ValueSet<string>.Empty);
 

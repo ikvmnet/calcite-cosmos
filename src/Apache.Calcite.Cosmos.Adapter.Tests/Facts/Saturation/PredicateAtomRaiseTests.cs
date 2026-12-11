@@ -414,7 +414,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The atoms over every reading: its null test, a parameter by every operator, each literal it is compared with by
         /// every operator and in a membership, <c>LIKE</c> over the readings that read text, <c>JSON_QUERY</c>'s among them,
-        /// and each test over the readings a row names.
+        /// and over the raw readings the loader reads it of, and each test over the readings a row names.
         /// </summary>
         static IEnumerable<PredicateAtom> Atoms() =>
             Asked.SelectMany(reader => new[] { PredicateAtom.IsNull(reader) }
@@ -423,7 +423,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                     .SelectMany(literal => Operators.Select(op => PredicateAtom.Compare(reader, op, literal))))
                 .Concat(Literals.Where(literal => Compared(reader, literal))
                     .Select(literal => PredicateAtom.In(reader, ValueSet.Of(literal, Beside(literal)))))
-                .Concat(Textual(reader) || reader is PredicateAtom.QueryReader || reader == PredicateAtom.RawIn("VARCHAR") || reader == PredicateAtom.RawIn("CHAR") ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
+                .Concat(Textual(reader) || reader is PredicateAtom.QueryReader || PredicateAtomCellTests.Liked(reader) ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
                 .Concat(BodyOf(reader) is { } body ? Tests(reader, body) : []));
 
         /// <summary>Each type test its row names and the definedness test over a reading, read as its body reads it.</summary>

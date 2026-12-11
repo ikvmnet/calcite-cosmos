@@ -779,7 +779,9 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// rendering of ASCII and a structure's of any class alike. A class the rows read as rendered is matched as its
         /// rendering: a boolean as <c>true</c> or <c>false</c>, a number in its grammar's units (<see cref="Renderings.MayBeNumberUnit"/>),
         /// so a pattern holding another unit as itself misses every number, and a structure between its brackets
-        /// (<see cref="Renderings.MayRenderStructureLike"/>). Anything else is either.
+        /// (<see cref="Renderings.MayRenderStructureLike"/>). A value of another class the rows read as itself Calcite casts
+        /// to a string and raises over, but where the pattern is <c>%</c> alone, which it reads as a null test
+        /// (<c>Calcite.LikeReadsItsPatternsUnits</c>). Anything else is either.
         /// </summary>
         Truths LikeOn(PathCell cell, Truths isNull, ReadingRows rows, ValueSet<LikeUnit> units)
         {
@@ -789,7 +791,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
             var pattern = LikePattern.Read(StringOf(Operand!), units);
             var universal = pattern is not null && AffixPattern.Universal(pattern.Spelled);
-            var renders = CosmosValueClasses.Of(cell) is { } kind && rows.ReadsAs(kind, CalciteRead.Renders);
+            var kind = CosmosValueClasses.Of(cell);
+            var renders = kind is { } read && rows.ReadsAs(read, CalciteRead.Renders);
+            if (kind is { } held && held != CosmosValueClass.String && renders == false && rows.ReadsAs(held, CalciteRead.Itself))
+                return truths | (universal ? Truths.True : Truths.Raises);
+
             static Truths Of(bool? match) => match is bool m ? m ? Truths.True : Truths.False : Truths.True | Truths.False;
             return truths | (pattern is null ? Truths.True | Truths.False : cell switch
             {
