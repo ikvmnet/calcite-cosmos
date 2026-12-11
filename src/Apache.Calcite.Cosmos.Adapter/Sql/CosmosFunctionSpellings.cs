@@ -319,6 +319,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     return null;
                 // An arithmetic operator is infix at both ends, written by its key's name; what it computes is its typed rows'.
                 // The checked, the unary and the datetime operators of these names are other operators, and spelled nowhere.
+                // % is spelled though no conversion makes it, so a call of it built by hand is a place no row licenses.
                 case CosmosAxioms.Plus or CosmosAxioms.Minus or CosmosAxioms.Multiply or CosmosAxioms.Divide or "%" when operands.Length == 2:
                     return $"({operands[0]} {CosmosOperatorKey.NameOf(call.Function)} {operands[1]})";
                 // MOD is the service's infix %, whose typed rows it is read by: Calcite converts SQL's % into MOD, so every

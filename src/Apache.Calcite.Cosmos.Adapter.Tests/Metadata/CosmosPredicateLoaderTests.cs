@@ -115,7 +115,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// <c>MOD</c> written as the service's <c>%</c>, so they are filed under <c>MOD</c>'s key at each type they measured,
         /// and none under the key of <c>%</c>, which no plan carries. <c>MOD</c> over a typed reading is a place of its own,
         /// spelled as the service's <c>%</c>, whose typed rows the rendering graph reads; compared, it is a comparison the
-        /// graph owns rather than an opaque term.
+        /// graph owns rather than an opaque term. A call of <c>%</c> built by hand, which no conversion makes, is spelled
+        /// alike, so its comparison is the graph's too, which no row licenses, and never an opaque term the translator writes
+        /// whole as the service's <c>%</c>.
         /// </summary>
         [Fact]
         public void ModIsReadByTheRowsMeasuredForPercent()
@@ -141,6 +143,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             mod.Function.Should().Be(CosmosAxioms.Mod);
             mod.Type.Should().Be("INTEGER");
             mod.Spelled.Should().Be("($[\"n\"] % integer|3)", "the service spells MOD as its infix %");
+
+            var percent = One(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.PERCENT_REMAINDER, JsonValue("n", SqlTypeName.INTEGER), Num(3)), Num(1))).Should().BeOfType<SqlPredicate.Compare>()
+                .Which.Left.Should().BeOfType<SqlValue.Call>().Subject;
+            percent.Function.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.PERCENT_REMAINDER));
+            percent.Spelled.Should().Be("($[\"n\"] % integer|3)", "a call of % is a place no row names, not an opaque term written whole");
         }
 
         [Fact]
