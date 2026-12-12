@@ -825,8 +825,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// <remarks>
             /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> like the rest, not the raw value: it holds what it reads in no box,
             /// so it equals no value cast to <c>VARIANT</c>, where a <c>VARIANT</c> column holding the same equals its own
-            /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). Read as the raw value, <c>= 'bikes'</c> over it was sent exactly
-            /// and kept the documents Calcite drops. So is <c>RETURNING ANY</c> written in a statement
+            /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). So is <c>RETURNING ANY</c> written in a statement
             /// (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>): null over an object or an array, where the raw value
             /// holds one (<c>CalciteLikeMeasurementTests</c>), and read by no row; no path is read through it either. The
             /// adapter's own accessor re-typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>, <c>Retyped</c>) is typed

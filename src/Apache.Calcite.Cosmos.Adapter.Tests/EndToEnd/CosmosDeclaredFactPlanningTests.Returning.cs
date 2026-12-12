@@ -161,7 +161,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// <c>RETURNING ANY</c> written in a statement is Calcite's own accessor, null over an object or an array, and not
-        /// the raw value the adapter's accessor re-typed <c>ANY</c> stands for: a null test of it stays Calcite's, and
+        /// the raw value the adapter's accessor re-typed <c>ANY</c> stands for: a null test of it is Calcite's, and
         /// nothing of it is sent, no row reading it.
         /// </summary>
         [Theory]
