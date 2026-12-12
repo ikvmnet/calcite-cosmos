@@ -1194,44 +1194,45 @@ conjunct the second round's facts would admit, and which admits a third, was lef
 **What a sibling read coarsely establishes rests on its `Kept` alone.** The facts graph learns what assuming a sibling
 makes true of the documents from what its atoms' readings keep (`PredicateAtom.Kept`), and for a reading
 `Calcite.TheFactsGraphReadsTheseReadingsExactly` does not name, such as a typed number, `RETURNING DECIMAL`, a cast to
-`DOUBLE`, the cast of a raw value to text or the raw value beside a number, no measured row says that is Calcite's: a
-test's list of readings audits it
-(`PredicateAtomCellTests.WhatEveryReadingKeepsHoldsEveryValueCalciteGivesThatTruthOn`). So the deletion, the lowering,
-S's later rounds (`StratumFor`) and the arm assume only the siblings the facts graph reads exactly
-(`StatementTerms.ReadsExactly`), one criterion, opt-in by that row, and a reading added later whose `Kept` is too narrow
-reaches none of them unless the row names it. Nor is a conjunct read coarsely deleted, its own verdict being no more
-measured (`CosmosStatementScope.RedundantConjuncts`): over a partition key declared as the enum `"true"` or `true`, its
-column cast to text = 'true' reads a stored `true` as its rendering, so deleted beside the kind's type test it would
-keep the document, where Calcite's cast is null. What that costs is a conjunct sent that a coarse sibling implied (*A
-deletion keeps what the service applies*, below) or that is itself coarse, such as a range through the cast to `DOUBLE`
-that the declared bounds satisfy, or `NOT (CAST(c."$.category" AS VARCHAR) = '1')` beside `c."$.category" = 'SPRINT'`, a
-21st of the gate's 3,492 lines beside the 20 that *A deletion keeps what the service applies* counts, and a comparison
-left as written where only a coarse sibling gave its stored form. Routing, the row count, a stack's clauses and the
-self-join (`Kept`), a single filter's projection, sort, grouping and lookup key (the last stratum), a point read's pins
-and the reduce assume the conjuncts their rows above name, however the facts graph reads them, and rest on that audit by
-decision: each is provable on what each reading keeps, and gating them on exactness would decline pushes that are
-provable, losing routes the manual documents (Chapters 7.3 and 8.5) and sorts the service runs, 10 of the pull-request
-digests' 1,181 lines and 17 of the gate's 3,492, measured on Production. Whether a weakening adds anything to what is
-applied (`OracleLicence.Applied`) assumes its row's conjuncts however the facts graph reads them too, beneath a
-projection among them, on another ground: a wrong answer there only declines a push, the conjunct the weakening is drawn
-from staying above to be rechecked, and gated on exactness it sent a test a coarse conjunct implies in 20 of 64
-statements measured, no answer changed. The translator's later rounds rest on that audit too, a bridge: from the chain
-node they write an opaque comparison and, since 3B's switch, a comparison with a parameter only in a conjunct the
-translator keeps (*The switch*), every other being S's, whose rounds read `StratumFor`, and they go with the translator
-(h42). What the audit leaves open — a reading added later whose `Kept` is too narrow, and the raw value read through
-`CHAR`, which no list names — is `TODO.md`'s.
+`DOUBLE`, the cast of a raw value to text, the raw value beside a number or through a `CHAR` column, no measured row
+says that is Calcite's: an audit over every reading the loader builds holds it to Calcite
+(`PredicateAtomCellTests.WhatEveryReadingKeepsHoldsEveryValueCalciteGivesThatTruthOn`, *The audits of a reading take
+their readers from the loader*). So the deletion, the lowering, S's later rounds (`StratumFor`) and the arm assume only
+the siblings the facts graph reads exactly (`StatementTerms.ReadsExactly`), one criterion, opt-in by that row, and a
+reading added later whose `Kept` is too narrow reaches none of them unless the row names it. Nor is a conjunct read
+coarsely deleted, its own verdict being no more measured (`CosmosStatementScope.RedundantConjuncts`): over a partition
+key declared as the enum `"true"` or `true`, its column cast to text = 'true' reads a stored `true` as its rendering, so
+deleted beside the kind's type test it would keep the document, where Calcite's cast is null. What that costs is a
+conjunct sent that a coarse sibling implied (*A deletion keeps what the service applies*, below) or that is itself
+coarse, such as a range through the cast to `DOUBLE` that the declared bounds satisfy, or
+`NOT (CAST(c."$.category" AS VARCHAR) = '1')` beside `c."$.category" = 'SPRINT'`, a 21st of the gate's 3,492 lines
+beside the 20 that *A deletion keeps what the service applies* counts, and a comparison left as written where only a
+coarse sibling gave its stored form. Routing, the row count, a stack's clauses and the self-join (`Kept`), a single
+filter's projection, sort, grouping and lookup key (the last stratum), a point read's pins and the reduce assume the
+conjuncts their rows above name, however the facts graph reads them, and rest on that audit by decision: each is
+provable on what each reading keeps, and gating them on exactness would decline pushes that are provable, losing routes
+the manual documents (Chapters 7.3 and 8.5) and sorts the service runs, 10 of the pull-request digests' 1,181 lines and
+17 of the gate's 3,492, measured on Production. Whether a weakening adds anything to what is applied
+(`OracleLicence.Applied`) assumes its row's conjuncts however the facts graph reads them too, beneath a projection among
+them, on another ground: a wrong answer there only declines a push, the conjunct the weakening is drawn from staying
+above to be rechecked, and gated on exactness it sent a test a coarse conjunct implies in 20 of 64 statements measured,
+no answer changed. The translator's later rounds rest on that audit too, a bridge: from the chain node they write an
+opaque comparison and, since 3B's switch, a comparison with a parameter only in a conjunct the translator keeps (*The
+switch*), every other being S's, whose rounds read `StratumFor`, and they go with the translator (h42). A reading added
+later is in that audit once the loader builds it, and one the loader builds outside the audit's set fails a test; the
+readings the audit names and asks nothing of, each with its reason, are `TODO.md`'s.
 
 **A comparison with a parameter licenses what its reading finds, whatever is bound.** The facts graph alone reads an
 atom of one, and reads it exactly where the row names its reading beside no number: through the text,
-`RETURNING BOOLEAN`, the text's cast to `INTEGER` or `BIGINT` and the raw value, and a typed number's coarsely, as
-beside a literal. What it learns of the documents is that the reading finds a value there (`KeptParameter`), which holds
-of every value the comparison is made with, and where the reading finds none it decides the comparison UNKNOWN. So a
-comparison with a parameter implies its own path's null test and the kinds its reading finds, and through them whatever
-the declaration says of a document whose path is so, a branch the path's presence guards among it: a value or a stored
-form declared there is what a deletion or a lowering beside the comparison, in an arm too, then rests on. It implies
-nothing of the value bound: a discriminator compared with a parameter lowers no comparison onto the form a kind
-declares, and a disjunction holding one is always true only where another arm is. `JSON_VALUE(t) = ?` deletes the null
-test of `t` beside it and `RETURNING INTEGER = ?` does not
+`RETURNING BOOLEAN`, the text's cast to `INTEGER` or `BIGINT` and the raw value, and a typed number's and a `CHAR`
+field's coarsely, as beside a literal. What it learns of the documents is that the reading finds a value there
+(`KeptParameter`), which holds of every value the comparison is made with, and where the reading finds none it decides
+the comparison UNKNOWN. So a comparison with a parameter implies its own path's null test and the kinds its reading
+finds, and through them whatever the declaration says of a document whose path is so, a branch the path's presence
+guards among it: a value or a stored form declared there is what a deletion or a lowering beside the comparison, in an
+arm too, then rests on. It implies nothing of the value bound: a discriminator compared with a parameter lowers no
+comparison onto the form a kind declares, and a disjunction holding one is always true only where another arm is.
+`JSON_VALUE(t) = ?` deletes the null test of `t` beside it and `RETURNING INTEGER = ?` does not
 (`CosmosParameterSwitchPlanningTests.AComparisonWithAParameterLicensesWhatItsReadingFindsWhateverIsBound`). A deletion
 beside one the reader rechecks, an anchored ordering or a conjunct sent as `true` for a value no target is sent, stands
 on the conjunct and not on the weaker text: the reader keeps only the rows the conjunct is TRUE of, before anything
@@ -6961,14 +6962,14 @@ questions no count of the harness's would read.
 ### Calcite's side, measured in process
 
 **A reading in the IR is several readers to Calcite, and each is measured where the reader fills it.** `typed` is a
-`RETURNING` and a column the reader types; `raw` is a promoted path's `VARIANT`, an `ANY` and a `VARCHAR` column. No
-expression over a JSON literal yields any of those columns, so `Tests/Measurements/MaterialisedTable.cs` scans rows
-through `CosmosJson.GetValue` itself. Six `Calcite.*` rows hold what it measured, `IrEval` answers from them through a
-named reader (`TypedAs`, `RawAs`), and `IrEvalCalciteTests` holds each to Calcite, on random predicates and, for the
-cast of a raw value to text and a raw number in its box, over a fixed set. What a cell answers is the union over the
-readers its reading stands for. Unnamed, `IrEval` reads raw through the two columns whose `=` and null test never raise,
-which is what the facts graph's raw reading answers for; the raises it leaves out are in `TODO.md`, and the soundness
-line names each column wherever they part (`IrEval.RawModes`).
+`RETURNING` and a column the reader types; `raw` is a promoted path's `VARIANT`, an `ANY`, a `VARCHAR` and a `CHAR`
+column. No expression over a JSON literal yields any of those columns, so `Tests/Measurements/MaterialisedTable.cs`
+scans rows through `CosmosJson.GetValue` itself, a `CHAR` column at a length it is given. The `Calcite.*` rows below
+hold what it measured, `IrEval` answers from them through a named reader (`TypedAs`, `RawAs`), and `IrEvalCalciteTests`
+holds each to Calcite, on random predicates and, for the cast of a raw value to text and a raw number in its box, over a
+fixed set. What a cell answers is the union over the readers its reading stands for. Unnamed, `IrEval` reads raw through
+the two columns whose `=` and null test never raise, which is what the facts graph's raw reading answers for; the raises
+it leaves out are in `TODO.md`, and the soundness line names each column wherever they part (`IrEval.RawModes`).
 
 **The column reader is not `RETURNING`** (`Calcite.ColumnReadsWholeNumbersAsItsType`). The column reads a whole number
 as its type whatever its spelling, `42.0` under `INTEGER` and `42` under `BIGINT`, where `RETURNING` raises over both,
@@ -6987,8 +6988,32 @@ alone, `BIGINT` for a JSON integer and `DOUBLE` otherwise, which the IR does not
 **A raw value cast to text is each column's own too** (`Calcite.CastOfARawValueToText`). A string is itself and a null
 null in each. A `VARIANT` casts a number and a boolean to null and raises over an object or an array; an `ANY` renders
 each value as Java renders the reader's box, a long in its digits, any other number as Java spells its double, an object
-as `{a=1}`; and a `VARCHAR` column reads a string alone. `IrEval` reads the cast through a named column; unnamed, it
-keeps the facts graph's rendering, which population D holds F to (`TODO.md`).
+as `{a=1}`; and a `VARCHAR` column reads a string alone. `IrEval` reads the cast through a named column, a `VARCHAR` or
+`CHAR` column failing the statement over anything but a string or a null before any cast converts it, to a number or a
+boolean as to text; unnamed, it keeps the facts graph's rendering, which population D holds F to (`TODO.md`).
+
+**A `CHAR` column holds the string the reader read, and compares it as written beside everything the loader reads it
+beside** (`Calcite.ACharColumnComparesTheStringItHolds`, measured over `CHAR(1)` and `CHAR(3)` by
+`CalciteCharColumnMeasurementTests`). The column holds the string neither padded nor cut, fails the statement over
+anything else and over a string holding a lone surrogate, which the reader does not decode, and is SQL null over a
+stored null and an absent path. Beside a string literal of its own length Calcite compares it as written, by UTF-16 unit
+and unpadded, as a `VARCHAR` column compares. Written beside it in a comparison or an `IN` list, a shorter literal is
+padded to the column's length, and beside a longer one Calcite casts the column to the literal's length, cutting or
+padding the string held, a list's points alike at the longest's; `BETWEEN`'s bounds, in each of its forms, and a literal
+typed `VARCHAR` are compared as written. A parameter is the column's `CHAR`, the string bound cut or padded to its
+length. `LIKE` matches the string held, unpadded, and the cast to `VARCHAR` is that string. So every string the loader
+reads a raw `CHAR` atom beside is compared as written: a shorter literal reaches the loader already padded, and a longer
+one casts the column, which the loader reads as no raw value. The row states the raw value and its cast to text through
+the column as a `VARCHAR` column's are stated (`PredicateAtom.RawColumns` holds `CHAR`), so `Kept`, the rendering
+graph's cells and `IrEval` (`RawAs.Char`) read a `CHAR` field by it, and every reading through the column rests on it, a
+row naming each column it states (`calciterows`). Beside a parameter `IrEval` tosses a coin over a string, the IR
+keeping no length. What the row does not state the loader reads as no atom: a cast of the column to a width, which
+Calcite applies by type and not to the string held, a pad and no cut widening, a cut and no pad narrowing
+(`CAST("v" AS CHAR(3)) = 'ab'` is FALSE of 'ab' in `CHAR(5)`); `LIKE ?`, whose pattern Calcite cuts or pads as the
+column's `CHAR`; and two `CHAR` columns of two lengths, the shorter of which Calcite casts. Where Calcite drops such a
+cast, to the column's own type or to a `VARCHAR` at least as long, the loader reads the raw value Calcite's condition
+reads. The exactness row names no cell of it (*Which stratum a later round may rest on is a row*), so a `CHAR` field is
+read coarsely; reading it exactly on this row is `TODO.md`'s.
 
 **Text orders by UTF-16 code unit** (`Calcite.TextOrderIsByCodeUnit`) and the service by code point, so the two part
 where one string holds U+E000 or above and another a supplementary character.
@@ -7034,6 +7059,67 @@ cell from refuting where Calcite may fail.
 
 **What holds it.** `PredicateAtomCellTests` holds every cell answer to `IrEval` through each reader; `PathCellTests`
 catches a split that drops the absent cell or keeps one below `""`.
+
+### The audits of a reading take their readers from the loader
+
+**What is audited.** Two classes hold the facts graph's readings to Calcite, through `IrEval`. `PredicateAtomCellTests`
+holds that what each reading keeps (`PredicateAtom.Kept`) admits every value Calcite gives each truth on, which every
+licence resting on a coarse sibling rests on (*Which facts may justify what*); that every cell's answer holds of its
+values; and that every reading the exactness row names answers as its cells. `PredicateAtomRaiseTests` holds that an
+atom says it may raise, or answer UNKNOWN, wherever Calcite may, which the reduce rests on. A list written by hand holds
+what it was written to hold, and the one they asked left out a field typed `CHAR`, `JSON_QUERY` and `RETURNING VARIANT`,
+all of which the loader builds; so each asks what the loader builds.
+
+**The readers are the loader's.** `LoaderReadings` runs the production loader over a probe declaration whose fields are
+typed with each type the reader reads (`Coverage/CosmosReadableTypes.cs`: every `SqlTypeName` in `SqlTypeName.values()`
+for which `CosmosJson.CanRead` holds), at a path and at an index of one, over each reading shape the loader writes
+(`LoaderReadings.Shapes`): a field, read as typed and as text; the accessor, plain and `RETURNING` each type, typed
+nullable as Calcite types a statement's, and the adapter's own re-typed `ANY`, typed `NOT NULL`; `JSON_QUERY`, returning
+text and an array; an item chain; a cast of each reading to each readable type; and a computed place, a call over each
+reading of a type it takes, typed as Calcite's validator types it: a string function's over text, `+` over a number, and
+both over an `ANY`. Each reading is tested as a filter tests one, and a reader is named by the facts graph's atom of it,
+and a computed place as the rendering graph names one, `typed:` of its call's type. The shapes are one list, which a
+later reading shape joins, so a reading the loader comes to build is asked, or named with the reason it is not. Two
+casts to text a row names and the loader builds none of, of a raw value through a `VARCHAR` and through a `CHAR` column,
+are asked still (`LoaderReadings.Unbuilt`).
+
+**The atoms are the loader's too.** Each audit asks a reader the tests and operands the loader builds over it
+(`LoaderReadings.Families` lists them), every reading compared with a parameter under every operator among them:
+`JSON_QUERY` its null test, its presence and type tests, a parameter and `LIKE`, never a literal, which the loader
+refuses; `RETURNING VARIANT` its null test, its presence and type tests, and a parameter bound null, the only value the
+driver binds to a `VARIANT` parameter; a `CHAR` field what a `VARCHAR` field is asked; and `LIKE` every raw reading but
+through a `VARIANT` column, which the validator casts to text first.
+
+**A reader counts as checked only where Calcite's answer was compared.** An audit counts a reader only where `IrEval`
+gave it TRUE or FALSE on some value and that answer was compared, with `Kept` in the audit of what it keeps and with the
+cell in the cells'; the raise audit counts one where an atom over it says it raises nowhere over a class and `IrEval`
+gave TRUE or FALSE on a value of that class. A reader that gets none fails. `IrEval` reads each reader as the row that
+pins it says: `RETURNING VARIANT` by `Calcite.VariantEqualsOnlyItsOwnBox`, a scalar held in no box, unequal to every box
+and null over a structure, a null and an absent path; `JSON_QUERY`'s structure as the text Jackson writes of it, a
+number not written as an integer spelled as Java spells its double and a character past ASCII as itself; a `CHAR` column
+by its own row. A reader it could read only as `Kept` reads it, with no row measured, counts as nothing: the audits name
+it with its reason and ask nothing of it, the element reading and `typed:ANY` (`LoaderReadings.Unchecked`), whose rows
+read each as anything and a raise, so that every atom over either keeps every value and may raise over every class
+(`LoaderReadingsTests`), and, in the raise audit, `RETURNING VARIANT`, over which every atom may raise everywhere, the
+facts graph reading it by no row. Each is `TODO.md`'s.
+
+**The corpora.** `LoaderReadingsTests.EveryReaderTheLoaderBuildsIsAudited` reads every statement the plan digests plan,
+at the gate's size, through a recorder, each conjunct into the readers the audits name, and fails on one outside their
+set, so a reading a later change brings in through a shape the probe declaration lacks is seen there. Planning every
+input takes minutes, so it is explicit and runs at the gates, as `CaptureChangesNoPlan` does;
+`EveryReaderTheLoaderBuildsOverTwentyIsAudited` reads a sample on every run.
+
+**The plant.** The audit of what every reading keeps takes the `Kept` it compares with as an argument.
+`AReadingKeptTooNarrowlyIsFoundWhereOnlyTheLoaderReachesIt` hands it one narrowed on `JSON_QUERY` alone, which no hand
+list reached: its null test kept FALSE, and its `LIKE '%'` kept TRUE, over an object alone, each leaving out the array
+Calcite gives that truth on. The audit reports those two atoms and nothing else. Nothing in the shipped assembly reads
+the plant.
+
+**What the widened audits found is read soundly.** Each reading they and their checks found read otherwise than Calcite
+reads it is read as Calcite reads it now, or as no atom: `RETURNING ANY` written in a statement as a reading of its own
+that no row reads, and `JSON_QUERY` returning an array as the call it is (*An element's raw value is a path's*); `LIKE`
+over a value that is no string by its row (*Calcite's readings as rows*); and a computed place over a cast with no
+spelling (*A computed value is a place*).
 
 ### Forms, rows, and the service on a cell
 
@@ -8066,18 +8152,26 @@ plan admits reads it since the switch (g16).
 **Which stratum a later round may rest on is a row.** `Calcite.TheFactsGraphReadsTheseReadingsExactly` names each
 reading the facts graph reads as Calcite does beside a literal of a class (`CosmosAxiom.ExactReadings`): the text
 accessor, `RETURNING BOOLEAN`, a cast of the accessor to an integer type and a type test beside any, the raw value
-beside no number literal. The readings vocabulary loads them into both graphs (`readsexactly`), and a statement's strata
-read the facts graph's root (`StatementTerms.ReadsExactly`); `RenderingFamily.ReadExactly` only walks a conjunct to the
-atoms the facts graph makes and asks the rows of each. A reading the row does not name is coarse. The check run reads
-the same rows. What makes a reading exact is what a stratum needs: the coarse answer on a cell's state holds every truth the cell gives, and `Kept` of each truth admits every
-value Calcite gives that truth on, through every reader the reading stands for, so a stratum assuming such an atom
-leaves out no document Calcite keeps. `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` pins the row: every
-reading it names answers as its cell, and every reading the grid reads is named. A reading the row does not name is
-still read soundly by `Kept`: it keeps the window such a reading may find equal — the literal's rounding interval for
-one that compares a double, an integer type's column's whole-valued fractions, and for a cast of a raw value to text
-what its column's answer keeps, read from `rawunion` — so a stratum or a reduce resting on it says nothing of the
-documents that is not so (`PredicateAtomTests.WhatARowKeepsCoversEveryValueOnWhichItTakesThatTruthValue`, and
-`PredicateAtomCellTests`' audit of what every reading keeps).
+beside no number literal, read through a column a row measured, a `VARIANT`, an `ANY` or a `VARCHAR` column, or through
+those columns' union, which the accessor re-typed `ANY` and an item chain read. `PredicateAtom.ReadExactly` looks an
+atom up by its whole reading, a raw value with the column it is read through, so a field typed `CHAR`, whose column the
+row does not name, is coarse: no later round's stratum, deletion, lowering or arm rests on it
+(`CosmosOracleTests.ACharFieldIsReadCoarselyUntilNamedExact`), though its own row measures how Calcite reads it (*A
+`CHAR` column holds the string the reader read*). The readings vocabulary loads them into both graphs (`readsexactly`),
+and a statement's strata read the facts graph's root (`StatementTerms.ReadsExactly`); `RenderingFamily.ReadExactly` only
+walks a conjunct to the atoms the facts graph makes and asks the rows of each. A reading the row does not name is
+coarse. The check run reads the same rows. What makes a reading exact is what a stratum needs: the coarse answer on a
+cell's state holds every truth the cell gives, and `Kept` of each truth admits every value Calcite gives that truth on,
+through every reader the reading stands for, so a stratum assuming such an atom leaves out no document Calcite keeps.
+`PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` pins the row: every reading it names, a raw value by each
+column it is named with and as their union, answers as its cells beside the grid's literals and beside a parameter under
+every comparison; a presence test is held over every reading of the grid, which is every reading the audits ask (*The
+audits of a reading take their readers from the loader*); and every reading the row names is asked. A reading the row
+does not name is still read soundly by `Kept`: it keeps the window such a reading may find equal — the literal's
+rounding interval for one that compares a double, an integer type's column's whole-valued fractions, and for a cast of a
+raw value to text what its column's answer keeps, read from `rawunion` — so a stratum or a reduce resting on it says
+nothing of the documents that is not so (`PredicateAtomTests.WhatARowKeepsCoversEveryValueOnWhichItTakesThatTruthValue`,
+and `PredicateAtomCellTests`' audit of what every reading keeps).
 
 **A number's text is the service's.** The service holds an int64 as itself and any other number as its double
 (`Service.NumbersBeyondLongCompareAsDoubles`), and returns a whole number within a long as its digits however it was
@@ -9350,9 +9444,13 @@ first. #246's refusals stand as they are, and nothing under `Production` would c
 path of its own in S: `Valued(v)`, a term over the call, read through its type's reader (`typed:VARCHAR`, `typed:INTEGER`).
 The loader stamps the call with `Type` and `Spelled`, the service's call over its operands' spellings
 (`CosmosFunctionSpellings.Spell`), neither part of the call's identity; one it cannot spell, a trim of a character but
-a space, a literal the SDK will not send, gets no place and stays what it was. A window's start and a repetition's count
-are asked there no longer (G6's fix): a window is stamped with the spelling every call of it takes and written in the one
-S chose (*Which spelling a call takes is S's*), and a repetition's result is keyed by its length (`FunctionKey.Result`). Whether the rows name the call and how deep S images it are S's (G6): the loader's gate
+a space, a literal the SDK will not send, gets no place and stays what it was. So does a call over a cast, which no
+spelling names (`SqlValue.PathSpelled`): every cast the loader reads converts the text or the raw value, so its path
+spelled as the operand would name the value the service holds where Calcite computes over the conversion, the substring
+of a raw value where Calcite takes its bytes'; the path inside stays read for its presence. A window's start and a
+repetition's count are asked there no longer (G6's fix): a window is stamped with the spelling every call of it takes
+and written in the one S chose (*Which spelling a call takes is S's*), and a repetition's result is keyed by its length
+(`FunctionKey.Result`). Whether the rows name the call and how deep S images it are S's (G6): the loader's gate
 (`RowFunctions`, four deep) is gone, and a call no row names is a place with no key, so no image. An atom may then read a
 place where it read a path: a comparison with a literal, `IN`, `IS NULL`, so the gate, templates, strictness and
 weakening run on it unchanged. F is handed the same atoms and reads them as it read any atom over a value it has no
@@ -11176,7 +11274,12 @@ binds it beside `rawunion` for `CellOutcomes.Of`, and the facts graph's Establis
   from the same table. They rest on the row that licenses the alias beside the text's.
 - *The `LIKE` gate, both halves.* `OnCell` and `On`'s `Matched` decide `LIKE` where the reading's rows read a string as
   itself, and `Kept` keeps, for every reading, a row whose read value is not null. `MatchesText`, the reader test in
-  `Matched` and `Covers` are gone.
+  `Matched` and `Covers` are gone. A value of a class the reading's rows read as itself that is no string, an `ANY`
+  column's or the raw value's number, boolean or structure, Calcite casts to a string and raises over, but where the
+  pattern is `%` alone, which it reads as a null test (`Calcite.LikeReadsItsPatternsUnits`); so `LikeOn` answers such a
+  cell a raise, or TRUE under `%` alone, on a cell and in the facts graph alike, where it answered TRUE or FALSE and
+  said `LIKE` raised nowhere there. A `VARIANT` the validator casts to text first, so the raw value through a `VARIANT`
+  column is never `LIKE`'s subject.
 - *`LIKE`'s units.* `Calcite.LikeReadsItsPatternsUnits` (`CalciteLikeMeasurementTests`, in process) says `%` is any
   run, line terminators among them; `_` one code point, a surrogate pair one, that is no Java line terminator; and every
   other unit but U+0000 itself, a backslash, a bracket and a dot among them. U+0000 is Calcite's escape where none is
@@ -11345,10 +11448,10 @@ plan digests and the census were byte-equal to the parent's.
   where it kept them to one that reads a path; whether one is an atom is `testreads`', which named no call's reading
   until the raises step's `call` row, whose test raises over every value (*A test carries its reading's raise (raises)*).
 - **A `CHAR` field.** Where places are read the loader names the column a declared field's type names, `CHAR` among
-  them. No row measured `CHAR`'s padding, so `PredicateAtom.UnionColumns` holds it and S's rules read it as the
-  measured columns' union (`unioncolumn`): its truths on each key (`rawunion`), what it reads each class as
-  (`readerrows`), its strictness and its order the union's reading's, and its cuts the union's (`ReaderEdgesTable`). A
-  row measuring `CHAR` replaces the union with its own.
+  them, and each column is read by its rows. A column no row measured would be read as the measured columns' union
+  (`unioncolumn`): its truths on each key (`rawunion`), what it reads each class as (`readerrows`), its strictness and
+  its order the union's reading's, and its cuts the union's (`ReaderEdgesTable`). `PredicateAtom.UnionColumns` names
+  none, a `CHAR` column being read by its own row (*A `CHAR` column holds the string the reader read*, above).
 
 **What did not move.** Which test a `LIKE` is proposed as, and `JSON_QUERY` under a null test, which changed four
 census lines, moved with h15's first commit, and F's own verdict over `readsexactly`, rules over a conjunct's atoms in
@@ -11378,14 +11481,14 @@ rows. Against h15's digests 40 statements under `Production` and 42 under `Emula
   index, a number, a string, a null and an array at the property, and a number, a string and an object at the element of
   an element. Over each it asks every accessor the loader reads as a reading of a path: the text accessor, plain and
   `RETURNING VARCHAR(3)` and `CHAR(8)`, which the loader reads as the text; a `RETURNING` of each type the loader reads
-  one of, `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`, `FLOAT`, `REAL`, `DOUBLE`, `DECIMAL`, `BOOLEAN` and `VARIANT`;
-  `JSON_QUERY`; and the accessor re-typed `ANY`, the only typing the loader reads as the raw value; and each of the
-  eight type tests' bodies over every one of them. No SQL text spells the re-typed accessor, so Calcite's executor
-  compiles it over a record (`RexExecutorImpl`, as line 1c does), and it compares `RETURNING VARIANT`'s value there
-  alone, which the client reads in no box. Every reading answers at the element what it answers at `$.g`, a raise where
-  it raises, so where there is no element it answers as over an absent path. The test fails if the cell names a reading
-  that does not answer so, or leaves out one that does; a reading that raises on every document measures nothing, so it
-  never counts as answering so.
+  one of, `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`, `FLOAT`, `REAL`, `DOUBLE`, `DECIMAL`, `BOOLEAN`, `VARIANT` and the
+  `ANY` a statement writes, typed nullable; `JSON_QUERY`; and the accessor re-typed `ANY` and `NOT NULL`, the only
+  typing the loader reads as the raw value; and each of the eight type tests' bodies over every one of them. No SQL text
+  spells the re-typed accessor, so Calcite's executor compiles it over a record (`RexExecutorImpl`, as line 1c does),
+  and it compares `RETURNING VARIANT`'s value there alone, which the client reads in no box. Every reading answers at
+  the element what it answers at `$.g`, a raise where it raises, so where there is no element it answers as over an
+  absent path. The test fails if the cell names a reading that does not answer so, or leaves out one that does; a
+  reading that raises on every document measures nothing, so it never counts as answering so.
 - **Its witnesses.** Each path holds a whole number beyond an int's range and a fraction beside 30, since `RETURNING
   BIGINT`, `FLOAT` and `DOUBLE` raise over 30 and answer a value over those; the test holds that every `RETURNING`
   answers a value at some element but `TINYINT`, `SMALLINT` and `REAL`, which answer none anywhere: Calcite casts the
@@ -11455,6 +11558,30 @@ rows. Against h15's digests 40 statements under `Production` and 42 under `Emula
   the same path and type as its expression
   (`CosmosPredicateLoaderTests.EveryColumnAProjectionBindsReadsThroughItsFieldAsItsExpressionReads`, and over a filtered
   view `CosmosPredicateLoaderTests.AColumnAProjectionOverAFilteredViewBindsReadsThroughItsFieldAsItsExpressionReadsOverTheScan`).
+- **`RETURNING ANY` written in a statement is a reading of its own.** Calcite types the `ANY` a statement writes
+  nullable, as it types every `JSON_VALUE` it validates, and answers it null where the path holds an array or an object,
+  where the raw value is the structure (`CalciteLikeMeasurementTests`, `CalciteItemMeasurementTests`). The adapter's own
+  accessor re-typed `ANY` (`RenderingRexBuilder.RawValue`) is typed `NOT NULL`, which no statement spells, and is the
+  raw value. So the loader reads the one a statement writes as a `RETURNING` of `ANY`, `typed:ANY`
+  (`CosmosRexShapes.IsAnyReturningJsonValue`), which no row reads: every atom over it keeps every value and may raise
+  over every class, none is read exactly, and Calcite evaluates every filter over it
+  (`CosmosDeclaredFactPlanningTests.AnAccessorReturningAnyIsNotTheRawValue`). Read as the raw value, its `IS NULL` was
+  sent as `NOT IS_DEFINED(c.a) OR IS_NULL(c.a)` and lost every document holding a structure at `a`. It addresses no path
+  either, as `RETURNING VARIANT` addresses none (`IsJsonAccessor` refuses it, and the translator writes none of it): no
+  test of an item of it, of an accessor or a `JSON_QUERY` over it or of a cast of it to text reads a path, a view's
+  column of it is bound to none, and Calcite computes each from the document; a type test of an item of it or of an
+  accessor over it fails to plan, as one through `RETURNING VARIANT` does, where it sent the path beneath
+  (`CosmosDeclaredFactPlanningTests.NothingReadsAPathThroughAnAccessorReturningAny` and
+  `AColumnReturningAnyIsBoundToNoPath`, `LoaderReadingsTests.NothingReadsAPathThroughAnAccessorReturningAny`). That
+  costs request units alone: its `= 'x'` and `IN` were sent as `c.a = @p0` and read every document now, and its `LIKE`,
+  arithmetic and `ABS` no longer send the path's presence. Rows of its own would bring both back (`TODO.md`). No corpus
+  statement reads one, so no digest line moves for it.
+- **`JSON_QUERY` returning an array is no query reading.** Calcite's validator writes it as the plain five operands, the
+  `RETURNING` in its type alone, and it raises over an object, where the query reading's rows, which are of the text,
+  answer FALSE (`Calcite.JsonQueryAnswersStructureOnly`). So the loader reads `JSON_QUERY` as the query reading only
+  where it is typed as text, and one returning an array as the call it is, which leaves its conjunct opaque
+  (`LoaderReadingsTests.AJsonQueryReturningAnArrayIsNoQueryReading`). Its null tests send the translator's own form,
+  which parts from the structure test over an object alone, where Calcite raises.
 - **What still reads the element reading.** `ITEM` over a raw value, and a field or a cast to `ANY` of an element, are
   written apart, and no run measured them as of a path: over a scalar an `ANY`'s `ITEM` raises
   (`Calcite.ItemIsNullWhereNoElementIs`). An element's raw value in a column reads it too, since the cell names no
@@ -11641,7 +11768,8 @@ its pair instead from the step below that reads a parameter as a place of its ow
 `Calcite.RawNullIsSqlNull` gives `raw:VARCHAR` the order `itself`: its text says a `VARCHAR` column orders a string by
 its UTF-16 units, and its measurement now orders one against another `VARCHAR` column and against the accessor's text
 as against a literal (U+E000 and U+FFFD above U+1F600). No other column gets an order: an `ANY` orders across types by
-raising, a `VARIANT` has no ordering, and no row measured a `CHAR`'s padding (`PredicateAtom.UnionColumns`).
+raising, a `VARIANT` has no ordering, and a `CHAR` column's row measured it beside a literal and a parameter alone
+(`Calcite.ACharColumnComparesTheStringItHolds`), where two `CHAR` columns of two lengths are compared through a cast.
 
 **Why.** A parameter is to be a place paired with the path's through 3A's pair rule, and `id` is read as
 `raw($["id"] VARCHAR)`, a field typed `VARCHAR`. With no kind it paired with nothing, so `id = ?`, `id > ?` and the
