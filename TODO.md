@@ -2974,13 +2974,12 @@ across documents* and *A join of a container to itself* is the record.
 - **A filter over `RETURNING ANY` runs in process** — *small; RU, never rows.* The loader reads the `ANY` a statement
   writes as `typed:ANY`, which no row reads, so every atom over it keeps every value and may raise over every class
   (`LoaderReadings.Unchecked`), it addresses no path, and Calcite evaluates every filter over it, an item of it and an
-  accessor over it. Read as the raw value before, its null test lost every document holding a structure. That costs
-  request units: its `= 'x'` and `IN` were sent as `c.a = @p0` and read every document now, its null test could be sent
-  as `NOT IS_DEFINED(c.a) OR IS_NULL(c.a) OR IS_ARRAY(c.a) OR IS_OBJECT(c.a)`, and its `LIKE 'x%'`, `+ 1 > 5` and
-  `ABS(…) > 1` no longer send the path's presence. Rows of its own, measured as `CalciteItemMeasurementTests` already
-  reads it (null over an absent path, a null and a structure, a scalar as itself), would bring each back, and paths read
-  through it. The reader is shared with a computed place typed `ANY`, whose `ABS` raises over a string where the
-  accessor's value would not, so the two readers part first.
+  accessor over it. That costs request units: its `= 'x'` and `IN` read every document where they could be sent as
+  `c.a = @p0`, its null test could be sent as `NOT IS_DEFINED(c.a) OR IS_NULL(c.a) OR IS_ARRAY(c.a) OR IS_OBJECT(c.a)`,
+  and its `LIKE 'x%'`, `+ 1 > 5` and `ABS(…) > 1` send nothing of the path's presence. Rows of its own, measured as
+  `CalciteItemMeasurementTests` already reads it (null over an absent path, a null and a structure, a scalar as itself),
+  would bring each back, and paths read through it. The reader is shared with a computed place typed `ANY`, whose `ABS`
+  raises over a string where the accessor's value would not, so the two readers part first.
 - **The typed reading leaves out a column's raise over a structure** — *small, and it touches plans.* A field typed
   `BIGINT`, `INTEGER`, `DOUBLE` or `BOOLEAN` fails the statement over an object or an array (`CosmosJson.GetInteger`,
   `GetDouble`, `GetBoolean`), where `RETURNING` answers null, and `PredicateAtom`'s typed reading answers as

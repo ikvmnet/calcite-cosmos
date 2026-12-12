@@ -7067,8 +7067,7 @@ holds that what each reading keeps (`PredicateAtom.Kept`) admits every value Cal
 licence resting on a coarse sibling rests on (*Which facts may justify what*); that every cell's answer holds of its
 values; and that every reading the exactness row names answers as its cells. `PredicateAtomRaiseTests` holds that an
 atom says it may raise, or answer UNKNOWN, wherever Calcite may, which the reduce rests on. A list written by hand holds
-what it was written to hold, and the one they asked left out a field typed `CHAR`, `JSON_QUERY` and `RETURNING VARIANT`,
-all of which the loader builds; so each asks what the loader builds.
+only what it was written to hold, so each asks what the loader builds.
 
 **The readers are the loader's.** `LoaderReadings` runs the production loader over a probe declaration whose fields are
 typed with each type the reader reads (`Coverage/CosmosReadableTypes.cs`: every `SqlTypeName` in `SqlTypeName.values()`
@@ -11277,9 +11276,8 @@ binds it beside `rawunion` for `CellOutcomes.Of`, and the facts graph's Establis
   `Matched` and `Covers` are gone. A value of a class the reading's rows read as itself that is no string, an `ANY`
   column's or the raw value's number, boolean or structure, Calcite casts to a string and raises over, but where the
   pattern is `%` alone, which it reads as a null test (`Calcite.LikeReadsItsPatternsUnits`); so `LikeOn` answers such a
-  cell a raise, or TRUE under `%` alone, on a cell and in the facts graph alike, where it answered TRUE or FALSE and
-  said `LIKE` raised nowhere there. A `VARIANT` the validator casts to text first, so the raw value through a `VARIANT`
-  column is never `LIKE`'s subject.
+  cell a raise, or TRUE under `%` alone, on a cell and in the facts graph alike. A `VARIANT` the validator casts to text
+  first, so the raw value through a `VARIANT` column is never `LIKE`'s subject.
 - *`LIKE`'s units.* `Calcite.LikeReadsItsPatternsUnits` (`CalciteLikeMeasurementTests`, in process) says `%` is any
   run, line terminators among them; `_` one code point, a surrogate pair one, that is no Java line terminator; and every
   other unit but U+0000 itself, a backslash, a bracket and a dot among them. U+0000 is Calcite's escape where none is
@@ -11565,17 +11563,16 @@ rows. Against h15's digests 40 statements under `Production` and 42 under `Emula
   raw value. So the loader reads the one a statement writes as a `RETURNING` of `ANY`, `typed:ANY`
   (`CosmosRexShapes.IsAnyReturningJsonValue`), which no row reads: every atom over it keeps every value and may raise
   over every class, none is read exactly, and Calcite evaluates every filter over it
-  (`CosmosDeclaredFactPlanningTests.AnAccessorReturningAnyIsNotTheRawValue`). Read as the raw value, its `IS NULL` was
-  sent as `NOT IS_DEFINED(c.a) OR IS_NULL(c.a)` and lost every document holding a structure at `a`. It addresses no path
-  either, as `RETURNING VARIANT` addresses none (`IsJsonAccessor` refuses it, and the translator writes none of it): no
-  test of an item of it, of an accessor or a `JSON_QUERY` over it or of a cast of it to text reads a path, a view's
-  column of it is bound to none, and Calcite computes each from the document; a type test of an item of it or of an
-  accessor over it fails to plan, as one through `RETURNING VARIANT` does, where it sent the path beneath
+  (`CosmosDeclaredFactPlanningTests.AnAccessorReturningAnyIsNotTheRawValue`). It addresses no path either, as
+  `RETURNING VARIANT` addresses none (`IsJsonAccessor` refuses it, and the translator writes none of it): no test of an
+  item of it, of an accessor or a `JSON_QUERY` over it or of a cast of it to text reads a path, a view's column of it is
+  bound to none, and Calcite computes each from the document; a type test of an item of it or of an accessor over it
+  fails to plan, as one through `RETURNING VARIANT` does
   (`CosmosDeclaredFactPlanningTests.NothingReadsAPathThroughAnAccessorReturningAny` and
   `AColumnReturningAnyIsBoundToNoPath`, `LoaderReadingsTests.NothingReadsAPathThroughAnAccessorReturningAny`). That
-  costs request units alone: its `= 'x'` and `IN` were sent as `c.a = @p0` and read every document now, and its `LIKE`,
-  arithmetic and `ABS` no longer send the path's presence. Rows of its own would bring both back (`TODO.md`). No corpus
-  statement reads one, so no digest line moves for it.
+  costs request units alone: its `= 'x'` and `IN` read every document, and its `LIKE`, arithmetic and `ABS` send nothing
+  of the path's presence. Rows of its own would bring both back (`TODO.md`). No corpus statement reads one, so no digest
+  line moves for it.
 - **`JSON_QUERY` returning an array is no query reading.** Calcite's validator writes it as the plain five operands, the
   `RETURNING` in its type alone, and it raises over an object, where the query reading's rows, which are of the text,
   answer FALSE (`Calcite.JsonQueryAnswersStructureOnly`). So the loader reads `JSON_QUERY` as the query reading only
