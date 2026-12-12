@@ -127,6 +127,52 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// A cast is read through for the path it reads, and spelled through by no computed place: each the loader reads
+        /// converts the text or the raw value, a raw value's to text and the text's and the raw value's to each other type, so
+        /// a place spelling it as its path would name the value the service holds where Calcite reads the conversion, the
+        /// substring of the raw value where Calcite takes its bytes'. A box, which the service holds none of, is spelled as
+        /// what it holds.
+        /// </summary>
+        [Fact]
+        public void ACastIsReadThroughForItsPathAndSpelledThroughByNoPlace()
+        {
+            var probe = new LoaderReadings.Probe();
+            var text = probe.Accessor(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, "$.a");
+            var raw = probe.Accessor(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.ANY), "$.a");
+            var path = JsonDocumentPath.Root.Property("a");
+
+            var variant = probe.Field(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARIANT)!, "$.a", typed: true);
+            var types = Apache.Calcite.Cosmos.Adapter.Tests.Coverage.CosmosReadableTypes.All;
+            var casts = types.Select(probe.Type).OfType<org.apache.calcite.rel.type.RelDataType>()
+                .SelectMany(target => new[] { probe.Cast(target, text), probe.Cast(target, raw), probe.Cast(target, variant) }).OfType<org.apache.calcite.rex.RexNode>()
+                .Select(probe.Loading.ReadValue).OfType<SqlValue.Cast>().ToList();
+            casts.Select(cast => cast.Target).Distinct().Should().BeEquivalentTo(types.Where(type => type != org.apache.calcite.sql.type.SqlTypeName.CHAR && type != org.apache.calcite.sql.type.SqlTypeName.VARCHAR
+                && type != org.apache.calcite.sql.type.SqlTypeName.VARIANT).Select(type => type.getName()).Append("VARCHAR"),
+                "a cast to each type but text and a box converts the text and the raw value, and one to text the raw value");
+            casts.Where(cast => cast.Target == "VARCHAR").Should().OnlyContain(cast => cast.Value is SqlValue.Raw);
+            casts.Should().OnlyContain(cast => cast.PathRead == path && cast.PathSpelled == null);
+
+            var integer = probe.Cast(probe.Type(org.apache.calcite.sql.type.SqlTypeName.INTEGER)!, text)!;
+            var bytes = probe.Cast(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARBINARY)!, text)!;
+            var one = probe.Rex.makeExactLiteral(java.math.BigDecimal.ONE);
+            foreach (var place in new[]
+            {
+                probe.Infer(org.apache.calcite.sql.fun.SqlStdOperatorTable.UPPER, probe.Cast(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, variant)!),
+                probe.Infer(org.apache.calcite.sql.fun.SqlStdOperatorTable.PLUS, integer, integer),
+                probe.Infer(org.apache.calcite.sql.fun.SqlStdOperatorTable.SUBSTRING, bytes, one, one),
+            })
+                probe.Loading.ReadValue(place!).Should().BeOfType<SqlValue.Call>().Which.Spelled.Should().BeNull(place!.ToString());
+
+            var boxed = probe.Call(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, org.apache.calcite.sql.fun.SqlStdOperatorTable.UPPER,
+                probe.Cast(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARIANT)!, text)!);
+            var plain = probe.Call(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, org.apache.calcite.sql.fun.SqlStdOperatorTable.UPPER, text);
+            probe.Loading.ReadValue(boxed).Should().BeOfType<SqlValue.Call>().Which.Spelled.Should().NotBeNull().And.Be(((SqlValue.Call)probe.Loading.ReadValue(plain)!).Spelled);
+
+            LoaderReadings.Predicates().SelectMany(predicate => predicate.Computed).Where(call => call.Spelled is not null).SelectMany(call => call.Operands)
+                .Should().NotContain(operand => operand.PathRead != null && operand.PathSpelled == null, "no place over the probe declaration is spelled through a cast");
+        }
+
+        /// <summary>
         /// <c>JSON_QUERY</c> is its own reading of the path where it returns text alone: <c>RETURNING</c> an <c>ARRAY</c>,
         /// which Calcite's validator writes as the plain call, its type alone saying so, raises over an object where that
         /// reading answers, and is no reading of it.

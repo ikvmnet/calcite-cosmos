@@ -126,7 +126,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             {
                 SqlValue.Call call => call.Spelled,
                 SqlValue.Literal literal => literal.Value,
-                _ when operand.PathRead is JsonDocumentPath path => SqlValue.Spell(path),
+                _ when operand.PathSpelled is JsonDocumentPath path => SqlValue.Spell(path),
                 _ => null,
             };
 

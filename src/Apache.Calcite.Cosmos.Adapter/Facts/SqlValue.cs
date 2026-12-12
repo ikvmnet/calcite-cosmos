@@ -236,6 +236,22 @@ namespace Apache.Calcite.Cosmos.Facts
         };
 
         /// <summary>
+        /// Gets the document path a computed place's spelling names for the value as its operand: a reading's, and a box's
+        /// what it holds, the service holding no box; <c>null</c> for a cast and for anything that is no reading.
+        /// </summary>
+        /// <remarks>
+        /// Every cast read is a conversion of the text or of the raw value, a cast from text to text being read as the text
+        /// itself or as a call (<c>CosmosPredicateLoader</c>), so a spelling through one as its path would name the value the
+        /// service holds where Calcite reads the conversion: the substring of the raw value, not of its bytes.
+        /// </remarks>
+        public JsonDocumentPath? PathSpelled => this switch
+        {
+            Cast => null,
+            Box b => b.Value.PathSpelled,
+            _ => PathRead,
+        };
+
+        /// <summary>
         /// Gets the paths an atom over the value reads: the path a reading reads, or every path a computed place's call
         /// reads (h10); none for anything else.
         /// </summary>

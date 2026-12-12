@@ -528,7 +528,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             {
                 SqlValue.Call c => c.Spelled,
                 SqlValue.Literal l => l.Value,
-                _ when operand.PathRead is JsonDocumentPath path => SqlValue.Spell(path),
+                _ when operand.PathSpelled is JsonDocumentPath path => SqlValue.Spell(path),
                 _ => null,
             };
 

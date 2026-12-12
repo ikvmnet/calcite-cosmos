@@ -756,7 +756,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
             /// <summary>
             /// An operand's spelling in a computed place's: a path's, a literal's own, a nested place's, and a box's what it
-            /// holds, the service holding no box; none for the rest. Whether S images a call over a box is its image rules'
+            /// holds, the service holding no box; none for a cast (<see cref="SqlValue.PathSpelled"/>) or the rest. Whether S
+            /// images a call over a box is its image rules'
             /// (G8): those that gather an operand gather none from a box, which reads no path, and the D class's, which reads
             /// no operand, images it as the call over what the box holds, whose spelling it shares.
             /// </summary>
@@ -765,7 +766,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 SqlValue.Call call => call.Spelled,
                 SqlValue.Literal literal => literal.Value,
                 SqlValue.Box box => PlaceSpelling(box.Value),
-                _ when operand.PathRead is JsonDocumentPath path => SqlValue.Spell(path),
+                _ when operand.PathSpelled is JsonDocumentPath path => SqlValue.Spell(path),
                 _ => null,
             };
 
