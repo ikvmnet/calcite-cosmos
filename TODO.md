@@ -4964,6 +4964,12 @@ across documents* and *A join of a container to itself* is the record.
   a pair atom asks it of a side read by its double too, whose reading states no `ExactTo`. It is a fact of a double
   rather than of a reading, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the constant equal to every row
   stating it.
+- **`RETURNING FLOAT` is read as raising over every number** — *small, precision.* The measurement of
+  `Calcite.ScalarsCompareByValue` shows it answering numbers written with a point, as `RETURNING DOUBLE` does, but no
+  row states that it raises over digits alone (`RaisesOverDigits`), as rows state of `DOUBLE`, so the typed evaluator
+  reads it as raising over every number, and a cell over a stored 1.5 answers a raise beside the truth Calcite gives.
+  The fix states the mode of `FLOAT`'s typed evaluator on that row and on `Service.IntegralNumbersReadBackAsHeld`, as
+  `DOUBLE`'s is; it changes what a cell answers, so it is a change of its own, checked against Calcite in process.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name
