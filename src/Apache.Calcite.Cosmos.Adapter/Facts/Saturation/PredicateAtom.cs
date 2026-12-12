@@ -1906,7 +1906,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 /// correctly rounded, and <c>RETURNING</c> may raise over digits (<see cref="Raises"/>); by its float, the float
                 /// nearest a number's double with the literal cast to one, from its decimal or through its double, which may part
                 /// at a tie, so a number is placed against both, and a cell of them not at all. A <c>RETURNING</c> whose rows state
-                /// no raise may raise over any number, unmeasured.
+                /// no narrower raise may raise over any number.
                 /// </remarks>
                 Truths? Number(PathCell cell, string op, decimal c)
                 {
@@ -1956,7 +1956,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 /// (<c>Service.IntegralNumbersReadBackAsHeld</c>): where the rows say <c>RETURNING</c> raises over digits, over
                 /// those, which an integer comes back as and a fraction whose double is whole may
                 /// (<see cref="Renderings.MayServeAsDigits"/>); where they name its box, but where it reads every number as its
-                /// column does (<see cref="Reads"/>); and anywhere where they say neither, unmeasured.
+                /// column does (<see cref="Reads"/>); and anywhere where they say neither, as no row states a narrower raise.
                 /// </summary>
                 Truths Raises(PathCell cell) => _raisesOverDigits
                     ? cell switch

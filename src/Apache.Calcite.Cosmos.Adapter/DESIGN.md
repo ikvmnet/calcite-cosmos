@@ -11371,9 +11371,9 @@ and is pinned as that row is:
 A reading's rests are what they were, the rows naming it and its evaluator among them: the rows stating its modes are
 not added, which would change what a rule reads.
 
-**No mode is wider than its type's reading was.** `FLOAT`'s `RETURNING` raises over every number where `DOUBLE`'s raises
-over digits alone, and `TINYINT` and `SMALLINT` read no box, though their measurements may allow more: widening a mode
-changes what a cell answers, and comes apart.
+**No mode is wider than its type's reading was.** `FLOAT`'s `RETURNING` is read as raising over every number, though its
+measurement shows it answering numbers written with a point, as `DOUBLE`'s does: widening a mode changes what a cell
+answers, and comes apart (`TODO.md`, *`RETURNING FLOAT` is read as raising over every number*).
 
 **What carries them.** The modes travel in the evaluator's value (`ReadingEvaluator.Modes`), which `calciteevaluator`
 holds and its rules carry unchanged, so no rule is added or changed, and both graphs read a reading's modes through

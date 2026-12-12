@@ -687,7 +687,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // RETURNING INTEGER an int's box and RETURNING BIGINT a long's, each raising over a number the reader holds in another:
                 // 4294967296.0 raises under RETURNING BIGINT; RETURNING DOUBLE answering 0.1 and 1.5, numbers written with a point, as it
                 // raises over digits alone; and the text cast to INTEGER or BIGINT parsing an integer within the type, raising over
-                // 2147483648 and 9223372036854775808.
+                // 2147483648 and 9223372036854775808. RETURNING FLOAT answers 0.1 and 1.5 too, but no row states its raise over digits
+                // alone yet (TODO.md, RETURNING FLOAT is read as raising over every number).
                 Modes:
                 [
                     .. new[] { "SMALLINT", "INTEGER", "BIGINT" }.Select(type => TypedMode(type, ReadingMode.ByValue)),
