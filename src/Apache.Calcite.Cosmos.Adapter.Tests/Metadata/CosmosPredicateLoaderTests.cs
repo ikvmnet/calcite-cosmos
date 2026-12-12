@@ -372,8 +372,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
                     continue;
                 }
 
-                var accessor = _rex.makeCall(typed, SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags[0]")));
-                foreach (var read in Load(Call(SqlStdOperatorTable.IS_NULL, accessor)).Conjuncts.OfType<SqlPredicate.IsNull>().Select(n => n.Value))
+                // Typed nullable, as Calcite types every accessor a statement writes, and NOT NULL, as the adapter re-types the
+                // raw value, which no statement spells.
+                var accessors = new[] { typed, Sql(type) }.Select(t => _rex.makeCall(t, SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags[0]"))));
+                foreach (var read in accessors.SelectMany(accessor => Load(Call(SqlStdOperatorTable.IS_NULL, accessor)).Conjuncts.OfType<SqlPredicate.IsNull>().Select(n => n.Value)))
                 {
                     if (read is SqlValue.Text)
                         texts.Add(type.getName());

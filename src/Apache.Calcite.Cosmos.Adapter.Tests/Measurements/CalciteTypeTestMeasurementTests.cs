@@ -51,7 +51,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             var read = TestReadings();
             read.Where(r => r.Value != (rows.Where(t => t.Reader == r.Key.Reader || t.Reader == PredicateAtom.TypedReaders && r.Key.Reader.StartsWith(PredicateAtom.TypedReaders + ":", StringComparison.Ordinal))
                 .Select(t => t.As).SingleOrDefault() ?? "raises")).Select(r => $"{r.Key.Test} over {r.Key.Reader} reads {r.Value}").Should().BeEmpty();
-            read.Where(r => r.Value == PredicateAtom.RawReader).Select(r => r.Key.Reader).Distinct().Should().HaveCount(12, "the text, a RETURNING of each of ten types and a JSON_QUERY read the raw value");
+            read.Where(r => r.Value == PredicateAtom.RawReader).Select(r => r.Key.Reader).Distinct().Should().HaveCount(13, "the text, a RETURNING of each of eleven types and a JSON_QUERY read the raw value");
             rows.Where(t => PredicateAtom.ColumnOf(t.Reader) != null || t.Reader == PredicateAtom.CallReaders).Should()
                 .HaveCount(PredicateAtom.Columns.Count() + 1).And.OnlyContain(t => t.As == PredicateAtom.RaisesReader, "the body raises over a field of every column and a call, each a row of its own");
 
