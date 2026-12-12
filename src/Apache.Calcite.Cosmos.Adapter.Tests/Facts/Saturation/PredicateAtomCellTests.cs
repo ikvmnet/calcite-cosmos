@@ -96,8 +96,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// Every value in a cell, read through every reader the atom's reading stands for, takes a truth value the cell's
-        /// answer holds. A coin the evaluator tosses, where nothing was measured, leaves the case out, counted; a reading
-        /// counts as checked only where the evaluator gave it TRUE or FALSE on some value.
+        /// answer holds, of the grid's atoms and of each reading compared with a parameter under every operator. A coin the
+        /// evaluator tosses, where nothing was measured, leaves the case out, counted; a reading counts as checked only where
+        /// the evaluator gave it TRUE or FALSE on some value.
         /// </summary>
         [Fact]
         public void EveryCellAnswerHoldsOnItsValues()
@@ -105,7 +106,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var faults = new List<string>();
             var (asked, tossed) = (0, 0);
             var readers = new HashSet<string>();
-            foreach (var atom in Atoms(boundaries: true))
+            foreach (var atom in Atoms(boundaries: true).Concat(ParameterOrders(Asked)))
             {
                 var predicate = Predicate(atom);
                 foreach (var cell in Partitions(atom).SelectMany(p => p.Coarse.Cells.Concat(p.Fine.Cells)))
