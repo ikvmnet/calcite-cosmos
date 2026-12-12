@@ -11460,11 +11460,12 @@ the two constants equal to them. `ReadingEvaluatorTests.EachReadingCarriesTheMod
 every reading carries, in both graphs, exactly the modes stated of its evaluator and type;
 `TwoEvaluatorsCompareEqualOnlyWhereTheyAreEqual` that two evaluators apart in one mode are two; and
 `RenderingGraphTests` that a definition apart in a mode alone has a digest of its own. `IrEval`, which the cells are
-held to, compared a `REAL` beside an approximate literal as a float, where Calcite widens the `REAL` to a double; it
-widens it too now (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`), which shows the
-cells' own answer there to read the stored spelling (`TODO.md`, *A `REAL` compared with a literal spelled approximately
-reads the stored spelling*). Every plan digest is byte-equal at both sizes, both targets and both frameworks, and
-neither graph's rules changed.
+held to, widens a reading beside an approximate literal, or in a list holding one, to a double as Calcite does
+(`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt` and
+`AListHoldingAnApproximateLiteralComparesDoublesAsCalciteTypesIt`), which shows the cells' own answer for a `REAL` there
+to read the stored spelling (`TODO.md`, *A `REAL` compared with a literal spelled approximately reads the stored
+spelling*). Every plan digest is byte-equal at both sizes, both targets and both frameworks, and neither graph's rules
+changed.
 
 ### What the re-audit moved into rules
 
