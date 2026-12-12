@@ -324,15 +324,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// Each accessor the loader reads a path through, one path each: text, raw, a <c>RETURNING</c> of each kind of number
         /// (a 32- and a 64-bit integer, a float, a double), a boolean and a decimal, a cast of text to a number and of a raw
-        /// value to text, and the view's columns. The integer types and <c>FLOAT</c> beside these are of their class.
+        /// value to text, and the view's columns. The integer types and <c>FLOAT</c> beside these are of their class. The raw
+        /// value is the accessor as the adapter writes it, typed <c>ANY</c> and <c>NOT NULL</c>
+        /// (<see cref="RenderingRexBuilder.RawValue"/>): the <c>RETURNING ANY</c> a statement writes is nullable, and no
+        /// path is read through it.
         /// </summary>
         static IEnumerable<RexNode> Accessors() =>
         [
-            JsonValue("text", SqlTypeName.VARCHAR), JsonValue("raw", SqlTypeName.ANY),
+            JsonValue("text", SqlTypeName.VARCHAR), RenderingRexBuilder.RawValue(Rex, JsonValue("raw", SqlTypeName.VARCHAR))!,
             .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.REAL, SqlTypeName.DOUBLE, SqlTypeName.BOOLEAN, SqlTypeName.DECIMAL }
                 .Select(t => JsonValue("typed" + t.getName(), t)),
             .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.DOUBLE }.Select(t => Rex.makeCast(Nullable(t), JsonValue("cast" + t.getName(), SqlTypeName.VARCHAR))),
-            Rex.makeCast(Nullable(SqlTypeName.VARCHAR), JsonValue("castRaw", SqlTypeName.ANY)),
+            Rex.makeCast(Nullable(SqlTypeName.VARCHAR), RenderingRexBuilder.RawValue(Rex, JsonValue("castRaw", SqlTypeName.VARCHAR))!),
             Rex.makeInputRef(Nullable(SqlTypeName.VARIANT), 1), Rex.makeInputRef(Nullable(SqlTypeName.VARCHAR), 2), Rex.makeInputRef(Nullable(SqlTypeName.INTEGER), 3),
             Rex.makeInputRef(Nullable(SqlTypeName.VARCHAR), 4),
         ];
