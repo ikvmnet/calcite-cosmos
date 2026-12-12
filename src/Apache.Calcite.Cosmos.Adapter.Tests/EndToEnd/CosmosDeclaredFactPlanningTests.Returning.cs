@@ -1,4 +1,8 @@
+using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
+
+using Apache.Calcite.Cosmos.Adapter.Metadata;
 
 using FluentAssertions;
 using Xunit;
@@ -160,11 +164,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// the raw value the adapter's accessor re-typed <c>ANY</c> stands for: a null test of it stays Calcite's, and
         /// nothing of it is sent, no row reading it.
         /// </summary>
-        /// <remarks>
-        /// Read as the raw value, <c>IS NULL</c> was sent exactly as <c>NOT IS_DEFINED(c.a) OR IS_NULL(c.a)</c>, losing
-        /// the documents holding an array or an object, and <c>IS NOT NULL</c> as <c>IS_DEFINED(c.a) AND NOT
-        /// IS_NULL(c.a)</c>, keeping them.
-        /// </remarks>
         [Theory]
         [InlineData("IS NULL")]
         [InlineData("IS NOT NULL")]
@@ -175,6 +174,80 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             PlanText(best).Should().Contain("ClrCursorFilter", "the null test is Calcite's: " + PlanText(best));
             Query(FindCosmos(best), container).Sql.Should().Be("SELECT VALUE c FROM items c", "no row reads RETURNING ANY, so nothing of the test is sent");
+        }
+
+        /// <summary>
+        /// Documents holding at <c>a</c> an object whose <c>k</c> is a number, null, absent, a string or an object, an array,
+        /// an array of such an object, null and nothing, numbered by their <c>id</c> in order.
+        /// </summary>
+        static readonly string[] ThroughAny =
+        [
+            """{"id":"1","ref":"r","a":{"k":1}}""", """{"id":"2","ref":"r"}""", """{"id":"3","ref":"r","a":{"k":null}}""",
+            """{"id":"4","ref":"r","a":{}}""", """{"id":"5","ref":"r","a":{"k":"x"}}""", """{"id":"6","ref":"r","a":[1]}""",
+            """{"id":"7","ref":"r","a":null}""", """{"id":"8","ref":"r","a":{"k":{"m":1}}}""", """{"id":"9","ref":"r","a":[{"k":1}]}""",
+        ];
+
+        /// <summary>
+        /// Nothing reads a path through <c>RETURNING ANY</c> written in a statement, which is null wherever the path holds a
+        /// structure: a comparison of it, an item of it, an accessor over it and <c>JSON_QUERY</c> over it are Calcite's, and
+        /// nothing of them is sent. Each answers as Calcite answers it in process, under both targets.
+        /// </summary>
+        [Theory]
+        [InlineData("JSON_VALUE({d}, '$.a' RETURNING ANY) <> 'x'")]
+        [InlineData("JSON_VALUE({d}, '$.a' RETURNING ANY)['k'] IS NULL")]
+        [InlineData("JSON_VALUE({d}, '$.a' RETURNING ANY)['k'] IS NOT NULL")]
+        [InlineData("JSON_VALUE({d}, '$.a' RETURNING ANY)['k'] = 'x'")]
+        [InlineData("JSON_VALUE({d}, '$' RETURNING ANY)['a'] IS NULL")]
+        [InlineData("JSON_VALUE(JSON_VALUE({d}, '$.a' RETURNING ANY), '$.k') IS NULL")]
+        [InlineData("JSON_VALUE(JSON_VALUE({d}, '$' RETURNING ANY), '$.a') IS NOT NULL")]
+        [InlineData("JSON_QUERY(JSON_VALUE({d}, '$' RETURNING ANY), '$.a') IS NULL")]
+        [InlineData("JSON_QUERY(JSON_VALUE({d}, '$' RETURNING ANY), '$.a') IS NOT NULL")]
+        public async Task NothingReadsAPathThroughAnAccessorReturningAny(string condition)
+        {
+            using var calcite = Measurements.MaterialisedTable.Open();
+            var kept = Measurements.MaterialisedTable.Of(ThroughAny).Keeps(calcite, condition.Replace("{d}", "\"d\"")).Select(k => (k + 1).ToString(CultureInfo.InvariantCulture));
+            var sql = $"""SELECT c."id" FROM items AS c WHERE {condition.Replace("{d}", "c.\"DOC\"")}""";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Declaring("""{ "type": "object" }""").WithServiceTarget(target);
+                Query(FindCosmos(PlanToCosmos(sql, container, out _)), container).Sql.Should().Be("SELECT VALUE c FROM items c", $"nothing of it is sent under {target}");
+
+                var (rows, raised, plan) = await Answer(sql, container, ThroughAny);
+                raised.Should().BeNull(plan);
+                rows.Should().BeEquivalentTo(kept, $"Calcite's rows under {target}: {plan}");
+            }
+        }
+
+        /// <summary>
+        /// A view's column of <c>RETURNING ANY</c> written in a statement is bound to no path, so a null test of it is
+        /// Calcite's; and a projection of it is Calcite's, null where the path holds an array or an object, under both
+        /// targets.
+        /// </summary>
+        [Fact]
+        public async Task AColumnReturningAnyIsBoundToNoPath()
+        {
+            string[] documents =
+            [
+                """{"id":"1","ref":"r","a":"x"}""", """{"id":"2","ref":"r","a":30}""", """{"id":"3","ref":"r","a":{"k":1}}""",
+                """{"id":"4","ref":"r","a":[1]}""", """{"id":"5","ref":"r","a":null}""", """{"id":"6","ref":"r"}""",
+            ];
+            using var calcite = Measurements.MaterialisedTable.Open();
+            Measurements.MaterialisedTable.Of(documents).Values(calcite, "JSON_VALUE(\"d\", '$.a' RETURNING ANY)").Select(v => v is null)
+                .Should().Equal(false, false, true, true, true, true);
+
+            const string view = """SELECT p."id" FROM (SELECT c."id", JSON_VALUE(c."DOC", '$.a' RETURNING ANY) AS "A" FROM items AS c) AS p WHERE p."A" IS NULL""";
+            const string projection = """SELECT c."id", JSON_VALUE(c."DOC", '$.a' RETURNING ANY) AS "A" FROM items AS c""";
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                var container = Declaring("""{ "type": "object" }""").WithServiceTarget(target);
+                var (rows, raised, plan) = await Answer(view, container, documents);
+                raised.Should().BeNull(plan);
+                rows.Should().BeEquivalentTo(["3", "4", "5", "6"], $"Calcite keeps every structure under {target}: {plan}");
+
+                (rows, raised, plan) = await Answer(projection, container, documents);
+                raised.Should().BeNull(plan);
+                rows.Should().BeEquivalentTo(["1,x", "2,30", "3,", "4,", "5,", "6,"], $"and projects null over a structure under {target}: {plan}");
+            }
         }
 
     }

@@ -825,12 +825,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> like the rest, not the raw value: it holds what it reads in no box,
             /// so it equals no value cast to <c>VARIANT</c>, where a <c>VARIANT</c> column holding the same equals its own
             /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). Read as the raw value, <c>= 'bikes'</c> over it was sent exactly
-            /// and kept the documents Calcite drops. So is <c>RETURNING ANY</c> written in a statement, which Calcite types
-            /// nullable, as every <c>JSON_VALUE</c> it validates: null over an object or an array, where the raw value holds
-            /// one (<c>CalciteItemMeasurementTests</c>), and read by no row. Read as the raw value, its <c>IS NULL</c> was sent
-            /// exactly and lost the documents holding a structure. The adapter's own accessor re-typed <c>ANY</c>
-            /// (<see cref="RenderingRexBuilder.RawValue"/>, <c>Retyped</c>) is typed <c>NOT NULL</c>, which no statement
-            /// spells.
+            /// and kept the documents Calcite drops. So is <c>RETURNING ANY</c> written in a statement
+            /// (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>): null over an object or an array, where the raw value
+            /// holds one (<c>CalciteLikeMeasurementTests</c>), and read by no row; no path is read through it either. The
+            /// adapter's own accessor re-typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>, <c>Retyped</c>) is typed
+            /// <c>NOT NULL</c>, which no statement spells, and is the raw value.
             /// </remarks>
             SqlValue? Accessor(RexCall call)
             {
@@ -846,7 +845,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 if (IsCharacter(type))
                     return new SqlValue.Text(path);
 
-                if (type == SqlTypeName.ANY && call.getType().isNullable() == false)
+                if (type == SqlTypeName.ANY && CosmosRexShapes.IsAnyReturningJsonValue(call) == false)
                     return new SqlValue.Raw(path);
 
                 return Returning(type) is string returned ? new SqlValue.Typed(path, returned) : null;

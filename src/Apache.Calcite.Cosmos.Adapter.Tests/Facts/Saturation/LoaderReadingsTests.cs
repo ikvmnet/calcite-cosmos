@@ -100,6 +100,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// No path is read through <c>RETURNING ANY</c> written in a statement, null over a structure where the raw value holds
+        /// one: no test of it, of an item of it, of an accessor or a <c>JSON_QUERY</c> over it, or of a cast of it to text reads
+        /// a raw value, a rendering or a query of a path. Each reads it as the reading it is, or not at all.
+        /// </summary>
+        [Fact]
+        public void NothingReadsAPathThroughAnAccessorReturningAny()
+        {
+            var probe = new LoaderReadings.Probe();
+            var any = probe.Accessor(probe.Type(org.apache.calcite.sql.type.SqlTypeName.ANY)!, "$");
+            var at = probe.Rex.makeLiteral("$.a");
+            var through = new[]
+            {
+                any,
+                probe.Item(any, probe.Rex.makeLiteral("a"))!,
+                probe.Call(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_VALUE, any, at),
+                probe.Call(probe.Type(org.apache.calcite.sql.type.SqlTypeName.INTEGER)!, org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_VALUE, any, at),
+                probe.Call(probe.Type(org.apache.calcite.sql.type.SqlTypeName.ANY)!, org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_VALUE, any, at),
+                probe.Call(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_QUERY, any, at),
+                probe.Cast(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, any)!,
+            };
+
+            foreach (var reading in through)
+                LoaderReadings.ReadersOf(probe.Tests(reading).Select(test => probe.Loading.Read(test)))
+                    .Should().OnlyContain(reader => reader == PredicateAtom.TypedReader("ANY"), reading.ToString());
+        }
+
+        /// <summary>
         /// <c>JSON_QUERY</c> is its own reading of the path where it returns text alone: <c>RETURNING</c> an <c>ARRAY</c>,
         /// which Calcite's validator writes as the plain call, its type alone saying so, raises over an object where that
         /// reading answers, and is no reading of it.

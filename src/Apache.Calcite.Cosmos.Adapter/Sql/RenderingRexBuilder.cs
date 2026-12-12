@@ -266,10 +266,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// the one the service makes.
         /// </summary>
         /// <remarks>
-        /// Typed <c>ANY</c>, which is what says "the raw value at this path" rather than "its
+        /// Typed <c>ANY</c> and <c>NOT NULL</c>, which is what says "the raw value at this path" rather than "its
         /// rendering": written over the accessor as it stands the translator would decline the
         /// comparison, rightly, since that node means the rendering everywhere else. An accessor is
-        /// re-typed in place, which no query can write. A field bound to one has none: a reference
+        /// re-typed in place, which no query can write: the <c>RETURNING ANY</c> a statement writes is
+        /// nullable (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>). A field bound to one has none: a reference
         /// re-typed is lost to a host transposing the filter through the projection, and a cast to
         /// <c>ANY</c> is a query's own, which Calcite evaluates as the text it holds, so <c>'6'</c> is
         /// equal to a stored <c>6</c> through it where the raw value is not. Such a path is named by its
