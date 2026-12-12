@@ -166,10 +166,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlPredicate.In i when IsRaw(i.Value):
                     return Any(i.Points.Select(point => RawCompare(PredicateAtom.Equal, i.Value, new SqlValue.Literal(point), document, world, raw)).ToArray());
 
+                // Calcite gives a list one type: where an element is an approximate literal, a DOUBLE, to which it widens the
+                // reading and every element, as Compare widens a number beside a double. Elsewhere each element is compared as a
+                // literal is beside the reading, an integer's cast beside a fraction unmodelled (TODO.md, An integer reading
+                // compared with a fraction raises once its digits pass what the fraction's scale leaves).
                 case SqlPredicate.In i:
                 {
                     var value = Read(i.Value, document, world, typed);
-                    return Any(i.Points.Select(point => Compare(PredicateAtom.Equal, value, Operand(i.Value, new SqlValue.Literal(point), Datum(point)))).ToArray());
+                    var doubles = i.Points.Any(point => Datum(point) is SqlDatum.Double);
+                    return Any(i.Points.Select(point => Compare(PredicateAtom.Equal, value, doubles && Number(Datum(point)) is double d
+                        ? new SqlDatum.Double(d) : Operand(i.Value, new SqlValue.Literal(point), Datum(point)))).ToArray());
                 }
 
                 case SqlPredicate.IsNull n when IsRaw(n.Value):
