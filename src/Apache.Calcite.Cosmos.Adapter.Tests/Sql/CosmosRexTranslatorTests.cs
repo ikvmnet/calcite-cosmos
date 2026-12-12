@@ -1003,8 +1003,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <summary>
         /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> are never written as a
         /// subscript, at any index, as a value, a test or a column. They share <c>ITEM</c>'s kind, each at a base of its own,
-        /// and each raises where a path reads undefined: over a value that is not an array, and <c>SAFE_OFFSET</c> at the
-        /// array's length, whatever its flag says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>).
+        /// and each raises where a path reads undefined: over a value that is not an array, <c>OFFSET</c> and
+        /// <c>ORDINAL</c> past either end, and <c>SAFE_OFFSET</c> at the array's length and one past it, whatever its flag
+        /// says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>).
         /// So each is computed in process. While every item call was written from one, <c>OFFSET(c, 1)</c> was <c>c[0]</c>,
         /// the element <c>OFFSET</c> names <c>0</c>. <c>ITEM</c> itself is still the path's subscript, from one.
         /// </summary>

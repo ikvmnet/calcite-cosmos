@@ -154,11 +154,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// An item is read at its own operator's base and safety. <c>ITEM</c> counts from one, so <c>ITEM(tags, 1)</c> is the
         /// path's first element and <c>ITEM(tags, 0)</c> no path at all.
         /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> share its kind and class, each
-        /// at a base of its own, and each raises where a path reads undefined: over a value that is not an array, and
-        /// <c>SAFE_OFFSET</c> at the array's length, whatever its flag says
-        /// (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>). So none is read as a path at any
-        /// index: each is a call keyed by its own operator, which no spelling writes, a type test over it a test of that call,
-        /// and its <c>IS NOT NULL</c> an opaque term.
+        /// at a base of its own, and each raises where a path reads undefined: over a value that is not an array,
+        /// <c>OFFSET</c> and <c>ORDINAL</c> past either end, and <c>SAFE_OFFSET</c> at the array's length and one past it,
+        /// whatever its flag says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>). So none is
+        /// read as a path at any index: each is a call keyed by its own operator, which no spelling writes, a type test over
+        /// it a test of that call, and its <c>IS NOT NULL</c> an opaque term.
         /// While every item call was read from one, <c>OFFSET(tags, 1)</c> was the first element, which <c>OFFSET</c> names
         /// <c>0</c>.
         /// </summary>
