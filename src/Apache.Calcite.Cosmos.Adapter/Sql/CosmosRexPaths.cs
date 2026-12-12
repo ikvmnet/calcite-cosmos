@@ -69,8 +69,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// A field reference, a field of this row's own correlation variable, a chain of constant <c>ITEM</c> accessors over
-        /// one, a plain SQL/JSON accessor, or <c>StringToArray</c> over a plain <c>JSON_QUERY</c>. Every clause that needs a
-        /// path asks this, so a spelling refused here is refused everywhere. See DESIGN.md, <i>The document column</i>.
+        /// one, a plain SQL/JSON accessor, or <c>StringToArray</c> over a plain <c>JSON_QUERY</c> read as text. Every clause
+        /// that needs a path asks this, so a spelling refused here is refused everywhere. See DESIGN.md, <i>The document
+        /// column</i>.
         /// </remarks>
         /// <param name="node">The expression to inspect.</param>
         /// <param name="path">On success, the resolved path.</param>

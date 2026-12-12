@@ -677,26 +677,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// <c>StringToArray</c> over anything but a <c>JSON_QUERY</c> is the service's own function and is
+        /// <c>StringToArray</c> over anything but a <c>JSON_QUERY</c> read as text is the service's own function and is
         /// not elided, so nothing traverses the path.
         /// </summary>
         /// <remarks>
         /// The restriction that keeps the elision honest. A caller naming a path that genuinely holds
         /// a string means Cosmos's function and means it to run; only the composition with a
-        /// <c>JSON_QUERY</c>, whose text is the fragment's, names an array that is already an array.
+        /// <c>JSON_QUERY</c> read as text, whose text is the fragment's, names an array that is already an array.
         /// A <c>JSON_VALUE</c>'s text is a scalar's and null over an array, so over one, however it is
         /// read, the call parses the string the path holds, and a traversal of the path would read the
-        /// elements of an array the statement names nothing of.
+        /// elements of an array the statement names nothing of. A <c>JSON_QUERY</c> returning an array type is no
+        /// text but the array, over which the service's function is undefined, so the call has no elements where the
+        /// path holds one.
         /// </remarks>
         [Theory]
         [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.tags') AS VARCHAR)")]
         [InlineData("JSON_VALUE(c.\"DOC\", '$.tags')")]
         [InlineData("JSON_VALUE(c.\"DOC\", '$.tags' RETURNING VARCHAR)")]
-        public void StringToArrayOverAnythingButAJsonQueryDoesNotTraverse(string text)
+        [InlineData("JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)")]
+        [InlineData("JSON_QUERY(c.\"DOC\", '$.tags' RETURNING INTEGER ARRAY)")]
+        public void StringToArrayOverAnythingButAJsonQueryReadAsTextDoesNotTraverse(string text)
         {
             var plan = Plan(PlanToAsync($"SELECT c.\"id\" FROM products AS c, UNNEST(StringToArray({text})) AS t"));
 
-            plan.Should().NotContain("CosmosUnnest", "the operand names a string, so the call is the service's own function rather than an address: " + plan);
+            plan.Should().NotContain("CosmosUnnest", "the operand is no fragment's text, so the call is the service's own function rather than an address: " + plan);
         }
 
         /// <summary>

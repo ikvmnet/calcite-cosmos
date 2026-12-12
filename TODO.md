@@ -749,14 +749,22 @@ is not offered, and one thing that cannot be fixed here at all.
   and the index within it, which the crossing records as each one's candidate under that caveat. Proving it needs the
   element facts of section 6 (*Facts about array elements*) and a fact of an array's length.
 - **A test of `StringToArray` over `JSON_QUERY` is read as the path's** — *small, and the fix lands when the graph reads
-  the service-only calls itself.* The composition is the path's array where the path holds one, and null over a scalar,
-  where `JSON_QUERY` is null (`Calcite.JsonQueryAnswersStructureOnly`), and over an object, whose text the service's
-  `StringToArray` reads as undefined (measured on the emulator). Path resolution elides it to the path wherever it
-  stands, so `StringToArray(JSON_QUERY(c."DOC", '$.tags')) IS NOT NULL` sends
+  the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array where the path
+  holds one, and null over a scalar, where `JSON_QUERY` is null (`Calcite.JsonQueryAnswersStructureOnly`), and over an
+  object, whose text the service's `StringToArray` reads as undefined (measured on the emulator). Path resolution
+  elides it to the path wherever it stands, so `StringToArray(JSON_QUERY(c."DOC", '$.tags')) IS NOT NULL` sends
   `(IS_DEFINED(c.tags) AND NOT IS_NULL(c.tags))`, which keeps a document whose `tags` holds a scalar or an object, and
   `IS NULL` drops it (`CosmosPredicateLoaderTests.StringToArrayOverATextIsNoPath` records the reading). The fix is a row
   saying where the composition is the path's array, read by the graph, so that its `IS NOT NULL` holds only over an
   array.
+- **A service function over a `JSON_QUERY` returning an array reads the path's value in a filter** — *small, and the
+  fix lands when the graph reads the service-only calls itself.* `ToString`, `StringToNumber`, `StringToBoolean`,
+  `StringToObject`, `StringToArray` and `ObjectToArray` over `JSON_QUERY(… RETURNING … ARRAY)` are written over the
+  accessor's guarded reading in a projection, `(IS_ARRAY(c.tags) ? c.tags : null)`, and over the value at the path in a
+  filter, `c.tags`. Calcite's accessor is null over a scalar rather than raising, so the two part there. Measured on the
+  emulator, the filter of each `StringTo…` function keeps a document whose `tags` holds a string the function parses,
+  `'["a"]'` for `StringToArray`, where the selected value is null, and `ToString`'s drops an absent `tags`, whose
+  operand Calcite reads as null and the function as `'null'`.
 - **Temporal is what is left**, and its blocker is a declared representation rather than a
   translation — see below.
 - **A cast of a numeric literal renders**, which is what lets a comparison against a function

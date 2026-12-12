@@ -195,11 +195,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
-        /// <c>StringToArray</c> resolves to a path only over a <c>JSON_QUERY</c>, whose text is the fragment's. There a test of
-        /// its value is read as the path's: over a scalar and an object, where the composition is null, its <c>IS NOT NULL</c>
-        /// keeps them and its <c>IS NULL</c> drops them, as <c>TODO.md</c> records. Over a <c>JSON_VALUE</c>, read as text or
-        /// as the raw value, it is the service's function, which parses a string the path holds and is <c>undefined</c> over an
-        /// array, where <c>JSON_VALUE</c> is null: so it addresses no path, and a test of it is an opaque term. By both
+        /// <c>StringToArray</c> resolves to a path only over a <c>JSON_QUERY</c> read as text, whose text is the fragment's.
+        /// There a test of its value is read as the path's: over a scalar and an object, where the composition is null, its
+        /// <c>IS NOT NULL</c> keeps them and its <c>IS NULL</c> drops them, as <c>TODO.md</c> records. Over a
+        /// <c>JSON_VALUE</c>, read as text or as the raw value, it is the service's function, which parses a string the path
+        /// holds and is <c>undefined</c> over an array, where <c>JSON_VALUE</c> is null; and so it is over a
+        /// <c>JSON_QUERY</c> returning an array type, which is the array itself, over which the function is
+        /// <c>undefined</c>. Over either it addresses no path, and a test of it is an opaque term. By both
         /// operators' identities, wherever <c>StringToArray</c> was declared: the schema's own declaration of it is the
         /// adapter's operator, and a function merely named <c>StringToArray</c> or <c>JSON_QUERY</c> is the host's. While any
         /// accessor beneath it was elided, <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text names nothing of,
@@ -228,6 +230,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
                 paths.TryResolvePath(parsed, out _).Should().BeFalse("{0} parses the string the path holds", parsed);
                 One(Call(SqlStdOperatorTable.IS_NOT_NULL, parsed)).Should().BeOfType<SqlPredicate.Opaque>();
             }
+
+            var array = _rex.makeCall(_types.createArrayType(Sql(SqlTypeName.VARCHAR), -1), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.tags")));
+            var listed = Call(CosmosOperators.StringToArray, array);
+            paths.TryResolvePath(listed, out _).Should().BeFalse("a JSON_QUERY returning an array is the array, over which the service's function is undefined");
+            One(Call(SqlStdOperatorTable.IS_NOT_NULL, listed)).Should().BeOfType<SqlPredicate.Opaque>();
 
             org.apache.calcite.sql.SqlOperator Wrapped(org.apache.calcite.schema.Function function) =>
                 new org.apache.calcite.sql.validate.SqlUserDefinedFunction(new org.apache.calcite.sql.SqlIdentifier("StringToArray", org.apache.calcite.sql.parser.SqlParserPos.ZERO),
