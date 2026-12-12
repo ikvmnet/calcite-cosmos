@@ -196,13 +196,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
         /// <summary>
         /// <c>StringToArray</c> resolves to a path only over a <c>JSON_QUERY</c>, whose text is the fragment's. There a test of
-        /// its value is read as the path's, which keeps a scalar and an object, where the composition is null: an over-keep
-        /// <c>TODO.md</c> records. Over a <c>JSON_VALUE</c>, read as text or as the raw value, it is the service's function,
-        /// which parses a string the path holds and is <c>undefined</c> over an array, where <c>JSON_VALUE</c> is null: so it
-        /// addresses no path, and a test of it is an opaque term. By the operator's identity, wherever it was declared: the
-        /// schema's own declaration of it is the adapter's operator, and a function merely named <c>StringToArray</c> is the
-        /// host's. While any accessor beneath it was elided, <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text
-        /// names nothing of, and its <c>IS NOT NULL</c> held where the path held an array.
+        /// its value is read as the path's: over a scalar and an object, where the composition is null, its <c>IS NOT NULL</c>
+        /// keeps them and its <c>IS NULL</c> drops them, as <c>TODO.md</c> records. Over a <c>JSON_VALUE</c>, read as text or
+        /// as the raw value, it is the service's function, which parses a string the path holds and is <c>undefined</c> over an
+        /// array, where <c>JSON_VALUE</c> is null: so it addresses no path, and a test of it is an opaque term. By the
+        /// operator's identity, wherever it was declared: the schema's own declaration of it is the adapter's operator, and a
+        /// function merely named <c>StringToArray</c> is the host's. While any accessor beneath it was elided,
+        /// <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text names nothing of, and its <c>IS NOT NULL</c> held
+        /// where the path held an array.
         /// </summary>
         [Fact]
         public void StringToArrayOverATextIsNoPath()
@@ -217,6 +218,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             One(Call(SqlStdOperatorTable.IS_NOT_NULL, Call(CosmosOperators.StringToArray, query)))
                 .Should().Be(new SqlPredicate.Not(new SqlPredicate.IsNull(new SqlValue.Raw(P("tags")) { Form = PredicateAtom.ItemForm })),
                     "over a JSON_QUERY a test of it is read as the path's, whose presence keeps a scalar and an object, where the composition is null");
+            One(Call(SqlStdOperatorTable.IS_NULL, Call(CosmosOperators.StringToArray, query)))
+                .Should().Be(new SqlPredicate.IsNull(new SqlValue.Raw(P("tags")) { Form = PredicateAtom.ItemForm }),
+                    "over a JSON_QUERY a test of it is read as the path's, whose absence or null drops a scalar and an object, where the composition is null");
 
             foreach (var text in new[] { JsonValue("tags"), raw })
             {
