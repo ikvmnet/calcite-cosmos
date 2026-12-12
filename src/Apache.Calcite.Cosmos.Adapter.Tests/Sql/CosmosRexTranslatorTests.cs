@@ -1025,11 +1025,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <summary>
-        /// <c>StringToArray</c> over a <c>JSON_VALUE</c> is the service's function over the text, no path, so it is held to
-        /// what every function over a rendering is: written where the container declares the path a string, whose text is
-        /// the value the service hands the function, and refused where nothing does, since a stored number renders as
-        /// text the service never sees. While any accessor beneath it was elided, the call was taken for an address and
-        /// written past that check.
+        /// <c>StringToArray</c> over a <c>JSON_VALUE</c> read as text is the service's function over the text, no path, so it
+        /// is held to what every function over a rendering is: written where the container declares the path a string,
+        /// whose text is the value the service hands the function, and refused where nothing does, since a stored number
+        /// renders as text the service never sees. A <c>JSON_VALUE</c> with a <c>RETURNING</c> of another type is no
+        /// rendering, so the call over it is written wherever that accessor is, with nothing declared. While any accessor
+        /// beneath it was elided, the call was taken for an address and written past that check.
         /// </summary>
         [Fact]
         public void StringToArrayOverATextIsWrittenOnlyOverADeclaredString()
@@ -1040,6 +1041,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             Declared(new JsonClaim.OfType(JsonType.String)).TranslateValue(parsed).Should().Be("StringToArray(c.name)");
             Translator().Invoking(translator => translator.TranslateValue(parsed)).Should().Throw<CosmosTranslationException>()
                 .WithMessage("JSON_VALUE read as text is the rendering of the value at the path*");
+
+            var typed = _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.INTEGER), true), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str("$.name")));
+            var overTyped = Call(CosmosOperators.StringToArray, typed);
+
+            Translator().TranslateValue(overTyped).Should().Be("StringToArray(c.name)", "a typed accessor is no rendering");
+            Translator().Translate(Call(SqlStdOperatorTable.IS_NOT_NULL, overTyped))
+                .Should().Be("(IS_DEFINED(StringToArray(c.name)) AND NOT IS_NULL(StringToArray(c.name)))", "a typed accessor is no rendering");
         }
 
         // ── Refusal ───────────────────────────────────────────────────────────────

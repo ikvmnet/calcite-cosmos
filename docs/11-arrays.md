@@ -134,7 +134,7 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
 | `ARRAY_SLICE(a, start, length)` | `ARRAY_SLICE(a, start - 1, length)` |
-| `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY`. Over `JSON_VALUE`, only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it |
+| `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY`. Over `JSON_VALUE` read as text, only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it. Over a `RETURNING` of another type, wherever that accessor is sent; the function is undefined over a number or a boolean |
 
 ```sql
 SELECT c."id" FROM "products" AS c

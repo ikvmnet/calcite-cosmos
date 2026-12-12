@@ -8128,10 +8128,12 @@ only where it is the adapter's operator, however a schema declared it, over a pl
 `StringToArray` is undefined over one. Over a scalar or an object the composition is null and the path is not, so its
 `IS NOT NULL`, read as the path's presence, keeps those documents and its `IS NULL` drops them (`TODO.md`, *A test of
 `StringToArray` over `JSON_QUERY` is read as the path's*). Over a `JSON_VALUE`, null over an array, it is the service's
-function, which parses the string the path holds. It is no address there, so the translator holds it to what any
-function over a rendering is held to: written where the container declares the path a string, and otherwise refused,
-after which a statement holding it fails, since it has no body in Calcite; so `UNNEST(StringToArray(JSON_VALUE(…)))`
-traverses nothing at the service
+function, which parses the string the path holds. It is no address there, so `UNNEST(StringToArray(JSON_VALUE(…)))`
+traverses nothing at the service. Over a `JSON_VALUE` read as text, the translator holds it to what any function over a
+rendering is held to: written where the container declares the path a string, and otherwise refused, after which a
+statement holding it fails, since it has no body in Calcite. A `RETURNING` of another type is no rendering, so over one
+it is written wherever that accessor is written, whatever the container declares, and the service's function is
+undefined over a number or a boolean
 (`CosmosPredicateLoaderTests.AnItemIsReadAtItsOwnBase`, `CosmosPredicateLoaderTests.StringToArrayOverATextIsNoPath`,
 `CosmosRexTranslatorTests.AnOffsetIsNeverWrittenAsAnItem`,
 `CosmosRexTranslatorTests.StringToArrayOverATextIsWrittenOnlyOverADeclaredString`).
