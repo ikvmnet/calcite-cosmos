@@ -745,7 +745,7 @@ is not offered, and one thing that cannot be fixed here at all.
   `OFFSET`, `ORDINAL`, `SAFE_OFFSET` and `SAFE_ORDINAL` each raise where the service's path reads undefined: over a
   value that is not an array, `OFFSET` and `ORDINAL` past either end, and `SAFE_OFFSET` at the array's length and one
   past it (`DESIGN.md`, *An item is read at its own base, and an array only out of a fragment*). The service's
-  subscript, the index less the operator's own offset, answers as Calcite does only where the value is proved an array
+  subscript, the index less the operator's own offset, answers as Calcite does wherever the value is proved an array
   and the index within it, which the crossing records as each one's candidate under that caveat. Proving it needs the
   element facts of section 6 (*Facts about array elements*) and a fact of an array's length.
 - **A test of `StringToArray` over `JSON_QUERY` is read as the path's** — *small, and the fix lands when the graph reads
