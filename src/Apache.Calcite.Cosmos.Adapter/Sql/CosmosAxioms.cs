@@ -110,8 +110,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         // The magnitudes a double's unit is whole from, 2^52, and up to which it holds every integer, 2^53, as the rows measuring
         // them show. From the first a cast to DOUBLE rounds a stored integer and the literal by up to half a unit each, so two
         // whole numbers a unit apart may compare equal (the differential measured = 2^60 keeping a stored 2^60 + 1), and no
-        // window a unit wide holds around a bound. PathCell.OwnDoubles, read where no evaluator is, is held equal to the second
-        // by CosmosAxiomsTests.
+        // window a unit wide holds around a bound. PathCell.OwnDoubles, which no evaluator reads, is held equal to the second by
+        // CosmosAxiomsTests.
         const long WholeUnitFrom = 1L << 52, ExactIntegersTo = 1L << 53;
 
         /// <summary>A mode of the typed evaluator of a type.</summary>

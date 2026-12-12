@@ -11427,8 +11427,9 @@ sides read, and `Text.FirstUnit`'s `+` and `9`. The registry test's guard that a
 int, the long's ceiling (`Renderings.LongCeiling`) and the magnitude below which the service returns a whole number as
 its digits (`Renderings.DigitsBelow`) are a box's and the service's, the same whatever the type.
 `PathCell.OwnDoubles`, 2^53, is still read beside the rows that state it, where a cell's integers are each their own
-double and no evaluator is, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds it equal to every row stating it
-(`TODO.md`, *A constant stands beside the rows that state it*).
+double: where no evaluator is, and by a pair atom of a side read by its double, whose rows state no `ExactTo`.
+`CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds it equal to every row stating it (`TODO.md`, *A constant stands
+beside the rows that state it*).
 
 **What holds it.** `EvaluatorModesTests.NoEvaluatorReadsATypeByName` reads, with `System.Reflection.Metadata`, the
 method bodies of `PredicateAtom.Reading` and of every type nested in it, the compiler's closures and state machines
