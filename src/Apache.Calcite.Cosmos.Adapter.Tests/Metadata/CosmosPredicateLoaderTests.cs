@@ -199,11 +199,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// its value is read as the path's: over a scalar and an object, where the composition is null, its <c>IS NOT NULL</c>
         /// keeps them and its <c>IS NULL</c> drops them, as <c>TODO.md</c> records. Over a <c>JSON_VALUE</c>, read as text or
         /// as the raw value, it is the service's function, which parses a string the path holds and is <c>undefined</c> over an
-        /// array, where <c>JSON_VALUE</c> is null: so it addresses no path, and a test of it is an opaque term. By the
-        /// operator's identity, wherever it was declared: the schema's own declaration of it is the adapter's operator, and a
-        /// function merely named <c>StringToArray</c> is the host's. While any accessor beneath it was elided,
-        /// <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text names nothing of, and its <c>IS NOT NULL</c> held
-        /// where the path held an array.
+        /// array, where <c>JSON_VALUE</c> is null: so it addresses no path, and a test of it is an opaque term. By both
+        /// operators' identities, wherever <c>StringToArray</c> was declared: the schema's own declaration of it is the
+        /// adapter's operator, and a function merely named <c>StringToArray</c> or <c>JSON_QUERY</c> is the host's. While any
+        /// accessor beneath it was elided, <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text names nothing of,
+        /// and its <c>IS NOT NULL</c> held where the path held an array.
         /// </summary>
         [Fact]
         public void StringToArrayOverATextIsNoPath()
@@ -241,6 +241,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             var named = new org.apache.calcite.sql.SqlFunction("StringToArray", org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.ANY), null, OperandTypes.ANY,
                 org.apache.calcite.sql.SqlFunctionCategory.USER_DEFINED_FUNCTION);
             paths.TryResolvePath(Call(named, query), out _).Should().BeFalse("a function merely named StringToArray may mean anything");
+            var hostQuery = new org.apache.calcite.sql.SqlFunction("JSON_QUERY", org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.VARCHAR), null, OperandTypes.ANY_ANY,
+                org.apache.calcite.sql.SqlFunctionCategory.USER_DEFINED_FUNCTION);
+            paths.TryResolvePath(Call(CosmosOperators.StringToArray, Call(hostQuery, Doc, Str("$.tags"))), out _).Should().BeFalse("a function merely named JSON_QUERY may answer anything");
         }
 
         [Fact]

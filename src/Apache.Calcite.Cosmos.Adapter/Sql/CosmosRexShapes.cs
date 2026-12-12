@@ -211,14 +211,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// them (TODO.md, <i>A test of <c>StringToArray</c> over <c>JSON_QUERY</c> is read as the path's</i>). Only over a
         /// <c>JSON_QUERY</c>, whose text is the fragment's: a <c>JSON_VALUE</c>'s text is a scalar's and null over an array,
         /// so over one the caller means the function, which parses a string the path holds, and a path holding an array is
-        /// <c>undefined</c> to it. By the operator's identity, wherever it was declared: a host's function of the same name
-        /// is the host's. See DESIGN.md, <i>An operator is known by what it is, and what Cosmos offers for it</i>.
+        /// <c>undefined</c> to it. By both operators' identities, wherever <c>StringToArray</c> was declared: a host's
+        /// function of either name is the host's. See DESIGN.md, <i>An operator is known by what it is, and what Cosmos offers
+        /// for it</i>.
         /// </remarks>
         internal static bool IsArrayFromJson(RexCall call)
         {
             return call.getOperands().size() == 1
                 && ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), CosmosOperators.StringToArray)
-                && IsPlainJsonQuery(Operand(call, 0));
+                && Operand(call, 0) is RexCall query
+                && ReferenceEquals(query.getOperator(), SqlStdOperatorTable.JSON_QUERY)
+                && IsPlainJsonQuery(query);
         }
 
         /// <summary>
