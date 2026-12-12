@@ -68,7 +68,7 @@ ARRAY)` or `StringToArray(JSON_QUERY(…))` — because the adapter reads the pa
 Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that gives the right answer if a
 plan ever evaluates it in process. `StringToArray` over `JSON_VALUE` is not the array at the path:
 `JSON_VALUE` is null over an array, so the call is the service's function, which parses a string the
-path holds (11.4).
+path holds (11.4), and an `UNNEST` of it fails, whatever the container declares (Chapter 23).
 
 Limits on what can share the statement:
 

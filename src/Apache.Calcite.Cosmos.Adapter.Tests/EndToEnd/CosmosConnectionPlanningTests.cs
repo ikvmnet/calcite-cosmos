@@ -1767,6 +1767,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     ]).Should().Equal(["b", "a"], $"{target}: 2016-11-61 is 31 December to Calcite, after 1 December");
         }
 
+        /// <summary>
+        /// An <c>UNNEST</c> of <c>StringToArray</c> over a <c>JSON_VALUE</c> traverses nothing at the service, and fails
+        /// before any request is sent, whether or not the container declares the path a string: undeclared, the function is
+        /// refused and Calcite has no body for it; declared, it is sent in the projection, and Calcite traverses what it
+        /// answers, typed <c>ANY</c>, failing as it fails an <c>UNNEST</c> of any value so typed.
+        /// </summary>
+        /// <remarks>
+        /// While any accessor beneath the function was elided, the statement sent <c>JOIN t0 IN c.s</c>, which yields no
+        /// element of the string the function parses.
+        /// </remarks>
+        [Theory]
+        [InlineData(false, "StringToArray is evaluated by the service and has no in-process body")]
+        [InlineData(true, "componentType is null for ANY")]
+        public void ATraversalOfStringToArrayOverAJsonValueFailsUnsent(bool declared, string failure)
+        {
+            var sent = new System.Collections.Generic.List<string>();
+            using var source = Open(declared ? """{ "type": "object", "properties": { "s": { "type": "string" } } }""" : null, new RecordingExecutor(sent), null, functions: true);
+            using var connection = source.OpenConnection();
+
+            var failed = FluentActions.Invoking(() => Rows(connection, """SELECT c."id" FROM "items" AS c, UNNEST("StringToArray"(JSON_VALUE(c."DOC", '$.s'))) AS t("e")""", []))
+                .Should().Throw<Exception>().Which;
+
+            Innermost(failed).Message.Should().Contain(failure);
+            sent.Should().BeEmpty("the plan fails as it is implemented, before any request");
+        }
+
     }
 
 }
