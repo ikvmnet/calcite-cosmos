@@ -1770,8 +1770,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// An <c>UNNEST</c> of <c>StringToArray</c> over a <c>JSON_VALUE</c> traverses nothing at the service, and fails
         /// before any request is sent, whether or not the container declares the path a string: undeclared, the function is
-        /// refused and Calcite has no body for it; declared, it is sent in the projection, and Calcite traverses what it
-        /// answers, typed <c>ANY</c>, failing as it fails an <c>UNNEST</c> of any value so typed.
+        /// refused and Calcite has no body for it; declared, it is written into the pushed projection, and Calcite fails to
+        /// traverse what it answers, typed <c>ANY</c>, as it fails an <c>UNNEST</c> of any value so typed.
         /// </summary>
         /// <remarks>
         /// While any accessor beneath the function was elided, the statement sent <c>JOIN t0 IN c.s</c>, which yields no
