@@ -4957,10 +4957,13 @@ across documents* and *A join of a container to itself* is the record.
 - **A constant stands beside the rows that state it** — *small.* The integer typed readings' and the decimal parse's
   rows state that a double holds every integer up to 2^53 (`ExactTo`), and the evaluators read those rows (DESIGN.md,
   *How an evaluator reads a value is its rows'*). `PathCell.OwnDoubles`, the same magnitude, is still read beside them,
-  where a cell's integers are each their own double, by whether two number cells may tie (`PathCell.MayTie`) and by the
-  edges table's `BIGINT` cuts (`ReaderEdgesTable`). Both are read where no evaluator is, so no reading's rows are at
-  hand, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the constant equal to every row stating it. It is a
-  fact of a double rather than of a reading.
+  where a cell's integers are each their own double: by whether two number cells may tie (`PathCell.MayTie`); by the
+  order of two numbers on a pair cell (`PathCell.Pair.Compared`, through `Representable`), which a pair atom's
+  comparison of two scalars (`PredicateAtom.Scalar`) and the service leaf (`ServiceLeaf.Sides`) read; and by the edges
+  table's `BIGINT` cuts (`ReaderEdgesTable`). The tie, the service leaf and the cuts are read where no evaluator is, and
+  a pair atom asks it of a side read by its double too, whose reading states no `ExactTo`. It is a fact of a double
+  rather than of a reading, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the constant equal to every row
+  stating it.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name
