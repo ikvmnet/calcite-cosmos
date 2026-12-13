@@ -80,16 +80,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             return org.apache.calcite.linq4j.Linq4j.asEnumerable(rows);
         }
 
-        /// <summary>Opens a connection tables are asked over, with the function libraries <paramref name="fun"/> names, or the standard ones.</summary>
-        public static DbConnection Open(string? fun = null)
+        /// <summary>
+        /// Opens a connection tables are asked over, with the function libraries <paramref name="fun"/> names, or the standard
+        /// ones; where <paramref name="decorrelate"/> is false, one that skips Calcite's decorrelation, so a correlate it would
+        /// rewrite is planned as written.
+        /// </summary>
+        public static DbConnection Open(string? fun = null, bool decorrelate = true)
         {
             var builder = new CalciteConnectionStringBuilder();
             if (fun is not null)
                 builder.Fun = fun;
+            if (decorrelate == false)
+                builder.ForceDecorrelate = false;
 
             var connection = new CalciteConnection(builder.ConnectionString);
             connection.Open();
             return connection;
+        }
+
+        /// <summary>The plan Calcite makes of a statement over a connection, as <c>EXPLAIN PLAN FOR</c> writes it.</summary>
+        public static string Explain(DbConnection connection, string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "EXPLAIN PLAN FOR " + sql;
+            return ((string?)command.ExecuteScalar() ?? "").Trim().Replace("\r\n", "\n");
         }
 
         /// <summary>Adds the table to a connection's root schema under a name of its own, and returns the name.</summary>
