@@ -2812,7 +2812,7 @@ across documents* and *A join of a container to itself* is the record.
   cleans. And the build converts the local repository's one `-SNAPSHOT.jar` copy, which a build
   rewrites from what it resolves, so one sharing that repository with a build still resolving an
   older snapshot can convert the older though it resolves the newer: the converted
-  `calcite.core.dll` shows which ran.
+  `calcite.core.dll` shows which was converted.
 
 ---
 
