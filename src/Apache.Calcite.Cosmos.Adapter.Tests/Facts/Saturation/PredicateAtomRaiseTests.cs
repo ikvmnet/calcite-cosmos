@@ -386,7 +386,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var undecided = new List<(PredicateAtom Atom, PathCell Cell)>();
             // A raw column's reading, and a cast of it to text, through a column or none, read a string as itself, as the
             // column's rows say, which the facts graph reads too.
-            foreach (var reader in PredicateAtom.Columns.SelectMany(c => new[] { PredicateAtom.RawIn(c), PredicateAtom.InColumn(CastOfRaw, c) }).Append(CastOfRaw))
+            foreach (var reader in PredicateAtom.RawColumns.SelectMany(c => new[] { PredicateAtom.RawIn(c), PredicateAtom.InColumn(CastOfRaw, c) }).Append(CastOfRaw))
                 PredicateAtom.Affix(reader, PredicateAtom.LikeTest, "3%").OnCell(thirty, FactsReadings.Columns, FactsReadings.Rows)
                     .Should().Be(Truths.True, $"{reader} reads a string as itself");
 

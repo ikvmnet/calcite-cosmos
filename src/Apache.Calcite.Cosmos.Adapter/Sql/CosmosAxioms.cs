@@ -707,7 +707,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 [
                     new(PredicateAtom.TextReader, PredicateAtom.RawReader), new(PredicateAtom.RawReader, PredicateAtom.RawReader), new(PredicateAtom.TypedReaders, PredicateAtom.RawReader),
                     new(PredicateAtom.QueryReader, PredicateAtom.RawReader),
-                    .. PredicateAtom.Columns.Select(column => new CosmosTestRead(PredicateAtom.RawIn(column), PredicateAtom.RaisesReader)),
+                    .. PredicateAtom.RawColumns.Select(column => new CosmosTestRead(PredicateAtom.RawIn(column), PredicateAtom.RaisesReader)),
                     new(PredicateAtom.CallReaders, PredicateAtom.RaisesReader),
                     new(PredicateAtom.FieldForm, PredicateAtom.RaisesReader), new(PredicateAtom.ItemForm, PredicateAtom.RaisesReader),
                     new(PredicateAtom.AnyCastForm, PredicateAtom.RaisesReader), new(PredicateAtom.TextCastForm, PredicateAtom.RaisesReader),

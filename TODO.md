@@ -4370,11 +4370,6 @@ across documents* and *A join of a container to itself* is the record.
   parameter. A parameter is the column's `CHAR`, the string bound cut or padded to its length (`CosmosQueries.Converted`
   pads one the same way), and the IR keeps no length, so `IrEval` tosses a coin over a string beside one and `= ?` stays
   Unproven there until the IR keeps the column's length.
-- **The rules reading an unmeasured column as the union read none** — *small.* `PredicateAtom.UnionColumns` is empty, a
-  `CHAR` column being read by its own row, but the rules that read such a column as the measured columns' union
-  (`unioncolumn`, `rawunion` and the edges' `ReaderEdgesTable`) stay, with no member, so the rule counts stand (220 in
-  the rendering graph, 88 in the predicate rules). A column the loader comes to name with no row would read them;
-  whether to keep the mechanism, or remove it and move both counts, is open.
 - **Two casts to text a row names are built by no loader shape** — *small, a gain.*
   `Calcite.EqualValuesReadAlikeCompareEqual` names a raw value's cast to text through a `VARCHAR` and through a `CHAR`
   column, and the loader reads a cast to text of a document value alone, a column typed `ANY` or `VARIANT` or the plain

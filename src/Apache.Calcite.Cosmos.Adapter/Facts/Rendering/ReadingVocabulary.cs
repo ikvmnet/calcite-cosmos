@@ -83,8 +83,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             ClassType = graph.DefineFunction<CosmosValueClass, string>("classtype");
             RawColumn = graph.DefineFunction<RawKey, string, RawAnswer>("rawcolumn");
             RawUnion = graph.DefineFunction<RawTruths>("rawunion", RawTruths.Union);
-            // Read beside the terms by S's rule that gives such a column's reading the union's order, so an analysis.
-            UnionColumn = graph.DefineRelation<string>("unioncolumn", analysis);
             ParameterAs = graph.DefineRelation<string, string>("parameteras");
         }
 
@@ -217,9 +215,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// </summary>
         public Function<RawTruths> RawUnion { get; }
 
-        /// <summary>A column a raw value is read through that no row measured, read as the measured columns' union (<see cref="PredicateAtom.UnionColumns"/>).</summary>
-        public Relation<string> UnionColumn { get; }
-
         /// <summary>
         /// A column whose comparison with a parameter answers as another column's, by its class (<c>Calcite.AParameterComparesAsItsComparand</c>):
         /// a <c>CHAR</c>'s as a <c>VARCHAR</c>'s, where no literal's row measured it.
@@ -228,7 +223,7 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>
         /// The facts a root holds: the rows, the truth table and the comparisons the cell decides, and the table empty; the raw
-        /// columns' rows, each class's type, the columns no row measured, and the union empty.
+        /// columns' rows, each class's type, and the union empty.
         /// </summary>
         public IEnumerable<Fact> Facts(CalciteRows rows, IEnumerable<(CosmosServiceTest Test, string Read, Truths Truths)> truths, IEnumerable<(CosmosServiceTest Test, string Read)> compares)
         {
@@ -324,9 +319,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
             foreach (var (@class, type) in rows.ClassTypes)
                 yield return ClassType.Of(@class).Is(type);
-
-            foreach (var column in PredicateAtom.UnionColumns)
-                yield return UnionColumn.Of(column);
 
             foreach (var (column, @as) in rows.ParametersAs)
                 yield return ParameterAs.Of(column, @as);
@@ -519,16 +511,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Then(RawUnion.Of().Is(Compute.Of(k, c, t, RawTruths.Of)));
             });
 
-            // A column no row measured (PredicateAtom.UnionColumns, which names none) answers each key as the union
-            // does until a row measures it: every measured column's answer joined under its key, as under the union's.
-            reads.DefineRule("a raw column no row measured answers each key as the union of those that were", r =>
-            {
-                var (k, c, u) = r.Vars<RawKey, string, string>("k", "c", "u");
-                var t = r.Var<RawAnswer>("t");
-                r.When(t.Is(RawColumn.Of(k, c)), UnionColumn.Of(u));
-                r.Then(RawUnion.Of().Is(Compute.Of(k, u, t, RawTruths.Of)));
-            });
-
             // A parameter is typed as what it is compared with, so the comparison answers what its column answers beside each
             // class the column is compared beside: every key's answer joined under the key with no literal's class, by the
             // union's lattice, as rawcolumn has none. A null test's key is its own, and joins what it holds.
@@ -560,19 +542,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 r.Then(ReaderRows.Of().Is(Compute.Of(rd, c, k, a, ReadingTable.Raw)));
             });
 
-            // A column no row measured reads as the union until a row measures it (PredicateAtom.UnionColumns): each class
-            // as every measured column reads it.
-            reads.DefineRule("a raw column no row measured reads each class as the union of those that were", r =>
-            {
-                var (rd, c, a, u) = r.Vars<string, string, string, string>("rd", "c", "a", "u");
-                var k = r.Var<CosmosValueClass>("k");
-                r.When(a.Is(RawReads.Of(rd, c, k)), UnionColumn.Of(u));
-                r.Then(ReaderRows.Of().Is(Compute.Of(rd, u, k, a, ReadingTable.Raw)));
-            });
-
             // A raw reading through one column is evaluated as the reading through every column is, by the evaluator the rows
-            // name for the latter, and rests on them beside the row stating its column, which names it (rawtyped); a column
-            // no row measured is evaluated likewise, as it reads as the union.
+            // name for the latter, and rests on them beside the row stating its column, which names it (rawtyped).
             reads.DefineRule("a raw column's reading is evaluated as its reading through every column is", r =>
             {
                 var (rd, c, a, row) = r.Vars<string, string, string, string>("rd", "c", "a", "row");
@@ -580,15 +551,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 var e = r.Var<ReadingEvaluator>("e");
                 r.When(Evaluators.Of(rd, e, row), a.Is(RawReads.Of(rd, c, k)));
                 r.Then(Evaluators.Of(Compute.Of(rd, c, PredicateAtom.InColumn), e, row));
-            });
-
-            reads.DefineRule("a raw column no row measured is evaluated as the reading through every column is", r =>
-            {
-                var (rd, c, a, row) = r.Vars<string, string, string, string>("rd", "c", "a", "row");
-                var (k, u) = r.Vars<CosmosValueClass, string>("k", "u");
-                var e = r.Var<ReadingEvaluator>("e");
-                r.When(Evaluators.Of(rd, e, row), a.Is(RawReads.Of(rd, c, k)), UnionColumn.Of(u));
-                r.Then(Evaluators.Of(Compute.Of(rd, u, PredicateAtom.InColumn), e, row));
             });
         }
 

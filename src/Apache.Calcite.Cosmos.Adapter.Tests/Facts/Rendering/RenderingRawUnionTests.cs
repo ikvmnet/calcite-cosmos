@@ -32,9 +32,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// key of the reading through that column alone (rawtyped), each the rules' answer for that column, and nothing else:
         /// every class a column states, an absent path its own (F3), beside each literal it is compared beside, and beside a
         /// parameter, a comparison's key with no literal's class, the column's answers beside every class it is beside
-        /// joined. A column no row measured (<see cref="PredicateAtom.UnionColumns"/>, which names none) would answer a
-        /// literal's key as the union does and a parameter's as the column a row says it answers one as (parameteras). Both
-        /// lattices keep their laws over the answers and unions S gives.
+        /// joined, and a parameter's key as the column a row says it answers one as too (parameteras). Both lattices keep
+        /// their laws over the answers and unions S gives.
         /// </summary>
         [Fact]
         public void TheUnionIsEveryKeysColumnsJoined()

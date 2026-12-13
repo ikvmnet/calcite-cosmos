@@ -119,15 +119,6 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         public static readonly IReadOnlyList<string> RawColumns = ["VARIANT", "ANY", "VARCHAR", "CHAR"];
 
         /// <summary>
-        /// The columns a raw value is read through that no row measured, each read as the measured columns' union until one
-        /// does: none. S's rules give each the union's rows (rawtyped).
-        /// </summary>
-        public static readonly IReadOnlyList<string> UnionColumns = [];
-
-        /// <summary>Every column a raw value is read through: the measured ones, and those read as their union.</summary>
-        public static IEnumerable<string> Columns => RawColumns.Concat(UnionColumns);
-
-        /// <summary>
         /// Returns a reader read through one raw column: <c>raw:VARIANT</c> for <c>raw</c>, <c>cast:VARCHAR:raw:ANY</c> for
         /// <c>cast:VARCHAR:raw</c>. The raw reading is always innermost, so the column is the reader's last segment.
         /// </summary>
@@ -139,7 +130,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>The raw column a reader is read through, or <c>null</c> for a reader naming none.</summary>
         public static string? ColumnOf(string reader)
         {
-            foreach (var column in Columns)
+            foreach (var column in RawColumns)
                 if (reader == RawReader + ":" + column || reader.EndsWith(":" + RawReader + ":" + column, StringComparison.Ordinal))
                     return column;
 

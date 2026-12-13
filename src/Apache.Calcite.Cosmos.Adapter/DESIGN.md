@@ -8152,7 +8152,8 @@ plan admits reads it since the switch (g16).
 reading the facts graph reads as Calcite does beside a literal of a class (`CosmosAxiom.ExactReadings`): the text
 accessor, `RETURNING BOOLEAN`, a cast of the accessor to an integer type and a type test beside any, the raw value
 beside no number literal, read through a column a row measured, a `VARIANT`, an `ANY` or a `VARCHAR` column, or through
-those columns' union, which the accessor re-typed `ANY` and an item chain read. `PredicateAtom.ReadExactly` looks an
+the union of every column a row measured, which the accessor re-typed `ANY` and an item chain read, a `CHAR` column's
+answers joined there as a `VARCHAR`'s are, alike. `PredicateAtom.ReadExactly` looks an
 atom up by its whole reading, a raw value with the column it is read through, so a field typed `CHAR`, whose column the
 row does not name, is coarse: no later round's stratum, deletion, lowering or arm rests on it
 (`CosmosOracleTests.ACharFieldIsReadCoarselyUntilNamedExact`), though its own row measures how Calcite reads it (*A
@@ -11446,10 +11447,7 @@ plan digests and the census were byte-equal to the parent's.
   where it kept them to one that reads a path; whether one is an atom is `testreads`', which named no call's reading
   until the raises step's `call` row, whose test raises over every value (*A test carries its reading's raise (raises)*).
 - **A `CHAR` field.** Where places are read the loader names the column a declared field's type names, `CHAR` among
-  them, and each column is read by its rows. A column no row measured would be read as the measured columns' union
-  (`unioncolumn`): its truths on each key (`rawunion`), what it reads each class as (`readerrows`), its strictness and
-  its order the union's reading's, and its cuts the union's (`ReaderEdgesTable`). `PredicateAtom.UnionColumns` names
-  none, a `CHAR` column being read by its own row (*A `CHAR` column holds the string the reader read*, above).
+  them, and each column is read by its own rows (*A `CHAR` column holds the string the reader read*, above).
 
 **What did not move.** Which test a `LIKE` is proposed as, and `JSON_QUERY` under a null test, which changed four
 census lines, moved with h15's first commit, and F's own verdict over `readsexactly`, rules over a conjunct's atoms in

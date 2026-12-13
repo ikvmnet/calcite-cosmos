@@ -357,8 +357,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             var cast = PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader);
             (rows.Reads.Count, rows.Beside.Count, rows.Compiles.Count, rows.AsType.Count, rows.Across.Count).Should().Be((64, 20, 40, 8, 6));
             rows.Reads.Select(r => (r.Reading, r.Column, r.Kind)).Should().OnlyHaveUniqueItems();
-            rows.Columns.Should().BeEquivalentTo(PredicateAtom.RawColumns, "every column a raw value is read through is a row's (PredicateAtom.UnionColumns is empty)");
-            PredicateAtom.UnionColumns.Should().BeEmpty();
+            rows.Columns.Should().BeEquivalentTo(PredicateAtom.RawColumns, "every column a raw value is read through is a row's");
             rows.Reads.Where(r => r.Kind is Class.Null or Class.Absent).Should().HaveCount(16).And.OnlyContain(r => r.Answer == CosmosCalciteReading.Null,
                 "a stored null and an absent path are SQL null in each column, read and cast alike (F3)");
 
