@@ -1192,9 +1192,8 @@ q	provider, the document	projection	CAST	1	0	computed in Calcite	not asked	2
 q	provider, the document	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
 q	provider, the document	projection	CLR_ST_GEOG_DISTANCE	2	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
 q	provider, the document	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
+q	provider, the document	projection	JSON_QUERY	5	0	computed in Calcite	not asked	2
 q	provider, the document	projection	JSON_QUERY	5	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_QUERY'.	1
 q	provider, the document	projection	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
 q	provider, the document	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-q	provider, the document	statement		0	0	fails to plan	CalciteContextException: From line 1, column 61 to line 1, column 106	1
-q	provider, the document	statement		0	0	fails to plan	CalciteContextException: From line 1, column 80 to line 1, column 141	1
 q	provider, the document	statement		0	0	fails to plan	CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].	1

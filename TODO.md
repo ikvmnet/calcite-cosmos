@@ -971,6 +971,13 @@ already refused for that reason under *Geography*.
   join's other side; the census records each key a plan's lookup join rule was asked of.
 - **The window functions** are recorded as computed in Calcite, since the adapter has no window node, and are placed
   nowhere.
+- **The provider's padded list, planned as a connection plans it.** The census's pull-request pass plans the provider
+  corpus through the planner harness, which holds no in-process rule for a union or for values, so the list padded to
+  twenty cast parameters, which Calcite turns into a join with a union of one-row values, is recorded as failing to
+  plan, over the view and over the document. A connection plans it, as a lookup join over the view and as an in-process
+  semi-join over the document, and the census writer's gate-size table, which explains the corpus through a connection
+  too, records that. The harness is the one the digests plan through, so it gains those rules where the digests may
+  move.
 
 ### Temporal — *large, and the representation is discovered rather than stated*
 

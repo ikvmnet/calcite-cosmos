@@ -135,11 +135,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
             yield return Where(15, "a product with a cast parameter", true, "{Price} * CAST(? AS DECIMAL(19, 4)) > CAST(? AS DECIMAL(19, 4))");
             yield return Where(15, "a sum with a cast parameter", true, "{Stock} + CAST(? AS INTEGER) < CAST(? AS INTEGER)");
 
-            // 16. Traversals.
+            // 16. Traversals. Over the document the array is read as one, as the view reads it: the JSON text JSON_QUERY
+            // returns otherwise is no collection, and Calcite's validator refuses to unnest it.
+            var tags = way == ProviderSchema.Document ? "JSON_QUERY(\"p\".\"DOC\", 'strict $.Tags' RETURNING VARCHAR ARRAY)" : Columns("{Tags}");
             yield return new($"16: a traversal with its ordinality, {way}", 16, way, 0, false,
-                $"SELECT {Columns("{Id}")}, \"t\".\"value\", \"t\".\"ordinality\" FROM {ProviderSchema.From(way)} CROSS JOIN UNNEST({Columns("{Tags}")}) WITH ORDINALITY AS \"t\"(\"value\", \"ordinality\")");
+                $"SELECT {Columns("{Id}")}, \"t\".\"value\", \"t\".\"ordinality\" FROM {ProviderSchema.From(way)} CROSS JOIN UNNEST({tags}) WITH ORDINALITY AS \"t\"(\"value\", \"ordinality\")");
             yield return new($"16: an outer traversal, {way}", 16, way, 0, false,
-                $"SELECT {Columns("{Id}")}, \"t\".\"value\" FROM {ProviderSchema.From(way)} LEFT JOIN UNNEST({Columns("{Tags}")}) AS \"t\"(\"value\") ON TRUE");
+                $"SELECT {Columns("{Id}")}, \"t\".\"value\" FROM {ProviderSchema.From(way)} LEFT JOIN UNNEST({tags}) AS \"t\"(\"value\") ON TRUE");
 
             // The conjunctions lines 23p and 25p measure: one to three, and five to seven, conditions each comparing with a cast parameter.
             foreach (var k in new[] { 1, 2, 3, 5, 6, 7 })
