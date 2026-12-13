@@ -230,10 +230,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             try
             {
                 expression = TranslateConjunct(node);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "conjunct", node, "written", null);
+
                 return true;
             }
-            catch (CosmosTranslationException)
+            catch (CosmosTranslationException e)
             {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "conjunct", node, "refused", e.Message);
+
                 expression = null;
                 return false;
             }
@@ -263,10 +269,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             try
             {
                 expression = TranslateValue(node);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "value", node, "written", null);
+
                 return true;
             }
-            catch (CosmosTranslationException)
+            catch (CosmosTranslationException e)
             {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "value", node, "refused", e.Message);
+
                 expression = null;
                 return false;
             }
@@ -2621,10 +2633,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             try
             {
                 expression = TranslateProjection(node, out reading);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "projection", node, "written", null);
+
                 return true;
             }
-            catch (CosmosTranslationException)
+            catch (CosmosTranslationException e)
             {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "projection", node, "refused", e.Message);
+
                 expression = null;
                 reading = CosmosReading.Typed;
                 return false;
@@ -4621,6 +4639,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is null)
                 throw new ArgumentNullException(nameof(node));
 
+            try
+            {
+                var text = Rank(node);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "rank", node, "written", null);
+
+                return text;
+            }
+            catch (CosmosTranslationException e)
+            {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "rank", node, "refused", e.Message);
+
+                throw;
+            }
+        }
+
+        /// <summary>Writes a scoring function for <see cref="TranslateRank"/>.</summary>
+        string Rank(RexNode node)
+        {
             if (IsScoringFunction(node) == false)
                 throw new CosmosTranslationException("An ORDER BY RANK clause takes a scoring function.");
 

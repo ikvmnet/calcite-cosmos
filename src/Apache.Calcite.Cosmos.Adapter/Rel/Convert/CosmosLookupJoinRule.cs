@@ -247,12 +247,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
             // The form C# would write: the path the key column reads, equal to the key's parameter.
             if (statement.Statement.Conjuncts is not [SqlPredicate.Compare { Op: SqlPredicate.Compare.Equal, Left.PathRead: { } path, Right: SqlValue.Parameter parameter }])
+            {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.LookupJoin, "key", condition, "unrestricted", "the key reads no path");
+
                 return null;
+            }
 
             var left = SqlValue.Spell(path);
-            return statement.Claims(0, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, left, PlaceSpellings.Parameter(parameter.Ordinal))) is null
+            var restricted = statement.Claims(0, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, left, PlaceSpellings.Parameter(parameter.Ordinal))) is null
                 ? null
                 : statement.Print(0, ServiceForm.BareOf(left), new CosmosParameterList());
+            if (Metadata.CosmosOccurrenceCapture.Armed)
+                Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.LookupJoin, "key", condition, restricted is null ? "unrestricted" : "restricted", restricted is null ? "the graph proves no restriction" : null);
+
+            return restricted;
         }
 
         /// <summary>

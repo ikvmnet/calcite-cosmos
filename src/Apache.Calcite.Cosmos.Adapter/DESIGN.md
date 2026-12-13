@@ -8184,6 +8184,33 @@ is named by a row or says why no Calcite expression stands for it.
 measurements decide it, and until a measured row says a form answers as Calcite does, the spelling table and the
 rendering graph decide as they did.
 
+**What a connection hands the adapter is read off a connection.** A call built with `RexBuilder.makeCall` is not always
+what reaches a rule: conversion rewrites many operators through its convertlet table, and the planner rewrites what
+conversion wrote, `SUM` into a choice over `$SUM0` among them. So each operator's sample is also written as SQL over the
+probe's row, read off a Cosmos table as a model's view reads a document, with the function library its operator comes
+from, and explained, never run, through a real connection; what conversion wrote is read off `Hook.CONVERTED`, and what
+planning chose off the nodes Volcano chose, the root read off the planner's root set since Volcano tells every chosen
+node but that one. Each is written as a template over operator keys, a field, a literal and a parameter, and the
+crossing's `delivered` column is `itself` where both keep a call of the key at the root of each expression, and otherwise
+what planning wrote, or why the sample delivers nothing.
+
+**What today's path decides for every operator is held to a snapshot** (`OperatorCompletenessTests`). Each scalar
+operator's calls are placed as a filter places a call, read by the production loader and asked of the rendering graph
+and the translator through the production statement, under a declaration that types each path the probe's row reads:
+at the pull request's size its smallest-arity sample as a whole conjunct where it answers a boolean, beneath a `NOT`, as
+a comparand against a literal and beneath `IS NULL`, and each aggregate's first sample grouped and ungrouped; at the
+gate's, every call the probe builds, also as a `CASE`'s condition and arms, against a parameter and beneath an `OR`
+beside a call of no Cosmos form, and every aggregate sample with each modifier Calcite builds it with. Each line records
+the loader's term, the graph's answer, the translator's and the decision, and the snapshot,
+`Tests/Coverage/operator-decisions.tsv` and at the gate `operator-decisions-full.tsv`, is all the test asserts until the
+graph reads every operator: a decision a commit changes shows in its diff. The graph's generation is built before
+anything is asked, so a decline by the oracle's wait fails the test rather than enter the table. An operator the probe
+builds no call of is listed as owed, and a window function as computed in Calcite, since the adapter has no window node.
+`operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where it has no Cosmos
+form, and otherwise the rows of each function a candidate names, with the pull request that measures them. The types
+the probe draws values of are among the types the adapter reads (`CosmosReadableTypes`, computed from `CosmosJson.CanRead`
+over Calcite's own list), and those it holds no field of are owed.
+
 ### Ownership, the reading precision, and generate mode's run
 
 **Who owns a conjunct is read off the IR, never off S's answer.** `RenderingFamily.Owns` holds a conjunct with no opaque
@@ -12980,6 +13007,23 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   the last key, and an extreme read again to the first anchor through the merge is Calcite's. The checker's
   own test plants each family. `CosmosOrderMergeMeasurementTests` measures the merge itself, on a container with two
   physical partitions that the caller names; it creates none, and skips without one.
+- **The census counts occurrences, not pushes** (`Tests/Coverage/OccurrenceCensus.cs`). A comparison of plans says
+  what changed; it does not say what was left in process, or why. The census walks every chosen plan of its sources and
+  records each call node of each expression: its position, its operator's key, arity and depth, and the decision that
+  survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
+  graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite
+  otherwise, with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's or the
+  sort's answer, or none heard. The sites tell a capture (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a
+  test arms it for its flow, so planning is unchanged. A residual whose expressions Calcite's simplifier merged can hold
+  a conjunct with fewer casts than the one a site was asked of, and is matched to it with every cast left out. On every
+  run the census rides the rendering check's one pass over the digests' statements and the partition run's first 200,
+  beside A2's count of the expressions each corpus statement registers, and plans the provider corpus once: the shapes
+  a provider that casts its parameters submits, both ways it reads an entity, over a model view and over the document.
+  Its table, `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a
+  decision a commit changes for any occurrence, what the loader dropped and the translator refused among them, shows
+  in its diff. At the gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite
+  planned on an emulator with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes
+  its chosen nodes' occurrences, and the provider corpus explained through a connection.
 
 ---
 

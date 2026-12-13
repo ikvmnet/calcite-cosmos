@@ -44,8 +44,11 @@
              record is of printed forms, not the registry's rows, and is kept beside them unread. -->
         <EmbeddedResource Include="Measurements\Runs\*.tsv" Exclude="Measurements\Runs\*-conformance.tsv" LogicalName="Runs/%(Filename)%(Extension)" />
         <EmbeddedResource Include="Measurements\Runs\Emulator\*.tsv" LogicalName="EmulatorRuns/%(Filename)%(Extension)" />
-        <!-- The operators the running Calcite holds, as the universe's test compares them. -->
+        <!-- The operators the running Calcite holds, and the snapshots the completeness probe and the census compare
+             their tables with. -->
         <EmbeddedResource Include="Coverage\*.tsv" LogicalName="Coverage/%(Filename)%(Extension)" />
+        <!-- The registered expressions of each corpus statement, as the baseline's test compares them. -->
+        <EmbeddedResource Include="Planning\*.tsv" LogicalName="Planning/%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>

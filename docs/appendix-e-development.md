@@ -284,6 +284,39 @@ translator's own mutation line went with the switch: its faults are planted in t
   timed ones run in Release, a fact a process, with `-showLiveOutput`: read the figures beside the
   machine's load.
 
+### The completeness probe and the census
+
+Three snapshots under `Tests/Coverage` hold what the adapter decides today, and each test fails, with the diff, when a
+change moves a line, so a commit shows every decision it changes:
+
+- `OperatorCompletenessTests.EveryOperatorCalciteHoldsIsDecidedByTheGraph` places every operator Calcite holds as a
+  filter places a call and records what the loader, the rendering graph and the translator decide, beside the shape a
+  connection delivers the operator as: `operator-decisions.tsv` on every run, and `operator-decisions-full.tsv`, every
+  call at every position, where `COSMOS_PARTITION_GATE=1`. The full probe takes about 16 minutes.
+- `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every expression node of every chosen plan of the digests'
+  statements, the partition run's first 200 and the provider corpus, with the decision that survived planning and its
+  reason: `occurrence-decisions.tsv`.
+- `RegisteredExpressionsTests.NoCorpusStatementRegistersATenthMore` holds each corpus statement's planner to a tenth
+  more registered expressions than `Tests/Planning/registered-expressions.tsv`.
+
+A change that moves a decision on purpose regenerates the files and commits them with the change. The writers are
+explicit, and each writes to the folder or file its variable names, `TestResults` otherwise:
+
+```sh
+Apache.Calcite.Cosmos.Adapter.Tests.exe -explicit only \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OperatorCompletenessTests.WriteOperatorDecisions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OccurrenceCensusTests.WriteOccurrenceDecisions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Planning.RegisteredExpressionsTests.WriteRegisteredExpressions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OperatorCrossingWriter.WriteOperatorCrossing
+```
+
+`COSMOS_OPERATOR_DECISIONS` names the probe's folder, `COSMOS_OCCURRENCE_DECISIONS`, `COSMOS_REGISTERED_EXPRESSIONS` and
+`COSMOS_OPERATOR_CROSSING` the other files. With `COSMOS_PARTITION_GATE=1` the census writer adds the full sources beside
+the table, among them the suite's own plans: run the suite once with `COSMOS_OCCURRENCE_CAPTURE` naming a file, which
+every planner of the process appends its chosen plans' occurrences to, and name that file in `COSMOS_OCCURRENCE_SUITE`.
+`RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded` times the provider corpus's statements that compare with
+a cast parameter, as `EachShapeIsWithinItsLine` times the corpus's.
+
 ### Generated soundness checks
 
 Some tests draw their cases at random from a fixed seed, and run a CI-sized number of them with every

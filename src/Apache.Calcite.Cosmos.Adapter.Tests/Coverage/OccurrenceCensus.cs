@@ -1,0 +1,381 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+
+using Apache.Calcite.Cosmos.Adapter.Metadata;
+using Apache.Calcite.Cosmos.Adapter.Rel;
+using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd;
+using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus;
+using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
+using Apache.Calcite.Cosmos.Adapter.Tests.Planning;
+
+using org.apache.calcite.rel;
+using org.apache.calcite.rel.core;
+using org.apache.calcite.rex;
+
+namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
+{
+
+    /// <summary>
+    /// The census (<c>DESIGN.md</c>, <i>Differential testing</i>): every expression node of every chosen plan of its sources,
+    /// each with the decision that survived planning and the reason, read off the plan and off what the plan's sites told
+    /// <see cref="CosmosOccurrenceCapture"/> while it was planned.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>The unit is an occurrence</b>, not a push: a filter's conjunct, a projected expression, an aggregate call and a
+    /// join's condition each hold one occurrence a call node, with its operator's key, arity and depth, so that what the
+    /// loader dropped and the translator refused is counted beside what was sent. A pushed filter's conjunct is sent where
+    /// the rendering graph printed it and written by the translator where it admitted the translator's text; a conjunct
+    /// left in process is rechecked where the split sent its weakening, and computed in Calcite otherwise, with the reason
+    /// its sites gave: the graph's verdict, or the translator's refusal, or none heard.
+    /// </para>
+    /// <para>
+    /// <b>The sources on the <c>any</c> leg</b> ride passes that already run: the rendering check's pass over the digests'
+    /// statements and the partition run's (<see cref="RenderingCheckRun.PerPullRequest"/>), the partitions held to the pull
+    /// request's 200 predicates whatever the leg, and the provider corpus's one planning pass (<see cref="Provider"/>). The
+    /// suite's sources run at the gate (<see cref="OccurrenceSuiteCapture"/>).
+    /// </para>
+    /// </remarks>
+    internal static class OccurrenceCensus
+    {
+
+        /// <summary>The decisions an occurrence takes today.</summary>
+        public const string Sent = "sent", Rechecked = "rechecked", WrittenByTheTranslator = "written by the translator", Pushed = "pushed", ComputedInCalcite = "computed in Calcite",
+            FailsToPlan = "fails to plan";
+
+        /// <summary>The reason given where no site was heard asking about an expression.</summary>
+        public const string NotAsked = "not asked";
+
+        /// <summary>The positions an expression stands in.</summary>
+        public const string Conjunct = "filter", Projection = "projection", AggregateCall = "aggregate", JoinCondition = "join";
+
+        /// <summary>What a decline by the oracle's wait says, which the census never records: it fails.</summary>
+        public const string WaitDecline = "no generation within";
+
+        /// <summary>The census's header.</summary>
+        public const string Header = "source\tinput\tposition\tkey\tarity\tdepth\tdecision\treason\tcount";
+
+        /// <summary>
+        /// The provider corpus planned once in a process, each statement in a flow armed for the capture, in a reasoning of
+        /// its own whose build is awaited first: its occurrences, source <c>q</c>.
+        /// </summary>
+        public static readonly Lazy<IReadOnlyList<Occurrence>> Provider = new(() =>
+        {
+            var reasoning = TestReasoning.Own();
+            return [.. ProviderStatements.All.SelectMany(statement => Planned("q", "provider, " + statement.Way, () => ProviderSchema.Plan(statement.Sql, reasoning)))];
+        });
+
+        /// <summary>
+        /// The pull request's table: the rendering check's pass, its partitions held to the pull request's predicates, and the
+        /// provider corpus.
+        /// </summary>
+        public static IReadOnlyList<Occurrence> PullRequest()
+        {
+            var partitions = CosmosDifferentialTests.PartitionStatements(CosmosDifferentialTests.DefaultPartitionedPredicates).Count;
+            var run = RenderingCheckRun.PerPullRequest.Value;
+            return [.. run.Occurrences.Where(o => o.Occurrence.Source != "c" || o.Index < partitions).Select(o => o.Occurrence).Concat(Provider.Value)];
+        }
+
+        /// <summary>
+        /// Plans a statement in a flow armed for the capture and for the rendering capture, whose weakenings say which
+        /// conjuncts the split rechecks, and walks its chosen plan; a statement that does not plan is one occurrence saying so.
+        /// </summary>
+        public static IReadOnlyList<Occurrence> Planned(string source, string input, Func<RelNode> plan)
+        {
+            var heard = new OccurrenceRecorder();
+            var rendering = new RenderingRecorder();
+            RelNode planned;
+            using (heard.Arm())
+            using (rendering.Arm())
+                try
+                {
+                    planned = plan();
+                }
+                catch (Exception e)
+                {
+                    return [Failed(source, input, e)];
+                }
+
+            return Walk(source, input, planned, heard.Heard, WeakenedOf(rendering));
+        }
+
+        /// <summary>
+        /// The provider corpus explained through a connection, as a provider's own statements reach the adapter, the model
+        /// view named rather than inlined: each statement's occurrences, read off the nodes Volcano chose (<see cref="ChosenNodes"/>),
+        /// which hold its sets as inputs, so that a pushed filter's conjuncts are read as its sites told them.
+        /// </summary>
+        public static IReadOnlyList<Occurrence> ThroughAConnection()
+        {
+            var reasoning = TestReasoning.Own();
+            using var connection = ProviderSchema.DataSource(reasoning).CreateConnection();
+            connection.Open();
+            var occurrences = new List<Occurrence>();
+            foreach (var statement in ProviderStatements.All)
+            {
+                var input = "provider through a connection, " + statement.Way;
+                var sql = statement.Sql.Replace(ProviderSchema.From(ProviderSchema.View), ProviderSchema.From(ProviderSchema.View, connection: true), StringComparison.Ordinal);
+                var heard = new OccurrenceRecorder();
+                var rendering = new RenderingRecorder();
+                var chosen = new ChosenNodes();
+                Exception? failure = null;
+                using (heard.Arm())
+                using (rendering.Arm())
+                using (org.apache.calcite.runtime.Hook.PLANNER.addThread(chosen))
+                    try
+                    {
+                        using var command = connection.CreateCommand();
+                        command.CommandText = "EXPLAIN PLAN FOR " + sql;
+                        command.ExecuteScalar();
+                    }
+                    catch (Exception e)
+                    {
+                        failure = e;
+                    }
+
+                if (failure is not null || chosen.Nodes.Count == 0)
+                {
+                    occurrences.Add(Failed("q", input, failure ?? new InvalidOperationException("no plan was chosen")));
+                    continue;
+                }
+
+                var said = Said(heard.Heard);
+                var weakened = WeakenedOf(rendering);
+                occurrences.AddRange(chosen.Nodes.SelectMany(node => Node("q", input, node, said, weakened, Heard)));
+            }
+
+            return occurrences;
+        }
+
+        /// <summary>
+        /// The conjuncts whose weakening the split sent, which the plan keeps in process as their recheck, each by its digest and
+        /// by its digest with every cast left out (<see cref="Said"/>).
+        /// </summary>
+        public static IReadOnlySet<string> WeakenedOf(RenderingRecorder rendering) =>
+            rendering.Records.Where(r => r.Site == 3).Select(r => (RexNode)r.Statement.Conjuncts[r.Conjunct]).SelectMany(c => new[] { c.toString(), UncastKey + Uncast(c) }).ToHashSet(StringComparer.Ordinal);
+
+        /// <summary>The occurrence of a statement that did not plan.</summary>
+        public static Occurrence Failed(string source, string input, Exception e) => new(source, input, "statement", "", 0, 0, FailsToPlan, PlanDigests.Failure(e));
+
+        /// <summary>
+        /// Every occurrence of a chosen plan: each node from the root, left to right, a pushed filter's conjuncts read off the
+        /// statement the implementor renders from.
+        /// </summary>
+        public static IReadOnlyList<Occurrence> Walk(string source, string input, RelNode planned, IReadOnlyList<OccurrenceHeard> heard, IReadOnlySet<string> weakened)
+        {
+            var said = Said(heard);
+            var occurrences = new List<Occurrence>();
+            foreach (var node in PlanDigests.Subtrees(planned, _ => true, descend: true))
+                occurrences.AddRange(Node(source, input, node, said, weakened, Implemented));
+
+            return occurrences;
+        }
+
+        /// <summary>
+        /// The occurrences one node holds, its inputs apart: what a plan's walk reads at each node, and what the suite's capture
+        /// reads of each node Volcano chose, whose inputs are its sets.
+        /// </summary>
+        public static IEnumerable<Occurrence> Node(string source, string input, RelNode node, ILookup<string, OccurrenceHeard> said, IReadOnlySet<string> weakened,
+            Func<CosmosFilter, ILookup<string, OccurrenceHeard>, IEnumerable<(RexNode Conjunct, string Decision, string Reason)>> pushed)
+        {
+            IEnumerable<Occurrence> Of(RexNode top, string position, string decision, string reason) => Expand(source, input, top, position, decision, reason);
+            IEnumerable<Occurrence> InProcess(RexNode condition, string position) => CosmosFilterStatement.ConjunctsOf(condition).SelectMany(c =>
+                weakened.Contains(c.toString()) || weakened.Contains(UncastKey + Uncast(c)) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(said, c)));
+
+            switch (node)
+            {
+                case CosmosFilter filter:
+                    return pushed(filter, said).SelectMany(p => Of(p.Conjunct, Conjunct, p.Decision, p.Reason));
+                case Filter filter:
+                    return InProcess(filter.getCondition(), Conjunct);
+                case Project project when node is CosmosRel:
+                    return project.getProjects().toArray().Cast<RexNode>().SelectMany(e => Of(e, Projection, WrittenByTheTranslator, ""));
+                case Project project:
+                    return project.getProjects().toArray().Cast<RexNode>().SelectMany(e => Of(e, Projection, ComputedInCalcite, ReasonOf(said, e)));
+                case Calc calc:
+                {
+                    var program = calc.getProgram();
+                    var condition = program.getCondition() is { } c ? InProcess(program.expandLocalRef(c), Conjunct) : [];
+                    return condition.Concat(program.getProjectList().toArray().Cast<RexLocalRef>().Select(program.expandLocalRef)
+                        .SelectMany(e => Of(e, Projection, ComputedInCalcite, ReasonOf(said, e))));
+                }
+                case Aggregate aggregate:
+                    return aggregate.getAggCallList().toArray().Cast<org.apache.calcite.rel.core.AggregateCall>().Select(call => new Occurrence(source, input, AggregateCall,
+                        CosmosOperatorKey.Of(call.getAggregation()), call.getArgList().size(), 0, node is CosmosRel ? Pushed : ComputedInCalcite,
+                        node is CosmosRel ? "" : ReasonOf(said, call.toString())));
+                case Join join:
+                    return InProcess(join.getCondition(), JoinCondition);
+                default:
+                {
+                    var collector = new TopLevel();
+                    node.accept(collector);
+                    var position = node.getRelTypeName().ToLowerInvariant();
+                    return collector.Expressions.SelectMany(e => node is CosmosRel ? Of(e, position, WrittenByTheTranslator, "") : Of(e, position, ComputedInCalcite, ReasonOf(said, e)));
+                }
+            }
+        }
+
+        /// <summary>
+        /// A pushed filter's conjuncts, read off the statement the implementor renders it from: sent where the rendering graph
+        /// printed it, written by the translator where it admitted the translator's text, and computed in Calcite otherwise.
+        /// </summary>
+        static IEnumerable<(RexNode, string, string)> Implemented(CosmosFilter filter, ILookup<string, OccurrenceHeard> said)
+        {
+            if (PlannerHarness.TableOf(filter) is not CosmosTable table)
+                return Heard(filter, said);
+
+            var rexBuilder = filter.getCluster().getRexBuilder();
+            var implementor = new CosmosImplementor(rexBuilder, table.Container);
+            try
+            {
+                implementor.Visit(filter.getInput());
+            }
+            catch (Exception)
+            {
+                return Heard(filter, said);
+            }
+
+            var statement = CosmosFilterStatement.Of(filter.Sent(implementor), implementor.Fields, implementor.Readings, table.Container, rexBuilder, implementor.RootAlias);
+            var decided = Enumerable.Range(0, statement.Conjuncts.Count).Select(i => (statement.Conjuncts[i], statement.IsAdmitted(i)
+                ? statement.Form(i) is not null ? Sent : WrittenByTheTranslator
+                : ComputedInCalcite, statement.IsAdmitted(i) ? "" : ReasonOf(said, statement.Conjuncts[i]))).ToList();
+            GC.KeepAlive(statement);
+            return decided;
+        }
+
+        /// <summary>
+        /// A pushed filter's conjuncts as its sites told them, where no implementor reads its input: sent where the graph
+        /// proved one, written by the translator where it wrote one, and sent otherwise, as the filter sends it.
+        /// </summary>
+        public static IEnumerable<(RexNode, string, string)> Heard(CosmosFilter filter, ILookup<string, OccurrenceHeard> said) =>
+            CosmosFilterStatement.ConjunctsOf(filter.getCondition()).Select(c => (c,
+                said[c.ToString()].Any(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome == "written by the translator") ? WrittenByTheTranslator : Sent, ""));
+
+        /// <summary>One occurrence for each call node of an expression, the expression's own at depth 0, outermost first.</summary>
+        static IEnumerable<Occurrence> Expand(string source, string input, RexNode top, string position, string decision, string reason)
+        {
+            var found = new List<Occurrence>();
+            void Visit(RexNode node, int depth)
+            {
+                switch (node)
+                {
+                    case RexCall call:
+                        found.Add(new(source, input, position, CosmosOperatorKey.Of(call.getOperator()), call.getOperands().size(), depth, decision, reason));
+                        foreach (var operand in call.getOperands().toArray().Cast<RexNode>())
+                            Visit(operand, depth + 1);
+                        break;
+                    case RexFieldAccess access:
+                        Visit(access.getReferenceExpr(), depth + 1);
+                        break;
+                }
+            }
+
+            Visit(top, 0);
+            return found;
+        }
+
+        /// <summary>
+        /// What the sites told, by each expression's digest and, apart, by its digest with every cast left out: Calcite's
+        /// simplifier drops a cast of a cast when a program's expressions are merged into a residual's, so that the residual a
+        /// plan holds can read a conjunct a site was asked of with fewer casts.
+        /// </summary>
+        public static ILookup<string, OccurrenceHeard> Said(IEnumerable<OccurrenceHeard> heard) =>
+            heard.SelectMany(h => new[] { (Key: h.Digest, Heard: h), (Key: UncastKey + h.Uncast, Heard: h) }).ToLookup(p => p.Key, p => p.Heard, StringComparer.Ordinal);
+
+        /// <summary>The prefix of a key <see cref="Said"/> files an expression under by its digest with every cast left out.</summary>
+        const string UncastKey = "uncast: ";
+
+        /// <summary>An expression's digest with every cast left out, its operands' in its place.</summary>
+        public static string Uncast(RexNode node) => node switch
+        {
+            RexCall call when call.getKind() == org.apache.calcite.sql.SqlKind.CAST => Uncast((RexNode)call.getOperands().get(0)),
+            RexCall call => call.getOperator().getName() + "(" + string.Join(", ", call.getOperands().toArray().Cast<RexNode>().Select(Uncast)) + ")",
+            _ => node.toString(),
+        };
+
+        /// <summary>
+        /// Why an expression stayed in process, as its sites told it of the expression, or where none told of it, of the
+        /// expression with every cast left out (<see cref="Said"/>).
+        /// </summary>
+        public static string ReasonOf(ILookup<string, OccurrenceHeard> said, RexNode node) =>
+            said.Contains(node.toString()) ? ReasonOf(said, node.toString()) : ReasonOf(said, UncastKey + Uncast(node));
+
+        /// <summary>
+        /// Why an expression stayed in process, as its sites told it: the graph's verdict where it was asked, the translator's
+        /// refusal where it was, the aggregate rule's or the sort's answer; or that nothing asked about it.
+        /// </summary>
+        public static string ReasonOf(ILookup<string, OccurrenceHeard> said, string digest)
+        {
+            var heard = said[digest].ToList();
+            if (heard.Count == 0)
+                return NotAsked;
+
+            if (heard.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome is not ("written by the translator" or "refused by the translator")) is { } graph)
+                return "the graph: " + graph.Outcome + (graph.Reason is { } why ? ", " + Line(why) : "");
+            if (heard.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Translator && h.Outcome == "refused") is { } refusal)
+                return "the translator's refusal: " + Line(refusal.Reason ?? "");
+
+            var last = heard[^1];
+            return last.Site + ": " + last.Outcome + (last.Reason is { } reason ? ", " + Line(reason) : "");
+        }
+
+        /// <summary>A reason's first line, at most 200 characters.</summary>
+        static string Line(string text)
+        {
+            var line = text.Split('\n')[0].TrimEnd('\r').Replace('\t', ' ');
+            return line.Length <= 200 ? line : line[..200];
+        }
+
+        /// <summary>The census as a table: one line for each source, input, position, key, arity, depth, decision and reason, with its count, ordered.</summary>
+        public static IReadOnlyList<string> Table(IEnumerable<Occurrence> occurrences) =>
+            [.. occurrences.GroupBy(o => o).Select(g => string.Join('\t', g.Key.Source, g.Key.Input, g.Key.Position, g.Key.Key, g.Key.Arity.ToString(CultureInfo.InvariantCulture),
+                g.Key.Depth.ToString(CultureInfo.InvariantCulture), g.Key.Decision, g.Key.Reason, g.Count().ToString(CultureInfo.InvariantCulture))).Order(StringComparer.Ordinal)];
+
+        /// <summary>The census's counts by decision and source, as a pull request's body reports them.</summary>
+        public static IEnumerable<string> Counts(IEnumerable<Occurrence> occurrences)
+        {
+            var list = occurrences.ToList();
+            foreach (var source in list.GroupBy(o => o.Source).OrderBy(g => g.Key, StringComparer.Ordinal))
+                yield return $"{source.Key}: {source.Count()} occurrences; " + string.Join(", ", source.GroupBy(o => o.Decision).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+                    .Select(g => $"{g.Key} {g.Count()}"));
+        }
+
+        /// <summary>
+        /// The provider corpus's gap: how many of its conditions compare with a cast parameter, and how many of those the
+        /// rendering graph was asked of, read off the occurrences' reasons and decisions.
+        /// </summary>
+        public static string Gap(IEnumerable<Occurrence> occurrences)
+        {
+            var provider = occurrences.Where(o => o.Source == "q" && o.Position == Conjunct && o.Depth == 0).ToList();
+            var asked = provider.Count(o => o.Decision == Sent || o.Reason.StartsWith("the graph: ", StringComparison.Ordinal));
+            var text = new StringBuilder($"the provider corpus: {provider.Count} conditions at the root of a filter; {asked} of them sent by the graph or asked of it; ");
+            text.Append(string.Join(", ", provider.GroupBy(o => o.Decision).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}")));
+            return text.ToString();
+        }
+
+        /// <summary>Collects a node's top-level expressions, descending into none.</summary>
+        sealed class TopLevel : RexShuttle
+        {
+
+            public List<RexNode> Expressions { get; } = [];
+
+            public override RexNode visitCall(RexCall call)
+            {
+                Expressions.Add(call);
+                return call;
+            }
+
+            public override RexNode visitOver(RexOver over)
+            {
+                Expressions.Add(over);
+                return over;
+            }
+
+        }
+
+    }
+
+}

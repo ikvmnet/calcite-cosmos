@@ -56,8 +56,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// </list>
     /// <para>
     /// A key with a body and none of these has the row "none", "not in the published list" with the list's latest
-    /// revision, or what the review finds its name's function differs in. The <c>delivered</c> column is left empty: the completeness probe fills it with the shape a connection
-    /// delivers each key as.
+    /// revision, or what the review finds its name's function differs in. The <c>delivered</c> column is the shape a connection
+    /// delivers each key's sample as (<see cref="OperatorConnection"/>): <c>itself</c> where conversion and planning both keep
+    /// a call of the key at the root of each expression, and otherwise what planning wrote, or why the sample delivers nothing.
     /// </para>
     /// </remarks>
     public class OperatorCrossingWriter
@@ -550,6 +551,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var frozen = Rows.Where(row => row.Key.Length > 0).GroupBy(row => row.Key).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
             var answers = universe.Where(op => frozen.ContainsKey(keys[op]) == false).ToDictionary(op => op, op => Today(probe, op), byReference);
             var today = universe.ToDictionary(op => op, op => frozen.TryGetValue(keys[op], out var held) ? held[0].Today : answers[op].Text, byReference);
+            var deliveries = OperatorConnection.Deliveries.Value;
+            var delivered = universe.ToDictionary(op => op, op => deliveries.TryGetValue(keys[op], out var delivery) ? OperatorCompleteness.Cell(delivery.Cell(keys[op])) : "", byReference);
             report.Add($"keys asked of the translator, which the committed crossing does not hold: {answers.Count}");
 
             // A key's own candidates, in the order the rules give them, one row a form: where two rules give the same
@@ -563,7 +566,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (same >= 0)
                     rows[same] = rows[same] with { Candidate = candidate, Template = template, Closer = closer, Reason = reason.Length > 0 ? reason : rows[same].Reason, Source = rows[same].Source + "; " + source };
                 else
-                    rows.Add(new Row(keys[op], candidate, functions, template, reason, today[op], "", closer, source));
+                    rows.Add(new Row(keys[op], candidate, functions, template, reason, today[op], delivered[op], closer, source));
             }
 
             foreach (var op in universe.Where(op => op != SqlStdOperatorTable.UNNEST))
@@ -637,6 +640,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                                     Closer = row.Candidate == Rename && op is not SqlAggFunction ? "PR 7" : row.Closer,
                                     Reason = row.Reason.StartsWith(Unreviewed, StringComparison.Ordinal) ? row.Reason : Unreviewed + (row.Reason.Length > 0 ? "; " + row.Reason : ""),
                                     Today = today[op],
+                                    Delivered = delivered[op],
                                     Source = $"meaning: shares {shared} with {keys[other]}",
                                 });
                     }
@@ -652,7 +656,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
-                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], "", "", NoFormLine(op) ?? "generated"));
+                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], delivered[op], "", NoFormLine(op) ?? "generated"));
             }
 
             crossing.AddRange(CompositionRows.Select(c => Caveated(new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source), null)));

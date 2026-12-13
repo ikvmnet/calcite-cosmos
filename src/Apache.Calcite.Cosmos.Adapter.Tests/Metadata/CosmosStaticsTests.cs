@@ -114,6 +114,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             ("Adapter.Metadata.CosmosFactRewriter", ["PlannedForms", "Plans", "Rewrites"], PlanScoped, "keyed weakly on a statement, which Read keeps only while its container lives"),
             ("Adapter.Metadata.CosmosFilterStatement", ["Read"], PlanScoped, "keyed weakly on the condition, then on the container, so it keeps neither whatever condition a caller passes"),
             ("Adapter.Metadata.CosmosNumericForms", ["Digits", "IntegerUnpadded", "Unpadded"], StaticFact, "numeric spellings"),
+            ("Adapter.Metadata.CosmosOccurrenceCapture", ["Armed", "Current"], TestArm, "the census's observer a test arms for its flow"),
             ("Adapter.Metadata.CosmosOperatorKey", ["Table"], StaticFact, "each operator's key, read once from Calcite's static operator tables and their declaring fields"),
             ("Adapter.Metadata.CosmosOperatorUniverse", ["Read", "Sources"], StaticFact, "the operators Calcite's static tables hold, read once, and the names of those tables"),
             ("Adapter.Metadata.CosmosPartitionKeyExtractor", ["IdPolicy"], StaticFact, "the id's path"),

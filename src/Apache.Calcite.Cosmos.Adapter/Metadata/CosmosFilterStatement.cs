@@ -235,6 +235,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 CosmosRenderingCapture.Observer?.Read(this, round);
 
             var ours = Rendered(round);
+            if (CosmosOccurrenceCapture.Armed)
+                TellRendered(round, ours);
+
             if (round.Closing)
                 return new([], ours);
 
@@ -245,7 +248,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     continue;
 
                 var parameters = new CosmosParameterList();
-                if (Translator(round.NodeFor(i).View, parameters).TryTranslateConjunct(Conjuncts[i], out var text) == false)
+                var written = Translator(round.NodeFor(i).View, parameters).TryTranslateConjunct(Conjuncts[i], out var text);
+                if (CosmosOccurrenceCapture.Armed)
+                    CosmosOccurrenceCapture.Observer?.Asked(CosmosOccurrenceCapture.Filter, "conjunct", Conjuncts[i], written ? "written by the translator" : "refused by the translator", null);
+
+                if (written == false)
                     continue;
 
                 if (CosmosRenderingCapture.Armed)
@@ -288,6 +295,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 }
 
             return ours;
+        }
+
+        /// <summary>
+        /// The census's (<see cref="CosmosOccurrenceCapture"/>): S's answer under the statement's own set for each owned
+        /// conjunct a round asked it of, admitted or the verdict's kind, or the answer's decline, with the reason S gave.
+        /// </summary>
+        void TellRendered(AdmissionRound round, IReadOnlyList<int> ours)
+        {
+            if (round.Closing || _renderings is not [var own, ..] || own.Rounds is not [.., var last] || last.Number != round.Number)
+                return;
+
+            foreach (var i in last.Asked)
+            {
+                var digest = Statement.Conjuncts[i].Digest;
+                var (outcome, reason) = last.Answer.Declined is { } declined ? ("declined", declined)
+                    : ours.Contains(i) ? ("proved", null)
+                    : last.Answer.Roots.TryGetValue(digest, out var answer) ? (answer.Kind == RenderingVerdictKind.Proven ? "proven, not printed" : answer.Kind.ToString().ToLowerInvariant(), answer.Reason)
+                    : ("not asked", null);
+                CosmosOccurrenceCapture.Observer?.Asked(CosmosOccurrenceCapture.Filter, "conjunct", Conjuncts[i], outcome, reason);
+            }
         }
 
         /// <summary>Whether S owns a conjunct: syntactic on the IR, never S's answer (<see cref="RenderingFamily.Owns(SqlPredicate)"/>).</summary>

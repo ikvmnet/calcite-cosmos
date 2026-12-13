@@ -89,6 +89,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         /// <exception cref="ArgumentNullException">Any argument is <c>null</c>.</exception>
         public static bool CanImplement(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
         {
+            var admitted = Admits(call, inputRowType, fields, readings, facts, grouped, target);
+            if (CosmosOccurrenceCapture.Armed)
+                CosmosOccurrenceCapture.Observer?.Aggregated(grouped ? "grouped" : "ungrouped", call, admitted ? "pushed" : "computed in process");
+
+            return admitted;
+        }
+
+        /// <summary>Whether the service computes an aggregate call as Calcite does: <see cref="CanImplement"/>'s answer.</summary>
+        static bool Admits(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
+        {
             if (call is null)
                 throw new ArgumentNullException(nameof(call));
             if (inputRowType is null)

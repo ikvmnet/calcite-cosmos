@@ -946,6 +946,32 @@ JSON mutation (`JSON_SET`, `JSON_INSERT`, `JSON_REMOVE`, `JSON_REPLACE`) and JSO
 `MONTHNAME`; and the planar `ST_*` surface, which is a different geometry from the service's and is
 already refused for that reason under *Geography*.
 
+### What the completeness probe owes — *small each, and the snapshot keeps the list from growing unseen*
+
+`OperatorCompletenessTests` lists each operator it builds no call of as "probe owed", with the reason, in
+`Tests/Coverage/operator-decisions.tsv` (`DESIGN.md`, *An operator is known by what it is*). What it owes:
+
+- **Calls of 62 operators.** 30 take no operand count from 0 to 10 that the probe tries: `IN`, `NOT IN` and the
+  twelve quantified comparisons, which Calcite builds over a subquery or a list, `TABLE`, `VALUES`, `ESCAPE`, `CALL`,
+  `NEW`, `NEXT_VALUE`, `CURRENT_VALUE`, the five pattern operators, the two polygon constructors, whose counts start
+  past 10, and Druid's `IN` and `NOT IN`. 13 state no operand families and no profile builds them: `DOT`, `COLON`,
+  `$SLICE`, `$SCALAR_QUERY`, the three query constructors, the three `CONVERT`s, `TRANSLATE`, `Reinterpret` and
+  `MAP_FROM_ENTRIES`. 8 refuse every profile the probe builds: `TIMESTAMPADD`, `TIMESTAMPDIFF`, `DATEADD`,
+  `DATEDIFF`, `DATE_DIFF`, `TIME_DIFF`, `DATETIME_DIFF` and `TIMESTAMP_DIFF`. 5 need an operand of a family the probe
+  holds no value of, an interval (the datetime `+`, `INTERVAL`) or a map (`MAP_ENTRIES`, `MAP_KEYS`, `MAP_VALUES`).
+  And 6 aggregates type over none of its fields: `PERCENTILE_CONT`, `PERCENTILE_DISC`, `FUSION`, `INTERSECTION`,
+  `AGGREGATE` and `LITERAL_AGG`. The arrays, maps, multisets, intervals and time units are the profiles the pull
+  request that builds every profile adds; an operator whose convertlet never hands Rex a scalar call, `DOT` and `COLON`
+  among them, is then classed as Calcite's, and one that needs a sequence stays owed, named.
+- **Values of 18 readable types.** The probe's row holds a field of eight of the types the adapter reads; it holds none
+  of `TINYINT`, `SMALLINT`, `BIGINT`, `DECIMAL`, `FLOAT`, `REAL`, `TIME`, `TIMESTAMP_TZ`, `CHAR`, `BINARY`,
+  `VARBINARY`, `NULL`, `ANY`, `MULTISET`, `MAP`, `OTHER`, `UUID` or `VARIANT`, which
+  `OperatorCompletenessTests.TheProbesTypesAreTheReadableTypes` lists; the gate's probe is to take every one.
+- **A lookup join's key.** The probe does not place a call as a lookup join's key, since the rule's key claim reads the
+  join's other side; the census records each key a plan's lookup join rule was asked of.
+- **The window functions** are recorded as computed in Calcite, since the adapter has no window node, and are placed
+  nowhere.
+
 ### Temporal — *large, and the representation is discovered rather than stated*
 
 Cosmos has `DateTimeAdd`, `DateTimeDiff`, `DateTimePart`, `DateTimeBin` and tick conversions; Calcite

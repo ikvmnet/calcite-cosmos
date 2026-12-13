@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Rel;
 using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.Coverage;
 using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd;
 using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus;
 using Apache.Calcite.Cosmos.Adapter.Tests.Planning;
@@ -121,6 +122,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>A statement that failed to plan or to implement, or a check whose statements share no root.</summary>
         public ConcurrentQueue<(string Input, string Name, string Failure)> Failures { get; } = new();
+
+        /// <summary>
+        /// The census's occurrences of every statement's chosen plan (<see cref="OccurrenceCensus"/>), each with the index of
+        /// its statement within its input: the digests' statements as source <c>a</c>, the partition run's as <c>c</c>.
+        /// </summary>
+        public ConcurrentQueue<(Occurrence Occurrence, int Index)> Occurrences { get; } = new();
+
+        /// <summary>The logical expressions each corpus statement's planner registered (A2), by the statement's name, with its text.</summary>
+        public ConcurrentQueue<(string Name, string Sql, int Registered)> Registered { get; } = new();
 
         /// <summary>
         /// Checks every input; the corpus's share one harness and are planned one at a time, the rest two at a time. Where a
@@ -247,18 +257,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         {
             var recorder = new RenderingRecorder();
             var queries = new List<(string? Where, int From, int To)>();
+
+            // The census and A2 ride this pass (DESIGN.md, Differential testing): the occurrence capture armed while the
+            // statement plans, and for a corpus statement its planner's registrations counted.
+            var heard = new OccurrenceRecorder();
+            var counter = input.Input == "corpus" ? new RegisteredExpressionCounter() : null;
+            var (source, index) = input.Input == "partitions" ? ("c", int.Parse(input.Name, System.Globalization.CultureInfo.InvariantCulture)) : ("a", -1);
+            RelNode planned;
             using (recorder.Arm())
             {
-                RelNode planned;
                 try
                 {
-                    planned = input.Plan();
+                    using (heard.Arm())
+                    using (counter is null ? null : org.apache.calcite.runtime.Hook.PLANNER.addThread(counter))
+                        planned = input.Plan();
                 }
                 catch (Exception e)
                 {
                     Failures.Enqueue((input.Input, input.Name, "plans: " + PlanDigests.Failure(e)));
+                    Occurrences.Enqueue((OccurrenceCensus.Failed(source, input.Input, e), index));
                     return;
                 }
+
+                if (counter is not null)
+                    Registered.Enqueue((input.Name, input.Sql, counter.Registered));
 
                 recorder.Implementing = true;
                 foreach (var cosmos in PlanDigests.Subtrees(planned, n => n is CosmosRel))
@@ -295,6 +317,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             // Read after the statement, never during its planning: the importer opens nothing planning did not.
             var records = recorder.Records;
+            foreach (var occurrence in OccurrenceCensus.Walk(source, input.Input, planned, heard.Heard, OccurrenceCensus.WeakenedOf(recorder)))
+                Occurrences.Enqueue((occurrence, index));
             var statements = records.Select(r => r.Statement).Distinct().ToList();
             foreach (var record in records)
             {
