@@ -154,9 +154,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// leave out there, a <c>VARCHAR</c> column's read and a raw ordering, and a typed column, <c>DECIMAL</c>'s among them,
         /// over a structure; where a reading compares a number's double, which the coarse reading compares by value; the
         /// cast of a raw value to text, which the coarse reading reads as an <c>ANY</c> renders it alone; and <c>LIKE</c>
-        /// through a reading whose rows read no string as itself, <c>JSON_QUERY</c>'s, which a cell answers as anything where
-        /// the coarse reading answers by the reading's null test (<see cref="Unread"/>, <c>TODO.md</c>). A reading the rows
-        /// call exact (<c>readsexactly</c>) is read so by neither (<see cref="EveryExactReadingAnswersAsItsCell"/>).
+        /// through a reading whose rows read no string as itself, <c>JSON_QUERY</c>'s, a typed number's and
+        /// <c>RETURNING BOOLEAN</c>'s, which a cell answers as anything where the coarse reading answers by the reading's null
+        /// test (<see cref="Unread"/>, <c>TODO.md</c>). A reading the rows call exact (<c>readsexactly</c>) is read so by
+        /// neither (<see cref="EveryExactReadingAnswersAsItsCell"/>).
         /// </summary>
         [Fact]
         public void CellAnswersStayInsideTheCoarseAnswer()

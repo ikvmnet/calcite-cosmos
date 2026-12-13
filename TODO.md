@@ -4378,9 +4378,10 @@ across documents* and *A join of a container to itself* is the record.
   Either the loader reads the cast, a gain, or the rows' readers narrow. Nor is `LIKE` over the raw value through a
   `VARIANT` column a shape the loader meets, the validator casting a `VARIANT` subject to text, so the audits ask it no
   `LIKE` (`Liked`).
-- **A cell answers `LIKE` through `JSON_QUERY` as anything** — *small, a gain.* Where a reading's rows read no string as
-  itself, as `JSON_QUERY`'s do, the facts graph reads its `LIKE` as a raise and as UNKNOWN, where the coarse reading
-  answers by the null test; a cell answers it as anything, so that cell alone stands outside the coarse answer
+- **A cell answers `LIKE` as anything through a reading that reads no string as itself** — *small, a gain.* Where a
+  reading's rows read no string as itself, as `JSON_QUERY`'s, a typed number's and `RETURNING BOOLEAN`'s do, the facts
+  graph reads its `LIKE` as a raise and as UNKNOWN, where the coarse reading answers by the null test; a cell answers it
+  as anything, so those cells stand outside the coarse answer
   (`PredicateAtomCellTests.CellAnswersStayInsideTheCoarseAnswer`, `Unread`). Reading it on a cell as the facts graph
   does would let the rendering graph decide it.
 - **The audits' stand-in for Calcite parts from it in three places** — *small, soundness of the tests.* `IrEval` stands

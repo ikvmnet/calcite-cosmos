@@ -7094,7 +7094,9 @@ first, so a few of its families no statement carries, each named with its reason
 `VARCHAR` or a `CHAR` column beside a number or a boolean, `RETURNING VARIANT` beside a number, and `LIKE` over
 `RETURNING DECIMAL`, a `VARIANT` field, `RETURNING VARIANT` and a cast of the text to a number or a boolean. The audits
 ask none of them, so a statement of the corpora carrying one fails. A cell that decides nothing, exactly `Truths.Any`,
-holds a raise, as `PredicateAtom.RaisesOver` reads it, and no truth the exactness row's pin compares.
+holds a raise, as `PredicateAtom.RaisesOver` reads it, but a comparison with a parameter's; and a `LIKE` cell that
+decides nothing through a reading whose rows read no string as itself (`Unread`) holds no truth the exactness row's pin
+compares.
 
 **A reader counts as checked only where Calcite's answer was compared.** An audit counts a reader only where `IrEval`
 gave it TRUE or FALSE on some value and that answer was compared, with `Kept` in the audit of what it keeps and with the
