@@ -47,10 +47,10 @@ an ordering of text, a function of the element such as `UPPER` or `CHAR_LENGTH`,
 and whether a `LIKE` suffix is depends on the service the schema names (`serviceTarget`, Chapter 4). A
 condition the adapter cannot send keeps Calcite's traversal in process, and the array is then read as
 a column, as 11.1 reads it. Calcite rewrites a plain traversal, also under a `COUNT(*)` or a `WHERE`
-on the document alone, before the adapter plans the statement, into a form the adapter does not send:
-over the container's documents the request reads whole documents, still filtered by the conditions on
-the document Calcite moves beneath the traversal, and the traversal and what is above it are computed
-in process, as Calcite computes them (Chapter 23).
+on the document alone, and the other forms Chapter 23 lists beside it, before the adapter plans the
+statement, into a form the adapter does not send: over the container's documents the request reads
+whole documents, still filtered by the conditions on the document Calcite moves beneath the traversal,
+and the traversal and what is above it are computed in process, as Calcite computes them.
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved

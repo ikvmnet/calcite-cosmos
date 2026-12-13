@@ -3498,7 +3498,11 @@ across documents* and *A join of a container to itself* is the record.
   more) AS u(t, s) WHERE u.t = '30'` fail likewise where Calcite answers. Over `{"a":"1"}` where the array is, each of
   these, and the one-field correlates kept in process by a condition on the element the adapter cannot send (`u.t <
   'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) = 2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under
-  Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where Calcite raises `InvalidCastException`. The cause: the
+  Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where Calcite raises `InvalidCastException`. The one-field
+  correlates Calcite keeps with no condition on the element answer where Calcite raises there too, measured with nothing
+  declared under both targets at builds 420 and 427: `CROSS JOIN LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS
+  u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY` or a `WHERE` on the document, which answer no row,
+  and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`, which answers its row with a count of 0. The cause: the
   request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element type, and an
   object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1). Calcite's
   one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged traversal
