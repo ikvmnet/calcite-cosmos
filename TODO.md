@@ -4674,8 +4674,12 @@ across documents* and *A join of a container to itself* is the record.
   `Calcite.ScalarsCompareByValue` shows it answering numbers written with a point, as `RETURNING DOUBLE` does, but no
   row states that it raises over digits alone (`RaisesOverDigits`), as rows state of `DOUBLE`, so the typed evaluator
   reads it as raising over every number, and a cell over a stored 1.5 answers a raise beside the truth Calcite gives.
-  The fix states the mode of `FLOAT`'s typed evaluator on that row and on `Service.IntegralNumbersReadBackAsHeld`, as
-  `DOUBLE`'s is; it changes what a cell answers, so it is a change of its own, checked against Calcite in process.
+  The test oracle reads it so too: `IrEval.Returning` raises over every number under `FLOAT`. The fix states the mode of
+  `FLOAT`'s typed evaluator on that row and on `Service.IntegralNumbersReadBackAsHeld`, as `DOUBLE`'s is, and moves
+  `FLOAT` to `DOUBLE`'s arm of `IrEval.Returning`, which raises over a number written as digits alone and reads one
+  written with a point as its double, since a check against the oracle's `RETURNING` alone would keep a raise the fixed
+  cells no longer answer; it changes what a cell answers, so it is a change of its own, checked against Calcite in
+  process.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name
