@@ -650,6 +650,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 .Should().BeFalse();
         }
 
+        /// <summary>
+        /// PostgreSQL's <c>ILIKE</c> and <c>NOT ILIKE</c> are never written, as a filter, a column or a value, under a
+        /// <c>NOT</c> or over a case fold, at any pattern the <c>LIKE</c> writer has a form for. They share <c>LIKE</c>'s
+        /// kind and match without regard to case, and none of those forms does: written as <c>LIKE</c> is,
+        /// <c>ILIKE 'bike%'</c> is <c>STARTSWITH(c.name, 'bike')</c>, which loses <c>Bike</c>. So each is computed in
+        /// process, where Calcite has an implementor for it. <c>NOT LIKE</c>, <c>LIKE</c>'s negation, which the writer
+        /// does not read and Calcite's conversion writes as <c>NOT</c> over <c>LIKE</c>, is refused too where a call of it
+        /// is built by hand. <c>LIKE</c> itself is written as before.
+        /// </summary>
+        [Fact]
+        public void ILikeIsNeverWrittenCaseSensitively()
+        {
+            Translate(Call(SqlStdOperatorTable.LIKE, Ref(0, SqlTypeName.VARCHAR), Str("bike%"))).Should().Be("STARTSWITH(c.name, @p0)");
+            Translator(Ascii).Translate(Call(SqlStdOperatorTable.NOT, Call(SqlStdOperatorTable.LIKE, Ref(0, SqlTypeName.VARCHAR), Str("%bike%"))))
+                .Should().Be("(NOT (c.name LIKE @p0))");
+
+            foreach (var op in new SqlOperator[] { SqlLibraryOperators.ILIKE, SqlLibraryOperators.NOT_ILIKE, SqlStdOperatorTable.NOT_LIKE })
+                foreach (var pattern in new[] { "bike%", "%bike", "%bike%", "bike", "b_ke%", "%" })
+                {
+                    var like = Call(op, Ref(0, SqlTypeName.VARCHAR), Str(pattern));
+                    var because = $"{op.getName()} '{pattern}'";
+
+                    Translator(Ascii).Invoking(translator => translator.TranslateValue(like)).Should().Throw<CosmosTranslationException>(because)
+                        .WithMessage($"{op.getName()} is not LIKE*computed in process.");
+                    CanTranslate(Translator(Ascii), like).Should().BeFalse(because);
+                    CanTranslate(Translator(Ascii), Call(SqlStdOperatorTable.NOT, like)).Should().BeFalse(because + " under NOT");
+                    Translator(Ascii).TryTranslateConjunct(like, out _).Should().BeFalse(because);
+                    Translator(Ascii).TryTranslateProjection(like, out _, out _).Should().BeFalse(because);
+                    CanTranslate(Declared(StringsOf(JsonCharacterBand.None)), Call(op, Call(SqlStdOperatorTable.UPPER, Ref(0, SqlTypeName.VARCHAR)), Str(pattern.ToUpperInvariant())))
+                        .Should().BeFalse(because + " over a fold");
+                }
+        }
+
         // ── A case fold under LIKE ────────────────────────────────────────────────
 
         /// <remarks>

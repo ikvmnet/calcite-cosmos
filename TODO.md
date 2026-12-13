@@ -765,6 +765,12 @@ is not offered, and one thing that cannot be fixed here at all.
   emulator, the filter of each `StringTo…` function keeps a document whose `tags` holds a string the function parses,
   `'["a"]'` for `StringToArray`, where the selected value is null, and `ToString`'s drops an absent `tags`, whose
   operand Calcite reads as null and the function as `'null'`.
+- **`ILIKE` and `NOT ILIKE` are computed in process** — *small, a measurement.* Each matches without regard to case,
+  and the translator's `LIKE` writer is reached for `LIKE` alone (`DESIGN.md`, *A pattern and an aggregate are known by
+  their operators*). The service's case-insensitive `STARTSWITH`, `ENDSWITH` and `CONTAINS` would stand for a pattern
+  of one affix where the service's case folding agrees with Calcite's, which is not measured. In process at the running
+  build, Calcite's `ILIKE 'i%'` keeps `I` and not `İ` (U+0130), and `'k%'` does not keep the Kelvin sign (U+212A). The
+  crossing records each shape as a candidate under that caveat.
 - **Temporal is what is left**, and its blocker is a declared representation rather than a
   translation — see below.
 - **A cast of a numeric literal renders**, which is what lets a comparison against a function
@@ -897,6 +903,13 @@ the five.
 
 `ARRAY_AGG`, `COLLECT`, `LISTAGG` and `STRING_AGG` are **not** in this list: Cosmos's published
 aggregate set is `AVG`, `COUNT`, `MAX`, `MIN` and `SUM`, and nothing there accumulates a list.
+
+**The boolean aggregates are computed in process.** *Small, a measurement.* `EVERY`, `SOME` and the libraries'
+`BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND` and `LOGICAL_OR` share `MIN`'s and `MAX`'s kinds, and
+the aggregate rule admits a call by its operator (`DESIGN.md`, *A pattern and an aggregate are known by their
+operators*). Either form, the service's `MIN` or `MAX` of the boolean itself or the rewrite above, needs a row saying
+it answers as Calcite's aggregate does: that the service orders `false` before `true` and skips what Calcite skips.
+The crossing records both as candidates for the pull request that measures aggregates.
 
 **Not a function, and it blocks a family.** *Small, and it is the cheapest thing here.* An **array
 literal** does not render — measured, `ARRAY['x','y']` declines — so `ARRAY_CONCAT(<path>, ARRAY[…])`,

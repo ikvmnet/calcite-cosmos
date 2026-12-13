@@ -20,6 +20,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `IN (…)`, `NOT IN (…)`, `BETWEEN` | comparisons | same cost as the native forms |
 | `LIKE` | the narrowest test that says the pattern: `=` for literal text, `STARTSWITH` for a prefix, `ENDSWITH` for a suffix, `CONTAINS` for one run between two `%`; Cosmos `LIKE` otherwise | a `[` only where one of the first four says it, since Cosmos `LIKE` reads it as a range (a `]` that closes none and a backslash are themselves to both); no `ESCAPE`, no U+0000, which Calcite reads as an escape where none is written, literal pattern only. A pattern that is one run of text between two `%` only over a string proved to hold no U+0000: Azure's `CONTAINS` stops at the first (B.2). A `_` in a filter only over a string proved to hold no line terminator, which the service's `_` matches and Calcite's never does (Chapter 8.2); in a select list it is sent regardless (Chapter 23) |
 | `UPPER(x) LIKE` / `LOWER(x) LIKE` | the `LIKE`'s own test over the fold, `CONTAINS(UPPER(x), …)`, `STARTSWITH` or `ENDSWITH` | `x` proved ASCII as `UPPER` asks (B.2), and for `CONTAINS` to hold no U+0000; otherwise in process. The service's case-insensitive flag, which asks the same without the fold, is not sent in a filter yet |
+| `ILIKE`, `NOT ILIKE` *library* | — | in process: each matches without regard to case, and no form the adapter sends for `LIKE` does (Chapter 23) |
 | `CASE` | nested `? :` | |
 | `COALESCE`, `NULLIF`, `NVL`, `NVL2`, `IFNULL`, `IF` | via `CASE` | Calcite expands them first |
 | `CAST(x AS VARCHAR)` | dropped in a comparison over a document value; read as text in a projection | unsized `VARCHAR` only, in both: a length truncates |
@@ -158,6 +159,7 @@ is written whole as before and may send it. Test the path instead —
 | `COUNT(*)` | `COUNT(1)` | always |
 | `SUM`, `MIN`, `MAX`, `AVG` | the same | non-nullable input only |
 | `COUNT(DISTINCT x)` | `GROUP BY x`, counted in process | |
+| `EVERY`, `SOME`; `BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND`, `LOGICAL_OR` *library* | — | in process: the service's `MIN` and `MAX` of a boolean are not measured standing for them (Chapter 10.1) |
 | others | — | in process |
 
 Chapter 10.
