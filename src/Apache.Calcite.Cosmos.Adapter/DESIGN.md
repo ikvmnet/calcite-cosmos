@@ -11402,9 +11402,9 @@ and is pinned as that row is:
 - `Calcite.ColumnReadsWholeNumbersAsItsType`, over all eight typed columns and `DECIMAL`'s: how each reads a number, the
   boolean point, the boxes (`RETURNING INTEGER` raises over 42.0 and `RETURNING BIGINT` over 42), the exact integers
   (9007199254740993.0 is 2^53 under `BIGINT`) and the `DECIMAL` column;
-- `Calcite.ScalarsCompareByValue`: how the readings it orders read their numbers, the boxes, `RETURNING DOUBLE`
-  answering a number written with a point, and the integer casts' parse within the type, raising over 2147483648 and
-  9223372036854775808;
+- `Calcite.ScalarsCompareByValue`: how the readings it orders read their numbers and the boolean point, the boxes,
+  `RETURNING DOUBLE` answering a number written with a point, and the integer casts' parse within the type, raising
+  over 2147483648 and 9223372036854775808;
 - `Calcite.ReturningAsserts` beside `Service.IntegralNumbersReadBackAsHeld`: `RETURNING DOUBLE` raising over 30, which
   the service returns as digits;
 - `Calcite.CastOfTheAccessorParsesTheRendering`: the parse within the type, `BIGINT`'s timestamp read and the double's
