@@ -62,8 +62,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// </summary>
         static readonly (string Low, string High)[] Ranges = [("x", "xy"), ("", "x"), ("x ", "xyzw"), ("x", "y"), ("xy", "xyz"), ("y", "x"), ("\u0000", "x\u0000"), ("x\u0000", "xyzw")];
 
-        /// <summary>Strings bound to a parameter, shorter than, as long as and longer than each length.</summary>
-        static readonly string[] Bound = ["x", "", "x  ", "xy", "xyzw", "x\u0000"];
+        /// <summary>
+        /// Strings bound to a parameter, shorter than, as long as and longer than each length, and patterns holding a
+        /// wildcard, whose matches the cut or the pad changes.
+        /// </summary>
+        static readonly string[] Bound = ["x", "", "x  ", "xy", "xyzw", "x\u0000", "x%", "%", "%x", "_", "x_", "x%y"];
 
         /// <summary>
         /// A <c>CHAR(n)</c> column holds the string the reader read, neither padded nor cut, and fails the statement
