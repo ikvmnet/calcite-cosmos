@@ -905,12 +905,14 @@ the five.
 `ARRAY_AGG`, `COLLECT`, `LISTAGG` and `STRING_AGG` are **not** in this list: Cosmos's published
 aggregate set is `AVG`, `COUNT`, `MAX`, `MIN` and `SUM`, and nothing there accumulates a list.
 
-**The boolean aggregates are computed in process.** *Small, a measurement.* `EVERY`, `SOME` and the libraries'
-`BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND` and `LOGICAL_OR` share `MIN`'s and `MAX`'s kinds, and
-the aggregate rule admits a call by its operator (`DESIGN.md`, *A pattern and an aggregate are known by their
-operators*). Either form, the service's `MIN` or `MAX` of the boolean itself or the rewrite above, needs a row saying
-it answers as Calcite's aggregate does: that the service orders `false` before `true` and skips what Calcite skips.
-The crossing records both as candidates for the pull request that measures aggregates.
+**The boolean aggregates are computed in process.** *Small.* `EVERY`, `SOME` and the libraries' `BOOL_AND`, `BOOL_OR`,
+`BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND` and `LOGICAL_OR` share `MIN`'s and `MAX`'s kinds, and the aggregate rule
+admits a call by its operator (`DESIGN.md`, *A pattern and an aggregate are known by their operators*). Calcite
+computes each as the `MIN` or `MAX` of the boolean, with the implementor it gives those two, and the service's `MIN`
+and `MAX` of a boolean are sent where the facts prove them Calcite's (`CosmosServiceOrder.Extreme`), so what is left
+is reading the eight as those two by their operators. For the rewrite above, the service's `IIF` reads a null or an
+absent boolean as false (`Service.TernaryTakesThenOnTrueAlone`), where Calcite's aggregate skips it. The crossing
+records both as candidates for the pull request that reads aggregates in the graph.
 
 **Not a function, and it blocks a family.** *Small, and it is the cheapest thing here.* An **array
 literal** does not render — measured, `ARRAY['x','y']` declines — so `ARRAY_CONCAT(<path>, ARRAY[…])`,

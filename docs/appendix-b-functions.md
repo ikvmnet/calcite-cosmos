@@ -159,7 +159,7 @@ is written whole as before and may send it. Test the path instead —
 | `COUNT(*)` | `COUNT(1)` | always |
 | `SUM`, `MIN`, `MAX`, `AVG` | the same | non-nullable input only |
 | `COUNT(DISTINCT x)` | `GROUP BY x`, counted in process | |
-| `EVERY`, `SOME`; `BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND`, `LOGICAL_OR` *library* | — | in process: the service's `MIN` and `MAX` of a boolean are not measured standing for them (Chapter 10.1) |
+| `EVERY`, `SOME`; `BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND`, `LOGICAL_OR` *library* | — | in process: each is Calcite's `MIN` or `MAX` of the boolean, and the adapter does not yet read it as one (Chapter 10.1) |
 | others | — | in process |
 
 Chapter 10.

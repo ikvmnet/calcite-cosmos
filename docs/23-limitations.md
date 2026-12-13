@@ -54,7 +54,7 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **`GROUP BY` with `ORDER BY`** | The groups are sorted in process. *Cosmos.* |
 | **`SUM`, `AVG` over nullable inputs; `MIN`, `MAX` over a path that may hold a JSON null or two types** | In process — Cosmos's null semantics differ, and its `MIN` and `MAX` compare by JSON type first (Chapter 10.2). *Cosmos; a guarded rewrite is possible and not built.* |
 | **`FILTER` clauses and `DISTINCT` inside aggregates** (other than `COUNT(DISTINCT)`) | In process. *Cosmos.* |
-| **`EVERY`, `SOME` and the libraries' boolean aggregates** (`BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND`, `LOGICAL_OR`) | In process, over a boolean the schema declares too (Chapter 10.1). *Not done: the service's `MIN` and `MAX` of a boolean, or of a rewrite to a number, are not measured standing for them.* |
+| **`EVERY`, `SOME` and the libraries' boolean aggregates** (`BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND`, `LOGICAL_OR`) | In process, over a boolean the schema declares too (Chapter 10.1). *Not done: each is Calcite's `MIN` or `MAX` of the boolean, and the adapter does not yet read it as one.* |
 | **Other aggregates** (`STDDEV`, `VARIANCE`, `LISTAGG`, …) | In process. Several are expressible in Cosmos's five and are not rewritten yet. *Not done.* |
 | **Subqueries** (`EXISTS`, `IN (SELECT …)`, scalar subqueries) | In process. *Cosmos subqueries are document-scoped; mapping the item-scoped forms is not done.* |
 | **Temporal functions** (`EXTRACT`, `TIMESTAMPADD`, …) | In process. *Not done — needs the stored shape.* |

@@ -67,8 +67,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
     /// A call is known by its operator, the standard table's <c>COUNT</c>, <c>SUM</c>, <c>$SUM0</c>, <c>MIN</c>,
     /// <c>MAX</c> and <c>AVG</c>, and never by its kind. The boolean aggregates, <c>EVERY</c> and <c>SOME</c> and the
     /// libraries' <c>BOOL_AND</c>, <c>BOOL_OR</c>, <c>BOOLAND_AGG</c>, <c>BOOLOR_AGG</c>, <c>LOGICAL_AND</c> and
-    /// <c>LOGICAL_OR</c>, share <c>MIN</c>'s and <c>MAX</c>'s kinds, and no row measures the service's <c>MIN</c> or
-    /// <c>MAX</c> of booleans standing for them, so each is computed in process.
+    /// <c>LOGICAL_OR</c>, share <c>MIN</c>'s and <c>MAX</c>'s kinds, and Calcite computes each as the <c>MIN</c> or
+    /// <c>MAX</c> of the boolean, but they are not read as those two yet, so each is computed in process.
     /// </para>
     /// </remarks>
     public class CosmosAggregate : Aggregate, CosmosRel
@@ -111,8 +111,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
             var arguments = call.getArgList();
 
             // Known by the operator, never by its kind: EVERY, SOME and the libraries' BOOL_AND, BOOL_OR, BOOLAND_AGG,
-            // BOOLOR_AGG, LOGICAL_AND and LOGICAL_OR are of MIN's and MAX's kinds, and no row measures the service's MIN or MAX
-            // standing for them, so each is computed in process, as APPROX_COUNT_DISTINCT and REGR_COUNT, of COUNT's, are.
+            // BOOLOR_AGG, LOGICAL_AND and LOGICAL_OR are of MIN's and MAX's kinds and not read yet as the MIN or MAX Calcite
+            // computes each as, so each is computed in process, as APPROX_COUNT_DISTINCT and REGR_COUNT, of COUNT's, are.
             switch (call.getAggregation())
             {
                 case var count when ReferenceEquals(count, SqlStdOperatorTable.COUNT):

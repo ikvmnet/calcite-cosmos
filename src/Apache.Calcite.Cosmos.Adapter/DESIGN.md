@@ -8142,14 +8142,15 @@ undefined over a number or a boolean
 **A pattern and an aggregate are known by their operators.** The translator's `LIKE` writer is reached for `LIKE`
 itself alone (`CosmosRexTranslator.RequireLike`). PostgreSQL's `ILIKE` and `NOT ILIKE` share its kind and match an
 ASCII letter without regard to case, which none of its forms does, so each is computed in process, where Calcite has
-an implementor for it. `NOT LIKE` is refused too: the writer does not read its negation, and Calcite's conversion writes
-it as `NOT` over `LIKE`, as it writes `NOT ILIKE` as `NOT` over `ILIKE`, so only a call built by hand holds it. The
-aggregate rule admits a call, and names the service's function for it, by its operator: the standard table's
+an implementor for it. `NOT LIKE` is refused too: the writer does not read its negation, and Calcite's conversion
+writes it as `NOT` over `LIKE`, as it writes `NOT ILIKE` as `NOT` over `ILIKE`, so only a call built by hand holds
+it. The aggregate rule admits a call, and names the service's function for it, by its operator: the standard table's
 `COUNT`, `SUM`, `$SUM0`, `MIN`, `MAX` and `AVG` (`CosmosAggregate.CanImplement`). `EVERY` and `SOME` and the
 libraries' `BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND` and `LOGICAL_OR` are of `MIN`'s and
-`MAX`'s kinds, and no row measures the service's extreme of booleans standing for them, so each is computed in
-process; the crossing names the forms that would stand for them as candidates for the pull request that measures
-aggregates (`CosmosRexTranslatorTests.ILikeIsNeverWrittenCaseSensitively`,
+`MAX`'s kinds, and Calcite computes each as the `MIN` or `MAX` of the boolean, but the rule does not read them as
+those two yet, so each is computed in process; the crossing names the forms that would stand for them as candidates
+for the pull request that reads aggregates in the graph
+(`CosmosRexTranslatorTests.ILikeIsNeverWrittenCaseSensitively`,
 `CosmosAggregateTests.ABooleanAggregateIsNotPushedAsMinOrMax`).
 
 **The crossing is generated before it is reviewed** (`Sql/operator-crossing.tsv`, written by

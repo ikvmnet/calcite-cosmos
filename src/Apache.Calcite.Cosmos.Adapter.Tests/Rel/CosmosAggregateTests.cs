@@ -38,9 +38,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         /// The boolean aggregates are computed in process, grouped or not and beneath a roll-up, and never sent as the
         /// service's <c>MIN</c> or <c>MAX</c>. <c>EVERY</c> and <c>SOME</c>, and the libraries' <c>BOOL_AND</c>,
         /// <c>BOOL_OR</c>, <c>BOOLAND_AGG</c>, <c>BOOLOR_AGG</c>, <c>LOGICAL_AND</c> and <c>LOGICAL_OR</c>, are of
-        /// <c>MIN</c>'s and <c>MAX</c>'s kinds, and while the aggregate rule dispatched by kind each was sent as the
-        /// extreme over a path declared a boolean, which no row measures standing for it. <c>MIN</c> and <c>MAX</c> of the
-        /// same path are still sent, as the control.
+        /// <c>MIN</c>'s and <c>MAX</c>'s kinds, and Calcite computes each as the <c>MIN</c> or <c>MAX</c> of the boolean,
+        /// but the aggregate rule admits a call by its operator and does not read them as those two yet. <c>MIN</c> and
+        /// <c>MAX</c> of the same path are still sent, as the control.
         /// </summary>
         [Fact]
         public void ABooleanAggregateIsNotPushedAsMinOrMax()
