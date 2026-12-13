@@ -201,20 +201,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         ];
 
         /// <summary>
-        /// Through a connection that decorrelates, as the README's does, Calcite merges a traversal written <c>AS u(t)</c> or
-        /// <c>WITH ORDINALITY</c> with no condition on its element alone into one uncollect with pass-through fields, over a
-        /// projection holding the array, and plans no correlate. In a row of few fields that form yields every element: a
-        /// string or a null itself, and a number, a boolean, an object or an array the text of its Java rendering, <c>30</c>
-        /// as <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where the correlate
-        /// raises; <c>COUNT(*)</c> counts them, and only an object where the array is raises. Its row of seven fields or
-        /// more, here the key, the document, three columns, the array and the element, is a comparable list that casts each
-        /// field it reads, so reading one that is not <c>Comparable</c> raises <c>InvalidCastException</c>: an object or an
-        /// array element where it is read, while a number is still rendered and <c>COUNT(*)</c> answers; written <c>WITH
-        /// ORDINALITY</c>, the row is that wide with two columns. With the third column a <c>VARIANT</c>, as a container's
-        /// partition key column is, <c>SELECT *</c> raises where the column holds a value and answers where it is null, and
-        /// a window raises whatever it holds, since it copies every field, the array among them. A condition on the element
-        /// alone keeps the correlate, which answers, and so does each of these with decorrelation skipped, or with two
-        /// columns. No row names this form and nothing binds it: the binding sees through a correlate alone.
+        /// Through a connection that decorrelates, as the README's does, Calcite merges each traversal here written <c>AS
+        /// u(t)</c> or <c>WITH ORDINALITY</c> with no condition on its element alone into one uncollect with pass-through
+        /// fields, over a projection holding the array, and plans no correlate. In a row of few fields that form yields
+        /// every element: a string or a null itself, and a number, a boolean, an object or an array the text of its Java
+        /// rendering, <c>30</c> as <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where
+        /// the correlate raises; <c>COUNT(*)</c> counts them, and only an object where the array is raises. Its row of seven
+        /// fields or more, here the key, the document, three columns, the array and the element, is a comparable list that
+        /// casts each field it reads, so reading one that is not <c>Comparable</c> raises <c>InvalidCastException</c>: an
+        /// object or an array element where it is read, while a number is still rendered and <c>COUNT(*)</c> answers;
+        /// written <c>WITH ORDINALITY</c>, the row is that wide with two columns. With the third column a <c>VARIANT</c>, as
+        /// a container's partition key column is, <c>SELECT *</c> raises where the column holds a value and answers where it
+        /// is null, and a window raises whatever it holds, since it copies every field, the array among them. A condition on
+        /// the element alone keeps the correlate, which answers, and so does each of these with decorrelation skipped, or
+        /// with two columns. No row names this form and nothing binds it: the binding sees through a correlate alone.
         /// </summary>
         [Fact]
         public void ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement()

@@ -1023,13 +1023,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         const string MergedRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"_ts\": c._ts, \"_etag\": c._etag, \"$.category\": c.category } FROM items c";
 
         /// <summary>
-        /// Through this connection, Calcite's decorrelation merges a traversal with no condition on its element alone into an
-        /// uncollect with pass-through fields, which no rule converts and no walk sees through: it is computed in process over
-        /// whole documents, filtered by the conditions on the document the decorrelation moved beneath it, and the correlate
-        /// rule asks nothing. u18a, u18ac, u18d, u18f, wr, wj2, wm6 and wr2, declared and not, under both targets. These plan
-        /// and send over a container that holds nothing; over documents, wr, wr2 and wm6 fail wherever a row reaches their
-        /// window or their sample, in Calcite's own plan as in the adapter's (<c>TODO.md</c>, <i>A traversal Calcite's
-        /// decorrelation merges fails where its wide row is read</i>).
+        /// Through this connection, Calcite's decorrelation merges the traversal of u18a, u18ac, u18d, u18f, wr, wj2, wm6
+        /// and wr2 into an uncollect with pass-through fields, which no rule converts and no walk sees through: it is
+        /// computed in process over whole documents, filtered by the conditions on the document the decorrelation moved
+        /// beneath it, and the correlate rule asks nothing. Declared and not, under both targets. These plan and send over
+        /// a container that holds nothing; over documents, wr, wr2 and wm6 fail wherever a row reaches their window or
+        /// their sample, in Calcite's own plan as in the adapter's (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation
+        /// merges fails where its wide row is read</i>).
         /// </summary>
         [Theory]
         [InlineData("u18a", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
