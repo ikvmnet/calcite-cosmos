@@ -72,8 +72,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// or an <c>IN</c> list, a shorter literal it pads to the column's length, and beside a longer one it casts the
         /// column to the literal's length, padding or cutting the string held, a list's points alike at the longest's;
         /// <c>BETWEEN</c>'s bounds and a literal typed <c>VARCHAR</c> it compares as written, as a <c>VARCHAR</c>
-        /// column compares. A parameter is the column's type, the string bound padded or cut to its length. <c>LIKE</c>
-        /// matches the string held, unpadded, and the cast to <c>VARCHAR</c> is that string.
+        /// column compares. A parameter is the column's type, the string bound padded or cut to its length, in a
+        /// comparison, an <c>IN</c> list, <c>BETWEEN</c>'s bounds and <c>LIKE</c>'s pattern alike. <c>LIKE</c> matches the
+        /// string held, unpadded, and the cast to <c>VARCHAR</c> is that string.
         /// </summary>
         [Fact, CosmosPins(Row)]
         public void ACharColumnComparesTheStringItHolds()
@@ -147,9 +148,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                         wrong.Add($"CHAR({length}): {Show(asked[i].Sql)} is {answered[i]}, and over a VARCHAR column {varchar[i]}");
                 }
 
-                // A parameter: the string bound padded or cut to the column's length, and the cast's a VARCHAR, the string
-                // bound as it is; null bound, unknown.
+                // A parameter: the string bound padded or cut to the column's length, in a comparison, an IN list,
+                // BETWEEN's bounds and LIKE's pattern alike, and the cast's a VARCHAR, the string bound as it is; null
+                // bound, unknown.
                 foreach (var bound in Bound)
+                {
                     foreach (var op in Ops)
                     {
                         var answers = table.Ask(connection, [bound, bound], $"\"v\" {op} ?", $"CAST(\"v\" AS VARCHAR) {op} ?");
@@ -159,6 +162,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                         if (answers[1] != cast)
                             wrong.Add($"CHAR({length}) cast {op} ? bound {Show(bound)} is {answers[1]}, the model {cast}");
                     }
+
+                    var bounds = new (string Sql, object?[] Parameters, string Model)[]
+                    {
+                        ("\"v\" IN (?, ?)", [bound, "y"], Letters(held, s => Compare("=", s, Cut(bound, length)) == 'T' || Compare("=", s, Cut("y", length)) == 'T' ? 'T' : 'F')),
+                        ("\"v\" BETWEEN ? AND ?", [bound, "xyz"], Letters(held, s => Compare(">=", s, Cut(bound, length)) == 'T' && Compare("<=", s, Cut("xyz", length)) == 'T' ? 'T' : 'F')),
+                        ("\"v\" BETWEEN ? AND ?", ["", bound], Letters(held, s => Compare(">=", s, Cut("", length)) == 'T' && Compare("<=", s, Cut(bound, length)) == 'T' ? 'T' : 'F')),
+                        ("\"v\" LIKE ?", [bound], bound.Contains('\u0000') ? "" : Letters(held, s => new org.apache.calcite.runtime.SqlFunctions.LikeFunction().like(s, Cut(bound, length)) ? 'T' : 'F')),
+                    };
+
+                    // U+0000 in a pattern is LIKE's escape, its own row's (Calcite.LikeEscapesByNul).
+                    foreach (var (sql, parameters, model) in bounds.Where(b => b.Model.Length > 0))
+                        if (table.Ask(connection, parameters, sql) is [var answer] && answer != model)
+                            wrong.Add($"CHAR({length}) {sql} bound {string.Join(", ", parameters.Select(b => Show((string)b!)))} is {answer}, the model {model}");
+                }
 
                 table.Ask(connection, [null, null], "\"v\" = ?", "\"v\" < ?").Should().AllSatisfy(a => a.Should().Be(new string('U', Stored.Length)), "a parameter bound to null is unknown");
 

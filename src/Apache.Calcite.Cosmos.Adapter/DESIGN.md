@@ -7001,19 +7001,19 @@ and unpadded, as a `VARCHAR` column compares. Written beside it in a comparison 
 padded to the column's length, and beside a longer one Calcite casts the column to the literal's length, cutting or
 padding the string held, a list's points alike at the longest's; `BETWEEN`'s bounds, in each of its forms, and a literal
 typed `VARCHAR` are compared as written. A parameter is the column's `CHAR`, the string bound cut or padded to its
-length. `LIKE` matches the string held, unpadded, and the cast to `VARCHAR` is that string. So every string the loader
-reads a raw `CHAR` atom beside is compared as written: a shorter literal reaches the loader already padded, and a longer
-one casts the column, which the loader reads as no raw value. The row states the raw value and its cast to text through
-the column as a `VARCHAR` column's are stated (`PredicateAtom.RawColumns` holds `CHAR`), so `Kept`, the rendering
-graph's cells and `IrEval` (`RawAs.Char`) read a `CHAR` field by it, and every reading through the column rests on it, a
-row naming each column it states (`calciterows`). Beside a parameter `IrEval` tosses a coin over a string, the IR
-keeping no length. What the row does not state the loader reads as no atom: a cast of the column to a width, which
-Calcite applies by type and not to the string held, a pad and no cut widening, a cut and no pad narrowing
-(`CAST("v" AS CHAR(3)) = 'ab'` is FALSE of 'ab' in `CHAR(5)`); `LIKE ?`, whose pattern Calcite cuts or pads as the
-column's `CHAR`; and two `CHAR` columns of two lengths, the shorter of which Calcite casts. Where Calcite drops such a
-cast, to the column's own type or to a `VARCHAR` at least as long, the loader reads the raw value Calcite's condition
-reads. The exactness row names no cell of it (*Which stratum a later round may rest on is a row*), so a `CHAR` field is
-read coarsely; reading it exactly on this row is `TODO.md`'s.
+length, in a comparison, an `IN` list, `BETWEEN`'s bounds and `LIKE`'s pattern alike. `LIKE` matches the string held,
+unpadded, and the cast to `VARCHAR` is that string. So every string the loader reads a raw `CHAR` atom beside is
+compared as written: a shorter literal reaches the loader already padded, and a longer one casts the column, which the
+loader reads as no raw value. The row states the raw value and its cast to text through the column as a `VARCHAR`
+column's are stated (`PredicateAtom.RawColumns` holds `CHAR`), so `Kept`, the rendering graph's cells and `IrEval`
+(`RawAs.Char`) read a `CHAR` field by it, and every reading through the column rests on it, a row naming each column it
+states (`calciterows`). Beside a parameter `IrEval` tosses a coin over a string, the IR keeping no length. The loader
+reads as no atom what the row does not state, a cast of the column to a width, which Calcite applies by type and not to
+the string held, a pad and no cut widening, a cut and no pad narrowing (`CAST("v" AS CHAR(3)) = 'ab'` is FALSE of 'ab'
+in `CHAR(5)`), and two `CHAR` columns of two lengths, the shorter of which Calcite casts; and `LIKE ?`, whose pattern is
+no literal. Where Calcite drops such a cast, to the column's own type or to a `VARCHAR` at least as long, the loader
+reads the raw value Calcite's condition reads. The exactness row names no cell of it (*Which stratum a later round may
+rest on is a row*), so a `CHAR` field is read coarsely; reading it exactly on this row is `TODO.md`'s.
 
 **Text orders by UTF-16 code unit** (`Calcite.TextOrderIsByCodeUnit`) and the service by code point, so the two part
 where one string holds U+E000 or above and another a supplementary character.
