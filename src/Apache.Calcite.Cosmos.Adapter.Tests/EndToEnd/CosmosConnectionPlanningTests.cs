@@ -1099,14 +1099,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// plan is this connection's with the adapter's pushdown rules refused (<see cref="ExcludingPushdown"/>), each
         /// statement's checked to read the container whole and to merge the traversal, which shows the statement merges in
         /// both, since both share the decorrelation. Over a document holding a <c>category</c>, <c>SELECT *</c> raises
-        /// <c>InvalidCastException</c> in both, its row casting the partition key's <c>VARIANT</c>; so does wr over a
-        /// document <c>'1'</c> whose elements its cast reads, since its rows reach the window, which copies the array
-        /// (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation merges fails where its wide row is read</i>).
+        /// <c>InvalidCastException</c> in both, its row casting the partition key's <c>VARIANT</c> to <c>IComparable</c>; so
+        /// does wr over a document <c>'1'</c> whose elements its cast reads, since its rows reach the window, which copies the
+        /// array (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation merges fails where its wide row is read</i>).
         /// </summary>
         /// <remarks>
         /// The requests are answered over the documents as the service answers them (<see cref="Infrastructure.DocumentRequests"/>).
         /// fr0, u18a and wr are <see cref="CosmosDeclaredFactPlanningTests.BesideACorrelate"/>'s; j3n is left out, since over a
-        /// document of kind <c>B</c> it reads only the documents its request returns (Chapter 14.2).
+        /// document of kind <c>B</c> it reads only the documents its request returns (Chapter 14.2). Only fr0 and u18a, whose
+        /// condition on the document is sent, plan otherwise than Calcite's plan; the rest plan alike until the merged form is
+        /// bound, and then hold the binding to Calcite.
         /// </remarks>
         [Theory]
         [InlineData("fr0", null)]
@@ -1144,8 +1146,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         TestContext.Current.TestOutputHelper?.WriteLine($"{target} declared {schema is not null} {document}: {Shown(adapter)} / Calcite {Shown(calcite)}");
                         if (raisingOver is not null && document.Contains(raisingOver, StringComparison.Ordinal))
                         {
-                            if (adapter.Raised is not InvalidCastException || calcite.Raised is not InvalidCastException)
-                                wrong.Add($"{target} declared {schema is not null} over {document}: {Shown(adapter)} where both raise InvalidCastException, Calcite {Shown(calcite)}");
+                            if (WideRowRaise(adapter.Raised) == false || WideRowRaise(calcite.Raised) == false)
+                                wrong.Add($"{target} declared {schema is not null} over {document}: {Shown(adapter)} where both raise the wide row's InvalidCastException, Calcite {Shown(calcite)}");
                         }
                         else if (adapter.Raised is not null || calcite.Raised is not null
                             ? adapter.Raised?.GetType() != calcite.Raised?.GetType()
@@ -1190,6 +1192,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 return (null, e);
             }
         }
+
+        /// <summary>The raise of a merged traversal's row of seven fields or more, which casts each field it reads to <c>IComparable</c>.</summary>
+        static bool WideRowRaise(Exception? raised) =>
+            raised is InvalidCastException && raised.Message.Contains("IComparable", StringComparison.Ordinal);
 
         static string Shown((System.Collections.Generic.List<string>? Rows, Exception? Raised) answer) =>
             answer.Raised is { } raised ? "raises " + raised.GetType().Name + ": " + raised.Message : "[" + string.Join("; ", answer.Rows!) + "]";
