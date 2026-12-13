@@ -715,7 +715,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // What a body that raises reads, read by the evaluator that raises over every value (G7).
                 Evaluators: [new(PredicateAtom.RaisesReader, CalciteEvaluator.Raising)]),
             new("Calcite.TheFactsGraphReadsTheseReadingsExactly",
-                "The facts graph reads a reading as Calcite does on every cell a stratum resting on it keeps, so the stratum leaves out no document Calcite keeps: the accessor's text, a boolean's column or RETURNING, the text cast to INTEGER or BIGINT, a type test, which asks the document's kind, and a presence test, which asks whether it holds the path, beside any literal; and the raw value beside any literal but a number, which a VARIANT compares by its boxed type, read through a VARIANT, an ANY or a VARCHAR column, or through the columns' union, which the accessor re-typed ANY and an item chain read. It reads every other reading more widely, or by no row: an integer type's column reads a fraction whose double is whole, a double compares doubles, RETURNING DECIMAL reads a fraction's rendering, and a cast of a raw value is its column's; and this row names no cell of a raw value read through a CHAR column, which its own row reads.",
+                "The facts graph reads a reading as Calcite does on every cell a stratum resting on it keeps, so the stratum leaves out no document Calcite keeps: the text cast to INTEGER or BIGINT beside any literal; the accessor's text and a boolean's column or RETURNING, which are compared with no number, a type test, which asks the document's kind, and a presence test, which asks whether it holds the path, which take no literal; and the raw value beside any literal but a number, which a VARIANT compares by its boxed type, read through a VARIANT, an ANY or a VARCHAR column, or through the columns' union, which the accessor re-typed ANY and an item chain read. It reads every other reading more widely, or by no row: an integer type's column reads a fraction whose double is whole, a double compares doubles, RETURNING DECIMAL reads a fraction's rendering, and a cast of a raw value is its column's; and this row names no cell of a raw value read through a CHAR column, which its own row reads.",
                 CosmosAxiomTarget.Calcite, new(2026, 11, 8), "Facts.Saturation.PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell",
                 // Which stratum a later round's atoms are stated beneath reads these cells (the facts graph's inexact rule): a
                 // reading no cell names is read coarsely, and a stratum never rests on it. The raw value is named with each
@@ -723,14 +723,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // CHAR column, which its own row measured (Calcite.ACharColumnComparesTheStringItHolds), by none yet.
                 ExactReadings:
                 [
+                    .. new[] { PredicateAtom.CastReader("INTEGER", PredicateAtom.TextReader), PredicateAtom.CastReader("BIGINT", PredicateAtom.TextReader) }
+                        .SelectMany(reader => new[] { Class.Number, Class.None }.Select(beside => new CosmosExactReading(reader, beside))),
                     .. new[]
                     {
-                        PredicateAtom.TextReader, PredicateAtom.TypedReader("BOOLEAN"), PredicateAtom.CastReader("INTEGER", PredicateAtom.TextReader),
-                        PredicateAtom.CastReader("BIGINT", PredicateAtom.TextReader), RenderingFamily.TypeTest,
-                    }.SelectMany(reader => new[] { Class.Number, Class.None }.Select(beside => new CosmosExactReading(reader, beside))),
-                    .. new[] { PredicateAtom.RawReader, PredicateAtom.RawIn("VARIANT"), PredicateAtom.RawIn("ANY"), PredicateAtom.RawIn("VARCHAR") }
-                        .Select(reader => new CosmosExactReading(reader, Class.None)),
-                    new(RenderingFamily.PresenceTest, Class.None),
+                        PredicateAtom.TextReader, PredicateAtom.TypedReader("BOOLEAN"), RenderingFamily.TypeTest, RenderingFamily.PresenceTest,
+                        PredicateAtom.RawReader, PredicateAtom.RawIn("VARIANT"), PredicateAtom.RawIn("ANY"), PredicateAtom.RawIn("VARCHAR"),
+                    }.Select(reader => new CosmosExactReading(reader, Class.None)),
                 ]),
             new("Calcite.ItemIsNullWhereNoElementIs",
                 "ITEM over a raw value is its element, counted from one, and null wherever there is no element: past the end, at zero, over an object, a null and an absent path. Over a scalar a VARIANT's is null too and an ANY's raises. An ANY's element is the value the reader built, and a VARIANT's is no box: unequal to every boxed value, and a cast of it raises.",

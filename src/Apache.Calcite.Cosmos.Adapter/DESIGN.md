@@ -8156,13 +8156,14 @@ parameter. It names no shape: within the family S's Unproven is the answer (O2),
 plan admits reads it since the switch (g16).
 
 **Which stratum a later round may rest on is a row.** `Calcite.TheFactsGraphReadsTheseReadingsExactly` names each
-reading the facts graph reads as Calcite does beside a literal of a class (`CosmosAxiom.ExactReadings`): the text
-accessor, `RETURNING BOOLEAN`, a cast of the accessor to an integer type and a type test beside any, the raw value
-beside no number literal, read through a column a row measured, a `VARIANT`, an `ANY` or a `VARCHAR` column, or through
-the union of every column a row measured, which the accessor re-typed `ANY` and an item chain read, a `CHAR` column's
-answers joined there as a `VARCHAR`'s are, alike. `PredicateAtom.ReadExactly` looks an
-atom up by its whole reading, a raw value with the column it is read through, so a field typed `CHAR`, whose column the
-row does not name, is coarse: no later round's stratum, deletion, lowering or arm rests on it
+reading the facts graph reads as Calcite does beside a literal of a class, a pair of the two
+(`CosmosAxiom.ExactReadings`): a cast of the accessor to an integer type beside a number and beside anything else; the
+text accessor and `RETURNING BOOLEAN`, which are compared with no number, a type test and a presence test, which take no
+literal, and the raw value, each beside no number, the raw value read through a column a row measured, a `VARIANT`, an
+`ANY` or a `VARCHAR` column, or through the union of every column a row measured, `CHAR`'s among them answering as a
+`VARCHAR`'s does, which the accessor re-typed `ANY` and an item chain read. `PredicateAtom.ReadExactly` looks an atom up
+by its whole reading, a raw value with the column it is read through, beside its literal's class, so a field typed
+`CHAR`, whose column the row does not name, is coarse: no later round's stratum, deletion, lowering or arm rests on it
 (`CosmosOracleTests.ACharFieldIsReadCoarselyUntilNamedExact`), though its own row measures how Calcite reads it (*A
 `CHAR` column holds the string the reader read*). The readings vocabulary loads them into both graphs (`readsexactly`),
 and a statement's strata read the facts graph's root (`StatementTerms.ReadsExactly`); `RenderingFamily.ReadExactly` only
@@ -8173,12 +8174,13 @@ through every reader the reading stands for, so a stratum assuming such an atom 
 `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` pins the row: every reading it names, a raw value by each
 column it is named with and as their union, answers as its cells beside the grid's literals and beside a parameter under
 every comparison; a presence test is held over every reading of the grid, which is every reading the audits ask (*The
-audits of a reading take their readers from the loader*); and every reading the row names is asked. A reading the row
-does not name is still read soundly by `Kept`: it keeps the window such a reading may find equal — the literal's
-rounding interval for one that compares a double, an integer type's column's whole-valued fractions, and for a cast of a
-raw value to text what its column's answer keeps, read from `rawunion` — so a stratum or a reduce resting on it says
-nothing of the documents that is not so (`PredicateAtomTests.WhatARowKeepsCoversEveryValueOnWhichItTakesThatTruthValue`,
-and `PredicateAtomCellTests`' audit of what every reading keeps).
+audits of a reading take their readers from the loader*); and the pairs read exactly there are the row's, so a pair no
+atom reads fails, and so does a lookup that drops a raw value's column or a literal's class. A reading the row does not
+name is still read soundly by `Kept`: it keeps the window such a reading may find equal — the literal's rounding
+interval for one that compares a double, an integer type's column's whole-valued fractions, and for a cast of a raw
+value to text what its column's answer keeps, read from `rawunion` — so a stratum or a reduce resting on it says nothing
+of the documents that is not so (`PredicateAtomTests.WhatARowKeepsCoversEveryValueOnWhichItTakesThatTruthValue`, and
+`PredicateAtomCellTests`' audit of what every reading keeps).
 
 **A number's text is the service's.** The service holds an int64 as itself and any other number as its double
 (`Service.NumbersBeyondLongCompareAsDoubles`), and returns a whole number within a long as its digits however it was
