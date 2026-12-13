@@ -1244,41 +1244,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// cref="CosmosDeclaredFactPlanningTests.AWhereOverATraversalSendsItsConditionsOnTheDocumentWhereNothingItNewlyEvaluatesCanFail"/>
         /// pins through this connection, whose Calcite moves a <c>WHERE</c>'s conjuncts of the document by its own rules before
         /// the planner registers the statement: each sends what that decorrelation leaves it, and the correlate rule asks the
-        /// facts graph nothing, declared and not, under both targets. fr0's, j3n's and w13's traversal, with no condition on
-        /// its element alone, merges and is computed in process
-        /// (<see cref="ATraversalCalcitesDecorrelationMergesIsComputedInProcess"/>), its request reading whole documents
-        /// filtered by the conditions on the document moved beneath it.
+        /// facts graph nothing, declared and not, under both targets. fr0's, j3n's and w13's traversal, and ws1k's of
+        /// <c>more</c>, hold no condition on the element alone, so each merges and is computed in process, as its plan is
+        /// checked to show, its request reading whole documents filtered by the conditions on the document moved beneath it.
         /// </summary>
         [Theory]
-        [InlineData("fr0", "Traversed",
+        [InlineData("fr0", "Traversed", true,
             MergedRequest + " WHERE (c.kind = @p0) | @p0=A",
             MergedRequest + " WHERE (c.kind = @p0) | @p0=A")]
-        [InlineData("frkk", "Traversed",
+        [InlineData("frkk", "Traversed", false,
             "nothing",
             "nothing")]
-        [InlineData("fruu", "Traversed",
+        [InlineData("fruu", "Traversed", false,
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A",
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A")]
-        [InlineData("ws1k", "TwoTraversals",
+        [InlineData("ws1k", "TwoTraversals", true,
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND (c.n > @p1)) | @p0=A, @p1=50",
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1)) AND (c.n > @p2)) | @p0=A, @p1=7, @p2=50")]
-        [InlineData("j3n", "Traversed",
+        [InlineData("j3n", "Traversed", true,
             MergedRequest + " WHERE (c.kind = @p0) | @p0=A",
             MergedRequest + " WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1))) | @p0=A, @p1=7")]
-        [InlineData("w13", "Traversed",
+        [InlineData("w13", "Traversed", true,
             MergedRequest + " WHERE (c.kind = @p0) | @p0=B",
             MergedRequest + " WHERE (c.kind = @p0) | @p0=B")]
-        public void AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing(string name, string schema, string declaredSends, string undeclaredSends)
+        public void AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing(string name, string schema, bool merges, string declaredSends, string undeclaredSends)
         {
+            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
+            var declaration = schema == "TwoTraversals" ? CosmosDeclaredFactPlanningTests.TwoTraversals : CosmosDeclaredFactPlanningTests.Traversed;
             var wrong = new System.Collections.Generic.List<string>();
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
                 foreach (var declared in new[] { true, false })
                 {
+                    var plan = Explain(sql, declared, declaration, target);
                     var seen = new Infrastructure.PlannersSeen();
-                    var sent = Sends(CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items"), declared, schema == "TwoTraversals" ? CosmosDeclaredFactPlanningTests.TwoTraversals : CosmosDeclaredFactPlanningTests.Traversed, target, seen);
+                    var sent = Sends(sql, declared, declaration, target, seen);
                     var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
                     TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
+                    if (plan.Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal) != merges)
+                        wrong.Add($"{name} {target} declared {declared} {(merges ? "plans no merged traversal" : "plans a merged traversal")}: {plan}");
                     if (sent != (declared ? declaredSends : undeclaredSends) || questions != 0)
                         wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
                 }
