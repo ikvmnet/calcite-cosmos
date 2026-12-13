@@ -11370,17 +11370,15 @@ loader writes that no row measured (`typed:VARIANT`, a numeric cast of a raw val
 which say what a reading reads each class as and which a test through its operand inherits: a row naming an evaluator
 says how the reading is evaluated.
 
-**The rules.** Three rules of the readings vocabulary, in both graphs, derive which reading reads each class of value
+**The rules.** Two rules of the readings vocabulary, in both graphs, derive which reading reads each class of value
 (`readerrows`): a reading a row names an evaluator for is evaluated by it over every class and over a cell of no one
-class (`cellclasses`, `CosmosValueClasses.Cells`), and rests on that row; a raw column's reading is evaluated as its
-reading through every column is; and a column no row measured likewise, as its rows are the union's. G7's alias rule now
-reads a reading as another over each class both read alike only where a row names the other's evaluator, so
-`typed:VARCHAR` and `typed:CHAR` are read as the text over a string, a null and an absent path, as before. The rules
-read no lattice value and settle in the stage that defines them (`reads` in S, `readings` at the facts graph's root),
-with no precedence among them: the readings a row names an evaluator for and those a row reads as another are apart in
-the rows, and were two readings to meet over a class, or two evaluators to be named for one reading, the run fails
-(`ReadingRows.Join`) rather than choose one, as two aliases did. They add three rules to S, and the facts graph's
-`readings` ruleset holds 26.
+class (`cellclasses`, `CosmosValueClasses.Cells`), and rests on that row; and a raw column's reading is evaluated as its
+reading through every column is. G7's alias rule now reads a reading as another over each class both read alike only
+where a row names the other's evaluator, so `typed:VARCHAR` and `typed:CHAR` are read as the text over a string, a null
+and an absent path, as before. The rules read no lattice value and settle in the stage that defines them (`reads` in S,
+`readings` at the facts graph's root), with no precedence among them: the readings a row names an evaluator for and
+those a row reads as another are apart in the rows, and were two readings to meet over a class, or two evaluators to be
+named for one reading, the run fails (`ReadingRows.Join`) rather than choose one, as two aliases did.
 
 **What a cell reads.** `EvaluatorOf` reads the table once: the reading the rules derive for the cell's class, built as
 the evaluator its row names (`Reading.Named`, which binds each member of the closed set to the code that evaluates it
