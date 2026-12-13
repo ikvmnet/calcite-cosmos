@@ -1251,29 +1251,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// pins through this connection, whose Calcite moves a <c>WHERE</c>'s conjuncts of the document by its own rules before
         /// the planner registers the statement: each sends what that decorrelation leaves it, and the correlate rule asks the
         /// facts graph nothing, declared and not, under both targets. fr0's, j3n's and w13's traversal, and ws1k's of
-        /// <c>more</c>, hold no condition on the element alone, so each merges and is computed in process, as its plan is
-        /// checked to show, its request reading whole documents filtered by the conditions on the document moved beneath it.
+        /// <c>more</c>, hold no condition on the element alone, so each merges and is computed in process, its request reading
+        /// whole documents filtered by the conditions on the document moved beneath it, while frkk's, fruu's and ws1k's of
+        /// <c>tags</c> keep their correlate: each plan is checked for the array its merged traversal reads and for whether a
+        /// correlate stays.
         /// </summary>
         [Theory]
-        [InlineData("fr0", "Traversed", true,
+        [InlineData("fr0", "Traversed", "tags", false,
             MergedRequest + " WHERE (c.kind = @p0) | @p0=A",
             MergedRequest + " WHERE (c.kind = @p0) | @p0=A")]
-        [InlineData("frkk", "Traversed", false,
+        [InlineData("frkk", "Traversed", null, true,
             "nothing",
             "nothing")]
-        [InlineData("fruu", "Traversed", false,
+        [InlineData("fruu", "Traversed", null, true,
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A",
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A")]
-        [InlineData("ws1k", "TwoTraversals", true,
+        [InlineData("ws1k", "TwoTraversals", "more", true,
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND (c.n > @p1)) | @p0=A, @p1=50",
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1)) AND (c.n > @p2)) | @p0=A, @p1=7, @p2=50")]
-        [InlineData("j3n", "Traversed", true,
+        [InlineData("j3n", "Traversed", "tags", false,
             MergedRequest + " WHERE (c.kind = @p0) | @p0=A",
             MergedRequest + " WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1))) | @p0=A, @p1=7")]
-        [InlineData("w13", "Traversed", true,
+        [InlineData("w13", "Traversed", "tags", false,
             MergedRequest + " WHERE (c.kind = @p0) | @p0=B",
             MergedRequest + " WHERE (c.kind = @p0) | @p0=B")]
-        public void AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing(string name, string schema, bool merges, string declaredSends, string undeclaredSends)
+        public void AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing(string name, string schema, string? merges, bool correlates, string declaredSends, string undeclaredSends)
         {
             var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
             var declaration = schema == "TwoTraversals" ? CosmosDeclaredFactPlanningTests.TwoTraversals : CosmosDeclaredFactPlanningTests.Traversed;
@@ -1287,8 +1289,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     var sent = Sends(sql, declared, declaration, target, seen);
                     var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
                     TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
-                    if (plan.Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal) != merges)
-                        wrong.Add($"{name} {target} declared {declared} {(merges ? "plans no merged traversal" : "plans a merged traversal")}: {plan}");
+                    var lines = plan.Split('\n');
+                    var merged = lines.Where((line, i) => i > 0 && lines[i - 1].Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal)).ToList();
+                    if (merges is null ? merged.Count != 0 : merged.Count != 1 || merged[0].Contains($"'$.{merges}'", StringComparison.Ordinal) == false)
+                        wrong.Add($"{name} {target} declared {declared} should merge {(merges is null ? "no traversal" : "the traversal of " + merges + " alone")}: {plan}");
+                    if (plan.Contains("ClrCursorCorrelate", StringComparison.Ordinal) != correlates)
+                        wrong.Add($"{name} {target} declared {declared} {(correlates ? "keeps no correlate" : "keeps a correlate")}: {plan}");
                     if (sent != (declared ? declaredSends : undeclaredSends) || questions != 0)
                         wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
                 }
