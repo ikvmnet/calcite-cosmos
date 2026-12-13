@@ -4667,10 +4667,9 @@ across documents* and *A join of a container to itself* is the record.
   where a cell's integers are each their own double: by whether two number cells may tie (`PathCell.MayTie`); by the
   order of two numbers on a pair cell (`PathCell.Pair.Compared`, through `Representable`), which a pair atom's
   comparison of two scalars (`PredicateAtom.Scalar`) and the service leaf (`ServiceLeaf.Sides`) read; and by the edges
-  table's `BIGINT` cuts (`ReaderEdgesTable`). The tie, the service leaf and the cuts are read where no evaluator is, and
-  a pair atom asks it of a side read by its double too, whose reading states no `ExactTo`. It is a fact of a double
-  rather than of a reading, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the constant equal to every row
-  stating it.
+  table's `BIGINT` cuts (`ReaderEdgesTable`). The tie, the service leaf and the cuts are read where no evaluator is. It
+  is a fact of a double rather than of a reading, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the
+  constant equal to every row stating it.
 - **`RETURNING FLOAT` is read as raising over every number** — *small, precision.* The measurement of
   `Calcite.ScalarsCompareByValue` shows it answering numbers written with a point, as `RETURNING DOUBLE` does, but no
   row states that it raises over digits alone (`RaisesOverDigits`), as rows state of `DOUBLE`, so the typed evaluator
