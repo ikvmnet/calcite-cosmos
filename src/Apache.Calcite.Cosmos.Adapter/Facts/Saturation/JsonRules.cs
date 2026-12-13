@@ -620,7 +620,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             // narrowed to no kind it is absent, and nothing is contradictory: Calcite's traversal raises first over an array
             // holding a kind the row does not name, in either plan of the correlate over an uncollect of the element alone, with
             // FILTER_CORRELATE or without: the form the row measures. A Yield is made only of a correlate's uncollect, never of
-            // the one Calcite's decorrelation merges a traversal into, and Calcite's own plan of a statement holds that
+            // the one Calcite's decorrelation merges a traversal into, and Calcite's own plan of a statement holds a
             // correlate wherever the adapter's does, since the two share that decorrelation. A traversal written WITH ORDINALITY
             // yields the text of an element's rendering, which is no element of the array: no row names that form, so nothing
             // reads what reaches it, and a row for it must first keep the instance off it, or read it through a reading of the
