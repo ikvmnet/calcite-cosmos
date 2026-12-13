@@ -11615,17 +11615,19 @@ it is. So the question is given the element, as a path of its own.
   decorrelation merges fails where its wide row is read*).
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
   no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
-  through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field
-  over a plain `JSON_QUERY` of the correlation variable (`CosmosTraversalColumns.Element`), and the correlate rule
-  matches only a filter over a correlate; so the traversal and everything above it run in process with Calcite's own
-  operators. Where the array is computed in process from `DOC`, as over the container, that is sound: the request reads
-  whole documents, filtered only by the conditions on the document the decorrelation moved beneath the traversal, and
-  the array is Calcite's own computation over the same rows. Where the request carries the array as a column, as beneath
-  a sub-select, a view or a CTE that only narrows the container's columns, it is not: the array is read as a typed
-  column (*A collection column is read to its element type*), so the statement fails where Calcite answers, over an
-  element that is no string, and answers where Calcite raises, over an object where the array is (`TODO.md`, *An array
-  the request carries as a typed column is read to its element type where Calcite renders it*). What it costs is what
-  the request returns (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in process*).
+  through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or
+  two written `WITH ORDINALITY`, over a plain `JSON_QUERY` of the correlation variable
+  (`CosmosTraversalColumns.Element`), and the correlate rule matches only a filter over a correlate; so the traversal
+  and everything above it run in process with Calcite's own operators. Where the array is computed in process from
+  `DOC`, as over the container, that is sound, apart from Chapter 14.2's reading of only the documents the request
+  returns: the request reads whole documents, filtered only by the conditions on the document the decorrelation moved
+  beneath the traversal, and the array is Calcite's own computation over the same rows. Where the request carries the
+  array as a column, as beneath a sub-select, a view or a CTE that only narrows the container's columns, it is not: the
+  array is read as a typed column (*A collection column is read to its element type*), so the statement fails where
+  Calcite answers, over an element that is no string, and answers where Calcite raises, over an object where the array
+  is (`TODO.md`, *An array the request carries as a typed column is read to its element type where Calcite renders it*).
+  What it costs is what the request returns (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in
+  process*).
 - **Checked.** `JsonRulesTests` and `PredicateVocabularyTests` state facts by hand on `$.tags[*]`: a comparison, a
   `LIKE` and a null test of the element never raise with nothing declared; a cast of it may raise with nothing declared
   and with every element stated a string, and never raises with every element stated one of `"1"` and `"2"`; its kinds
