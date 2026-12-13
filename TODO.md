@@ -770,7 +770,7 @@ is not offered, and one thing that cannot be fixed here at all.
   their operators*). The service's case-insensitive `STARTSWITH`, `ENDSWITH` and `CONTAINS` would stand for a pattern
   of one affix where the service's case folding agrees with Calcite's, which is not measured. In process at the running
   build, Calcite's `ILIKE 'i%'` keeps `I` and not `İ` (U+0130), and `'k%'` does not keep the Kelvin sign (U+212A). The
-  crossing records each shape as a candidate under that caveat.
+  crossing records the prefix's shape alone, `STARTSWITH(x, 'p', true)`, as a candidate under that caveat.
 - **Temporal is what is left**, and its blocker is a declared representation rather than a
   translation — see below.
 - **A cast of a numeric literal renders**, which is what lets a comparison against a function
