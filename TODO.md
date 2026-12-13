@@ -3503,6 +3503,15 @@ across documents* and *A join of a container to itself* is the record.
   also changes Chapter 11.1's column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a
   wrong `RETURNING` fails rather than lies"; that change measures what Calcite's column holds over an object, and
   revises "an object gives a null column" to match.
+- **An `UNNEST` of `StringToArray` fails through the README's connection** — *small, a failure where a planner a host
+  builds answers; older, measured the same at build 420.* Through a connection that decorrelates, as the README's does,
+  Calcite's decorrelation moves the array of `UNNEST("StringToArray"(JSON_QUERY(c."DOC", '$.tags'))) AS t` into a
+  projection on the correlate's left, which nothing pushes, so the call is evaluated in process and fails with
+  *StringToArray is evaluated by the service and has no in-process body*: a plain traversal, its `COUNT(*)`, one under a
+  `WHERE` on the document and one with a condition on the element alone, `CAST(t AS VARCHAR) = 'x'`, alike, on both
+  targets. With that decorrelation skipped, the same statements send `… FROM items c JOIN t0 IN c.tags` with their
+  conditions beside it, as a planner a host builds sends them (`CosmosPlannerTests`). Chapter 11.2 and Chapter 23 say
+  so, and name `JSON_QUERY … RETURNING … ARRAY` as the spelling to traverse with there. Left for a change of its own.
 - **The correlate's transposition moves a `RETURNING REAL` comparison beneath a traversal as one that cannot raise** —
   *small, a failure where Calcite answers; older over a plain view or the container, and over a view computing a column
   since the split weakens over a projection.* Planned with the adapter's rules, Calcite's field trimmer first or not,

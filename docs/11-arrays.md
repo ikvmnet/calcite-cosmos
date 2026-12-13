@@ -39,18 +39,19 @@ evaluated by the service. A predicate over the element is written as a `WHERE` a
 is exactly traverse-then-filter. When the element itself is selected, it is added to the object the
 statement returns.
 
-A condition on the element alone that the adapter can translate for the target keeps the traversal at
-the service, on an inner traversal of one array or multiset written without `WITH ORDINALITY`. An
-equality, `<>`, `IN`, and `OR` and `NOT` of them, a `LIKE` prefix, a null test, and an equality or an
-ordering over an `INTEGER ARRAY` are sent; an ordering of text, a function of the element such as
-`UPPER` or `CHAR_LENGTH`, and a cast are not, and whether a `LIKE` suffix is depends on the service
-the schema names (`serviceTarget`, Chapter 4). A condition the adapter cannot send keeps Calcite's
-traversal in process, and the array is then read as a column, as 11.1 reads it. Without a condition on
-the element alone, as in a plain traversal, its `COUNT(*)`, or one under a `WHERE` on the document
-alone, Calcite rewrites the traversal before the adapter plans the statement, into a form the adapter
-does not send: over the container's documents the request reads whole documents, still filtered by the
-conditions on the document Calcite moves beneath the traversal, and the traversal and what is above it
-are computed in process, as Calcite computes them (Chapter 23).
+Over an array `JSON_QUERY … RETURNING … ARRAY` names, a condition on the element alone that the
+adapter can translate for the target keeps the traversal at the service, on an inner traversal of one
+array or multiset written without `WITH ORDINALITY`. An equality, `<>`, `IN`, and `OR` and `NOT` of
+them, a `LIKE` prefix, a null test, and an equality or an ordering over an `INTEGER ARRAY` are sent;
+an ordering of text, a function of the element such as `UPPER` or `CHAR_LENGTH`, and a cast are not,
+and whether a `LIKE` suffix is depends on the service the schema names (`serviceTarget`, Chapter 4). A
+condition the adapter cannot send keeps Calcite's traversal in process, and the array is then read as
+a column, as 11.1 reads it. Without a condition on the element alone, as in a plain traversal, its
+`COUNT(*)`, or one under a `WHERE` on the document alone, Calcite rewrites the traversal before the
+adapter plans the statement, into a form the adapter does not send: over the container's documents the
+request reads whole documents, still filtered by the conditions on the document Calcite moves beneath
+the traversal, and the traversal and what is above it are computed in process, as Calcite computes
+them (Chapter 23).
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
@@ -77,10 +78,12 @@ Where the plan evaluates the traversal in process, a condition on the document t
 beside it is evaluated on every document the request returns, those whose array yields no element
 among them, as Calcite's own rule evaluates it, and can fail there (Chapter 23).
 
-A traversal pushes the same way whichever accessor names the array — `JSON_QUERY(… RETURNING …
-ARRAY)` or `StringToArray(JSON_QUERY(…))` — because the adapter reads the path, not the function.
-Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that gives the right answer if a
-plan ever evaluates it in process.
+In a planner you build (Chapter 21), a traversal pushes the same way whichever accessor names the
+array — `JSON_QUERY(… RETURNING … ARRAY)` or `StringToArray(JSON_QUERY(…))` — because the adapter
+reads the path, not the function. Through the connection the README opens, an `UNNEST` of
+`StringToArray` fails: Calcite moves the call where the adapter cannot read the path, and the call has
+no in-process body (Chapter 23). Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that
+gives the right answer where a plan evaluates the traversal in process.
 
 Limits on what can share the statement:
 
