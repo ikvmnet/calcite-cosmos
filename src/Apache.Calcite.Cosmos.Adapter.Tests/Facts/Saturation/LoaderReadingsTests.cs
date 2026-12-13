@@ -20,23 +20,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
     /// <summary>
     /// The readers the audits of what a reading keeps and where it raises ask are the loader's (<see cref="LoaderReadings"/>):
-    /// every reader it builds over the corpora is one of them, and those they name without asking are named for a reason
-    /// that holds.
+    /// every reader it builds over the corpora is one of them, each read as the loader reads it, and those they name
+    /// without asking are named for a reason that holds.
     /// </summary>
     public sealed class LoaderReadingsTests
     {
 
         /// <summary>
         /// Every reader the loader builds over every input the rendering graph reads, each conjunct's atoms as the facts
-        /// graph's vocabulary reads them and each computed place as the rendering graph does, is one the audits name.
-        /// Explicit, and run at the gate, where the partition run plans its 1,000 predicates.
+        /// graph's vocabulary reads them and each computed place as the rendering graph does, is one the audits name, and
+        /// each read as the audits ask it. Explicit, and run at the gate's size (<c>COSMOS_PARTITION_GATE=1</c>), where the
+        /// partition run plans its 1,000 predicates.
         /// </summary>
         [Fact(Explicit = true)]
         public void EveryReaderTheLoaderBuildsIsAudited() => Audited(RenderingInputs.All(CosmosDifferentialTests.PartitionedPredicates));
 
         /// <summary>
-        /// Every reader the loader builds over twenty statements spread across the inputs is one the audits name, per pull
-        /// request.
+        /// Every reader the loader builds over twenty statements spread across the inputs is one the audits name, each read
+        /// as the audits ask it, per pull request.
         /// </summary>
         [Fact]
         public void EveryReaderTheLoaderBuildsOverTwentyIsAudited() =>
@@ -53,6 +54,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
             families.Should().Contain(new[] { "VARCHAR", "CHAR" }.Select(type => (PredicateAtom.TypedReader(type), "a computed place")));
             LoaderReadings.Readers.Should().Contain([PredicateAtom.QueryReader, PredicateAtom.TypedReader("VARIANT"), PredicateAtom.ElementReader, PredicateAtom.RawIn("CHAR")]);
+        }
+
+        /// <summary>
+        /// Every family the loader builds over the probe declaration, each reader beside how it is read, is one each audit
+        /// asks: what a reading keeps, what its cells answer and where it raises; but those of a reader the audits ask nothing
+        /// of and a computed place (<see cref="LoaderReadings.Unasked"/>), and those no statement carries, each of which the
+        /// probe builds (<see cref="LoaderReadings.Unwritten"/>).
+        /// </summary>
+        [Fact]
+        public void EveryFamilyTheLoaderBuildsIsAsked()
+        {
+            var families = LoaderReadings.Families(LoaderReadings.Predicates()).ToList();
+
+            families.Should().Contain(LoaderReadings.Unwritten.Keys, "a family named as no statement's is one the probe declaration builds");
+            Asks([.. families.Where(family => LoaderReadings.Unwritten.ContainsKey(family) == false)]);
         }
 
         /// <summary>
@@ -214,8 +230,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// Every family among some is one each audit asks: <see cref="PredicateAtomCellTests"/>' of what a reading keeps and of
+        /// its cells, and <see cref="PredicateAtomRaiseTests"/>'.
+        /// </summary>
+        static void Asks(IReadOnlyList<(string Reader, string Family)> families)
+        {
+            families.Should().NotBeEmpty();
+            foreach (var (audit, atoms) in new[] { ("what a reading keeps", PredicateAtomCellTests.KeptAtoms()), ("a cell's answer", PredicateAtomCellTests.CellAtoms()), ("where a reading raises", PredicateAtomRaiseTests.Atoms()) })
+                LoaderReadings.Unasked(families, atoms).Should().BeEmpty($"every family the loader builds is one the audit of {audit} asks");
+        }
+
+        /// <summary>
         /// Plans each statement through a recorder, and asks that every reader the loader built over the conjuncts it read be
-        /// one the audits name.
+        /// one the audits name, and each family one they ask.
         /// </summary>
         static void Audited(IEnumerable<RenderingInputs.Statement> statements)
         {
@@ -231,6 +258,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 + string.Join(", ", LoaderReadings.ReadersOf(conjuncts).Order(StringComparer.Ordinal)));
             conjuncts.Should().NotBeEmpty();
             outside.Should().BeEmpty("every reader the loader builds is one the audits name");
+            Asks(LoaderReadings.Families(conjuncts).ToList());
         }
 
     }

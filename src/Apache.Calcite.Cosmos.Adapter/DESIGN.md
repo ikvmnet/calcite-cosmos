@@ -7082,12 +7082,19 @@ later reading shape joins, so a reading the loader comes to build is asked, or n
 casts to text a row names and the loader builds none of, of a raw value through a `VARCHAR` and through a `CHAR` column,
 are asked still (`LoaderReadings.Unbuilt`).
 
-**The atoms are the loader's too.** Each audit asks a reader the tests and operands the loader builds over it
-(`LoaderReadings.Families` lists them), every reading compared with a parameter under every operator among them:
-`JSON_QUERY` its null test, its presence and type tests, a parameter and `LIKE`, never a literal, which the loader
-refuses; `RETURNING VARIANT` its null test, its presence and type tests, and a parameter bound null, the only value the
-driver binds to a `VARIANT` parameter; a `CHAR` field what a `VARCHAR` field is asked; and `LIKE` every raw reading but
-through a `VARIANT` column, which the validator casts to text first.
+**The atoms are the loader's too.** Each audit asks every atom the loader builds over the probe declaration
+(`LoaderReadings.Atoms`), whose tests compare a reading with a string, a whole number, a fraction and a boolean and
+place it among strings and among whole numbers, as a statement's `IN` is read once its `SEARCH` is expanded; a `LIKE` by
+each of the audit's patterns, and a type test or the presence test by every test a row names, through the body the
+loader's is (`LoaderReadings.Built`); beside the grid's literals and every reading compared with a parameter under every
+operator. `LoaderReadingsTests.EveryFamilyTheLoaderBuildsIsAsked` holds that every family the loader builds, each reader
+beside how it is read (`LoaderReadings.Families`), is one each audit asks, but those of a reader asked nothing and a
+computed place, which no atom reads. The probe writes a test as it stands, where Calcite's validator casts the reading
+first, so a few of its families no statement carries, each named with its reason (`LoaderReadings.Unwritten`): a
+`VARCHAR` or a `CHAR` column beside a number or a boolean, `RETURNING VARIANT` beside a number, and `LIKE` over
+`RETURNING DECIMAL`, a `VARIANT` field, `RETURNING VARIANT` and a cast of the text to a number or a boolean. The audits
+ask none of them, so a statement of the corpora carrying one fails. A cell that decides nothing, exactly `Truths.Any`,
+holds a raise, as `PredicateAtom.RaisesOver` reads it, and no truth the exactness row's pin compares.
 
 **A reader counts as checked only where Calcite's answer was compared.** An audit counts a reader only where `IrEval`
 gave it TRUE or FALSE on some value and that answer was compared, with `Kept` in the audit of what it keeps and with the
@@ -7103,10 +7110,10 @@ read each as anything and a raise, so that every atom over either keeps every va
 facts graph reading it by no row. Each is `TODO.md`'s.
 
 **The corpora.** `LoaderReadingsTests.EveryReaderTheLoaderBuildsIsAudited` reads every statement the plan digests plan,
-at the gate's size, through a recorder, each conjunct into the readers the audits name, and fails on one outside their
-set, so a reading a later change brings in through a shape the probe declaration lacks is seen there. Planning every
-input takes minutes, so it is explicit and runs at the gates, as `CaptureChangesNoPlan` does;
-`EveryReaderTheLoaderBuildsOverTwentyIsAudited` reads a sample on every run.
+at the gate's size (`COSMOS_PARTITION_GATE=1`), through a recorder, each conjunct into the readers the audits name and
+the families they ask, and fails on one outside their set, so a reading a later change brings in through a shape the
+probe declaration lacks is seen there. Planning every input takes minutes, so it is explicit and runs at the gates, as
+`CaptureChangesNoPlan` does; `EveryReaderTheLoaderBuildsOverTwentyIsAudited` reads a sample on every run.
 
 **The plant.** The audit of what every reading keeps takes the `Kept` it compares with as an argument.
 `AReadingKeptTooNarrowlyIsFoundWhereOnlyTheLoaderReachesIt` hands it one narrowed on `JSON_QUERY` alone, which no hand

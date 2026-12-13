@@ -414,9 +414,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The atoms over every reading: its null test, a parameter by every operator, each literal it is compared with by
         /// every operator and in a membership, <c>LIKE</c> over the readings that read text, <c>JSON_QUERY</c>'s among them,
-        /// and over the raw readings the loader reads it of, and each test over the readings a row names.
+        /// and over the raw readings the loader reads it of, and each test over the readings a row names; and every atom the
+        /// loader builds over the probe declaration (<see cref="LoaderReadings.Built"/>), each test of a reading it tests
+        /// and each pattern of one it matches.
         /// </summary>
-        static IEnumerable<PredicateAtom> Atoms() =>
+        internal static IEnumerable<PredicateAtom> Atoms() =>
             Asked.SelectMany(reader => new[] { PredicateAtom.IsNull(reader) }
                 .Concat(Operators.Select(op => PredicateAtom.CompareParameter(reader, op)))
                 .Concat(Literals.Where(literal => Compared(reader, literal))
@@ -424,7 +426,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 .Concat(Literals.Where(literal => Compared(reader, literal))
                     .Select(literal => PredicateAtom.In(reader, ValueSet.Of(literal, Beside(literal)))))
                 .Concat(Textual(reader) || reader is PredicateAtom.QueryReader || PredicateAtomCellTests.Liked(reader) ? Patterns.Select(p => PredicateAtom.Affix(reader, PredicateAtom.LikeTest, p)) : [])
-                .Concat(BodyOf(reader) is { } body ? Tests(reader, body) : []));
+                .Concat(BodyOf(reader) is { } body ? Tests(reader, body) : []))
+            .Concat(LoaderReadings.Built(Asked, Patterns))
+            .Distinct();
 
         /// <summary>Each type test its row names and the definedness test over a reading, read as its body reads it.</summary>
         static IEnumerable<PredicateAtom> Tests(string reader, string body) =>

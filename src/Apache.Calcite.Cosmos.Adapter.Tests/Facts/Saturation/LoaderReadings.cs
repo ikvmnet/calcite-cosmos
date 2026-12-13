@@ -168,16 +168,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
             /// <summary>
             /// The predicates a filter tests a reading with: its null test, its comparison with a parameter of its type, with a
-            /// string, a number, a boolean and a boxed string, <c>LIKE</c>, a type test and the presence test, and the reading
-            /// itself where it is a truth value.
+            /// string, a whole number, a fraction, a boolean and a boxed string, its membership among strings and among whole
+            /// numbers, as a statement's <c>IN</c> is read once its <c>SEARCH</c> is expanded, <c>LIKE</c>, a type test and the
+            /// presence test, and the reading itself where it is a truth value.
             /// </summary>
             public IEnumerable<RexNode> Tests(RexNode reading)
             {
                 yield return Call(Sql(SqlTypeName.BOOLEAN), SqlStdOperatorTable.IS_NULL, reading);
                 yield return Call(Sql(SqlTypeName.BOOLEAN), SqlStdOperatorTable.EQUALS, reading, Rex.makeDynamicParam(reading.getType(), 0));
-                foreach (var operand in new RexNode[] { Rex.makeLiteral("x"), Rex.makeExactLiteral(new java.math.BigDecimal(30)), Rex.makeLiteral(true),
-                    Rex.makeCast(_types.createTypeWithNullability(Sql(SqlTypeName.VARIANT), true), Rex.makeLiteral("x")) })
+                foreach (var operand in new RexNode[] { Rex.makeLiteral("x"), Rex.makeExactLiteral(new java.math.BigDecimal(30)), Rex.makeExactLiteral(new java.math.BigDecimal("2.5")),
+                    Rex.makeLiteral(true), Rex.makeCast(_types.createTypeWithNullability(Sql(SqlTypeName.VARIANT), true), Rex.makeLiteral("x")) })
                     yield return Call(Sql(SqlTypeName.BOOLEAN), SqlStdOperatorTable.EQUALS, reading, operand);
+
+                foreach (var points in new[] { new RexNode[] { Rex.makeLiteral("x"), Rex.makeLiteral("y") }, [Rex.makeExactLiteral(new java.math.BigDecimal(30)), Rex.makeExactLiteral(new java.math.BigDecimal(7))] })
+                    yield return Call(Sql(SqlTypeName.BOOLEAN), SqlStdOperatorTable.OR, [.. points.Select(point => Call(Sql(SqlTypeName.BOOLEAN), SqlStdOperatorTable.EQUALS, reading, point))]);
 
                 yield return Call(Sql(SqlTypeName.BOOLEAN), SqlStdOperatorTable.LIKE, reading, Rex.makeLiteral("x%"));
                 yield return Call(Sql(SqlTypeName.BOOLEAN), CosmosOperators.IsString, reading);
@@ -241,6 +245,57 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         static readonly Lazy<IReadOnlySet<string>> _readers = new(() => ReadersOf(Predicates()));
 
+        /// <summary>The atoms the facts graph's vocabulary reads in the loader's predicates over the probe declaration, each once.</summary>
+        public static IReadOnlyList<PredicateAtom> Atoms => _atoms.Value;
+
+        static readonly Lazy<IReadOnlyList<PredicateAtom>> _atoms = new(() => [.. AtomsOf(Predicates()).Distinct()]);
+
+        /// <summary>
+        /// The atoms an audit asks of the loader's over some readers (<see cref="Atoms"/>), but those of a family no statement
+        /// carries (<see cref="Unwritten"/>): each as the loader builds it, a <c>LIKE</c> by each of the audit's patterns, and
+        /// a type test or the presence test by every test a row names, each read through the body the loader's is.
+        /// </summary>
+        public static IEnumerable<PredicateAtom> Built(IEnumerable<string> readers, IEnumerable<string> patterns)
+        {
+            var asked = readers.ToHashSet(StringComparer.Ordinal);
+            return Atoms.Where(atom => asked.Contains(atom.Reader) && Unwritten.ContainsKey((atom.Reader, FamilyOf(atom))) == false).SelectMany(atom => atom switch
+            {
+                { Test: PredicateAtom.LikeTest } => patterns.Select(pattern => PredicateAtom.Affix(atom.Reader, PredicateAtom.LikeTest, pattern)),
+                { Kinds: not null } or { Test: PredicateAtom.DefinedTest } => FactsReadings.TestKinds.Where(row => row.Test != "IS_DEFINED")
+                    .Select(row => PredicateAtom.TypeTest(atom.Reader, row.Test, row.Kinds) with { Body = atom.Body }).Append(PredicateAtom.IsDefined(atom.Reader) with { Body = atom.Body }),
+                _ => [atom],
+            }).Distinct();
+        }
+
+        /// <summary>
+        /// The families the loader builds over the probe declaration that no statement carries, each with its reason. The
+        /// probe writes a test of a reading as it stands, where Calcite's validator casts the reading first, and the loader
+        /// reads that cast as no atom, a cast of a raw value beside a literal and a cast to text under <c>LIKE</c> alike. The
+        /// validated statements over a field of every readable type carry none of them, and the audits ask none, so the
+        /// corpora's statements carrying one would fail <c>LoaderReadingsTests.EveryReaderTheLoaderBuildsIsAudited</c>.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<(string Reader, string Family), string> Unwritten = new[]
+        {
+            new[] { "VARCHAR", "CHAR" }.SelectMany(column => new[] { "a literal integer", "a literal fraction", "a literal boolean", "IN of integer" }
+                .Select(family => ((PredicateAtom.RawIn(column), family), "Calcite's validator casts a VARCHAR or a CHAR column to the type of a number or a boolean it is compared with"))),
+            new[] { PredicateAtom.TypedReader("DECIMAL"), PredicateAtom.RawIn("VARIANT"), PredicateAtom.TypedReader("VARIANT") }
+                .Concat(new[] { "BIGINT", "BOOLEAN", "DOUBLE", "INTEGER" }.Select(type => PredicateAtom.CastReader(type, PredicateAtom.TextReader)))
+                .Select(reader => ((reader, "LIKE"), "Calcite's validator casts the reading to text before LIKE")),
+            new[] { "a literal integer", "a literal fraction", "IN of integer" }
+                .Select(family => ((PredicateAtom.TypedReader("VARIANT"), family), "Calcite's validator compares RETURNING VARIANT with no literal but a string, which it boxes")),
+        }.SelectMany(group => group).ToDictionary(entry => entry.Item1, entry => entry.Item2);
+
+        /// <summary>
+        /// The families among some that an audit's atoms leave unasked: each reader beside how it is read, but a reader the
+        /// audits ask nothing of (<see cref="Unchecked"/>) and a computed place, which no atom reads, the reading it is asked
+        /// as, <c>typed:</c> of its call's type, being asked by its own atoms.
+        /// </summary>
+        public static IEnumerable<(string Reader, string Family)> Unasked(IEnumerable<(string Reader, string Family)> families, IEnumerable<PredicateAtom> atoms)
+        {
+            var asked = atoms.Select(atom => (atom.Reader, FamilyOf(atom))).ToHashSet();
+            return families.Where(f => Unchecked.ContainsKey(f.Reader) == false && f.Family != "a computed place" && asked.Contains(f) == false).Distinct();
+        }
+
         /// <summary>
         /// The casts to text of a raw value read through a <c>VARCHAR</c> and a <c>CHAR</c> column, which the audits asked
         /// before they read the loader, and which a measured row names (<c>Calcite.EqualValuesReadAlikeCompareEqual</c>),
@@ -285,19 +340,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// Each reader some conjuncts read beside how it is read: an atom's test and what it is compared with, another
         /// reading it is compared with, and a computed place as such. A test's body (<see cref="PredicateAtom.Body"/>) is no
         /// reading of its own: what the body reads in place of the reading, the raw value, or the verdict that it raises.
-        /// The vocabulary is asked of a hundred conjuncts at once, as one conjunction, whose atoms are theirs.
         /// </summary>
         public static IEnumerable<(string Reader, string Family)> Families(IEnumerable<SqlPredicate> conjuncts)
         {
             var list = conjuncts.ToList();
             var families = new HashSet<(string, string)>();
-            for (var i = 0; i < list.Count; i += 100)
-                foreach (var atom in PredicateVocabularyTests.AtomsIn(SqlPredicate.AllOf(list.Skip(i).Take(100))))
-                {
-                    families.Add((atom.Reader, FamilyOf(atom)));
-                    if (atom.Against is { } against)
-                        families.Add((against, "another reading"));
-                }
+            foreach (var atom in AtomsOf(list))
+            {
+                families.Add((atom.Reader, FamilyOf(atom)));
+                if (atom.Against is { } against)
+                    families.Add((against, "another reading"));
+            }
 
             foreach (var call in list.SelectMany(c => c.Computed).Where(c => c.Type is not null && c.Spelled is not null))
                 families.Add((PredicateAtom.TypedReader(call.Type!), "a computed place"));
@@ -305,8 +358,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             return families;
         }
 
+        /// <summary>The atoms of some conjuncts, the vocabulary asked of a hundred at once, as one conjunction, whose atoms are theirs.</summary>
+        static IEnumerable<PredicateAtom> AtomsOf(IReadOnlyList<SqlPredicate> conjuncts) =>
+            Enumerable.Range(0, (conjuncts.Count + 99) / 100).SelectMany(i => PredicateVocabularyTests.AtomsIn(SqlPredicate.AllOf(conjuncts.Skip(i * 100).Take(100))));
+
         /// <summary>How an atom reads its reading: its test, and what that compares it with.</summary>
-        static string FamilyOf(PredicateAtom atom) => atom switch
+        public static string FamilyOf(PredicateAtom atom) => atom switch
         {
             { Kinds: not null } => "a type test",
             { Test: PredicateAtom.DefinedTest } => "the presence test",
