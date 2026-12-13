@@ -28,7 +28,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
     /// </summary>
     /// <remarks>
     /// A cell's answer holds of every value in it, as <see cref="IrEval"/> reads the value as each target returns it
-    /// (<see cref="Documents.Returned"/>) through each reader the reading stands for: <c>RETURNING</c> and a column for <c>typed</c>, four columns for <c>raw</c> and its cast to text. It is
+    /// (<see cref="Documents.Returned"/>) through each reader the reading stands for: <c>RETURNING</c> and a column for <c>typed</c>, three columns for <c>raw</c> and its cast to text. It is
     /// within the coarse answer on the cell's state, but for what the coarse readings leave out (<c>TODO.md</c>), and a
     /// sub-cell's is within its cell's.
     /// </remarks>
