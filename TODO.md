@@ -3109,9 +3109,9 @@ across documents* and *A join of a container to itself* is the record.
   every number; the column's TRUE is missing. A `DOUBLE` literal beside a `REAL` column comes with Calcite's cast of the
   column to `DOUBLE`, which the loader leaves opaque, so only a `REAL` literal reaches it (read from the code). The cell
   check finds the same of `~1.7976931348623157E+308` over a stored 1.7976931348623157E+308, an atom no `REAL` literal
-  spells, now that `IrEval` widens a `REAL` beside an approximate literal to a double as Calcite does, where it cast the
-  literal to a float (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`). The fix
-  places an approximate literal through the `REAL`'s float as an exact one is placed, which changes what a cell answers.
+  spells, now that `IrEval` widens a `REAL` beside an approximate literal to a double as Calcite does
+  (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`). The fix places an approximate
+  literal through the `REAL`'s float as an exact one is placed, which changes what a cell answers.
 - **A `VARIANT`'s numeric equality is exact in type** — *small.* `"$.pk" = CAST(42 AS VARIANT)` is false of a stored 42
   in process, which reads it as a `BIGINT`; the service keeps it. Whether the translator writes such a comparison as
   `c.pk = 42` is unchecked.
