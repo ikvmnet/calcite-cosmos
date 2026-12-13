@@ -3435,8 +3435,7 @@ across documents* and *A join of a container to itself* is the record.
   document from the traversal Calcite fails on: wrn, wj2n and wm6n, which hold `u.t IS NOT NULL` beside the traversal,
   send `c.id = @p0` beside `JOIN t0 IN c.tags` where Calcite's filter on `id` sits above its traversal, and over a
   document holding `[1]` answer where Calcite's plan raises
-  (`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). The correlate rule asks nothing through that
-  connection (`DESIGN.md`, *An element a traversal yields is a path of its own*). Left for a change of its own.
+  (`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). Left for a change of its own.
 - **A traversal Calcite's decorrelation merges is computed in process** — *a cost: a request that returns whole
   documents where the service applied a condition or a count; new at build 427.* Through a connection that decorrelates,
   as the README's does, Calcite's decorrelation merges a correlate over an `UNNEST` with no condition on its element

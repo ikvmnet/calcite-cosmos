@@ -1526,11 +1526,13 @@ rule would move a part of it into a side, the facts graph answers that nothing t
 raise on a document the declaration admits, and otherwise moves nothing in the statement; a condition holding the
 service's form moves as Calcite's rule moves it. Through a connection whose Calcite decorrelates, its own
 `FilterCorrelateRule` may move a `WHERE` before this rule reads the plan (`TODO.md`, *A filter above a correlate answers
-where one of Calcite's plans fails*, records what was measured); through the README's, those rules have moved the
-document's conjuncts before this rule reads the plan, and it asks the facts graph nothing
-(`CosmosConnectionPlanningTests.AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing`);
-that decorrelation also merges a traversal with no condition on its element alone, so no correlate is left there to read
-(*An element a traversal yields is a path of its own*, *A traversal Calcite's decorrelation merges*). The answer, and how
+where one of Calcite's plans fails*, records what was measured); through the README's, those rules have moved a
+`WHERE`'s conjuncts of the document before this rule reads the traversal beneath it, and it asks the facts graph nothing
+(`CosmosConnectionPlanningTests.AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing`),
+though it asks of a lateral over a pushed traversal's row as of any other
+(`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`); that decorrelation also merges a traversal
+with no condition on its element alone, so no correlate is left there to read (*An element a traversal yields is a path
+of its own*, *A traversal Calcite's decorrelation merges*). The answer, and how
 many of its tests had something to ask, is kept with the planner for its root and the number of its rules, and worked
 out again where the planner replaces its root or its rules change in number; each time, each question of it is asked
 once, so the work grows with the statement's members and the sets of conjuncts reaching each, not with the paths down to
@@ -11568,13 +11570,15 @@ it is. So the question is given the element, as a path of its own.
   `Yield` present, so a narrowing to no kind makes it absent, never contradictory.
 - **A traversal the service runs.** The row is Calcite's in-process traversal. The README's connection pushes a
   traversal only where a condition on the element alone keeps the correlate and the adapter can send it for the target
-  (Chapter 11.2), and merges a traversal with no such condition (below); the rule asks nothing either way. In the host
+  (Chapter 11.2), and merges a traversal with no such condition (below). Of a `WHERE` over either the rule asks nothing,
+  and of a lateral over a pushed traversal's row, whose correlate stays, it asks as of any other
+  (`CosmosConnectionPlanningTests.AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). In the host
   Chapter 21 describes, the statements whose requests the pins hold keep their traversal in Calcite
   (`CosmosDeclaredFactPlanningTests.TheTraversalsWhoseRequestsThePinsHoldAreCalcites`), and the rule asks about a
-  traversal the plan then pushes as about any other. There the narrowing is still exact where it matters: over an array
-  of strings and nulls the service yields the same values, and over any other Calcite's plans fail at the traversal, a
-  difference older than this (`TODO.md`, *A traversal the README's connection pushes compares an element Calcite's
-  traversal fails on*).
+  traversal the plan then pushes as about any other. In both the narrowing is still exact where it matters: over an
+  array of strings and nulls the service yields the same values, and over any other Calcite's plans fail at the
+  traversal, a difference older than this (`TODO.md`, *A traversal the README's connection pushes compares an element
+  Calcite's traversal fails on*).
 - **The element type and the traversal's form are data.** The binding names the `SqlTypeName` of the collection's
   component, so `VARCHAR(1)` is `VARCHAR`, and the traversal's form, and no C# reads either: the rows decide what such
   an element holds, and whether it reads as its text, the one reading the binding gives it. Only `VARCHAR` in the form

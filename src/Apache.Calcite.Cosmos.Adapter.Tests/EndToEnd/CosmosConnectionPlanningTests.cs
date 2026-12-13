@@ -987,7 +987,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// Through this connection, whose rules carry a filter past a window's partition keys, into a join's inputs and past
         /// a sample, a <c>WHERE</c> over a lateral whose side holds such a member over a traversal with a condition on its
         /// element alone, which keeps the correlate: the traversal's filter on <c>id</c> stays above the traversal in wrn,
-        /// wj2n and wm6n, and is beneath it in wr2n, whose window passes only <c>id</c>, declared and not. Without that
+        /// wj2n and wm6n, and is beneath it in wr2n, whose window passes only <c>id</c>, declared and not; the correlate rule
+        /// asks one question of the lateral where the filter stays above, and none where it is beneath. Without that
         /// condition the traversal merges (<see cref="ATraversalCalcitesDecorrelationMergesIsComputedInProcess"/>). These pin
         /// requests, not answers: over a document holding <c>[1]</c>, wrn, wj2n and wm6n answer where Calcite's plan raises,
         /// since their request carries <c>c.id = @p0</c> beside <c>JOIN t0 IN c.tags</c> where Calcite's filter on <c>id</c>
@@ -995,21 +996,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// the README's connection pushes compares an element Calcite's traversal fails on</i>).
         /// </summary>
         [Theory]
-        [InlineData("wrn", true)]
-        [InlineData("wj2n", true)]
-        [InlineData("wm6n", true)]
-        [InlineData("wr2n", false)]
-        public void AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath(string name, bool above)
+        [InlineData("wrn", true, 1)]
+        [InlineData("wj2n", true, 1)]
+        [InlineData("wm6n", true, 1)]
+        [InlineData("wr2n", false, 0)]
+        public void AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath(string name, bool above, int asked)
         {
+            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
             foreach (var declared in new[] { true, false })
             {
-                var plan = Explain(CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items"), declared, CosmosDeclaredFactPlanningTests.Traversed);
+                var plan = Explain(sql, declared, CosmosDeclaredFactPlanningTests.Traversed);
                 var lines = plan.Split('\n');
                 var unnest = System.Array.FindIndex(lines, l => l.Contains("CosmosUnnest", StringComparison.Ordinal));
                 var filter = System.Array.FindIndex(lines, l => l.Contains("CosmosFilter(condition=[=($", StringComparison.Ordinal) && l.Contains("'1')", StringComparison.Ordinal));
                 unnest.Should().BeGreaterThanOrEqualTo(0, $"{name} declared {declared}: " + plan);
                 filter.Should().BeGreaterThanOrEqualTo(0, $"{name} declared {declared}: " + plan);
                 (filter < unnest).Should().Be(above, $"{name} declared {declared}: " + plan);
+
+                var seen = new Infrastructure.PlannersSeen();
+                Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, null, seen);
+                seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions).Should().Be(asked, $"{name} declared {declared}: the correlate rule's questions");
             }
         }
 
@@ -1284,10 +1290,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// Through this connection, a traversal whose condition on its element stands alone keeps its correlate, which is
         /// converted and sent as a traversal with that condition beside it: ek1, beside a condition on the document; e1, alone;
-        /// and rd5, beside a condition on both, kept in process. Declared and not, under both targets. These pin requests, not
-        /// Calcite's answers: over an element that is no string, and over an object where the array is, the service answers
-        /// where Calcite's traversal raises (<c>TODO.md</c>, <i>A traversal the README's connection pushes compares an element
-        /// Calcite's traversal fails on</i>).
+        /// and rd5, beside a condition on both, kept in process; the correlate rule asks nothing. Declared and not, under both
+        /// targets. These pin requests, not Calcite's answers: over an element that is no string, and over an object where the
+        /// array is, the service answers where Calcite's traversal raises (<c>TODO.md</c>, <i>A traversal the README's
+        /// connection pushes compares an element Calcite's traversal fails on</i>).
         /// </summary>
         [Theory]
         [InlineData("ek1", "SELECT VALUE { \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND (t0 = @p1)) | @p0=A, @p1=1")]
@@ -1302,12 +1308,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 foreach (var declared in new[] { true, false })
                 {
                     var plan = Explain(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target);
-                    var sent = Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target, null);
-                    TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}");
+                    var seen = new Infrastructure.PlannersSeen();
+                    var sent = Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target, seen);
+                    var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
                     if (plan.Contains("CosmosUnnest", StringComparison.Ordinal) == false || plan.Contains("passthrough", StringComparison.Ordinal))
                         wrong.Add($"{name} {target} declared {declared} plans no converted correlate: {plan}");
-                    if (sent != sends)
-                        wrong.Add($"{name} {target} declared {declared} sends {sent}");
+                    if (sent != sends || questions != 0)
+                        wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
                 }
             }
 
