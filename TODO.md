@@ -4374,10 +4374,10 @@ across documents* and *A join of a container to itself* is the record.
   `Calcite.EqualValuesReadAlikeCompareEqual` names a raw value's cast to text through a `VARCHAR` and through a `CHAR`
   column, and the loader reads a cast to text of a document value alone, a column typed `ANY` or `VARIANT` or the plain
   accessor (`CosmosRexShapes.IsRenderedDocumentValue`), and a cast of a `VARCHAR` or `CHAR` column as no value, so its
-  conjunct is opaque and no corpus statement builds either reader. The audits ask both still (`LoaderReadings.Unbuilt`).
-  Either the loader reads the cast, a gain, or the rows' readers narrow. Nor is `LIKE` over the raw value through a
-  `VARIANT` column a shape the loader meets, the validator casting a `VARIANT` subject to text, so the audits ask it no
-  `LIKE` (`Liked`).
+  conjunct is opaque and no corpus statement builds either reader. The audits ask both, so that every reading a row
+  names is checked (`LoaderReadings.Unbuilt`). Either the loader reads the cast, a gain, or the rows' readers narrow.
+  Nor is `LIKE` over the raw value through a `VARIANT` column a shape the loader meets, the validator casting a
+  `VARIANT` subject to text, so the audits ask it no `LIKE` (`Liked`).
 - **A cell answers `LIKE` as anything through a reading that reads no string as itself** — *small, a gain.* Where a
   reading's rows read no string as itself, as `JSON_QUERY`'s, a typed number's and `RETURNING BOOLEAN`'s do, the facts
   graph reads its `LIKE` as a raise and as UNKNOWN, where the coarse reading answers by the null test; a cell answers it
@@ -4520,7 +4520,7 @@ across documents* and *A join of a container to itself* is the record.
   there; each statement sends its test beneath the projection, as at h15.
 - **A raw reading names its column only where a field declares one** — *small.* The loader names the column a declared
   field's type names under S's reading alone, `VARIANT`, `ANY`, `VARCHAR` or `CHAR`; an accessor, an item chain and the
-  cast-to-`ANY` marker read the three columns' union as before (h12), and F reads every raw value through the union. A
+  cast-to-`ANY` marker read the columns' union as before (h12), and F reads every raw value through the union. A
   raw value under a function over any of them, or an affix's negation over its cast to text, stays Unproven, as the
   union parts them; none reaches the gate's census. A `CHAR` column's own row
   (`Calcite.ACharColumnComparesTheStringItHolds`) measured it beside a literal and a parameter alone and gives it no
