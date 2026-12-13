@@ -8162,8 +8162,7 @@ by its whole reading, a raw value with the column it is read through, beside its
 `CHAR`, whose column the row does not name, is coarse: no later round's stratum, deletion, lowering or arm rests on it
 (`CosmosOracleTests.ACharFieldIsReadCoarselyUntilNamedExact`), though its own row measures how Calcite reads it (*A
 `CHAR` column holds the string the reader read*). The readings vocabulary loads them into both graphs (`readsexactly`),
-and a statement's strata read the facts graph's root (`StatementTerms.ReadsExactly`); `RenderingFamily.ReadExactly` only
-walks a conjunct to the atoms the facts graph makes and asks the rows of each. A reading the row does not name is
+and a statement's strata read the facts graph's root (`StatementTerms.ReadsExactly`). A reading the row does not name is
 coarse. The check run reads the same rows. What makes a reading exact is what a stratum needs: the coarse answer on a
 cell's state holds every truth the cell gives, and `Kept` of each truth admits every value Calcite gives that truth on,
 through every reader the reading stands for, so a stratum assuming such an atom leaves out no document Calcite keeps.
@@ -8675,7 +8674,7 @@ is not carried: S's side of the admission (`CosmosFilterRendering`) keeps what i
 
 **Which stratum a later round is stated beneath** is legality, and the scope's: `StratumFor(node, inBundle)` walks the
 chain up from the round's node to the deepest node every conjunct of which it assumes is in the bundle and read exactly
-by the facts graph (`RenderingFamily.ReadExactly`, the reading precision's rows), and gives the root, which assumes
+by the facts graph (`StatementTerms.ReadsExactly`, the reading precision's rows), and gives the root, which assumes
 none, where no node qualifies, and for a node not of the chain. A stratum resting on a coarse reading — a typed number,
 `DECIMAL`, a double, a cast of a raw value, a raw value beside a number — may leave out cells Calcite keeps, and one
 resting on the translator's conjunct rests on a proof S does not hold; either way S states nothing beneath it and proves
