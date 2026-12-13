@@ -618,9 +618,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             // element reaches it, and it holds only the kinds the row of its element type in its traversal's form says the
             // traversal yields (yieldkinds), a type or a form no row names narrowing nothing. Nothing makes it present, so
             // narrowed to no kind it is absent, and nothing is contradictory: Calcite's traversal raises first over an array
-            // holding a kind the row does not name, in either plan. A traversal written WITH ORDINALITY yields the text of an
-            // element's rendering, which is no element of the array: no row names that form, so nothing reads what reaches it,
-            // and a row for it must first keep the instance off it, or read it through a reading of the rendering (TODO.md).
+            // holding a kind the row does not name, in either plan of the correlate over an uncollect of the element alone, with
+            // FILTER_CORRELATE or without: the form the row measures, and the only one a Yield is made of. Calcite's own plan of
+            // a statement holds that correlate wherever the adapter's does, since the two share the decorrelation that merges a
+            // traversal into another form. A traversal written WITH ORDINALITY yields the text of an element's rendering, which
+            // is no element of the array: no row names that form, so nothing reads what reaches it, and a row for it must first
+            // keep the instance off it, or read it through a reading of the rendering (TODO.md).
             Rule("an element a traversal yields is an instance of every element of its array", r =>
             {
                 var (y, e, p) = r.Vars<JPath, JPath, JPath>("y", "e", "p");

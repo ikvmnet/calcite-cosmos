@@ -2806,7 +2806,9 @@ across documents* and *A join of a container to itself* is the record.
   and that build is kept somewhere that serves it (calcite-dotnet's to do), or when Calcite 1.43.0
   reaches central, which is when the `apache-snapshots` repository leaves `Directory.Build.props`.
   The workflow has no schedule, so until then a breaking snapshot shows up on whichever run comes
-  next, often an unrelated pull request; a scheduled run on `main` would show it there first.
+  next, often an unrelated pull request; a scheduled run on `main` would show it there first. A
+  snapshot can also move plans the tests pin, as build 427 did by merging a traversal in Calcite's
+  decorrelation; a local build still resolving an older snapshot then fails those pins until it cleans.
 
 ---
 
@@ -3296,8 +3298,11 @@ across documents* and *A join of a container to itself* is the record.
   `kind IN ('A', 'B')` beside the traversal in `kind IN ('A', 'B') AND (kind IN ('A', 'B') OR CAST(u.t AS INTEGER) = 1)`
   (u18b) before any adapter rule reads the condition, and it fails as that connection's Calcite does; so there a
   statement may hold that transposition at one correlate and none at another, as where a `WHERE` over a lateral is moved
-  into its side and the traversal beneath keeps its filter on `id` above it (wr, wj2 and wm6,
-  `CosmosConnectionPlanningTests`).
+  into its side and the traversal beneath keeps its filter on `id` above it (wrn, wj2n and wm6n, whose condition on the
+  element keeps the correlate,
+  `CosmosConnectionPlanningTests.AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). wr, wj2 and
+  wm6, the same with no condition on the element, merge their traversal, which is computed in process (*A traversal
+  Calcite's decorrelation merges is computed in process*; `ATraversalCalcitesDecorrelationMergesIsComputedInProcess`).
 - **A `WHERE` the correlate rule leaves above an `UNNEST` or a lateral that Calcite evaluates sends none of its
   conjuncts of the document** — *small, a cost, the answer the same but where something in the `WHERE` can fail; new in
   "fail like Calcite", and left for a change of its own.* Where `CosmosFilterCorrelateRule` moves nothing in a
@@ -3340,7 +3345,12 @@ across documents* and *A join of a container to itself* is the record.
 - **An element of a type or a form no row measures reads nothing** — *small each, a cost: a request that reads every
   document.* The binding names a plain `JSON_QUERY`'s element by its type and its traversal's form, both as data, and
   only `UNNEST` of `JSON_QUERY … RETURNING VARCHAR ARRAY`, written `AS u(t)` without ordinality, has a row
-  (`Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText`, of `VARCHAR` in the form `ARRAY`). An element of
+  (`Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText`, of `VARCHAR` in the form `ARRAY`), measured as a correlate
+  over an uncollect of the element alone. The uncollect Calcite's decorrelation merges a traversal into yields
+  renderings instead, `30` as `'30'` and `{"a":1}` as `'{a=1}'`, and in rows of seven fields or more raises wherever a
+  field that is not `Comparable` is read, an object or an array element among them
+  (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement`), so a row for
+  any form must say which plan it measured. An element of
   `RETURNING INTEGER ARRAY` or `RETURNING VARCHAR MULTISET` binds and reads nothing, so `u.t IS NULL` over it may raise
   (`CosmosFilterStatementTests`); `StringToArray`'s element, typed `ANY`, stays unbound; and so does an element of an
   element's own array, `StringToArray(CAST(u.e AS VARCHAR))`. Each wants a row measured as the `VARCHAR` one was, about
@@ -3351,7 +3361,8 @@ across documents* and *A join of a container to itself* is the record.
   **A traversal written `WITH ORDINALITY` wants more than a row.** Its element binds with that form, which no row names,
   so fr0 written `WITH ORDINALITY AS u(t, o)` reads every document (`CosmosDeclaredFactPlanningTests`, fr0o). The form
   yields every element, a number, a boolean, an object or an array among them, and raises only over an object where the
-  array is (`CalciteUnnestMeasurementTests.ATraversalWithOrdinalityYieldsEveryElementAndRaisesOnlyOverAnObject`); a
+  array is, measured as a correlate over its uncollect
+  (`CalciteUnnestMeasurementTests.ATraversalWithOrdinalityYieldsEveryElementAndRaisesOnlyOverAnObject`); a
   reading of an element that is no string reads the text of its Java rendering, `{a=1}` for `{"a":1}`, where the text
   accessor reads an object or an array as null. That rendering is no element of the array, so a row made as the
   `VARCHAR` one was is unsound once `items` is read: the instance rule carries what `items` states of every element to
@@ -3409,12 +3420,90 @@ across documents* and *A join of a container to itself* is the record.
   lines and 80 of tests.
 - **A traversal the README's connection pushes compares an element Calcite's traversal fails on** — *small, an answer
   where Calcite fails; older, the same at "fail like Calcite".* Through the connection the README opens, the adapter
-  pushes a traversal (`JOIN t0 IN c.tags`), and the service compares an element that is a number or an object with `t0 =
-  @p1` and answers, where Calcite's traversal of `RETURNING VARCHAR ARRAY` in process fails on it with an
-  `InvalidCastException`, with `FILTER_CORRELATE` or without: a1, fr0, px5, pz2, pz4, rd5 and ws7, over documents
-  holding a number or an object in an array they traverse, measured offline in a probe. The correlate rule asks nothing
-  through that connection (`DESIGN.md`, *An element a traversal yields is a path of its own*). Left for a change of its
-  own.
+  pushes a traversal (`JOIN t0 IN c.tags`) only where a condition on the element alone keeps Calcite's correlate and the
+  adapter can send it for the target (Chapter 11.2): `kind = 'A' AND u.t = '1'` sends `… JOIN t0 IN c.tags WHERE
+  ((c.kind = @p0) AND (t0 = @p1))`, `u.t = '1'` sends `… WHERE (t0 = @p0)`, and rd5 sends the element's null test beside
+  the comparison (`CosmosConnectionPlanningTests.ATraversalWhoseConditionOnItsElementStandsAloneIsSentAsATraversal`).
+  Each carries the difference: over `[30]`, `[{"a":1}]` or an object where the array is, the service compares the
+  element and answers, where Calcite's correlate of `RETURNING VARCHAR ARRAY` in process fails on it with an
+  `InvalidCastException`, with `FILTER_CORRELATE` or without; and an equality or an ordering over an `INTEGER ARRAY`
+  answers no row over string elements where Calcite raises; measured on an EN20261123 emulator beside Calcite's own
+  plan. Of a1, fr0, px5, pz2, pz4, rd5 and ws7, which a probe once measured so offline, only rd5 still pushes: the rest
+  hold no condition on the element alone that keeps their traversal at the service, so Calcite's decorrelation merges
+  it, the first of two for px5, pz2 and ws7, and they are computed as Calcite computes them (*A traversal Calcite's
+  decorrelation merges is computed in process*). A condition on the document carried into such a request can also keep a
+  document from the traversal Calcite fails on: wrn, wj2n and wm6n, which hold `u.t IS NOT NULL` beside the traversal,
+  send `c.id = @p0` beside `JOIN t0 IN c.tags` where Calcite's filter on `id` sits above its traversal, and over a
+  document holding `[1]` answer where Calcite's plan raises
+  (`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). The correlate rule asks nothing through that
+  connection (`DESIGN.md`, *An element a traversal yields is a path of its own*). Left for a change of its own.
+- **A traversal Calcite's decorrelation merges is computed in process** — *a cost: a request that returns whole
+  documents where the service applied a condition or a count; new at build 427.* Through a connection that decorrelates,
+  as the README's does, Calcite's decorrelation merges a correlate over an `UNNEST` with no condition on its element
+  alone into an `Uncollect` with pass-through fields, which nothing binds or converts (`DESIGN.md`, *A traversal
+  Calcite's decorrelation merges*): a plain traversal and its `COUNT(*)`, two traversals, `LEFT JOIN … ON TRUE`, `WITH
+  ORDINALITY`, and a `WHERE` whose element term sits inside an `OR` beside a term of the document among them. A conjunct
+  on the element alone, a lateral holding a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar
+  sub-queries keep the correlate. So the request reads whole documents, filtered only by the conditions on the document
+  the decorrelation moved beneath the traversal, and the traversal and what is above it run in process
+  (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess`). Measured over 1,000
+  documents on an EN20261123 emulator: fr0 returns 500 whole documents (381 KB) where its request before returned 100
+  element rows (68 KB); `COUNT(*)` over a traversal returns all 1,000 documents (762 KB) where the service counted,
+  against the same connection with decorrelation off, which stands in where no pin holds the request before; and a1,
+  px5, pz2, pz4, ws7 and w13 lose their condition on the element likewise. A plain traversal returns less than before,
+  762 KB where it returned 1.98 MB, since its request carried the document on every element row. The emulator charges
+  one unit a page whatever it reads, so these are measured in documents and bytes; no request charge was measured. What
+  closes it: the form bound and converted as `JOIN … IN`, its pass-through fields the projection; a measured row of its
+  own, since its element is a rendering where the service's element is the JSON value, so fr0 over
+  `{"kind":"A","tags":[1]}` answers the element `'1'` in Calcite's merged plan where `JOIN t0 IN c.tags WHERE … (t0 =
+  @p1)` returns nothing, and the row decides where a pushed comparison agrees
+  (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it,
+  with no row); a form key that tells this traversal from the correlate's, since the two yield differently; and a filter
+  on pass-through fields moved beneath it. It belongs to the operator work's `UNNEST` crossing rows, one for each form
+  the converter reads, which name only a correlate's inner, left and ordinality forms; this form must be added there.
+  About 150 to 250 lines and 200 of tests, the row and its measurement among them.
+- **A traversal Calcite's decorrelation merges fails where its wide row is read** — *a failure where build 421 answered,
+  as Calcite's own plan fails; new at build 427.* The merged form's row of seven fields or more is a
+  `FlatLists.ComparableList`, whose `get` casts each field it reads, so reading a field that is not `Comparable` raises
+  `InvalidCastException`. Through the README's connection the row over a container is that wide, five columns, the array
+  and the element; its partition key's column is a `VARIANT`, and its array a list. Over documents of strings alone on
+  an EN20261123 emulator, beside Calcite's own plan, which raises alike: `SELECT * FROM items AS c,
+  UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)`, also with a `WHERE` on the document, with an
+  element term inside an `OR` beside one, and written `LEFT JOIN … ON TRUE`; `SELECT c."$.category" IS NOT NULL, u.t …`;
+  `ROW_NUMBER() OVER (PARTITION BY c."id" ORDER BY u.t)`, `COUNT(*) OVER ()` and `RANK() OVER (PARTITION BY u.t ORDER BY
+  c."id")` over the traversal; and wr, wr2 and wm6 wherever a row reaches the window or the sample. With decorrelation
+  off, the correlate build 421 planned, each answers in both plans. A projection of `id`, `_ts`, `_etag` or the element,
+  `GROUP BY c."id"`, `DISTINCT`, `ORDER BY c."id"`, `UNION`, a lateral, and `SELECT *` with `WHERE u.t = '1'`, which
+  keeps the correlate, answer.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the same
+  with no adapter, and `CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan`
+  holds `SELECT *` and wr to Calcite's raise. What closes it: a fix to the pass-through uncollect's row in Calcite or
+  calcite-dotnet, which those two tests then show; or the adapter binding the form and sending it as `JOIN … IN` (the
+  entry above). Binding would answer where Calcite's merged plan fails, so whether "fail like Calcite" holds the adapter
+  to this failure is decided with the binding, not assumed. The binding belongs where the entry above's does.
+- **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
+  where Calcite answers, and an answer where Calcite raises; new at build 427 for a merged traversal beneath a
+  sub-select, a view or a CTE that only narrows the container's columns, older for a correlate of two fields.* Through
+  the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT u.t FROM (SELECT c."DOC" FROM
+  items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its `WITH` form, the same selecting
+  `v."id"` from a sub-select of `id` and `DOC`, and `SELECT v."i", COUNT(*) FROM (SELECT JSON_VALUE(c."DOC", '$.id') AS
+  "i", JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS v, UNNEST(v."a") AS u(t) GROUP
+  BY v."i"` fail with *Expected a JSON string, got Number* over `[30]`, `[2.5]` and `["1",30]` (*Object* over
+  `[{"a":1}]`), where Calcite answers, the last a count of 1 over `[30]`; the planner pushes the merge's own projection,
+  array included, even where the sub-select projects only `DOC`. Older: `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`,
+  `… WHERE u.o = 1` and `UNNEST(tags, more) AS u(t, s) WHERE u.t = '30'` fail likewise where Calcite answers. Over
+  `{"a":"1"}` where the array is, each of these, and the one-field correlates kept in process by a condition on the
+  element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) = 2`, `CAST(u.t AS
+  INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where Calcite raises
+  `InvalidCastException`. The cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`,
+  which is read to its element type, and an object as a null column (`DESIGN.md`, *A collection column is read to its
+  element type*; Chapter 11.1). Calcite's one-field correlate refused a non-string alike, but its correlate of two
+  fields or more and its merged traversal render the element, and every form of it raises over an object where the array
+  is. The fix reads such a column as Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse`
+  then answers otherwise for a collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it
+  also changes Chapter 11.1's column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a
+  wrong `RETURNING` fails rather than lies"; that change measures what Calcite's column holds over an object, and
+  revises "an object gives a null column" to match.
 - **The correlate's transposition moves a `RETURNING REAL` comparison beneath a traversal as one that cannot raise** —
   *small, a failure where Calcite answers; older over a plain view or the container, and over a view computing a column
   since the split weakens over a projection.* Planned with the adapter's rules, Calcite's field trimmer first or not,

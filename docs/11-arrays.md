@@ -34,9 +34,23 @@ WHERE t."tag" = 'steel'
 → SELECT VALUE { "id": c.id } FROM products c JOIN t0 IN c.tags WHERE (t0 = @p0)
 ```
 
-The traversal and a predicate over the element are both evaluated by the service. A predicate over
-the element is written as a `WHERE` after the `JOIN`, which is exactly traverse-then-filter. When the
-element itself is selected, it is added to the object the statement returns.
+Through the connection the README opens, the traversal and a predicate over the element are both
+evaluated by the service. A predicate over the element is written as a `WHERE` after the `JOIN`, which
+is exactly traverse-then-filter. When the element itself is selected, it is added to the object the
+statement returns.
+
+A condition on the element alone that the adapter can translate for the target keeps the traversal at
+the service, on an inner traversal of one array or multiset written without `WITH ORDINALITY`. An
+equality, `<>`, `IN`, and `OR` and `NOT` of them, a `LIKE` prefix, a null test, and an equality or an
+ordering over an `INTEGER ARRAY` are sent; an ordering of text, a function of the element such as
+`UPPER` or `CHAR_LENGTH`, and a cast are not, and whether a `LIKE` suffix is depends on the service
+the schema names (`serviceTarget`, Chapter 4). A condition the adapter cannot send keeps Calcite's
+traversal in process, and the array is then read as a column, as 11.1 reads it. Without a condition on
+the element alone, as in a plain traversal, its `COUNT(*)`, or one under a `WHERE` on the document
+alone, Calcite rewrites the traversal before the adapter plans the statement, into a form the adapter
+does not send: over the container's documents the request reads whole documents, still filtered by the
+conditions on the document Calcite moves beneath the traversal, and the traversal and what is above it
+are computed in process, as Calcite computes them (Chapter 23).
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
