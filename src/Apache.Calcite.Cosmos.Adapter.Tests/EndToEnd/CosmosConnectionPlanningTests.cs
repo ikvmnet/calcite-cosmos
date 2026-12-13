@@ -77,12 +77,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// Runs a statement over a container that holds no document, with each planner the host makes given to <paramref
-        /// name="bound"/>: each request sent, with its parameters, or <c>nothing</c>.
+        /// name="bound"/>: each request sent, with its parameters, or <c>nothing</c>; through a connection that skips Calcite's
+        /// decorrelation where <paramref name="decorrelate"/> is false.
         /// </summary>
-        static string Sends(string sql, bool declared, string schema, CosmosServiceTarget? target, java.util.function.Consumer? bound)
+        static string Sends(string sql, bool declared, string schema, CosmosServiceTarget? target, java.util.function.Consumer? bound, bool decorrelate = true)
         {
             var sent = new System.Collections.Generic.List<string>();
-            using var source = Open(declared ? schema : null, new RecordingExecutor(sent), target);
+            using var source = Open(declared ? schema : null, new RecordingExecutor(sent), target, decorrelate: decorrelate);
             using var hook = bound is null ? null : org.apache.calcite.runtime.Hook.PLANNER.addThread(bound);
             using var connection = source.OpenConnection();
             using var command = connection.CreateCommand();
@@ -94,9 +95,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             return sent.Count == 0 ? "nothing" : string.Join("; ", sent.Distinct());
         }
 
-        static string Explain(string sql, bool declared, string schema = Schema, CosmosServiceTarget? target = null, java.util.function.Consumer? bound = null)
+        static string Explain(string sql, bool declared, string schema = Schema, CosmosServiceTarget? target = null, java.util.function.Consumer? bound = null, bool decorrelate = true)
         {
-            using var source = Open(declared ? schema : null, new NoExecutor(), target);
+            using var source = Open(declared ? schema : null, new NoExecutor(), target, decorrelate: decorrelate);
             using var hook = bound is null ? null : org.apache.calcite.runtime.Hook.PLANNER.addThread(bound);
             using var connection = source.OpenConnection();
             using var command = connection.CreateCommand();
@@ -213,9 +214,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A connection over the container <c>items</c>, declared <paramref name="schema"/> or nothing, on a target, each
         /// request answered by <paramref name="executor"/>; with the functions a Cosmos schema names where
-        /// <paramref name="functions"/> is set.
+        /// <paramref name="functions"/> is set; skipping Calcite's decorrelation, which the README's connection runs, where
+        /// <paramref name="decorrelate"/> is false.
         /// </summary>
-        static System.Data.Common.DbDataSource Open(string? schema, ICosmosQueryExecutor executor, CosmosServiceTarget? target, bool functions = false)
+        static System.Data.Common.DbDataSource Open(string? schema, ICosmosQueryExecutor executor, CosmosServiceTarget? target, bool functions = false, bool decorrelate = true)
         {
             var metadata = TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"]));
             if (schema is not null)
@@ -224,12 +226,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 metadata = metadata.WithServiceTarget(t);
 
             var table = new CosmosTable(metadata, executor);
-            return new CalciteDataSourceBuilder(new CalciteConnectionStringBuilder
+            var builder = new CalciteConnectionStringBuilder
             {
                 Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",
                 Schema = "adhoc",
                 CaseSensitive = true,
-            }.ConnectionString)
+            };
+            if (decorrelate == false)
+                builder.ForceDecorrelate = false;
+
+            return new CalciteDataSourceBuilder(builder.ConnectionString)
                 .ConfigureRootSchema(root =>
                 {
                     root.add("items", table);
@@ -954,47 +960,265 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// <see cref="CosmosDeclaredFactPlanningTests.APartLeftAboveACorrelateIsReadBesideWhatItMoves"/> through this
-        /// connection: u18a, u18d, u18f, l18a and their <c>COUNT</c>s plan with no cast, declared and not.
+        /// connection: u18a, u18d, u18f, l18a and their <c>COUNT</c>s plan with no cast, declared and not. The traversals
+        /// keep their correlate, converted, where Calcite's decorrelation is skipped and the connection's other rules run,
+        /// since that decorrelation merges them (<see cref="ATraversalCalcitesDecorrelationMergesIsComputedInProcess"/>); the
+        /// laterals plan through the connection as it is.
         /// </summary>
         [Theory]
-        [InlineData("u18a")]
-        [InlineData("u18ac")]
-        [InlineData("u18d")]
-        [InlineData("u18f")]
-        [InlineData("l18a")]
-        [InlineData("l18ac")]
-        public void APartLeftAboveACorrelateIsReadBesideWhatItMoves(string name)
+        [InlineData("u18a", false)]
+        [InlineData("u18ac", false)]
+        [InlineData("u18d", false)]
+        [InlineData("u18f", false)]
+        [InlineData("l18a", true)]
+        [InlineData("l18ac", true)]
+        public void APartLeftAboveACorrelateIsReadBesideWhatItMoves(string name, bool decorrelate)
         {
             foreach (var declared in new[] { true, false })
             {
-                var plan = Explain(CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items"), declared, CosmosDeclaredFactPlanningTests.Traversed);
+                var plan = Explain(CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items"), declared, CosmosDeclaredFactPlanningTests.Traversed, decorrelate: decorrelate);
                 plan.Should().Contain("CosmosToClrCursorConverter", plan).And.NotContain("CAST(", $"{name} declared {declared}: " + plan);
+                if (decorrelate == false)
+                    plan.Should().Contain("CosmosUnnest", $"{name} declared {declared} keeps its correlate: " + plan);
             }
         }
 
         /// <summary>
         /// Through this connection, whose rules carry a filter past a window's partition keys, into a join's inputs and past
-        /// a sample, a <c>WHERE</c> over a lateral whose side holds such a member over a traversal: the traversal's filter on
-        /// <c>id</c> stays above the traversal in wr, wj2 and wm6, and is beneath it in wr2, whose window passes only
-        /// <c>id</c>, declared and not.
+        /// a sample, a <c>WHERE</c> over a lateral whose side holds such a member over a traversal with a condition on its
+        /// element alone, which keeps the correlate: the traversal's filter on <c>id</c> stays above the traversal in wrn,
+        /// wj2n and wm6n, and is beneath it in wr2n, whose window passes only <c>id</c>, declared and not; the correlate rule
+        /// asks one question of the lateral where the filter stays above, and none where it is beneath. Without that
+        /// condition the traversal merges (<see cref="ATraversalCalcitesDecorrelationMergesIsComputedInProcess"/>). These pin
+        /// requests, not answers: over a document holding <c>[1]</c>, wrn, wj2n and wm6n answer where Calcite's plan raises,
+        /// since their request carries <c>c.id = @p0</c> beside <c>JOIN t0 IN c.tags</c> where Calcite's filter on <c>id</c>
+        /// sits above its traversal, and wr2n agrees, since Calcite moves that filter itself (<c>TODO.md</c>, <i>A traversal
+        /// the README's connection pushes compares an element Calcite's traversal fails on</i>).
         /// </summary>
         [Theory]
-        [InlineData("wr", true)]
-        [InlineData("wj2", true)]
-        [InlineData("wm6", true)]
-        [InlineData("wr2", false)]
-        public void AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath(string name, bool above)
+        [InlineData("wrn", true, 1)]
+        [InlineData("wj2n", true, 1)]
+        [InlineData("wm6n", true, 1)]
+        [InlineData("wr2n", false, 0)]
+        public void AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath(string name, bool above, int asked)
         {
+            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
             foreach (var declared in new[] { true, false })
             {
-                var plan = Explain(CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items"), declared, CosmosDeclaredFactPlanningTests.Traversed);
+                var plan = Explain(sql, declared, CosmosDeclaredFactPlanningTests.Traversed);
                 var lines = plan.Split('\n');
                 var unnest = System.Array.FindIndex(lines, l => l.Contains("CosmosUnnest", StringComparison.Ordinal));
                 var filter = System.Array.FindIndex(lines, l => l.Contains("CosmosFilter(condition=[=($", StringComparison.Ordinal) && l.Contains("'1')", StringComparison.Ordinal));
                 unnest.Should().BeGreaterThanOrEqualTo(0, $"{name} declared {declared}: " + plan);
                 filter.Should().BeGreaterThanOrEqualTo(0, $"{name} declared {declared}: " + plan);
                 (filter < unnest).Should().Be(above, $"{name} declared {declared}: " + plan);
+
+                var seen = new Infrastructure.PlannersSeen();
+                Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, null, seen);
+                seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions).Should().Be(asked, $"{name} declared {declared}: the correlate rule's questions");
             }
+        }
+
+        /// <summary>The request that reads a container's documents whole, as a traversal computed in process reads them.</summary>
+        const string MergedRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"_ts\": c._ts, \"_etag\": c._etag, \"$.category\": c.category } FROM items c";
+
+        /// <summary>
+        /// Through this connection, Calcite's decorrelation merges the traversal of u18a, u18ac, u18d, u18f, wr, wj2, wm6
+        /// and wr2 into an uncollect with pass-through fields, which no rule converts and no walk sees through: it is
+        /// computed in process over whole documents, filtered by the conditions on the document the decorrelation moved
+        /// beneath it, and the correlate rule asks nothing. Declared and not, under both targets. These plan and send over
+        /// a container that holds nothing; over documents, wr, wr2 and wm6 fail wherever a row reaches their window or
+        /// their sample, in Calcite's own plan as in the adapter's (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation
+        /// merges fails where its wide row is read</i>).
+        /// </summary>
+        [Theory]
+        [InlineData("u18a", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
+        [InlineData("u18ac", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
+        [InlineData("u18d", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.kind) AND NOT IS_NULL(c.kind) AND IS_PRIMITIVE(c.kind))")]
+        [InlineData("u18f", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
+        [InlineData("wr", MergedRequest, MergedRequest)]
+        [InlineData("wj2", MergedRequest, MergedRequest)]
+        [InlineData("wm6", MergedRequest, MergedRequest)]
+        [InlineData("wr2", MergedRequest, MergedRequest)]
+        public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string name, string declaredSends, string undeclaredSends)
+        {
+            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
+            var wrong = new System.Collections.Generic.List<string>();
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var declared in new[] { true, false })
+                {
+                    var plan = Explain(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target);
+                    var seen = new Infrastructure.PlannersSeen();
+                    var sent = Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target, seen);
+                    var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
+                    if (plan.Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal) == false || plan.Contains("CosmosUnnest", StringComparison.Ordinal))
+                        wrong.Add($"{name} {target} declared {declared} plans no merged traversal: {plan}");
+                    if (sent != (declared ? declaredSends : undeclaredSends) || questions != 0)
+                        wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
+                }
+            }
+
+            wrong.Should().BeEmpty();
+        }
+
+        /// <summary>What <see cref="ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan"/> runs over with nothing declared.</summary>
+        static readonly string[] MergedDocuments =
+        [
+            .. CosmosDeclaredFactPlanningTests.TraversedDocuments,
+            """{"id":"1","kind":"A","m":"1","body":"7","tags":["1","2"]}""",
+            """{"id":"s3","kind":"A","m":"1","body":"7","tags":["1",null]}""",
+            """{"id":"n1","kind":"A","m":"1","body":"7","tags":[1]}""",
+            """{"id":"n2","kind":"A","m":"1","body":"7","tags":[2.5]}""",
+            """{"id":"b1","kind":"A","m":"1","body":"7","tags":[true]}""",
+            """{"id":"o1","kind":"A","m":"1","body":"7","tags":[{"a":1}]}""",
+            """{"id":"o2","kind":"A","m":"1","body":"7","tags":[[1]]}""",
+            """{"id":"n3","kind":"A","m":"1","body":"7","tags":[1,"1"]}""",
+            """{"id":"n4","kind":"B","m":"2","body":"7","tags":[30,"x"]}""",
+            """{"id":"w1","kind":"A","m":"1","body":"7","tags":{"a":"1"}}""",
+            """{"id":"e1","kind":"A","m":"1","body":"7","tags":[]}""",
+            """{"id":"e2","kind":"A","m":"1","body":"7"}""",
+            """{"id":"e3","kind":"A","m":"1","body":"7","tags":null}""",
+            """{"id":"e4","kind":"A","m":"1","body":"7","tags":"ab"}""",
+            """{"id":"e5","kind":"A","m":"1","body":"7","tags":30}""",
+        ];
+
+        /// <summary>What <see cref="ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan"/> runs over declared: those <see cref="CosmosDeclaredFactPlanningTests.Traversed"/> admits.</summary>
+        static readonly string[] MergedDeclaredDocuments =
+        [
+            .. CosmosDeclaredFactPlanningTests.TraversedDocuments,
+            """{"id":"1","kind":"A","m":"1","body":"7","tags":["1","2"]}""",
+            """{"id":"s4","kind":"B","m":"1","body":"q","tags":["zz","1"]}""",
+            """{"id":"e1","kind":"A","m":"1","body":"7","tags":[]}""",
+        ];
+
+        /// <summary>
+        /// A traversal Calcite's decorrelation merges, through this connection, answers as Calcite's own plan of it does over
+        /// each document alone, declared and not, under both targets: the same rows, or a raise of the same type. Calcite's
+        /// plan is this connection's with the adapter's pushdown rules refused (<see cref="ExcludingPushdown"/>), each
+        /// statement's checked to read the container whole and to merge the traversal, which shows the statement merges in
+        /// both, since both share the decorrelation. Over a document holding a <c>category</c>, <c>SELECT *</c> raises
+        /// <c>InvalidCastException</c> in both, its row casting the partition key's <c>VARIANT</c> to <c>IComparable</c>; so
+        /// does wr over a document <c>'1'</c> whose elements its cast reads, since its rows reach the window, which copies the
+        /// array (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation merges fails where its wide row is read</i>).
+        /// </summary>
+        /// <remarks>
+        /// The requests are answered over the documents as the service answers them (<see cref="Infrastructure.DocumentRequests"/>).
+        /// fr0, u18a and wr are <see cref="CosmosDeclaredFactPlanningTests.BesideACorrelate"/>'s; j3n is left out, since over a
+        /// document of kind <c>B</c> it reads only the documents its request returns (Chapter 14.2). Only fr0 and u18a, whose
+        /// condition on the document is sent, plan otherwise than Calcite's plan; the rest plan alike until the merged form is
+        /// bound, and then hold the binding to Calcite.
+        /// </remarks>
+        [Theory]
+        [InlineData("fr0", null)]
+        [InlineData("""SELECT c."id", u.t FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", null)]
+        [InlineData("""SELECT COUNT(*) AS q FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", null)]
+        [InlineData("""SELECT * FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", "\"category\"")]
+        [InlineData("""SELECT c."id", u.t FROM items AS c LEFT JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) ON TRUE""", null)]
+        [InlineData("""SELECT c."id", u.t, u.o FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) WITH ORDINALITY AS u(t, o)""", null)]
+        [InlineData("u18a", null)]
+        [InlineData("wr", "\"tags\":[\"1\",\"2\"]")]
+        public void ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan(string statement, string? raisingOver)
+        {
+            var sql = statement.StartsWith("SELECT ", StringComparison.Ordinal) ? statement : CosmosDeclaredFactPlanningTests.BesideACorrelate(statement, "items");
+            var wrong = new System.Collections.Generic.List<string>();
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var (schema, documents) in new (string? Schema, string[] Documents)[] { (CosmosDeclaredFactPlanningTests.Traversed, MergedDeclaredDocuments), (null, MergedDocuments) })
+                {
+                    // The oracle is one: every Cosmos operator in its plan is a scan beneath the way out, and it merges the
+                    // traversal as the adapter's plan does.
+                    var plan = Explain(sql, schema is not null, schema ?? Schema, target, new ExcludingPushdown());
+                    var lines = plan.Split('\n').Select(l => l.Trim()).ToArray();
+                    var pushed = lines.Where((l, i) => l.StartsWith("Cosmos", StringComparison.Ordinal) && l != "CosmosToClrCursorConverter"
+                        && (l.StartsWith("CosmosTableScan(", StringComparison.Ordinal) && i > 0 && lines[i - 1] == "CosmosToClrCursorConverter") == false);
+                    if (pushed.Any() || lines.Any(l => l.StartsWith("CosmosTableScan(", StringComparison.Ordinal)) == false || plan.Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal) == false)
+                    {
+                        wrong.Add($"{target} declared {schema is not null}: Calcite's plan is not one that reads the container whole and merges the traversal: {plan}");
+                        continue;
+                    }
+
+                    foreach (var document in documents)
+                    {
+                        var adapter = Over(sql, document, schema, target, null);
+                        var calcite = Over(sql, document, schema, target, new ExcludingPushdown());
+                        TestContext.Current.TestOutputHelper?.WriteLine($"{target} declared {schema is not null} {document}: {Shown(adapter)} / Calcite {Shown(calcite)}");
+                        if (raisingOver is not null && document.Contains(raisingOver, StringComparison.Ordinal))
+                        {
+                            if (WideRowRaise(adapter.Raised) == false || WideRowRaise(calcite.Raised) == false)
+                                wrong.Add($"{target} declared {schema is not null} over {document}: {Shown(adapter)} where both raise the wide row's InvalidCastException, Calcite {Shown(calcite)}");
+                        }
+                        else if (adapter.Raised is not null || calcite.Raised is not null
+                            ? adapter.Raised?.GetType() != calcite.Raised?.GetType()
+                            : adapter.Rows!.SequenceEqual(calcite.Rows!) == false)
+                        {
+                            wrong.Add($"{target} declared {schema is not null} over {document}: {Shown(adapter)} where Calcite answers {Shown(calcite)}");
+                        }
+                    }
+                }
+            }
+
+            wrong.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Runs a statement through this connection over a container holding one document, declared <paramref name="schema"/>
+        /// or nothing, on a target, each request answered as the service answers it, each planner given to <paramref
+        /// name="bound"/>: its rows, each its columns as text, in order, or the innermost exception it raises. A request the
+        /// evaluator refuses fails the test.
+        /// </summary>
+        static (System.Collections.Generic.List<string>? Rows, Exception? Raised) Over(string sql, string document, string? schema, CosmosServiceTarget target, java.util.function.Consumer? bound)
+        {
+            using var source = Open(schema, new ServiceExecutor([document], target), target);
+            using var hook = bound is null ? null : org.apache.calcite.runtime.Hook.PLANNER.addThread(bound);
+            try
+            {
+                using var connection = source.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = sql.Replace(" items AS ", " \"items\" AS ");
+                using var reader = command.ExecuteReader();
+                var rows = new System.Collections.Generic.List<string>();
+                while (reader.Read())
+                    rows.Add(string.Join(", ", Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? "null" : Convert.ToString(reader.GetValue(i), System.Globalization.CultureInfo.InvariantCulture))));
+
+                return ([.. rows.Order(StringComparer.Ordinal)], null);
+            }
+            catch (Exception e) when (Infrastructure.DocumentRequests.IsRefusal(e) == false)
+            {
+                while (e.InnerException is Exception inner)
+                    e = inner;
+
+                return (null, e);
+            }
+        }
+
+        /// <summary>The raise of a merged traversal's row of seven fields or more, which casts each field it reads to <c>IComparable</c>.</summary>
+        static bool WideRowRaise(Exception? raised) =>
+            raised is InvalidCastException && raised.Message.Contains("IComparable", StringComparison.Ordinal);
+
+        static string Shown((System.Collections.Generic.List<string>? Rows, Exception? Raised) answer) =>
+            answer.Raised is { } raised ? "raises " + raised.GetType().Name + ": " + raised.Message : "[" + string.Join("; ", answer.Rows!) + "]";
+
+        /// <summary>
+        /// Refuses the adapter's pushdown rules on each planner the host makes, as <see cref="CosmosDifferentialTests"/>'
+        /// oracle refuses them (<see cref="CosmosDifferentialTests.IsPushdown"/>), so the plan reads the container whole and
+        /// computes everything in process: Calcite's own plan, after the same decorrelation.
+        /// </summary>
+        sealed class ExcludingPushdown : java.util.function.Consumer
+        {
+
+            readonly java.util.regex.Pattern _rules = java.util.regex.Pattern.compile(string.Join("|",
+                CosmosRules.GetRules(CosmosConvention.Create(new CosmosContainerMetadata("items", ["/category"]))).Where(CosmosDifferentialTests.IsPushdown).Select(r => java.util.regex.Pattern.quote(r.ToString()))));
+
+            public void accept(object o)
+            {
+                if (o is org.apache.calcite.plan.RelOptPlanner planner)
+                    planner.setRuleDescExclusionFilter(_rules);
+            }
+
+            public java.util.function.Consumer andThen(java.util.function.Consumer after) => throw new NotSupportedException();
+
         }
 
         /// <summary>
@@ -1025,40 +1249,88 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// The statements <see
         /// cref="CosmosDeclaredFactPlanningTests.AWhereOverATraversalSendsItsConditionsOnTheDocumentWhereNothingItNewlyEvaluatesCanFail"/>
         /// pins through this connection, whose Calcite moves a <c>WHERE</c>'s conjuncts of the document by its own rules before
-        /// the planner registers the statement: each sends the request it sent before the correlate rule asked the facts graph
-        /// anything, and the rule asks it nothing, declared and not, under both targets.
+        /// the planner registers the statement: each sends what that decorrelation leaves it, and the correlate rule asks the
+        /// facts graph nothing, declared and not, under both targets. fr0's, j3n's and w13's traversal, and ws1k's of
+        /// <c>more</c>, hold no condition on the element alone, so each merges and is computed in process, its request reading
+        /// whole documents filtered by the conditions on the document moved beneath it, while frkk's, fruu's and ws1k's of
+        /// <c>tags</c> keep their correlate: each plan is checked for the array its merged traversal reads and for whether a
+        /// correlate stays.
         /// </summary>
         [Theory]
-        [InlineData("fr0", "Traversed",
-            "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND (t0 = @p1)) | @p0=A, @p1=1",
-            "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND (t0 = @p1)) | @p0=A, @p1=1")]
-        [InlineData("frkk", "Traversed",
+        [InlineData("fr0", "Traversed", "tags", false,
+            MergedRequest + " WHERE (c.kind = @p0) | @p0=A",
+            MergedRequest + " WHERE (c.kind = @p0) | @p0=A")]
+        [InlineData("frkk", "Traversed", null, true,
             "nothing",
             "nothing")]
-        [InlineData("fruu", "Traversed",
+        [InlineData("fruu", "Traversed", null, true,
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A",
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A")]
-        [InlineData("ws1k", "TwoTraversals",
+        [InlineData("ws1k", "TwoTraversals", "more", true,
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND (c.n > @p1)) | @p0=A, @p1=50",
             "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1)) AND (c.n > @p2)) | @p0=A, @p1=7, @p2=50")]
-        [InlineData("j3n", "Traversed",
-            "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A",
-            "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1))) | @p0=A, @p1=7")]
-        [InlineData("w13", "Traversed",
-            "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND (IS_DEFINED(t0) AND NOT IS_NULL(t0) AND (t0 != @p1))) | @p0=B, @p1=zz",
-            "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND (IS_DEFINED(t0) AND NOT IS_NULL(t0) AND (t0 != @p1))) | @p0=B, @p1=zz")]
-        public void AWhereOverATraversalSendsWhatItSentAndTheCorrelateRuleAsksNothing(string name, string schema, string declaredSends, string undeclaredSends)
+        [InlineData("j3n", "Traversed", "tags", false,
+            MergedRequest + " WHERE (c.kind = @p0) | @p0=A",
+            MergedRequest + " WHERE ((c.kind = @p0) AND IS_DEFINED(c.body) AND (NOT IS_NUMBER(c.body) OR (c.body = @p1))) | @p0=A, @p1=7")]
+        [InlineData("w13", "Traversed", "tags", false,
+            MergedRequest + " WHERE (c.kind = @p0) | @p0=B",
+            MergedRequest + " WHERE (c.kind = @p0) | @p0=B")]
+        public void AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing(string name, string schema, string? merges, bool correlates, string declaredSends, string undeclaredSends)
         {
+            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
+            var declaration = schema == "TwoTraversals" ? CosmosDeclaredFactPlanningTests.TwoTraversals : CosmosDeclaredFactPlanningTests.Traversed;
             var wrong = new System.Collections.Generic.List<string>();
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
                 foreach (var declared in new[] { true, false })
                 {
+                    var plan = Explain(sql, declared, declaration, target);
                     var seen = new Infrastructure.PlannersSeen();
-                    var sent = Sends(CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items"), declared, schema == "TwoTraversals" ? CosmosDeclaredFactPlanningTests.TwoTraversals : CosmosDeclaredFactPlanningTests.Traversed, target, seen);
+                    var sent = Sends(sql, declared, declaration, target, seen);
                     var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
                     TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
+                    var lines = plan.Split('\n');
+                    var merged = lines.Where((line, i) => i > 0 && lines[i - 1].Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal)).ToList();
+                    if (merges is null ? merged.Count != 0 : merged.Count != 1 || merged[0].Contains($"'$.{merges}'", StringComparison.Ordinal) == false)
+                        wrong.Add($"{name} {target} declared {declared} should merge {(merges is null ? "no traversal" : "the traversal of " + merges + " alone")}: {plan}");
+                    if (plan.Contains("ClrCursorCorrelate", StringComparison.Ordinal) != correlates)
+                        wrong.Add($"{name} {target} declared {declared} {(correlates ? "keeps no correlate" : "keeps a correlate")}: {plan}");
                     if (sent != (declared ? declaredSends : undeclaredSends) || questions != 0)
+                        wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
+                }
+            }
+
+            wrong.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Through this connection, a traversal whose condition on its element stands alone keeps its correlate, which is
+        /// converted and sent as a traversal with that condition beside it: ek1, beside a condition on the document; e1, alone;
+        /// and rd5, beside a condition on both, kept in process; the correlate rule asks nothing. Declared and not, under both
+        /// targets. These pin requests, not Calcite's answers: over an element that is no string, and over an object where the
+        /// array is, the service answers where Calcite's traversal raises (<c>TODO.md</c>, <i>A traversal the README's
+        /// connection pushes compares an element Calcite's traversal fails on</i>).
+        /// </summary>
+        [Theory]
+        [InlineData("ek1", "SELECT VALUE { \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND (t0 = @p1)) | @p0=A, @p1=1")]
+        [InlineData("e1", "SELECT VALUE { \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE (t0 = @p0) | @p0=1")]
+        [InlineData("rd5", "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f5\": (IS_ARRAY(c.tags) ? c.tags : null), \"EXPR$0\": t0 } FROM items c JOIN t0 IN c.tags WHERE ((c.kind = @p0) AND ((NOT IS_DEFINED(t0) OR IS_NULL(t0)) OR (t0 = @p1))) | @p0=A, @p1=1")]
+        public void ATraversalWhoseConditionOnItsElementStandsAloneIsSentAsATraversal(string name, string sends)
+        {
+            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
+            var wrong = new System.Collections.Generic.List<string>();
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var declared in new[] { true, false })
+                {
+                    var plan = Explain(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target);
+                    var seen = new Infrastructure.PlannersSeen();
+                    var sent = Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target, seen);
+                    var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
+                    if (plan.Contains("CosmosUnnest", StringComparison.Ordinal) == false || plan.Contains("passthrough", StringComparison.Ordinal))
+                        wrong.Add($"{name} {target} declared {declared} plans no converted correlate: {plan}");
+                    if (sent != sends || questions != 0)
                         wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
                 }
             }
