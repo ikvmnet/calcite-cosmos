@@ -39,7 +39,7 @@ evaluated by the service. A predicate over the element is written as a `WHERE` a
 is exactly traverse-then-filter. When the element itself is selected, it is added to the object the
 statement returns.
 
-Over an array `JSON_QUERY … RETURNING … ARRAY` names, a condition on the element alone that the
+Where `JSON_QUERY … RETURNING` names the collection, a condition on the element alone that the
 adapter can translate for the target keeps the traversal at the service, on an inner traversal of one
 array or multiset written without `WITH ORDINALITY`. An equality, `<>`, `IN`, and `OR` and `NOT` of
 them, a `LIKE` prefix, a null test, and an equality or an ordering over an `INTEGER ARRAY` are sent;
