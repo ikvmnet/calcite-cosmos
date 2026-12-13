@@ -3452,19 +3452,19 @@ across documents* and *A join of a container to itself* is the record.
   (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess`). Measured over 1,000
   documents on an EN20261123 emulator: fr0 returns 500 whole documents (381 KB) where its request before returned 100
   element rows (68 KB); `COUNT(*)` over a traversal returns all 1,000 documents (762 KB) where the service counted,
-  against the same connection with decorrelation off, which stands in where no pin holds the request before; and a1,
-  px5, pz2, pz4, ws7 and w13 lose their condition on the element likewise. A plain traversal returns less than before,
-  762 KB where it returned 1.98 MB, since its request carried the document on every element row. The emulator charges
-  one unit a page whatever it reads, so these are measured in documents and bytes; no request charge was measured. What
-  closes it: the form bound and converted as `JOIN … IN`, its pass-through fields the projection; a measured row of its
-  own, since its element is a rendering where the service's element is the JSON value, so fr0 over
-  `{"kind":"A","tags":[1]}` answers the element `'1'` in Calcite's merged plan where `JOIN t0 IN c.tags WHERE … (t0 =
-  @p1)` returns nothing, and the row decides where a pushed comparison agrees
+  against the same connection with decorrelation off, which stands in where no pin holds the request before; and a plain
+  traversal returns less than before, 762 KB where it returned 1.98 MB, since its request carried the document on every
+  element row. a1, px5, pz2, pz4, ws7 and w13 likewise send no condition on the element. The emulator charges one unit a
+  page whatever it reads, so these are measured in documents and bytes; no request charge was measured. What closes it:
+  the form bound and converted as `JOIN … IN`, its pass-through fields the projection; a measured row of its own, since
+  its element is a rendering where the service's element is the JSON value, so fr0 over `{"kind":"A","tags":[1]}`
+  answers the element `'1'` in Calcite's merged plan where `JOIN t0 IN c.tags WHERE … (t0 = @p1)` returns nothing, and
+  the row decides where a pushed comparison agrees
   (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it,
   with no row); a form key that tells this traversal from the correlate's, since the two yield differently; and a filter
-  on pass-through fields moved beneath it. It belongs to the operator work's `UNNEST` crossing rows, one for each form
-  the converter reads, which name only a correlate's inner, left and ordinality forms; this form must be added there.
-  About 150 to 250 lines and 200 of tests, the row and its measurement among them.
+  on pass-through fields moved beneath it. It belongs to Stage 3's converter, whose inventory of the forms
+  `CosmosUnnestRule` converts is to name a correlate's inner, left and ordinality forms; this form must join them. About
+  150 to 250 lines and 200 of tests, the row and its measurement among them.
 - **A traversal Calcite's decorrelation merges fails where its wide row is read** — *a failure where build 421 answered,
   as Calcite's own plan fails; new at build 427.* The merged form's row of seven fields or more is a
   `FlatLists.ComparableList`, whose `get` casts each field it reads, so reading a field that is not `Comparable` raises
@@ -3486,27 +3486,28 @@ across documents* and *A join of a container to itself* is the record.
   to this failure is decided with the binding, not assumed. The binding belongs where the entry above's does.
 - **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
   where Calcite answers, and an answer where Calcite raises; new at build 427 for a merged traversal beneath a
-  sub-select, a view or a CTE that only narrows the container's columns, older for a correlate of two fields.* Through
-  the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT u.t FROM (SELECT c."DOC" FROM
-  items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its `WITH` form, the same selecting
-  `v."id"` from a sub-select of `id` and `DOC`, and `SELECT v."i", COUNT(*) FROM (SELECT JSON_VALUE(c."DOC", '$.id') AS
-  "i", JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS v, UNNEST(v."a") AS u(t) GROUP
-  BY v."i"` fail with *Expected a JSON string, got Number* over `[30]`, `[2.5]` and `["1",30]` (*Object* over
-  `[{"a":1}]`), where Calcite answers, the last a count of 1 over `[30]`; the planner pushes the merge's own projection,
-  array included, even where the sub-select projects only `DOC`. Older: `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`,
-  `… WHERE u.o = 1` and `UNNEST(tags, more) AS u(t, s) WHERE u.t = '30'` fail likewise where Calcite answers. Over
-  `{"a":"1"}` where the array is, each of these, and the one-field correlates kept in process by a condition on the
-  element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) = 2`, `CAST(u.t AS
-  INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where Calcite raises
-  `InvalidCastException`. The cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`,
-  which is read to its element type, and an object as a null column (`DESIGN.md`, *A collection column is read to its
-  element type*; Chapter 11.1). Calcite's one-field correlate refused a non-string alike, but its correlate of two
-  fields or more and its merged traversal render the element, and every form of it raises over an object where the array
-  is. The fix reads such a column as Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse`
-  then answers otherwise for a collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it
-  also changes Chapter 11.1's column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a
-  wrong `RETURNING` fails rather than lies"; that change measures what Calcite's column holds over an object, and
-  revises "an object gives a null column" to match.
+  sub-select, a view or a CTE that only narrows the container's columns, expected older for a correlate of two fields,
+  which nothing merges.* Through the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT
+  u.t FROM (SELECT c."DOC" FROM items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its
+  `WITH` form, the same selecting `v."id"` from a sub-select of `id` and `DOC`, and `SELECT v."i", COUNT(*) FROM (SELECT
+  JSON_VALUE(c."DOC", '$.id') AS "i", JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS
+  v, UNNEST(v."a") AS u(t) GROUP BY v."i"` fail with *Expected a JSON string, got Number* over `[30]`, `[2.5]` and
+  `["1",30]` (*Object* over `[{"a":1}]`), where Calcite answers, the last a count of 1 over `[30]`; the planner pushes
+  the merge's own projection, array included, even where the sub-select projects only `DOC`. Expected older, though not
+  measured at an earlier build: `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`, `… WHERE u.o = 1` and `UNNEST(tags,
+  more) AS u(t, s) WHERE u.t = '30'` fail likewise where Calcite answers. Over `{"a":"1"}` where the array is, each of
+  these, and the one-field correlates kept in process by a condition on the element the adapter cannot send (`u.t <
+  'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) = 2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under
+  Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where Calcite raises `InvalidCastException`. The cause: the
+  request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element type, and an
+  object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1). Calcite's
+  one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged traversal
+  render the element, and every form of it raises over an object where the array is. The fix reads such a column as
+  Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
+  collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's
+  column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails
+  rather than lies"; that change measures what Calcite's column holds over an object, and revises "an object gives a
+  null column" to match.
 - **An `UNNEST` of `StringToArray` fails through the README's connection** — *small, a failure where a planner a host
   builds answers; older, measured the same at build 420.* Through a connection that decorrelates, as the README's does,
   Calcite's decorrelation moves the array of `UNNEST("StringToArray"(JSON_QUERY(c."DOC", '$.tags'))) AS t` into a
