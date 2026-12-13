@@ -3912,9 +3912,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Refuses an operator of <c>LIKE</c>'s kind that is not <c>LIKE</c> itself, which <see cref="WriteLike"/> writes alone.
         /// </summary>
         /// <remarks>
-        /// <c>ILIKE</c> and <c>NOT ILIKE</c> share <c>LIKE</c>'s kind and match without regard to case, which no form
-        /// written here does: <c>STARTSWITH(c.name, 'a')</c> for <c>ILIKE 'a%'</c> loses the documents that differ from the
-        /// pattern only in case. <c>NOT LIKE</c> is <c>LIKE</c>'s negation,
+        /// <c>ILIKE</c> and <c>NOT ILIKE</c> share <c>LIKE</c>'s kind and match an ASCII letter without regard to case,
+        /// which no form written here does: <c>STARTSWITH(c.name, 'a')</c> for <c>ILIKE 'a%'</c> loses the documents
+        /// that begin with <c>A</c>. <c>NOT LIKE</c> is <c>LIKE</c>'s negation,
         /// which the writer does not read; Calcite's conversion writes it as <c>NOT</c> over <c>LIKE</c>, as it writes
         /// <c>NOT ILIKE</c> as <c>NOT</c> over <c>ILIKE</c>, so only a call built by hand holds it. Each is computed in
         /// process, Calcite's implementor reading it as it is.
@@ -3922,7 +3922,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         static void RequireLike(RexCall call)
         {
             if (ReferenceEquals(call.getOperator(), SqlStdOperatorTable.LIKE) == false)
-                throw new CosmosTranslationException($"{call.getOperator().getName()} is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match without regard to case, and NOT LIKE negates the match. It is computed in process.");
+                throw new CosmosTranslationException($"{call.getOperator().getName()} is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.");
         }
 
         /// <summary>

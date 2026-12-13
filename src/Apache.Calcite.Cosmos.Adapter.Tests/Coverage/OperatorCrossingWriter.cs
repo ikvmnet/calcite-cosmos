@@ -419,8 +419,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         static readonly (string Field, string Defect)[] TodaysDefects =
         [
             ("SqlStdOperatorTable.NOT_LIKE", "the prefix test drops the negation"),
-            ("SqlLibraryOperators.ILIKE", "the prefix test compares with case, which ILIKE ignores"),
-            ("SqlLibraryOperators.NOT_ILIKE", "the prefix test drops the negation and compares with case"),
+            ("SqlLibraryOperators.ILIKE", "the prefix test compares an ASCII letter's case, which ILIKE ignores"),
+            ("SqlLibraryOperators.NOT_ILIKE", "the prefix test drops the negation and compares an ASCII letter's case"),
             ("SqlStdOperatorTable.MINUS_DATE", "the service's - over two datetimes, stored as strings, answers undefined, not an interval"),
             ("SqlLibraryOperators.OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),
             ("SqlLibraryOperators.SAFE_OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),

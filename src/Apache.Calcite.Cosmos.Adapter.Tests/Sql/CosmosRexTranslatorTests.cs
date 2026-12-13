@@ -653,8 +653,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <summary>
         /// PostgreSQL's <c>ILIKE</c> and <c>NOT ILIKE</c> are never written, as a filter, a column or a value, under a
         /// <c>NOT</c> or over a case fold, at any pattern the <c>LIKE</c> writer has a form for. They share <c>LIKE</c>'s
-        /// kind and match without regard to case, and none of those forms does: written as <c>LIKE</c> is,
-        /// <c>ILIKE 'bike%'</c> is <c>STARTSWITH(c.name, 'bike')</c>, which loses <c>Bike</c>. So each is computed in
+        /// kind and match an ASCII letter without regard to case, and none of those forms does: written as <c>LIKE</c>
+        /// is, <c>ILIKE 'bike%'</c> is <c>STARTSWITH(c.name, 'bike')</c>, which loses <c>Bike</c>. So each is computed in
         /// process, where Calcite has an implementor for it. <c>NOT LIKE</c>, <c>LIKE</c>'s negation, which the writer
         /// does not read and Calcite's conversion writes as <c>NOT</c> over <c>LIKE</c>, is refused too where a call of it
         /// is built by hand. <c>LIKE</c> itself is written as before.
