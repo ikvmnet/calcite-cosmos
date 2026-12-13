@@ -8161,8 +8161,8 @@ plan admits reads it since the switch (g16).
 reading the facts graph reads as Calcite does beside a literal of a class, a pair of the two
 (`CosmosAxiom.ExactReadings`): a cast of the accessor to an integer type beside a number and beside anything else; the
 text accessor and `RETURNING BOOLEAN`, which are compared with no number, a type test and a presence test, which take no
-literal, and the raw value, each beside no number, the raw value read through a column a row measured, a `VARIANT`, an
-`ANY` or a `VARCHAR` column, or through the union of every column a row measured, `CHAR`'s among them answering as a
+literal, and the raw value, each beside no number, the raw value read through a `VARIANT`, an `ANY` or a `VARCHAR`
+column, those `Calcite.RawNullIsSqlNull` measured, or through the raw columns' union, `CHAR`'s among them answering as a
 `VARCHAR`'s does, which the accessor re-typed `ANY` and an item chain read. `PredicateAtom.ReadExactly` looks an atom up
 by its whole reading, a raw value with the column it is read through, beside its literal's class, so a field typed
 `CHAR`, whose column the row does not name, is coarse: no later round's stratum, deletion, lowering or arm rests on it
