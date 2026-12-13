@@ -7080,7 +7080,7 @@ both over an `ANY`. Each reading is tested as a filter tests one, and a reader i
 and a computed place as the rendering graph names one, `typed:` of its call's type. The shapes are one list, which a
 later reading shape joins, so a reading the loader comes to build is asked, or named with the reason it is not. Two
 casts to text a row names and the loader builds none of, of a raw value through a `VARCHAR` and through a `CHAR` column,
-are asked still (`LoaderReadings.Unbuilt`).
+are asked too, so that every reading a row names is checked (`LoaderReadings.Unbuilt`).
 
 **The atoms are the loader's too.** Each audit asks every atom the loader builds over the probe declaration
 (`LoaderReadings.Atoms`), whose tests compare a reading with a string, a whole number, a fraction and a boolean and
@@ -8389,7 +8389,7 @@ that is no string the three columns part: a `VARIANT` answers null, an `ANY` its
 the statement, and over a structure the `VARIANT` raises too.
 
 **What S reads.** The reader has an edges row with no edges, as text has: it answers at the literals alone. On a cell
-`PredicateAtom.OnCell` reads it as `RawText`, the union of the three columns: a string exactly as text, a null as null,
+`PredicateAtom.OnCell` reads it as `RawText`, the columns' union: a string exactly as text, a null as null,
 and anything else as the `ANY`'s rendering beside the `VARIANT`'s null and the raises. A long renders in its digits,
 which hold no point, and any other number as Java spells its double, which always holds one; so a cell reads a text
 without a point as a rendering only of a long it holds, and one with a point only where its numbers reach the text's
@@ -8454,7 +8454,7 @@ built, a long by its value and any other number by its double's exact value, and
 with its own type alone, which the IR does not keep. The row now says so, measured on 2^53 + 1 written with a point and
 a stored `0.1`.
 
-**What S reads.** `PredicateAtom.OnCell` reads the union of the three columns, each as the row states it: whether it
+**What S reads.** `PredicateAtom.OnCell` reads the columns' union, each as the row states it: whether it
 reads a value of each kind, whether it orders, what its cast to text makes of each kind. Since h12 the union is S's rule
 over the row's columns (*The raw columns' union is a rule*), and the cells read it. An ordering places a value of
 the literal's type — a string by its units, a boolean false first, a number by `PathCell.SidesOf` — beside the

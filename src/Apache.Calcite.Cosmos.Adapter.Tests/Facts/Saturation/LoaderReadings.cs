@@ -297,12 +297,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// The casts to text of a raw value read through a <c>VARCHAR</c> and a <c>CHAR</c> column, which the audits asked
-        /// before they read the loader, and which a measured row names (<c>Calcite.EqualValuesReadAlikeCompareEqual</c>),
-        /// but which the loader builds none of: it reads a cast to text of a document value alone, a column typed
-        /// <c>ANY</c> or <c>VARIANT</c> or the plain accessor (<c>CosmosRexShapes.IsRenderedDocumentValue</c>), and a cast
-        /// of any other column as no value, which leaves its conjunct opaque. Asked still, so that the audits ask no reader
-        /// they asked before.
+        /// The casts to text of a raw value read through a <c>VARCHAR</c> and a <c>CHAR</c> column, which a measured row names
+        /// (<c>Calcite.EqualValuesReadAlikeCompareEqual</c>), so that the facts graph reads them, but which the loader builds
+        /// none of: it reads a cast to text of a document value alone, a column typed <c>ANY</c> or <c>VARIANT</c> or the
+        /// plain accessor (<c>CosmosRexShapes.IsRenderedDocumentValue</c>), and a cast of any other column as no value, which
+        /// leaves its conjunct opaque. Asked, so that every reading a row names is checked; one the loader comes to build
+        /// leaves the list (<c>LoaderReadingsTests.TheLoaderBuildsNoneOfTheReadersNamedUnbuilt</c>).
         /// </summary>
         public static readonly IReadOnlyList<string> Unbuilt = [.. new[] { "VARCHAR", "CHAR" }.Select(column => PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawIn(column)))];
 
@@ -322,7 +322,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             [PredicateAtom.TypedReader("ANY")] = "no row reads it, so its rows read it as anything and a raise: every atom over it keeps every value and may raise over every class",
         };
 
-        /// <summary>Every reader the audits name: each the loader builds, and each it builds none of that they asked before.</summary>
+        /// <summary>Every reader the audits name: each the loader builds, and each a row names that it builds none of (<see cref="Unbuilt"/>).</summary>
         public static IReadOnlyList<string> Audited => _audited.Value;
 
         static readonly Lazy<IReadOnlyList<string>> _audited = new(() => [.. Readers.Concat(Unbuilt).Distinct().Order(StringComparer.Ordinal)]);

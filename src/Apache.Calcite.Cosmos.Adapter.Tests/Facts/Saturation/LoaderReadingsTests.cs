@@ -100,7 +100,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <c>typed:ANY</c>, <c>RETURNING ANY</c> written in a statement and a computed place Calcite types <c>ANY</c>, is
         /// asked nothing for the element reading's reason: no row reads it, so every atom over it keeps every value under
         /// either truth and may raise over every class. The loader builds it of both, and reads the adapter's own accessor
-        /// re-typed <c>ANY</c>, typed <c>NOT NULL</c>, as the raw value still.
+        /// re-typed <c>ANY</c>, typed <c>NOT NULL</c>, as the raw value.
         /// </summary>
         [Fact]
         public void ATypedAnyReadingKeepsEveryValueAndMayRaiseOverEveryClass()

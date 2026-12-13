@@ -42,7 +42,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The readers asked: every reader the loader builds, a raw value's through each column and a computed place's among
-        /// them, and those it builds none of that the audit asked before, but those it names and asks nothing of
+        /// them, and each a row names that it builds none of, but those it names and asks nothing of
         /// (<see cref="LoaderReadings.Asked"/>).
         /// </summary>
         static readonly string[] Asked = LoaderReadings.Asked;

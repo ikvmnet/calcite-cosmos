@@ -3078,7 +3078,7 @@ across documents* and *A join of a container to itself* is the record.
   "Calcite's cast over either is the value's own rendering"). Over a present boolean the facts graph decides `NOT
   (CAST(raw(flag) AS VARCHAR) = 'x')` `Always` and `CAST(raw(flag) AS VARCHAR) IS NULL` `Never`, where Calcite answers
   `UNKNOWN` and `TRUE`, and `WHERE NOT (CAST("v" AS VARCHAR) = 'b')` keeps `"a"` alone in process where `NOT (c.v = "b")`
-  keeps the booleans too. S reads the union of the three columns on its cells since g09 (`RawText`), a rule over the
+  keeps the booleans too. S reads the columns' union on its cells since g09 (`RawText`), a rule over the
   row's columns since h12 (`rawunion`), and `IrEval` reads the cast through a named column; F's reading, and the unnamed
   `IrEval` population D holds it to, want the same union. Narrowed on 2026-11-10: `Kept`'s part is done, the cast
   keeping by its column's answer (`rawunion`), so a null test over a `VARIANT`'s number no longer contradicts, and

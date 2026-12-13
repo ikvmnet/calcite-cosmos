@@ -189,7 +189,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                         mismatches.Add($"{predicates[0]} ({drawn}) is {answer[0]} of {Documents.Json(d)} in Calcite, and raises to the evaluator");
             }
 
-            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared over three columns");
+            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared over {Enum.GetValues<IrEval.RawAs>().Length} columns");
             if (mismatches.Count > 0)
                 Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(20)));
         }
