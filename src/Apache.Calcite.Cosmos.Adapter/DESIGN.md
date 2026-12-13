@@ -7123,12 +7123,6 @@ list reached: its null test kept FALSE, and its `LIKE '%'` kept TRUE, over an ob
 Calcite gives that truth on. The audit reports those two atoms and nothing else. Nothing in the shipped assembly reads
 the plant.
 
-**What the widened audits found is read soundly.** Each reading they and their checks found read otherwise than Calcite
-reads it is read as Calcite reads it now, or as no atom: `RETURNING ANY` written in a statement as a reading of its own
-that no row reads, and `JSON_QUERY` returning an array as the call it is (*An element's raw value is a path's*); `LIKE`
-over a value that is no string by its row (*Calcite's readings as rows*); and a computed place over a cast with no
-spelling (*A computed value is a place*).
-
 ### Forms, rows, and the service on a cell
 
 **A written condition is a value, never a class.** `ServiceForm` is a test, a comparison or a membership of one path, a
