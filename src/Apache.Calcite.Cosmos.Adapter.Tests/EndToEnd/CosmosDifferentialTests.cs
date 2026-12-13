@@ -638,9 +638,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// a pushed subtree readable at all and which the oracle needs for the scan; and not Calcite's
         /// own rewrites, which the convention registers because a bare Volcano planner has no logical
         /// rule set -- they preserve meaning, and one of them is what makes a grouping-set AVG planable
-        /// by the CLR convention in the first place.
+        /// by the CLR convention in the first place. The oracle of a connection's plan refuses the same
+        /// rules (<c>CosmosConnectionPlanningTests.ExcludingPushdown</c>), so the two cannot drift apart.
         /// </remarks>
-        static bool IsPushdown(org.apache.calcite.plan.RelOptRule rule)
+        internal static bool IsPushdown(org.apache.calcite.plan.RelOptRule rule)
         {
             return rule is CosmosAggregateRule or CosmosAggregateSplitRule
                 or CosmosFilterRule or CosmosFilterSplitRule
