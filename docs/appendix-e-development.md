@@ -294,8 +294,8 @@ change moves a line, so a commit shows every decision it changes:
   connection delivers the operator as: `operator-decisions.tsv` on every run, and `operator-decisions-full.tsv`, every
   call at every position, where `COSMOS_PARTITION_GATE=1`. The full probe takes about 16 minutes.
 - `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every expression node of every chosen plan of the digests'
-  statements, the partition run's first 200 and the provider corpus, with the decision that survived planning and its
-  reason: `occurrence-decisions.tsv`.
+  statements, the partition run's first 200, the statements with parameters the digests plan with no values, and the
+  provider corpus, with the decision that survived planning and its reason: `occurrence-decisions.tsv`.
 - `RegisteredExpressionsTests.NoCorpusStatementRegistersATenthMore` holds each corpus statement's planner to a tenth
   more registered expressions than `Tests/Planning/registered-expressions.tsv`.
 

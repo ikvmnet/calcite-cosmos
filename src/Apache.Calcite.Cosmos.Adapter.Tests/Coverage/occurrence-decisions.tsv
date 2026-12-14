@@ -114,6 +114,30 @@ a	corpus	projection	JSON_VALUE	2	0	written by the translator		15
 a	corpus	projection	JSON_VALUE	2	2	written by the translator		1
 a	corpus	projection	StringToArray	1	0	computed in Calcite	not asked	1
 a	corpus	projection	UPPER	1	0	computed in Calcite	not asked	1
+a	dates	filter	<	2	0	computed in Calcite	not asked	2
+a	dates	filter	<	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	<=	2	0	computed in Calcite	not asked	2
+a	dates	filter	<=	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	<>	2	0	computed in Calcite	not asked	2
+a	dates	filter	<>	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	=	2	0	computed in Calcite	not asked	2
+a	dates	filter	=	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	=	2	1	computed in Calcite	not asked	4
+a	dates	filter	=	2	1	computed in Calcite	the graph: unproven	8
+a	dates	filter	>	2	0	computed in Calcite	not asked	2
+a	dates	filter	>	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	>=	2	0	computed in Calcite	not asked	2
+a	dates	filter	>=	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	CAST	1	1	computed in Calcite	not asked	12
+a	dates	filter	CAST	1	1	computed in Calcite	the graph: unproven	24
+a	dates	filter	CAST	1	2	computed in Calcite	not asked	4
+a	dates	filter	CAST	1	2	computed in Calcite	the graph: unproven	8
+a	dates	filter	JSON_VALUE	2	2	computed in Calcite	not asked	12
+a	dates	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	24
+a	dates	filter	JSON_VALUE	2	3	computed in Calcite	not asked	4
+a	dates	filter	JSON_VALUE	2	3	computed in Calcite	the graph: unproven	8
+a	dates	filter	OR	2	0	computed in Calcite	not asked	2
+a	dates	filter	OR	2	0	computed in Calcite	the graph: unproven	4
 a	differential	aggregate	$SUM0	1	0	computed in Calcite	not asked	1
 a	differential	aggregate	$SUM0	1	0	pushed		2
 a	differential	aggregate	COUNT	0	0	computed in Calcite	aggregate: pushed	1
@@ -441,6 +465,43 @@ a	differential	projection	UPPER	1	0	computed in Calcite	not asked	5
 a	differential	projection	UPPER	1	0	written by the translator		1
 a	differential	projection	||	2	0	computed in Calcite	not asked	1
 a	differential	projection	||	2	0	written by the translator		1
+a	parameters	filter	<	2	0	rechecked		1
+a	parameters	filter	<	2	0	sent		2
+a	parameters	filter	<	2	1	rechecked		2
+a	parameters	filter	<=	2	0	sent		6
+a	parameters	filter	<=	2	1	rechecked		1
+a	parameters	filter	<>	2	0	sent		5
+a	parameters	filter	=	2	0	sent		5
+a	parameters	filter	=	2	1	sent		5
+a	parameters	filter	=	2	2	rechecked		1
+a	parameters	filter	=	2	2	sent		3
+a	parameters	filter	>	2	0	rechecked		1
+a	parameters	filter	>	2	0	sent		2
+a	parameters	filter	>	2	1	sent		3
+a	parameters	filter	>	2	2	sent		3
+a	parameters	filter	>=	2	0	sent		4
+a	parameters	filter	>=	2	1	sent		1
+a	parameters	filter	AND	2	1	rechecked		1
+a	parameters	filter	AND	2	1	sent		3
+a	parameters	filter	IS NULL	1	2	rechecked		2
+a	parameters	filter	IS TRUE	1	1	rechecked		1
+a	parameters	filter	IS_DEFINED	1	0	sent		5
+a	parameters	filter	IS_DEFINED	1	1	sent		1
+a	parameters	filter	IS_DEFINED	1	2	sent		1
+a	parameters	filter	IS_NULL	1	1	sent		1
+a	parameters	filter	IS_PRIMITIVE	1	2	sent		1
+a	parameters	filter	JSON_VALUE	2	1	rechecked		2
+a	parameters	filter	JSON_VALUE	2	1	sent		29
+a	parameters	filter	JSON_VALUE	2	2	rechecked		3
+a	parameters	filter	JSON_VALUE	2	2	sent		11
+a	parameters	filter	JSON_VALUE	2	3	rechecked		2
+a	parameters	filter	JSON_VALUE	2	3	sent		5
+a	parameters	filter	NOT	1	0	rechecked		3
+a	parameters	filter	NOT	1	0	sent		2
+a	parameters	filter	NOT	1	1	sent		2
+a	parameters	filter	OR	2	0	rechecked		1
+a	parameters	filter	OR	2	0	sent		5
+a	parameters	filter	OR	4	0	sent		1
 a	probe	filter	<>	2	0	rechecked		1
 a	probe	filter	<>	2	1	sent		1
 a	probe	filter	=	2	0	sent		3

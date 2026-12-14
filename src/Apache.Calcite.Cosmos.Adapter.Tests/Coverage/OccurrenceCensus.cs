@@ -34,10 +34,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// its sites gave: the graph's verdict, or the translator's refusal, or none heard.
     /// </para>
     /// <para>
-    /// <b>The sources on the <c>any</c> leg</b> ride passes that already run: the rendering check's pass over the digests'
-    /// statements and the partition run's (<see cref="RenderingCheckRun.PerPullRequest"/>), the partitions held to the pull
-    /// request's 200 predicates whatever the leg, and the provider corpus's one planning pass (<see cref="Provider"/>). The
-    /// suite's sources run at the gate (<see cref="OccurrenceSuiteCapture"/>).
+    /// <b>The sources on the <c>any</c> leg</b> are every statement the digests plan: the rendering check's pass over the
+    /// digests' statements and the partition run's (<see cref="RenderingCheckRun.PerPullRequest"/>), the partitions held to
+    /// the pull request's 200 predicates whatever the leg; line 12's pass over the differential's statements with parameters
+    /// and the date casts, planned with no values (<see cref="Parameterised"/>); and the provider corpus's one planning pass
+    /// (<see cref="Provider"/>). The suite's sources run at the gate (<see cref="OccurrenceSuiteCapture"/>).
     /// </para>
     /// </remarks>
     internal static class OccurrenceCensus
@@ -70,15 +71,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         });
 
         /// <summary>
-        /// The pull request's table: the rendering check's pass, its partitions held to the pull request's predicates, and the
-        /// provider corpus.
+        /// The pull request's table: the rendering check's pass, its partitions held to the pull request's predicates, the
+        /// statements with parameters the digests plan, and the provider corpus.
         /// </summary>
         public static IReadOnlyList<Occurrence> PullRequest()
         {
             var partitions = CosmosDifferentialTests.PartitionStatements(CosmosDifferentialTests.DefaultPartitionedPredicates).Count;
             var run = RenderingCheckRun.PerPullRequest.Value;
-            return [.. run.Occurrences.Where(o => o.Occurrence.Source != "c" || o.Index < partitions).Select(o => o.Occurrence).Concat(Provider.Value)];
+            return [.. run.Occurrences.Where(o => o.Occurrence.Source != "c" || o.Index < partitions).Select(o => o.Occurrence).Concat(Parameterised()).Concat(Provider.Value)];
         }
+
+        /// <summary>
+        /// The statements with parameters the digests plan with no values, source <c>a</c>: the differential's, read off line
+        /// 12's pass over them (<see cref="RenderingCheckRun.WithParameters"/>), and the date casts, planned once in a process
+        /// in a reasoning of their own.
+        /// </summary>
+        public static IEnumerable<Occurrence> Parameterised() => RenderingCheckRun.WithParameters.Value.Occurrences.Select(o => o.Occurrence).Concat(DateCasts.Value);
+
+        /// <summary>The date casts the digests plan (<see cref="PlanDigests.DateCastStatements"/>), planned once in a process.</summary>
+        static readonly Lazy<IReadOnlyList<Occurrence>> DateCasts = new(() =>
+        {
+            var reasoning = TestReasoning.Own();
+            return [.. PlanDigests.DateCastStatements(reasoning, CosmosServiceTarget.Azure).SelectMany(statement => Planned("a", statement.Input, statement.Plan))];
+        });
 
         /// <summary>
         /// Plans a statement in a flow armed for the capture and for the rendering capture, whose weakenings say which

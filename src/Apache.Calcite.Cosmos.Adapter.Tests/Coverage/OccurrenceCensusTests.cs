@@ -17,10 +17,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     {
 
         /// <summary>
-        /// The census at the pull request's size, the digests' statements, the partition run's first 200 and the provider
-        /// corpus, equals <c>occurrence-decisions.tsv</c>, and no occurrence's reason is a decline by the oracle's wait: a
-        /// decision a commit changes for any occurrence, what the loader dropped and the translator refused among them, shows
-        /// in its diff.
+        /// The census at the pull request's size, the digests' statements, the partition run's first 200, the statements with
+        /// parameters planned with no values and the provider corpus, equals <c>occurrence-decisions.tsv</c>, and no
+        /// occurrence's reason is a decline by the oracle's wait: a decision a commit changes for any occurrence, what the
+        /// loader dropped and the translator refused among them, shows in its diff.
         /// </summary>
         [Fact]
         public void EveryOccurrenceIsRecorded()
@@ -52,7 +52,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 var suite = (Environment.GetEnvironmentVariable("COSMOS_OCCURRENCE_SUITE") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
                     .Where(File.Exists).SelectMany(OccurrenceSuiteCapture.Read).ToList();
                 var connected = OccurrenceCensus.ThroughAConnection();
-                var full = RenderingCheckRun.PerPullRequest.Value.Occurrences.Select(o => o.Occurrence).Concat(OccurrenceCensus.Provider.Value).Concat(suite).Concat(connected).ToList();
+                var full = RenderingCheckRun.PerPullRequest.Value.Occurrences.Select(o => o.Occurrence).Concat(OccurrenceCensus.Parameterised()).Concat(OccurrenceCensus.Provider.Value).Concat(suite).Concat(connected).ToList();
                 Snapshot.Write(Path.ChangeExtension(path, ".full.tsv"), OccurrenceCensus.Header, OccurrenceCensus.Table(full));
                 report.Add("the gate's full sources:");
                 report.AddRange(OccurrenceCensus.Counts(full));
