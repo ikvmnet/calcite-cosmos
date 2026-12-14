@@ -13023,12 +13023,13 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   statement registers, and line 12's pass over the differential's statements with parameters; it plans the digests' date
   casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways it reads an
   entity, over a model view and over the document, its traversals over the view alone, since through the document a
-  provider reads an array as JSON text, which is no collection. Its table, `Tests/Coverage/occurrence-decisions.tsv`, is
-  the snapshot `EveryOccurrenceIsRecorded` holds, so a decision a commit changes for any occurrence, what the loader
-  dropped and the translator refused among them, shows in its diff. At the gate `WriteOccurrenceDecisions` adds the full
-  sources: the partition run's 1,000, the suite planned on an emulator with `COSMOS_OCCURRENCE_CAPTURE` naming a file,
-  to which every planner of the process writes its chosen nodes' occurrences, and the provider corpus explained through
-  a connection.
+  provider reads an array as JSON text, which is no collection. Its gap counts the provider's conditions that compare
+  with a cast parameter, and how many of them the rendering graph sent or was asked of. Its table,
+  `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a decision a commit
+  changes for any occurrence, what the loader dropped and the translator refused among them, shows in its diff. At the
+  gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite planned on an emulator
+  with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes its chosen nodes'
+  occurrences, and the provider corpus explained through a connection.
 
 ---
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
 
 using FluentAssertions;
@@ -29,6 +30,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             occurrences.Where(o => o.Reason.Contains(OccurrenceCensus.WaitDecline, StringComparison.Ordinal)).Select(o => $"{o.Input}: {o.Reason}")
                 .Should().BeEmpty("the graph's generation is built before anything plans");
             OccurrenceCensus.Table(occurrences).Should().Equal(Snapshot.Read("Coverage/occurrence-decisions.tsv", OccurrenceCensus.Header));
+        }
+
+        /// <summary>
+        /// The provider corpus's gap counts the conditions that compare with a cast parameter and nothing beside them: no
+        /// presence test or type test the planner adds, which holds none, and no condition of a statement that holds no
+        /// cast parameter.
+        /// </summary>
+        [Fact]
+        public void TheGapCountsTheConditionsThatCompareWithACastParameter()
+        {
+            var counted = OccurrenceCensus.Provider.Value.Where(o => o.Parameterised).ToList();
+            var cast = ProviderStatements.All.Where(s => s.Cast).Select(s => "provider, " + s.Way).ToHashSet();
+            counted.Should().NotBeEmpty();
+            counted.Should().OnlyContain(o => o.Depth == 0 && o.Key != "IS_DEFINED" && o.Key != "IS NOT NULL" && cast.Contains(o.Input));
+            OccurrenceCensus.Gap(OccurrenceCensus.Provider.Value).Should().StartWith($"the provider corpus: {counted.Count(o => o.Position == OccurrenceCensus.Conjunct)} conditions compare with a cast parameter; ");
         }
 
         /// <summary>

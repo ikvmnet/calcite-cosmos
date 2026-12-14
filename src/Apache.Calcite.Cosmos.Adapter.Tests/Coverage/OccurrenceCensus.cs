@@ -282,7 +282,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 switch (node)
                 {
                     case RexCall call:
-                        found.Add(new(source, input, position, CosmosOperatorKey.Of(call.getOperator()), call.getOperands().size(), depth, decision, reason));
+                        found.Add(new(source, input, position, CosmosOperatorKey.Of(call.getOperator()), call.getOperands().size(), depth, decision, reason)
+                        {
+                            Parameterised = depth == 0 && HoldsAParameter(call),
+                        });
                         foreach (var operand in call.getOperands().toArray().Cast<RexNode>())
                             Visit(operand, depth + 1);
                         break;
@@ -295,6 +298,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Visit(top, 0);
             return found;
         }
+
+        /// <summary>Whether an expression holds a parameter anywhere within it.</summary>
+        static bool HoldsAParameter(RexNode node) => node switch
+        {
+            RexDynamicParam => true,
+            RexCall call => call.getOperands().toArray().Cast<RexNode>().Any(HoldsAParameter),
+            RexFieldAccess access => HoldsAParameter(access.getReferenceExpr()),
+            _ => false,
+        };
 
         /// <summary>
         /// What the sites told, by each expression's digest and, apart, by its digest with every cast left out: Calcite's
@@ -350,7 +362,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The census as a table: one line for each source, input, position, key, arity, depth, decision and reason, with its count, ordered.</summary>
         public static IReadOnlyList<string> Table(IEnumerable<Occurrence> occurrences) =>
-            [.. occurrences.GroupBy(o => o).Select(g => string.Join('\t', g.Key.Source, g.Key.Input, g.Key.Position, g.Key.Key, g.Key.Arity.ToString(CultureInfo.InvariantCulture),
+            [.. occurrences.GroupBy(o => o with { Parameterised = false }).Select(g => string.Join('\t', g.Key.Source, g.Key.Input, g.Key.Position, g.Key.Key, g.Key.Arity.ToString(CultureInfo.InvariantCulture),
                 g.Key.Depth.ToString(CultureInfo.InvariantCulture), g.Key.Decision, g.Key.Reason, g.Count().ToString(CultureInfo.InvariantCulture))).Order(StringComparer.Ordinal)];
 
         /// <summary>The census's counts by decision and source, as a pull request's body reports them.</summary>
@@ -363,14 +375,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The provider corpus's gap: how many of its conditions compare with a cast parameter, and how many of those the
-        /// rendering graph was asked of, read off the occurrences' reasons and decisions.
+        /// The provider corpus's gap: how many of its filters' conditions compare with a parameter, every one of which the
+        /// provider casts, and how many of those the rendering graph sent or was asked of, read off the occurrences' reasons
+        /// and decisions; a condition the planner added beside them, a weakening's presence test among them, holds none.
         /// </summary>
         public static string Gap(IEnumerable<Occurrence> occurrences)
         {
-            var provider = occurrences.Where(o => o.Source == "q" && o.Position == Conjunct && o.Depth == 0).ToList();
+            var provider = occurrences.Where(o => o.Source == "q" && o.Position == Conjunct && o.Parameterised).ToList();
             var asked = provider.Count(o => o.Decision == Sent || o.Reason.StartsWith("the graph: ", StringComparison.Ordinal));
-            var text = new StringBuilder($"the provider corpus: {provider.Count} conditions at the root of a filter; {asked} of them sent by the graph or asked of it; ");
+            var text = new StringBuilder($"the provider corpus: {provider.Count} conditions compare with a cast parameter; {asked} of them sent by the graph or asked of it; ");
             text.Append(string.Join(", ", provider.GroupBy(o => o.Decision).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}")));
             return text.ToString();
         }
