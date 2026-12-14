@@ -27,13 +27,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The row.</b> Each field is a document path read as its type: text read as text, the numbers and the boolean
-    /// typed, a date, a timestamp, an array of strings, a geometry, and the document itself. The first operand of each
-    /// family is a field and the later ones literals of the family, so that a call reads a row; a second profile reads a
+    /// <b>The row.</b> Each field is a document path read as its type, a field of each type the adapter reads a document's
+    /// value as (<see cref="CosmosReadableTypes"/>) but a map and a multiset (<see cref="Owed"/>): text read as text, the
+    /// numbers, the boolean and the datetimes typed, an array of strings, a geometry, the binaries, a UUID, a variant, an
+    /// untyped value, an opaque one and the null type, and the document itself. The first operand of each family is the
+    /// family's first field and the later ones literals of the family, so that a call reads a row; a second profile reads a
     /// field for every operand; and where the checker states no families, profiles of one type each are tried in a fixed
-    /// order, each read both ways. The first profile <c>makeCall</c> accepts is the arity's sample. <see cref="Calls"/> builds each profile over
-    /// other readings of a field too: its accessor, the accessor's text cast to its type as a provider writes it, and with
-    /// no row, a literal and a parameter, bare or cast. A cast is built as Calcite builds one, with its target type.
+    /// order, each read both ways. The first profile <c>makeCall</c> accepts and the checker admits is the arity's sample.
+    /// <see cref="Calls"/> builds each profile over other readings of a field too: its accessor, the accessor's text cast to
+    /// its type as a provider writes it, and with no row, a literal and a parameter, bare or cast; it varies each operand
+    /// over every type its family accepts, and puts each literal the loader reads apart (<see cref="Classes"/>) where an
+    /// approximate number stands. A cast is built as Calcite builds one, with its target type.
     /// </para>
     /// <para>
     /// <b>What it cannot build</b> it says, with the reason: an operand of a family the row holds no value of (an interval,
@@ -62,6 +66,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("a0", SqlTypeName.ARRAY, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Array)]),
             new("g0", SqlTypeName.GEOMETRY, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Object)]),
             new("", SqlTypeName.VARCHAR, CosmosReading.Json, []),
+            new("c0", SqlTypeName.CHAR, CosmosReading.Text, [new JsonClaim.OfType(JsonType.String), new JsonClaim.Characters(JsonCharacterBand.None)]),
+            new("i8", SqlTypeName.TINYINT, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Integer)]),
+            new("i16", SqlTypeName.SMALLINT, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Integer)]),
+            new("i64", SqlTypeName.BIGINT, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Integer)]),
+            new("m0", SqlTypeName.DECIMAL, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Number)]),
+            new("f0", SqlTypeName.FLOAT, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Number)]),
+            new("re0", SqlTypeName.REAL, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Number)]),
+            new("tm0", SqlTypeName.TIME, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("tz0", SqlTypeName.TIMESTAMP_TZ, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("bn0", SqlTypeName.BINARY, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("vb0", SqlTypeName.VARBINARY, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("u0", SqlTypeName.UUID, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.String)]),
+            new("v0", SqlTypeName.VARIANT, CosmosReading.Typed, []),
+            new("x0", SqlTypeName.ANY, CosmosReading.Typed, []),
+            new("o0", SqlTypeName.OTHER, CosmosReading.Typed, []),
+            new("z0", SqlTypeName.NULL, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Null)]),
+            new("b1", SqlTypeName.BOOLEAN, CosmosReading.Typed, [new JsonClaim.OfType(JsonType.Boolean)]),
         ];
 
         /// <summary>The ordinal of the first integer field.</summary>
@@ -87,6 +108,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The ordinal of the document itself.</summary>
         public const int Document = 11;
+
+        /// <summary>The ordinal of the second boolean field, which a connective's second operand reads where it reads a field.</summary>
+        public const int SecondBoolean = 28;
+
+        /// <summary>The types a later pull request's profiles bring, which the row holds no field of (<c>TODO.md</c>, <i>What the completeness probe owes</i>).</summary>
+        public static IReadOnlyList<SqlTypeName> Owed { get; } = [SqlTypeName.MAP, SqlTypeName.MULTISET];
+
+        /// <summary>The types <c>JSON_VALUE</c> reads a document's scalar as, with a <c>RETURNING</c> clause or none.</summary>
+        static readonly HashSet<string> Returned =
+        [
+            "VARCHAR", "CHAR", "TINYINT", "SMALLINT", "INTEGER", "BIGINT", "DECIMAL", "FLOAT", "REAL", "DOUBLE", "BOOLEAN", "DATE", "TIME", "TIMESTAMP",
+        ];
+
+        /// <summary>The types a text is cast to, the provider's way of reading a scalar of the type: the returned ones, a time zone's timestamp, the binaries and a UUID.</summary>
+        static readonly HashSet<string> CastFromText = [.. Returned, "TIMESTAMP_TZ", "BINARY", "VARBINARY", "UUID"];
 
         /// <summary>The most operands a sample is built with.</summary>
         public const int MaxArity = 10;
@@ -120,6 +156,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var type = Row[ordinal].Type switch
             {
                 var name when name == SqlTypeName.ARRAY => _types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1),
+                var name when name == SqlTypeName.DECIMAL => _types.createSqlType(name, 19, 4),
                 var name => _types.createSqlType(name),
             };
 
@@ -146,12 +183,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Every call the profiles build for an operator, at each arity its count accepts, the smallest first, each once:
-        /// over the row's fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve an arity;
-        /// then, at most twelve an arity each, over an accessor's text cast to the field's type (<see cref="CastAccessor"/>),
-        /// and with no row, over literals (<see cref="Literal"/>), parameters (<see cref="Parameter"/>) and parameters cast
-        /// to the field's type (<see cref="CastParameter"/>). A call a profile builds is kept only where the operator's
-        /// checker admits its operands' types (<see cref="Admits"/>), as no plan carries one it refuses; a special form is
-        /// built as Calcite builds it. A cast is built with its target type (<see cref="Casts"/>).
+        /// over the row's fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve at each of its
+        /// two smallest arities and one at each arity past them; then, as many each, over an accessor's text cast to the
+        /// field's type (<see cref="CastAccessor"/>), and with no row, over literals (<see cref="Literal"/>), parameters
+        /// (<see cref="Parameter"/>) and parameters cast to the field's type (<see cref="CastParameter"/>). A call a profile
+        /// builds is kept only where the operator's checker admits its operands' types (<see cref="Admits"/>), as no plan
+        /// carries one it refuses; a special form is built as Calcite builds it. A cast is built with its target type
+        /// (<see cref="Casts"/>).
         /// </summary>
         /// <param name="op">The operator.</param>
         public IReadOnlyList<RexNode> Calls(SqlOperator op) => Collect(op, out _);
@@ -204,16 +242,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 return null;
             }
 
+            var arities = Arities(op).ToList();
             foreach (var (reads, group) in new[] { new Func<int, RexNode>[] { Ref, Accessor }, [CastAccessor], [Literal], [Parameter], [CastParameter] }.Select((reads, group) => (reads, group)))
-                foreach (var arity in Arities(op))
+                foreach (var arity in arities)
                 {
                     var built = 0;
                     var before = refusals;
+                    var cap = arities.IndexOf(arity) < 2 ? Cap : 1;
                     foreach (var read in reads)
                     {
                         var specials = Specials(op, arity, read).ToList();
-                        foreach (var operands in Profiles(op, arity, read))
-                            if (operands is not null && built < 12 && Keep(() => Made(operands, specials)))
+                        foreach (var operands in Profiles(op, arity, read).Concat(Varied(op, arity, read)))
+                            if (operands is not null && built < cap && Keep(() => Made(operands, specials)))
                                 built++;
                     }
 
@@ -224,16 +264,83 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                                 break;
                 }
 
+            // The literals the loader reads apart, each in the place of an approximate number's literal.
+            foreach (var arity in Arities(op))
+            {
+                var built = 0;
+                foreach (var operands in Classed(op, arity))
+                    if (built < Cap && Keep(() => Made(operands, [])))
+                        built++;
+            }
+
             refused = refusals;
             return calls;
         }
+
+        /// <summary>How many calls a profile group builds at each of an operator's two smallest arities, at most: the representative types' profiles, then each type its families hold.</summary>
+        const int Cap = 12;
 
         /// <summary>Every tuple of an arity over the first field of each type the row holds, the document's excepted, in ordinal order.</summary>
         static IEnumerable<int[]> Tuples(int arity) =>
             arity == 0 ? [[]] : Tuples(arity - 1).SelectMany(head => Typed.Select(ordinal => (int[])[.. head, ordinal]));
 
-        /// <summary>The first field of each type the row holds, the document's excepted.</summary>
+        /// <summary>The first field of each type the row's first fields hold, the document's excepted, which a last resort's tuples are drawn from.</summary>
         static readonly int[] Typed = [.. Enumerable.Range(0, Document).GroupBy(ordinal => Row[ordinal].Type).Select(g => g.First())];
+
+        /// <summary>The first field of each type the row holds, the document's excepted, in the row's order.</summary>
+        static readonly int[] Kinds = [.. Enumerable.Range(0, Row.Count).Where(ordinal => ordinal != Document).GroupBy(ordinal => Row[ordinal].Type).Select(g => g.First())];
+
+        /// <summary>
+        /// The row's fields a family accepts, the first of each type in the row's order, read off the family's own type names in
+        /// Calcite's type system; every type for <c>ANY</c>, <c>IGNORE</c> or a family the checker leaves unstated.
+        /// </summary>
+        static IReadOnlyList<int> FieldsOf(SqlTypeFamily? family)
+        {
+            if (family is null || family.name() is "ANY" or "IGNORE")
+                return Kinds;
+
+            var names = family.getTypeNames().toArray().Cast<SqlTypeName>().Select(t => t.getName()).ToHashSet(StringComparer.Ordinal);
+            return [.. Kinds.Where(ordinal => names.Contains(Row[ordinal].Type.getName()))];
+        }
+
+        /// <summary>
+        /// A profile for every type each operand's family accepts beyond the one the profile reads: each operand in turn read as
+        /// a field of that type, the others as the profile reads them; none where the checker states no families.
+        /// </summary>
+        IEnumerable<IReadOnlyList<RexNode>?> Varied(SqlOperator op, int arity, Func<int, RexNode> read)
+        {
+            if (arity == 0 || OnlySpecials(op) || Families(op.getOperandTypeChecker(), arity) is not { } families)
+                yield break;
+
+            if (Of(families, fieldsOnly: true, read) is not { } profile)
+                yield break;
+
+            for (var i = 0; i < families.Count; i++)
+                foreach (var ordinal in FieldsOf(families[i]))
+                {
+                    var operand = read(ordinal);
+                    if (operand.getType().getSqlTypeName() == profile[i].getType().getSqlTypeName())
+                        continue;
+
+                    yield return [.. profile.Take(i), operand, .. profile.Skip(i + 1)];
+                }
+        }
+
+        /// <summary>The literal profiles with one of the loader's literal classes (<see cref="Classes"/>) in each place whose family accepts an approximate number.</summary>
+        IEnumerable<IReadOnlyList<RexNode>> Classed(SqlOperator op, int arity)
+        {
+            if (arity == 0 || OnlySpecials(op))
+                yield break;
+
+            var families = Families(op.getOperandTypeChecker(), arity) ?? [.. Enumerable.Repeat<SqlTypeFamily?>(SqlTypeFamily.APPROXIMATE_NUMERIC, arity)];
+            if (Of(families, fieldsOnly: true, Literal) is not { } profile)
+                yield break;
+
+            for (var i = 0; i < families.Count; i++)
+                if (families[i] is null || families[i]!.name() is "ANY" or "IGNORE" || families[i]!.getTypeNames().contains(SqlTypeName.DOUBLE))
+                    foreach (var literal in Classes())
+                        yield return [.. profile.Take(i), literal, .. profile.Skip(i + 1)];
+        }
 
         /// <summary>
         /// Whether an operator's checker admits operands of these types, asked through Calcite's own call binding as its
@@ -283,8 +390,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             }
         }
 
-        /// <summary>The fields a cast is built over, one of each scalar type: text, an integer, a double, a boolean, a date and a timestamp.</summary>
-        static readonly int[] Scalars = [0, Integer, Double, Boolean, Date, Timestamp];
+        /// <summary>The fields a cast is built over, one of each scalar type a text is cast to, text first.</summary>
+        static readonly int[] Scalars = [0, Integer, Double, Boolean, Date, Timestamp, .. Enumerable.Range(Document + 1, Row.Count - Document - 1).Where(TextAccessible)];
 
         /// <summary>
         /// A cast operator's calls over a reading of each scalar field, built as Calcite builds one, with one operand and
@@ -311,33 +418,64 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 }
         }
 
+        /// <summary>Whether a field of the row is a document's scalar the accessor reads typed as the field.</summary>
+        static bool Accessible(int ordinal) => Row[ordinal].Path.Length > 0 && Returned.Contains(Row[ordinal].Type.getName());
+
+        /// <summary>Whether a field of the row is a document's scalar a cast of the accessor's text reads.</summary>
+        static bool TextAccessible(int ordinal) => Row[ordinal].Path.Length > 0 && CastFromText.Contains(Row[ordinal].Type.getName());
+
         /// <summary>A field of the row read through the document's accessor, <c>JSON_VALUE</c> typed as the field, where one reads it; the field itself otherwise.</summary>
-        public RexNode Accessor(int ordinal) => ordinal < Array
+        public RexNode Accessor(int ordinal) => Accessible(ordinal)
             ? _rex.makeCall(TypeOf(ordinal), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + Row[ordinal].Path)))
             : Ref(ordinal);
 
         /// <summary>A field of the row read through the document's accessor as text, as Calcite types <c>JSON_VALUE</c> with no <c>RETURNING</c>; the field itself where no accessor reads it.</summary>
-        public RexNode TextAccessor(int ordinal) => ordinal < Array
+        public RexNode TextAccessor(int ordinal) => TextAccessible(ordinal)
             ? _rex.makeCall(Nullable(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + Row[ordinal].Path)))
             : Ref(ordinal);
 
         /// <summary>A field of the row read as a provider reads it, <c>CAST(JSON_VALUE(doc, path) AS T)</c> to the field's type; the field itself where no accessor reads it.</summary>
-        public RexNode CastAccessor(int ordinal) => ordinal < Array
+        public RexNode CastAccessor(int ordinal) => TextAccessible(ordinal)
             ? _rex.makeAbstractCast(TypeOf(ordinal), TextAccessor(ordinal), false)
             : Ref(ordinal);
 
-        /// <summary>A literal of a field's type, read with no row: text, the document's an empty object's, and a geometry's a null.</summary>
-        public RexNode Literal(int ordinal) => Row[ordinal].Type switch
+        /// <summary>
+        /// A literal of a field's type, read with no row: a value of each type a literal spells, the document's an empty
+        /// object's, and a typed null where no literal spells one, a geometry's, a variant's, an untyped value's and the
+        /// null type's own.
+        /// </summary>
+        public RexNode Literal(int ordinal) => Row[ordinal].Type.getName() switch
         {
-            var name when name == SqlTypeName.INTEGER => Number(1),
-            var name when name == SqlTypeName.DOUBLE => _rex.makeApproxLiteral(new java.math.BigDecimal("2.5")),
-            var name when name == SqlTypeName.BOOLEAN => _rex.makeLiteral(true),
-            var name when name == SqlTypeName.DATE => _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, 2)),
-            var name when name == SqlTypeName.TIMESTAMP => _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, 2, 3, 4, 5), 0),
-            var name when name == SqlTypeName.ARRAY => _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text("x")),
-            var name when name == SqlTypeName.GEOMETRY => _rex.makeNullLiteral(TypeOf(ordinal)),
+            "INTEGER" => Number(1),
+            "TINYINT" or "SMALLINT" or "BIGINT" => _rex.makeExactLiteral(new java.math.BigDecimal(1), TypeOf(ordinal)),
+            "DECIMAL" => _rex.makeExactLiteral(new java.math.BigDecimal("2.5"), TypeOf(ordinal)),
+            "DOUBLE" => _rex.makeApproxLiteral(new java.math.BigDecimal("2.5")),
+            "FLOAT" or "REAL" => _rex.makeApproxLiteral(new java.math.BigDecimal("2.5"), TypeOf(ordinal)),
+            "BOOLEAN" => _rex.makeLiteral(true),
+            "DATE" => _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, 2)),
+            "TIME" => _rex.makeTimeLiteral(new org.apache.calcite.util.TimeString(3, 4, 5), 0),
+            "TIMESTAMP" => _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, 2, 3, 4, 5), 0),
+            "TIMESTAMP_TZ" => _rex.makeTimestampTzLiteral(new org.apache.calcite.util.TimestampWithTimeZoneString(2020, 1, 2, 3, 4, 5, "GMT+00:00"), 0),
+            "BINARY" => _rex.makeBinaryLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { 1 })),
+            "VARBINARY" => _rex.makeLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { 1 }), _types.createSqlType(SqlTypeName.VARBINARY)),
+            "UUID" => _rex.makeUuidLiteral(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001")),
+            "ARRAY" => _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text("x")),
+            "GEOMETRY" or "VARIANT" or "ANY" or "OTHER" or "NULL" => _rex.makeNullLiteral(TypeOf(ordinal)),
             _ => Text(ordinal == Document ? "{}" : "x"),
         };
+
+        /// <summary>
+        /// The literals the loader reads apart, each a class of its own (<c>DESIGN.md</c>, <i>An operator is known by what it
+        /// is</i>): a double fraction no decimal holds, <c>9.99E0</c>; a negative zero; a <c>REAL</c> its float does not hold,
+        /// <c>0.1</c>; and an approximate number past 2^96, <c>1E29</c>.
+        /// </summary>
+        public IReadOnlyList<RexNode> Classes() =>
+        [
+            _rex.makeApproxLiteral(new java.math.BigDecimal("9.99")),
+            _rex.makeApproxLiteral(java.lang.Double.valueOf(-0.0), _types.createSqlType(SqlTypeName.DOUBLE)),
+            _rex.makeApproxLiteral(new java.math.BigDecimal("0.1"), _types.createSqlType(SqlTypeName.REAL)),
+            _rex.makeApproxLiteral(new java.math.BigDecimal("1E29")),
+        ];
 
         /// <summary>A parameter of a field's type, read with no row.</summary>
         public RexNode Parameter(int ordinal) => _rex.makeDynamicParam(TypeOf(ordinal), ordinal);
@@ -347,9 +485,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         RelDataType Nullable(SqlTypeName name) => _types.createTypeWithNullability(_types.createSqlType(name), true);
 
-        /// <summary>The operator's sample call: its smallest arity that builds; none where no arity builds.</summary>
+        /// <summary>The operator's sample call: its smallest arity that builds a call its checker admits; none where no arity builds one.</summary>
         /// <param name="op">The operator.</param>
         public RexNode? Sample(SqlOperator op) => Arities(op).Select(arity => Build(op, arity)).FirstOrDefault(call => call is not null);
+
+        /// <summary>Why an operator has no sample where its other profiles build calls, which no profile over the row's fields does.</summary>
+        public const string NoSample = "no profile over the row's fields builds a call its checker admits";
 
         /// <summary>Why no sample of an operator builds, for the "probe owed" list; none where one does.</summary>
         /// <param name="op">The operator.</param>
@@ -459,28 +600,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     yield return arity;
         }
 
-        /// <summary>The first profile of an arity <c>makeCall</c> accepts.</summary>
+        /// <summary>
+        /// The first profile of an arity over the row's fields that <c>makeCall</c> accepts and the operator's checker admits
+        /// (<see cref="Admits"/>), a special form as Calcite builds it, each operand varied over its family's types after the
+        /// profiles; where the checker refuses every one, the first tuple of the row's fields it admits, as <see cref="Calls"/>
+        /// takes it.
+        /// </summary>
         RexNode? Build(SqlOperator op, int arity)
         {
             if (op is SqlCastFunction)
                 return Casts(op, Ref).FirstOrDefault();
 
-            foreach (var operands in Profiles(op, arity, Ref))
+            var specials = Specials(op, arity, Ref).ToList();
+            var refused = false;
+            RexNode? Admitted(IReadOnlyList<RexNode> operands, bool special)
             {
-                if (operands is null)
-                    continue;
-
                 try
                 {
-                    var call = Special(op, operands) ?? _rex.makeCall(op, operands.ToArray());
-                    if (call is RexCall)
+                    if (Special(op, operands) is RexCall made)
+                        return made;
+
+                    var call = _rex.makeCall(op, operands.ToArray());
+                    if (call is RexCall && (special || Admits(op, operands)))
                         return call;
+
+                    refused |= call is RexCall;
                 }
                 catch (Exception)
                 {
                     // The profile is not one the operator's return type inference accepts; the next is tried.
                 }
+
+                return null;
             }
+
+            foreach (var operands in Profiles(op, arity, Ref).Concat(Varied(op, arity, Ref)))
+                if (operands is not null && Admitted(operands, specials.Any(s => s.SequenceEqual(operands))) is { } call)
+                    return call;
+
+            if (refused && arity <= 3)
+                foreach (var ordinals in Tuples(arity))
+                    if (Admitted([.. ordinals.Select(Ref)], false) is { } call)
+                        return call;
 
             return null;
         }
@@ -503,7 +664,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The operand lists tried at an arity, in order: the special forms an operator's kind needs, then its families
         /// (a field for each family's first operand and literals after it, then a field for every operand), then one type
-        /// each, read the same two ways.
+        /// each, read the same two ways, then a field of each type the row holds followed by numbers, and a raw value
+        /// followed by keys.
         /// </summary>
         IEnumerable<IReadOnlyList<RexNode>?> Profiles(SqlOperator op, int arity, Func<int, RexNode> read)
         {
@@ -531,8 +693,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 yield return Of([.. Enumerable.Repeat(family, arity)], fieldsOnly: true, read);
             }
 
-            yield return [read(0), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
-            yield return [read(Array), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
+            foreach (var ordinal in Kinds)
+                yield return [read(ordinal), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
             yield return [Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(_ => Text("k"))];
         }
 
@@ -541,6 +703,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         [
             SqlTypeFamily.CHARACTER, SqlTypeFamily.INTEGER, SqlTypeFamily.APPROXIMATE_NUMERIC, SqlTypeFamily.BOOLEAN,
             SqlTypeFamily.DATE, SqlTypeFamily.TIMESTAMP, SqlTypeFamily.ARRAY, SqlTypeFamily.GEO, SqlTypeFamily.ANY,
+            SqlTypeFamily.DECIMAL, SqlTypeFamily.TIME, SqlTypeFamily.BINARY, SqlTypeFamily.UUID, SqlTypeFamily.VARIANT,
         ];
 
         /// <summary>
@@ -595,7 +758,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     if (op == SqlStdOperatorTable.ITEM)
                         yield return [Raw("r0"), Text("k")];
                     break;
-                case nameof(SqlKind.__Enum.CASE) when arity % 2 == 1:
+                case nameof(SqlKind.__Enum.CASE) when arity >= 3 && arity % 2 == 1:
                     yield return [.. Enumerable.Range(0, arity / 2).SelectMany(i => new[] { _rex.makeCall(SqlStdOperatorTable.EQUALS, read(0), Text("x" + i)), read(1) }), read(2)];
                     break;
             }
@@ -679,17 +842,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>An operand of a family: a field where asked and the row holds one, else a literal; none where the row holds no value of it.</summary>
         RexNode? Operand(SqlTypeFamily? family, int index, bool field, Func<int, RexNode> read) => (family?.name() ?? "ANY") switch
         {
-            "CHARACTER" or "STRING" or "ANY" or "IGNORE" or "NULL" => field ? read(Math.Min(index, 2)) : Text("x"),
-            "NUMERIC" or "INTEGER" or "EXACT_NUMERIC" or "DECIMAL" => field ? read(Integer + Math.Min(index, 1)) : Number(index + 1),
-            "APPROXIMATE_NUMERIC" => field ? read(Double) : _rex.makeApproxLiteral(new java.math.BigDecimal("2.5")),
-            "BOOLEAN" => field ? read(Boolean) : _rex.makeLiteral(true),
-            "DATE" => field ? read(Date) : _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, 2)),
-            "TIMESTAMP" or "DATETIME" => field ? read(Timestamp) : _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, 2, 3, 4, 5), 0),
-            "ARRAY" => field ? read(Array) : _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text("x")),
+            "CHARACTER" or "STRING" or "ANY" or "IGNORE" => field ? read(Math.Min(index, 2)) : Text("x"),
+            "NUMERIC" or "INTEGER" or "EXACT_NUMERIC" => field ? read(Integer + Math.Min(index, 1)) : Number(index + 1),
+            "TIMESTAMP" or "DATETIME" => field ? read(Timestamp) : Literal(Timestamp),
+            "BOOLEAN" => field ? read(index == 0 ? Boolean : SecondBoolean) : Literal(Boolean),
             "GEO" => read(Geometry),
-            "BINARY" => _rex.makeBinaryLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { 1 })),
-            _ => null,
+            _ => Of(family) is [var first, ..] ? field ? read(first) : Literal(first) : null,
         };
+
+        /// <summary>The row's fields a family accepts (<see cref="FieldsOf"/>); none where Calcite gives the family no type names.</summary>
+        static IReadOnlyList<int> Of(SqlTypeFamily? family)
+        {
+            try
+            {
+                return FieldsOf(family);
+            }
+            catch (Exception)
+            {
+                // A family Calcite names no types of, a symbol's or a cursor's among them.
+                return [];
+            }
+        }
 
         RexNode Text(string value) => _rex.makeLiteral(value);
 

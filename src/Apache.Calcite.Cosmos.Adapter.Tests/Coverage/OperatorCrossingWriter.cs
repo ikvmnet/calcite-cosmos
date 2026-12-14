@@ -552,7 +552,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var answers = universe.Where(op => frozen.ContainsKey(keys[op]) == false).ToDictionary(op => op, op => Today(probe, op), byReference);
             var today = universe.ToDictionary(op => op, op => frozen.TryGetValue(keys[op], out var held) ? held[0].Today : answers[op].Text, byReference);
             var deliveries = OperatorConnection.Deliveries.Value;
-            var delivered = universe.ToDictionary(op => op, op => deliveries.TryGetValue(keys[op], out var delivery) ? OperatorCompleteness.Cell(delivery.Cell(keys[op])) : "", byReference);
+            var delivered = universe.ToDictionary(op => op, op => deliveries.TryGetValue(keys[op], out var delivery) ? OperatorCompleteness.Cell(delivery[0].Cell(keys[op])) : "", byReference);
             report.Add($"keys asked of the translator, which the committed crossing does not hold: {answers.Count}");
 
             // A key's own candidates, in the order the rules give them, one row a form: where two rules give the same

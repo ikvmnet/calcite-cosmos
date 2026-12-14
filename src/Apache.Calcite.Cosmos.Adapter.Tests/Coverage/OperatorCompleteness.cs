@@ -21,25 +21,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
     /// <summary>
     /// The completeness probe (<c>DESIGN.md</c>, <i>An operator is known by what it is</i>): every operator the universe holds,
-    /// its calls built by <see cref="OperatorProbe"/> and placed at the positions a filter gives a call, each read by the
-    /// production loader and asked of the rendering graph and the translator through the production statement, under a
-    /// declaration that types each path the probe's row reads; every aggregate asked of <c>CosmosAggregate</c>; and each
-    /// operator's sample converted and planned as a connection does (<see cref="OperatorConnection"/>).
+    /// its calls built by <see cref="OperatorProbe"/>, delivered as a connection delivers them (<see cref="OperatorConnection"/>),
+    /// and the delivered calls placed at the positions a filter gives a call, each read by the production loader and asked of
+    /// the rendering graph and the translator through the production statement, under a declaration that types each path the
+    /// probe's row reads; every aggregate's delivered calls asked of <c>CosmosAggregate</c>.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>At the pull request's size</b> each scalar operator's smallest-arity sample is placed as a whole conjunct where it
+    /// <b>At the pull request's size</b> each scalar operator's sample is delivered and placed as a whole conjunct where it
     /// answers a boolean, beneath a <c>NOT</c>, as a comparand against a literal of its type, and beneath <c>IS NULL</c>; each
-    /// aggregate's first sample is asked grouped and ungrouped. <b>At the gate's</b> every call the probe builds, at every
-    /// arity and profile, is placed there and also as a <c>CASE</c>'s condition and arms, as a comparand against a parameter,
-    /// and beneath an <c>OR</c> beside a call of no Cosmos form; and every aggregate sample with each modifier, a filter, a
-    /// <c>DISTINCT</c> and an ordering of its own.
+    /// aggregate's first sample is delivered grouped and ungrouped. <b>At the gate's</b> every call the probe builds, at every
+    /// arity, type and profile, is delivered and placed there and also as a <c>CASE</c>'s condition and arms, as a comparand
+    /// against a parameter, beneath an <c>OR</c> beside a call of no Cosmos form, and nested one level past the place depth
+    /// and past the narrow depth; and every aggregate sample with each modifier written as SQL writes it, <c>FILTER</c>,
+    /// <c>DISTINCT</c>, <c>WITHIN GROUP</c> and <c>WITHIN DISTINCT</c>.
     /// </para>
     /// <para>
-    /// <b>What is recorded</b> is today's path: the loader's term (read, or opaque where any of its subterms is), the
-    /// rendering graph's answer (proved, its verdict, not owned, or not asked), the translator's (written, refused with its
-    /// message, or not asked), and the decision that survived. The graph's generation is built before anything is asked, and
-    /// a decline by its wait fails the test rather than enter the table.
+    /// <b>What is placed</b> is the delivered call: what conversion wrote, read back over the probe's row. A call conversion
+    /// writes none of the probe's row reads, folded into a field or a literal or refused, is placed as built and marked
+    /// <see cref="Undelivered"/>, and one whose statement the probe's own writer could not write is placed as built and
+    /// marked <see cref="Unwritten"/>, each asserted only by the snapshot. <b>What is recorded</b> is today's path: the loader's term
+    /// (read, or opaque where any of its subterms is), the rendering graph's answer (proved, its verdict, not owned, or not
+    /// asked), the translator's (written, refused with its message, or not asked), and the decision that survived; and beside
+    /// the placed calls what conversion and planning wrote. The graph's generation is built before anything is asked, and a
+    /// decline by its wait fails the test rather than enter the table.
     /// </para>
     /// </remarks>
     internal static class OperatorCompleteness
@@ -54,6 +59,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The gate's table's header.</summary>
         public const string FullHeader = "key\tposition\tterm\tgraph\ttranslator\tdecision\tcount";
 
+        /// <summary>What a position says of a call placed as built, which no connection delivers.</summary>
+        public const string Undelivered = ", a call no connection delivers";
+
+        /// <summary>What a position says of a call placed as built, whose statement the probe's own writer could not write, so that no connection was asked.</summary>
+        public const string Unwritten = ", a call the probe wrote no statement of";
+
+        /// <summary>The mark of a call placed as built: whether a connection was asked, by what its delivery says.</summary>
+        static string MarkOf(OperatorDelivery delivery) => delivery.Unwritten ? Unwritten : Undelivered;
+
+        /// <summary>
+        /// The call a scalar's delivery places, and the mark its positions carry: the call conversion wrote, read back over the
+        /// probe's row, unmarked; or where it wrote none, the call as the probe built it, marked by why.
+        /// </summary>
+        internal static (RexCall Call, string Mark) Placement(OperatorDelivery delivery) =>
+            delivery.Delivered is RexCall made ? (made, "") : ((RexCall)delivery.Call!, MarkOf(delivery));
+
+        /// <summary>The modifier an aggregate's distinct keys write, which the call's own SQL does not.</summary>
+        public const string WithinDistinct = ", within distinct";
+
         /// <summary>What the declaration says of each path the probe's row reads, as the rules a container's facts take.</summary>
         public static IReadOnlyList<JsonFactRule> Rules { get; } =
             [.. OperatorProbe.Row.Where(f => f.Path.Length > 0).SelectMany(f => f.Claims.Select(claim => JsonFactRule.Unconditional(new JsonFact(JsonDocumentPath.Root.Property(f.Path), claim))))];
@@ -65,7 +89,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var reasoning = TestReasoning.Own();
             var container = new CosmosContainerMetadata("probe").WithFacts(Rules).WithReasoning(reasoning);
             var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();
-            var deliveries = OperatorConnection.Deliveries.Value;
+            var deliveries = full ? null : OperatorConnection.Deliveries.Value;
+            using var pool = full ? new OperatorConnection.Pool(reasoning) : null;
             var lines = new List<Placed>();
             var declines = new List<string>();
             foreach (var op in CosmosOperatorUniverse.All)
@@ -78,26 +103,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 }
 
                 if (op is SqlAggFunction aggregate)
-                    lines.AddRange(Aggregates(probe, key, aggregate, readings, full));
-                else
                 {
-                    IReadOnlyList<RexNode> calls = full ? probe.Calls(op) : probe.Sample(op) is { } sample ? [sample] : [];
-                    if (calls.Count == 0)
-                        lines.Add(new(key, 0, "", "probe owed", "", "", "", probe.Unbuilt(op) ?? "no call builds"));
-
-                    foreach (var call in calls)
-                        foreach (var (position, condition) in Positions(probe, (RexCall)call, full))
-                            lines.Add(Ask(probe, container, readings, key, (RexCall)call, position, condition, declines));
+                    lines.AddRange(Aggregates(probe, pool, deliveries, key, aggregate, readings, full));
+                    continue;
                 }
 
-                if (deliveries.TryGetValue(key, out var delivery))
+                IReadOnlyList<OperatorDelivery> delivered = pool is not null
+                    ? [.. probe.Calls(op).Select(call => pool.Deliver(op, call))]
+                    : deliveries![key].Where(d => d.Call is not null).ToList();
+                if (delivered.Count == 0)
+                    lines.Add(new(key, 0, "", "probe owed", "", "", "", probe.Unbuilt(op) ?? (full ? "no call builds" : OperatorProbe.NoSample)));
+
+                var placed = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var delivery in delivered)
                 {
-                    lines.Add(new(key, 0, "", "a connection's conversion", "", "", "", Cell(delivery.Converted.Length > 0 ? delivery.Converted : delivery.Sql)));
-                    lines.Add(new(key, 0, "", "a connection's planning", "", "", "", Cell(delivery.Planned)));
+                    var (call, mark) = Placement(delivery);
+                    if (placed.Add(call.toString() + mark))
+                        foreach (var (position, condition) in Positions(probe, call, full, nested: placed.Count == 1))
+                            lines.Add(Ask(probe, container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, declines));
                 }
+
+                foreach (var delivery in full ? delivered : deliveries![key].Take(1))
+                    lines.AddRange(Delivery(key, "", delivery));
             }
 
             return (lines, declines);
+        }
+
+        /// <summary>What conversion and planning wrote of a delivered call, two lines, under a position's suffix.</summary>
+        static IEnumerable<Placed> Delivery(string key, string suffix, OperatorDelivery delivery)
+        {
+            yield return new(key, 0, "", "a connection's conversion" + suffix, "", "", "", Cell(delivery.Converted.Length > 0 ? delivery.Converted : delivery.Sql));
+            yield return new(key, 0, "", "a connection's planning" + suffix, "", "", "", Cell(delivery.Planned));
         }
 
         /// <summary>The pull request's table: one line a placed call, in the universe's order.</summary>
@@ -136,9 +173,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The positions a call is placed at: a whole conjunct and beneath a <c>NOT</c> where it answers a boolean, a comparand
         /// against a literal of its type, and the operand of <c>IS NULL</c>; at the gate also a <c>CASE</c>'s condition and
-        /// its arm at either polarity, a comparand against a parameter, and beneath an <c>OR</c> beside a call of no Cosmos form.
+        /// its arm at either polarity, a comparand against a parameter, beneath an <c>OR</c> beside a call of no Cosmos form,
+        /// and for an operator's first call nested one level past each search budget (<see cref="Nested"/>), whose search
+        /// costs the graph a fifth of a second a call.
         /// </summary>
-        static IEnumerable<(string Position, RexNode Condition)> Positions(OperatorProbe probe, RexCall call, bool full)
+        static IEnumerable<(string Position, RexNode Condition)> Positions(OperatorProbe probe, RexCall call, bool full, bool nested)
         {
             var rex = probe.Rex;
             var boolean = call.getType().getSqlTypeName() == SqlTypeName.BOOLEAN;
@@ -175,9 +214,53 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
                 placed.Add(("comparand, a parameter", Make(() => rex.makeCall(SqlStdOperatorTable.EQUALS, call, rex.makeDynamicParam(call.getType(), 0)))));
                 placed.Add(("beneath an OR", Make(() => rex.makeCall(SqlStdOperatorTable.OR, boolean ? call : rex.makeCall(SqlStdOperatorTable.IS_NULL, call), NoForm(probe)))));
+                if (nested)
+                    placed.AddRange(Nested(probe, call).Select(n => (n.Position, Make(() => n.Condition))));
             }
 
             return placed.Where(p => p.Item2 is not null).Select(p => (p.Item1, p.Item2!));
+        }
+
+        /// <summary>
+        /// The nested profile, one level past each search budget, so that each budget's cut is seen: the call as the operand of
+        /// <see cref="RenderingTheory.PlaceDepth"/> calls of its result type, a text's <c>UPPER</c> and a number's <c>ABS</c>,
+        /// compared with a literal of its type, its own call one level deeper than the graph images a place; and the call, or
+        /// its comparison with a literal, in the else of <c>CASE</c>s one more deep than the narrow else is rooted beneath
+        /// (<see cref="RenderingBundle.NarrowDepth"/>), each condition comparing the first integer with a number of its own.
+        /// </summary>
+        internal static IEnumerable<(string Position, RexNode Condition)> Nested(OperatorProbe probe, RexCall call)
+        {
+            var rex = probe.Rex;
+            var family = call.getType().getSqlTypeName().getFamily();
+            var wrapper = family == SqlTypeFamily.CHARACTER ? SqlStdOperatorTable.UPPER : family == SqlTypeFamily.NUMERIC ? SqlStdOperatorTable.ABS : null;
+            if (wrapper is not null)
+            {
+                RexNode nested = call;
+                for (var level = 0; level < RenderingTheory.PlaceDepth; level++)
+                    nested = rex.makeCall(wrapper, nested);
+
+                yield return ("nested past the place depth", rex.makeCall(SqlStdOperatorTable.EQUALS, nested, rex.makeZeroLiteral(nested.getType())));
+            }
+
+            RexNode? leaf = call.getType().getSqlTypeName() == SqlTypeName.BOOLEAN ? call : null;
+            if (leaf is null)
+            {
+                try
+                {
+                    leaf = rex.makeCall(SqlStdOperatorTable.EQUALS, call, rex.makeZeroLiteral(call.getType()));
+                }
+                catch (Exception)
+                {
+                    // A type with no literal to compare with: the call is tested for null beneath the conditions instead.
+                    leaf = rex.makeCall(SqlStdOperatorTable.IS_NULL, call);
+                }
+            }
+
+            var choice = leaf;
+            for (var depth = RenderingBundle.NarrowDepth + 1; depth >= 1; depth--)
+                choice = rex.makeCall(SqlStdOperatorTable.CASE, rex.makeCall(SqlStdOperatorTable.EQUALS, probe.Ref(OperatorProbe.Integer), rex.makeExactLiteral(new java.math.BigDecimal(depth))), rex.makeLiteral(false), choice);
+
+            yield return ("nested past the narrow depth", choice);
         }
 
         /// <summary>A condition of an operator with no Cosmos form over the row's first text: <c>SOUNDEX(t0) = 'A000'</c>.</summary>
@@ -188,10 +271,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// Reads and asks one placed call through the production statement, the occurrence capture armed: for each conjunct the
         /// condition splits into, the loader's term, the graph's answer, the translator's, and the decision.
         /// </summary>
-        static Placed Ask(OperatorProbe probe, CosmosContainerMetadata container, IReadOnlyList<CosmosReading> readings, string key, RexCall call, string position, RexNode condition, List<string> declines)
+        static Placed Ask(OperatorProbe probe, CosmosContainerMetadata container, IReadOnlyList<CosmosReading> readings, string key, int arity, RexCall call, string position, RexNode condition, List<string> declines)
         {
             var heard = new OccurrenceRecorder();
-            var arity = call.getOperands().size();
             CosmosFilterStatement statement;
             List<bool> admitted;
             try
@@ -238,10 +320,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// An aggregate's samples asked of <c>CosmosAggregate.CanImplement</c>, grouped and ungrouped: its first at the pull
-        /// request's size, and at the gate each with a filter, a <c>DISTINCT</c> and an ordering of its own beside it.
+        /// An aggregate's samples, delivered grouped and ungrouped, each delivered call asked of <c>CosmosAggregate.CanImplement</c>:
+        /// its first at the pull request's size, and at the gate each with every modifier beside it (<see cref="Modified"/>).
+        /// A sample whose statement delivers no call the probe's row reads is asked as built and marked <see cref="Undelivered"/>,
+        /// or <see cref="Unwritten"/> where the probe could not write its statement.
         /// </summary>
-        static IEnumerable<Placed> Aggregates(OperatorProbe probe, string key, SqlAggFunction aggregate, IReadOnlyList<CosmosReading> readings, bool full)
+        static IEnumerable<Placed> Aggregates(OperatorProbe probe, OperatorConnection.Pool? pool, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries,
+            string key, SqlAggFunction aggregate, IReadOnlyList<CosmosReading> readings, bool full)
         {
             var samples = probe.AggregateSamples(aggregate);
             if (samples.Count == 0)
@@ -251,25 +336,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             }
 
             var input = probe.InputRowType();
-            foreach (var (modifier, call) in (full ? samples : samples.Take(1)).SelectMany(s => full ? Modified(s) : [("", s)]))
-                foreach (var grouped in new[] { true, false })
+            var asked = (full ? samples.SelectMany(Modified) : [("", samples[0])]).SelectMany(m => new[] { true, false }.Select(grouped => (m.Item1, m.Item2, grouped)));
+            foreach (var (modifier, call, grouped) in asked)
+            {
+                var delivery = pool is not null ? pool.Deliver(aggregate, call, grouped, modifier) : deliveries![key][grouped ? 1 : 0];
+                var position = (grouped ? "aggregate, grouped" : "aggregate, ungrouped") + modifier;
+                var placed = delivery.Aggregates.Count > 0 ? delivery.Aggregates.Select(c => (Call: c, Mark: "")) : [(Call: call, Mark: MarkOf(delivery))];
+                foreach (var (made, mark) in placed)
                 {
                     string decision;
                     try
                     {
-                        decision = CosmosAggregate.CanImplement(call, input, OperatorProbe.Paths, readings, OperatorProbe.Facts, grouped, CosmosServiceTarget.Azure) ? OccurrenceCensus.Pushed : "computed in process";
+                        decision = CosmosAggregate.CanImplement(made, input, OperatorProbe.Paths, readings, OperatorProbe.Facts, grouped, CosmosServiceTarget.Azure) ? OccurrenceCensus.Pushed : "computed in process";
                     }
                     catch (Exception e)
                     {
                         decision = "throws: " + e.GetType().Name + ": " + e.Message;
                     }
 
-                    yield return new(key, call.getArgList().size(), call.toString(), (grouped ? "aggregate, grouped" : "aggregate, ungrouped") + modifier, "", "", "", decision);
+                    yield return new(key, call.getArgList().size(), made.toString(), position + mark, "", "", "", decision);
                 }
+
+                foreach (var line in Delivery(key, ", " + position, delivery))
+                    yield return line;
+            }
         }
 
-        /// <summary>An aggregate sample as it stands and with each modifier Calcite builds it with: a filter by the row's boolean, <c>DISTINCT</c>, and an ordering by the first integer.</summary>
-        static IEnumerable<(string, AggregateCall)> Modified(AggregateCall call)
+        /// <summary>
+        /// An aggregate sample as it stands and with each modifier SQL writes of one, where Calcite builds the call: a filter by
+        /// the row's boolean, <c>DISTINCT</c>, an ordering by the first integer, written <c>WITHIN GROUP</c>, and <c>WITHIN
+        /// DISTINCT</c> by the row's first text.
+        /// </summary>
+        internal static IEnumerable<(string Modifier, AggregateCall Call)> Modified(AggregateCall call)
         {
             yield return ("", call);
             var aggregation = call.getAggregation();
@@ -280,6 +378,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 (", distinct", () => AggregateCall.create(aggregation, true, false, false, none, call.getArgList(), -1, null, call.getCollation(), call.getType(), call.getName())),
                 (", ordered", () => AggregateCall.create(aggregation, call.isDistinct(), false, false, none, call.getArgList(), -1, null,
                     org.apache.calcite.rel.RelCollations.of(new RelFieldCollation(OperatorProbe.Integer)), call.getType(), call.getName())),
+                (WithinDistinct, () => AggregateCall.create(aggregation, call.isDistinct(), false, false, none, call.getArgList(), -1, org.apache.calcite.util.ImmutableBitSet.of(0),
+                    call.getCollation(), call.getType(), call.getName())),
             };
             foreach (var (name, make) in modified)
             {

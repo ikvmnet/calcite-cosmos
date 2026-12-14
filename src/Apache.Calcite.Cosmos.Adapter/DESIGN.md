@@ -8185,32 +8185,47 @@ measurements decide it, and until a measured row says a form answers as Calcite 
 rendering graph decide as they did.
 
 **What a connection hands the adapter is read off a connection.** A call built with `RexBuilder.makeCall` is not always
-what reaches a rule: conversion rewrites many operators through its convertlet table, and the planner rewrites what
-conversion wrote, `SUM` into a choice over `$SUM0` among them. So each operator's sample is also written as SQL over the
-probe's row, read off a Cosmos table as a model's view reads a document, with the function library its operator comes
-from, and explained, never run, through a real connection; what conversion wrote is read off `Hook.CONVERTED`, and what
-planning chose off the nodes Volcano chose, the root read off the planner's root set since Volcano tells every chosen
-node but that one. Each is written as a template over operator keys, a field, a literal and a parameter, and the
-crossing's `delivered` column is `itself` where both keep a call of the key at the root of each expression, and otherwise
-what planning wrote, or why the sample delivers nothing.
+what reaches a rule: conversion rewrites many operators through its convertlet table, `COALESCE` and `NVL` into a `CASE`
+and `INSTR` into `POSITION`; its aggregate conversion reads `COUNTIF` as a `COUNT` filtered by the `IS TRUE` of its
+operand; and the planner rewrites what conversion wrote, `AVG` into a quotient of `$SUM0` and `COUNT` among them. So
+each call the probe places is written as SQL over the probe's row, read off a Cosmos table as a model's view reads a
+document, with the function library its operator comes from, and explained, never run, through a real connection. A call
+that answers a boolean is the statement's condition; any other is projected and compared with a literal of its type that
+none of the probe's own literals is, so that no comparison folds against an operand. What conversion wrote is read off
+`Hook.CONVERTED` and read back over the probe's row, and that is the call the completeness probe places; a call no
+connection delivers, which conversion folds into a field or a literal or refuses, is placed as built and marked so, and
+one the probe wrote no statement of is marked as that. What planning rewrites is recorded beside the placed call, not
+placed: `AVG`'s quotient of `$SUM0` and `COUNT` is planning's, and the call placed is conversion's `AVG`. What
+planning chose is read off the nodes Volcano chose, the root read off the planner's root set since Volcano tells every
+chosen node but that one, the adapter's own weakenings left out, since no connection hands them over. Each is written as
+a template over operator keys, a field, a literal and a parameter. The crossing's `delivered` column is `itself` where
+conversion keeps a call of the key at the root and planning keeps that call or the probe's comparison of it; otherwise it
+is what planning wrote, what conversion wrote where planning wrote no expression, or why no statement was written: one
+the probe's own writer cannot spell, or spells as the parser refuses, is `no SQL`, never a connection's refusal
+(`OperatorCompletenessTests.AConnectionDeliversWhatCalcitesConversionWrites`).
 
-**What today's path decides for every operator is held to a snapshot** (`OperatorCompletenessTests`). Each scalar
-operator's calls are placed as a filter places a call, read by the production loader and asked of the rendering graph
-and the translator through the production statement, under a declaration that types each path the probe's row reads:
-at the pull request's size its smallest-arity sample as a whole conjunct where it answers a boolean, beneath a `NOT`, as
-a comparand against a literal and beneath `IS NULL`, and each aggregate's first sample grouped and ungrouped; at the
-gate's, every call the probe builds, also as a `CASE`'s condition and arms, against a parameter and beneath an `OR`
-beside a call of no Cosmos form, and every aggregate sample with each modifier Calcite builds it with. Each line records
-the loader's term, the graph's answer, the translator's and the decision, and the snapshot,
-`Tests/Coverage/operator-decisions.tsv` and at the gate `operator-decisions-full.tsv`, is all the test asserts until the
-graph reads every operator: a decision a commit changes shows in its diff. The graph's generation is built before
-anything is asked, so a decline by the oracle's wait fails the test rather than enter the table. An operator the probe
-builds no call of is listed as owed, and a window function as computed in Calcite, since the adapter has no window node.
+**What today's path decides for every operator is held to a snapshot** (`OperatorCompletenessTests`). Each operator's
+delivered calls are placed as a filter places a call, read by the production loader and asked of the rendering graph and
+the translator through the production statement, under a declaration that types each path the probe's row reads. At the
+pull request's size that is each scalar's smallest arity a connection delivers as a call, as a whole conjunct where it
+answers a boolean, beneath a `NOT`, as a comparand against a literal and beneath `IS NULL`, and each aggregate's first
+sample grouped and ungrouped. At the gate's it is every call the probe builds, also as a `CASE`'s condition and arms,
+against a parameter, beneath an `OR` beside a call of no Cosmos form, and nested one level past the place depth
+(`RenderingTheory.PlaceDepth`) and one past the narrow depth (`RenderingBundle.NarrowDepth`); and every aggregate sample
+grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and
+`WITHIN DISTINCT`. Each line records the loader's term, the graph's answer, the translator's and the decision, and beside
+them what conversion and planning wrote. The snapshot, `Tests/Coverage/operator-decisions.tsv` and at the gate
+`operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes
+shows in its diff. The graph's generation is built before anything is asked, so a decline by the oracle's wait fails the
+test rather than enter the table. A sample is a call its operator's own checker admits, built over the row's fields of
+each type its operand families take and, at the gate, over the loader's literal classes: a double fraction no decimal
+holds, negative zero, a `REAL` its float does not hold and a double past 2^96. An operator no profile builds an
+admitted call of is listed as owed, and a window function as computed in Calcite, since the adapter has no window node.
 `operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where it has no Cosmos
 form, and otherwise the rows of each function a candidate names, or of the value as stored where a candidate names none,
-with the pull request that measures them. The types the probe draws values of are among the types the adapter reads
-(`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over Calcite's own list), and those it holds no field of are
-owed.
+with the pull request that measures them. The probe's row holds a field, a literal and a parameter of every type the
+adapter reads a document's value as (`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over Calcite's own list)
+but a map and a multiset, whose profiles a later pull request brings (`OperatorProbe.Owed`).
 
 ### Ownership, the reading precision, and generate mode's run
 

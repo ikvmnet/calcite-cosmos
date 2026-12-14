@@ -40,6 +40,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// What the probe places is what Calcite's own conversion hands the adapter, read off a connection rather than built
+        /// by hand: the convertlet table writes <c>COALESCE</c>, <c>NVL</c> and <c>NULLIF</c> as a <c>CASE</c> and <c>INSTR</c>
+        /// as <c>POSITION</c>; the aggregate conversion writes <c>COUNTIF</c> as a <c>COUNT</c> filtered by the <c>IS TRUE</c>
+        /// of its operand; planning writes <c>AVG</c> as a quotient of <c>$SUM0</c> and <c>COUNT</c>; and <c>UPPER</c>
+        /// reaches it as itself, which is the call placed.
+        /// </summary>
+        [Fact]
+        public void AConnectionDeliversWhatCalcitesConversionWrites()
+        {
+            var deliveries = OperatorConnection.Deliveries.Value;
+            foreach (var key in new[] { "COALESCE", "NVL", "NULLIF" })
+                deliveries[key][0].Converted.Should().StartWith("CASE(", key);
+            deliveries["INSTR"][0].Converted.Should().StartWith("POSITION(");
+            deliveries["COUNTIF"].Select(d => d.Converted).Should().AllBe("COUNT() filtered; IS TRUE($)");
+            deliveries["AVG"].Should().OnlyContain(d => d.Converted == "AVG($)" && d.Planned.Contains("$SUM0($)", StringComparison.Ordinal) && d.Planned.Contains("COUNT($)", StringComparison.Ordinal));
+            deliveries["UPPER"][0].Cell("UPPER").Should().Be(OperatorDelivery.Itself);
+            deliveries["UPPER"][0].Delivered!.ToString().Should().Be("UPPER($0)");
+        }
+
+        /// <summary>
         /// The measurement list is the one the crossing computes, and every row names what its candidates need rows of: a
         /// candidate whose write names no function, the value itself or a bound value, needs rows of the value as stored.
         /// </summary>
@@ -52,23 +72,73 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// Every type the probe's row reads a field as is one the adapter reads a document's value as
-        /// (<see cref="CosmosReadableTypes"/>), and the readable types it holds no field of are the probe's owed profiles,
-        /// which <c>TODO.md</c> lists: a type the reader gains is owed until the probe draws values of it.
+        /// The types the probe's row reads a field as are the types the adapter reads a document's value as
+        /// (<see cref="CosmosReadableTypes"/>), but a map and a multiset, whose profiles a later pull request brings
+        /// (<see cref="OperatorProbe.Owed"/>, which <c>TODO.md</c> lists): a type the reader gains fails this until the probe
+        /// draws values of it.
         /// </summary>
         [Fact]
         public void TheProbesTypesAreTheReadableTypes()
         {
-            var row = OperatorProbe.Row.Select(f => f.Type).Distinct().ToList();
-            CosmosReadableTypes.All.Should().Contain(row);
-            CosmosReadableTypes.All.Except(row).Select(t => t.getName()).Should().Equal(
-                "TINYINT", "SMALLINT", "BIGINT", "DECIMAL", "FLOAT", "REAL", "TIME", "TIMESTAMP_TZ", "CHAR", "BINARY", "VARBINARY", "NULL", "ANY", "MULTISET", "MAP", "OTHER",
-                "UUID", "VARIANT");
+            var row = OperatorProbe.Row.Select(f => f.Type.getName()).Distinct().Order(StringComparer.Ordinal).ToList();
+            row.Should().Equal(CosmosReadableTypes.All.Except(OperatorProbe.Owed).Select(t => t.getName()).Order(StringComparer.Ordinal));
+            OperatorProbe.Owed.Select(t => t.getName()).Should().Equal("MAP", "MULTISET");
         }
 
         /// <summary>
-        /// Writes both snapshots and the measurement list to the folder <c>COSMOS_OPERATOR_DECISIONS</c> names, or
-        /// <c>TestResults/coverage</c>: the probe at the pull request's size and at the gate's.
+        /// Each type the row holds gives a field, a literal and a parameter of its own type, and the pull request's size draws
+        /// one field a family: a type the row holds that no profile reads would be held to no operator.
+        /// </summary>
+        [Fact]
+        public void EachTypeTheRowHoldsIsReadAsAFieldALiteralAndAParameter()
+        {
+            var probe = new OperatorProbe();
+            for (var ordinal = 0; ordinal < OperatorProbe.Row.Count; ordinal++)
+            {
+                var type = OperatorProbe.Row[ordinal].Type;
+                probe.Ref(ordinal).getType().getSqlTypeName().Should().Be(type, OperatorProbe.Row[ordinal].Path);
+                probe.Literal(ordinal).getType().getSqlTypeName().getFamily().Should().Be(type.getFamily(), OperatorProbe.Row[ordinal].Path);
+                probe.Parameter(ordinal).getType().getSqlTypeName().Should().Be(type, OperatorProbe.Row[ordinal].Path);
+            }
+
+            // Each family the operators' checkers name that the row holds a type of draws its first field at the pull request's size.
+            probe.Sample(org.apache.calcite.sql.fun.SqlStdOperatorTable.UPPER)!.ToString().Should().Be("UPPER($0)");
+            probe.Sample(org.apache.calcite.sql.fun.SqlLibraryOperators.TO_HEX)!.ToString().Should().Be("TO_HEX($21)");
+            probe.Calls(org.apache.calcite.sql.fun.SqlStdOperatorTable.UPPER).Select(c => c.ToString()).Should().Contain(["UPPER($0)", "UPPER($12)"]);
+        }
+
+        /// <summary>
+        /// The gate's profiles reach past what each budget and each modifier cuts: a call nested one level past the place
+        /// depth and one past the narrow depth; an aggregate with each modifier SQL writes of one, <c>WITHIN DISTINCT</c>
+        /// among them; the four literals the loader reads apart, each an operand of a number's call; and a call no connection
+        /// delivers placed as built and marked so, or marked as one the probe wrote no statement of where its own writer failed.
+        /// </summary>
+        [Fact]
+        public void TheGateReachesPastEachBudgetAndEachModifier()
+        {
+            var probe = new OperatorProbe();
+            static int Count(string text, string call) => text.Split(call).Length - 1;
+            var nested = OperatorCompleteness.Nested(probe, (org.apache.calcite.rex.RexCall)probe.Sample(org.apache.calcite.sql.fun.SqlStdOperatorTable.UPPER)!).ToList();
+            nested.Select(n => n.Position).Should().Equal("nested past the place depth", "nested past the narrow depth");
+            Count(nested[0].Condition.ToString(), "UPPER(").Should().Be(Apache.Calcite.Cosmos.Facts.Rendering.RenderingTheory.PlaceDepth + 1);
+            Count(nested[1].Condition.ToString(), "CASE(").Should().Be(Apache.Calcite.Cosmos.Facts.Rendering.RenderingBundle.NarrowDepth + 1);
+
+            var sum = probe.AggregateSamples(org.apache.calcite.sql.fun.SqlStdOperatorTable.SUM)[0];
+            OperatorCompleteness.Modified(sum).Select(m => m.Modifier).Should().Equal("", ", filtered", ", distinct", ", ordered", OperatorCompleteness.WithinDistinct);
+
+            var operands = probe.Calls(org.apache.calcite.sql.fun.SqlStdOperatorTable.ABS).SelectMany(c => ((org.apache.calcite.rex.RexCall)c).getOperands().toArray()).ToList();
+            probe.Classes().Should().OnlyContain(literal => operands.Contains(literal));
+
+            var deliveries = OperatorConnection.Deliveries.Value;
+            OperatorCompleteness.Placement(deliveries["CLASSIFIER"][0]).Mark.Should().Be(OperatorCompleteness.Undelivered);
+            OperatorCompleteness.Placement(deliveries["POSIX REGEX CASE SENSITIVE"][0]).Mark.Should().Be(OperatorCompleteness.Unwritten);
+            OperatorCompleteness.Placement(deliveries["UPPER"][0]).Mark.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Writes the snapshots and the measurement list to the folder <c>COSMOS_OPERATOR_DECISIONS</c> names, or
+        /// <c>TestResults/coverage</c>: the probe at the pull request's size, and at the gate's where the suite runs at it
+        /// (<c>COSMOS_PARTITION_GATE=1</c>), as <see cref="EveryOperatorCalciteHoldsIsDecidedByTheGraph"/> asserts them.
         /// </summary>
         [Fact(Explicit = true)]
         public void WriteOperatorDecisions()
@@ -80,17 +150,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             small.Declines.Should().BeEmpty();
             Snapshot.Write(Path.Combine(folder, "operator-decisions.tsv"), OperatorCompleteness.Header, OperatorCompleteness.Table(small.Lines));
             Snapshot.Write(Path.Combine(folder, "operator-measurements.tsv"), OperatorCompleteness.MeasurementsHeader, OperatorCompleteness.Measurements());
+            var report = new System.Collections.Generic.List<string> { $"pull request's size: {small.Lines.Count} lines in {smallTime.TotalSeconds:F1} s, the connection's deliveries among them" };
+            if (Gate)
+            {
+                watch.Restart();
+                var full = OperatorCompleteness.Run(true);
+                full.Declines.Should().BeEmpty();
+                Snapshot.Write(Path.Combine(folder, "operator-decisions-full.tsv"), OperatorCompleteness.FullHeader, OperatorCompleteness.FullTable(full.Lines));
+                report.Add($"gate's size: {full.Lines.Count} placed lines in {watch.Elapsed.TotalSeconds:F1} s");
+            }
 
-            watch.Restart();
-            var full = OperatorCompleteness.Run(true);
-            full.Declines.Should().BeEmpty();
-            Snapshot.Write(Path.Combine(folder, "operator-decisions-full.tsv"), OperatorCompleteness.FullHeader, OperatorCompleteness.FullTable(full.Lines));
-            File.WriteAllLines(Path.Combine(folder, "operator-decisions.report.txt"),
-            [
-                $"pull request's size: {small.Lines.Count} lines in {smallTime.TotalSeconds:F1} s, the connection's deliveries among them",
-                $"gate's size: {full.Lines.Count} placed lines in {watch.Elapsed.TotalSeconds:F1} s",
-                .. small.Lines.Where(l => l.Position == "probe owed").Select(l => $"probe owed: {l.Key}: {l.Decision}"),
-            ]);
+            report.AddRange(small.Lines.Where(l => l.Position == "probe owed").Select(l => $"probe owed: {l.Key}: {l.Decision}"));
+            File.WriteAllLines(Path.Combine(folder, Gate ? "operator-decisions.report.txt" : "operator-decisions.pr-report.txt"), report);
         }
 
     }
