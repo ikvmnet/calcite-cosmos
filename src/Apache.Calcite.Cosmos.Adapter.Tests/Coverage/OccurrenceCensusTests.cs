@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
+using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
 
 using FluentAssertions;
@@ -30,6 +32,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             occurrences.Where(o => o.Reason.Contains(OccurrenceCensus.WaitDecline, StringComparison.Ordinal)).Select(o => $"{o.Input}: {o.Reason}")
                 .Should().BeEmpty("the graph's generation is built before anything plans");
             OccurrenceCensus.Table(occurrences).Should().Equal(Snapshot.Read("Coverage/occurrence-decisions.tsv", OccurrenceCensus.Header));
+        }
+
+        /// <summary>
+        /// The suite's capture reads a conjunct whose weakening the split sent as rechecked, as the census's own passes read
+        /// it: where kind is 5 the label is a string, but the facts graph reads the typed kind coarsely, so the label's
+        /// equality stays in process and its weakening is sent beside the kind (<c>AStratumAConjunctReadCoarselyRestsOnIsNotRead</c>).
+        /// </summary>
+        [Fact]
+        public void TheSuitesCaptureReadsAWeakenedConjunctAsRechecked()
+        {
+            var container = new CosmosContainerMetadata("t", ["/kind"])
+                .WithFacts([OracleFixture.Outright(ProbeRows.KindPath, OracleFixture.Present), OracleFixture.When(ProbeRows.KindPath, 5m, ProbeRows.LabelPath, OracleFixture.Type(Apache.Calcite.Cosmos.Facts.JsonType.String))])
+                .WithReasoning(TestReasoning.Own());
+            var statement = RenderingInputs.Differential("stratum", [
+                "SELECT c.\"id\" FROM t AS c WHERE JSON_VALUE(c.\"DOC\", '$.kind' RETURNING INTEGER) = 5 AND JSON_VALUE(c.\"DOC\", '$.label') = '7'"], [container]).Single();
+
+            var sink = new StringWriter();
+            using (org.apache.calcite.runtime.Hook.PLANNER.addThread(OccurrenceSuiteCapture.For(sink)))
+                statement.Plan();
+            var captured = sink.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(l => System.Text.Json.JsonSerializer.Deserialize<Occurrence>(l)!).Where(o => o.Position == OccurrenceCensus.Conjunct && o.Depth == 0).ToList();
+            var walked = OccurrenceCensus.Planned("t", "stratum", statement.Plan).Where(o => o.Position == OccurrenceCensus.Conjunct && o.Depth == 0).ToList();
+
+            walked.Should().Contain(o => o.Decision == OccurrenceCensus.Rechecked, "the label's weakening is sent beside the kind");
+            captured.Select(o => (o.Key, o.Decision)).Should().BeEquivalentTo(walked.Select(o => (o.Key, o.Decision)));
         }
 
         /// <summary>

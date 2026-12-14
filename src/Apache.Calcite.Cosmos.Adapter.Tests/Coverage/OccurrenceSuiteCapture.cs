@@ -7,7 +7,9 @@ using System.Text;
 using System.Text.Json;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
-using Apache.Calcite.Cosmos.Adapter.Rel;
+using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
+using Apache.Calcite.Cosmos.Facts;
 
 using org.apache.calcite.plan;
 using org.apache.calcite.rel;
@@ -20,8 +22,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <summary>
     /// The census's capture of the suite, at the gate (sources <c>b</c>, <c>d</c>, <c>p</c> and <c>s</c>): where
     /// <c>COSMOS_OCCURRENCE_CAPTURE</c> names a file, every planner a connection or the harness makes is heard, its flow
-    /// armed for the occurrence capture where no test armed it, and the nodes Volcano chooses walked once it has chosen,
-    /// each occurrence appended to the file as a JSON line with the test it was planned in.
+    /// armed for the occurrence capture where no test armed it and for the rendering capture beside any observer a test
+    /// armed, whose weakenings say which conjuncts the split rechecks, and the nodes Volcano chooses walked once it has
+    /// chosen, each occurrence appended to the file as a JSON line with the test it was planned in.
     /// </summary>
     internal static class OccurrenceSuiteCapture
     {
@@ -34,8 +37,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         internal static void ArmForTheSuite()
         {
             if (Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } path)
-                org.apache.calcite.runtime.Hook.PLANNER.add(new Hooked(new StreamWriter(path, append: true, new UTF8Encoding(false)) { AutoFlush = true }));
+                org.apache.calcite.runtime.Hook.PLANNER.add(For(new StreamWriter(path, append: true, new UTF8Encoding(false)) { AutoFlush = true }));
         }
+
+        /// <summary>What the capture hands <c>Hook.PLANNER</c>: each planner heard, its chosen nodes' occurrences written to the sink.</summary>
+        internal static java.util.function.Consumer For(TextWriter sink) => new Hooked(sink);
 
         /// <summary>
         /// The source a test's occurrences count under: the order inventory's and the yardstick's (<c>d</c>), the parameter
@@ -69,7 +75,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
                 var recorder = new FlowRecorder();
                 CosmosOccurrenceCapture.Arm(recorder);
-                planner.addListener(new Chosen(sink, recorder));
+
+                // The rendering capture beside the test's own observer, which is told all it was: one this capture armed for
+                // an earlier planner is replaced, and the test's kept beneath it.
+                var rendering = new FlowRendering(CosmosRenderingCapture.Observer is FlowRendering earlier ? earlier.Test : CosmosRenderingCapture.Observer);
+                CosmosRenderingCapture.Arm(rendering);
+                planner.addListener(new Chosen(sink, recorder, rendering));
             }
 
             public java.util.function.Consumer andThen(java.util.function.Consumer after) => throw new NotSupportedException();
@@ -88,8 +99,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         }
 
+        /// <summary>
+        /// A planning flow's rendering observer: a recorder of the planner's own, whose weakenings the walk reads, which tells
+        /// the observer a test armed, if any, all it is told.
+        /// </summary>
+        sealed class FlowRendering(ICosmosRenderingObserver? test) : ICosmosRenderingObserver
+        {
+
+            public ICosmosRenderingObserver? Test { get; } = test;
+
+            public RenderingRecorder Recorder { get; } = new();
+
+            public void Admitted(CosmosFilterStatement statement, int conjunct, string text, CosmosParameterList parameters)
+            {
+                Test?.Admitted(statement, conjunct, text, parameters);
+                ((ICosmosRenderingObserver)Recorder).Admitted(statement, conjunct, text, parameters);
+            }
+
+            public void Written(CosmosFilterStatement statement, int conjunct, string text, CosmosParameterList parameters)
+            {
+                Test?.Written(statement, conjunct, text, parameters);
+                ((ICosmosRenderingObserver)Recorder).Written(statement, conjunct, text, parameters);
+            }
+
+            public void Weakened(CosmosFilterStatement statement, int conjunct, string text, CosmosParameterList parameters)
+            {
+                Test?.Weakened(statement, conjunct, text, parameters);
+                ((ICosmosRenderingObserver)Recorder).Weakened(statement, conjunct, text, parameters);
+            }
+
+            public void Read(CosmosFilterStatement statement, AdmissionRound round)
+            {
+                Test?.Read(statement, round);
+                ((ICosmosRenderingObserver)Recorder).Read(statement, round);
+            }
+
+        }
+
         /// <summary>The nodes a planner chooses, walked once it says it has chosen them all.</summary>
-        sealed class Chosen(TextWriter sink, FlowRecorder recorder) : RelOptListener
+        sealed class Chosen(TextWriter sink, FlowRecorder recorder, FlowRendering rendering) : RelOptListener
         {
 
             readonly List<RelNode> _chosen = [];
@@ -108,12 +156,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 var test = TestContext.Current.Test?.TestDisplayName ?? "(no test)";
                 var source = SourceOf(test);
                 var said = OccurrenceCensus.Said(recorder.Heard.Take());
+                var weakened = OccurrenceCensus.WeakenedOf(rendering.Recorder);
                 var lines = new List<string>();
                 foreach (var chosen in _chosen)
                 {
                     try
                     {
-                        foreach (var occurrence in OccurrenceCensus.Node(source, test, chosen, said, new HashSet<string>(), OccurrenceCensus.Heard))
+                        foreach (var occurrence in OccurrenceCensus.Node(source, test, chosen, said, weakened, OccurrenceCensus.Heard))
                             lines.Add(JsonSerializer.Serialize(occurrence));
                     }
                     catch (Exception ex)
