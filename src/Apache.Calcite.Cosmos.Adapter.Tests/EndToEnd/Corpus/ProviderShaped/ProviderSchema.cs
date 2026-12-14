@@ -64,6 +64,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
         /// The view's columns, in order: each name, the type a provider's mapping gives it, and how the view reads it off the
         /// document, as a model's view writes it (<c>docs/04-models.md</c>).
         /// </summary>
+        /// <remarks>
+        /// The text columns are typed <c>VARCHAR</c>, as a model's view types them, and not the <c>VARCHAR(100)</c> a
+        /// provider's mapping declares: a cast to a length truncates the text the view reads, so the column would be a
+        /// conversion of the stored value rather than the value. The provider's parameters keep their
+        /// <c>CAST(? AS VARCHAR(100))</c>.
+        /// </remarks>
         public static IReadOnlyList<(string Name, string Type, string Read)> Columns { get; } =
         [
             ("Id", "VARCHAR", "c.\"id\""),

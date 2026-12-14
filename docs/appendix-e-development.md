@@ -293,7 +293,7 @@ change moves a line, so a commit shows every decision it changes:
   calls each operator's own checker admits, for every operator Calcite holds, as a filter places a call, and records
   what the loader, the rendering graph and the translator decide, beside what the connection's conversion and planning
   wrote: `operator-decisions.tsv` on every run, and `operator-decisions-full.tsv`, every call at every position, where
-  `COSMOS_PARTITION_GATE=1`. The full probe takes about 16 minutes.
+  `COSMOS_PARTITION_GATE=1`. The full probe takes about 40 to 50 minutes in Release.
 - `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every expression node of every chosen plan of the digests'
   statements, the partition run's first 200, the statements with parameters the digests plan with no values, and the
   provider corpus, with the decision that survived planning and its reason: `occurrence-decisions.tsv`.
