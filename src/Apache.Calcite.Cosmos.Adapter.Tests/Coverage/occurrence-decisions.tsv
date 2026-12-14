@@ -88,7 +88,10 @@ a	corpus	filter	REGEXMATCH	2	2	computed in Calcite	not asked	1
 a	corpus	filter	SEARCH	2	2	computed in Calcite	not asked	2
 a	corpus	filter	VECTORDISTANCE	2	1	written by the translator		2
 a	corpus	join	<	2	0	computed in Calcite	not asked	1
-a	corpus	join	=	2	0	computed in Calcite	not asked	15
+a	corpus	join	=	2	0	computed in Calcite	lookup join: unrestricted, the key is bound to no path and is no UUID	5
+a	corpus	join	=	2	0	computed in Calcite	lookup join: unrestricted, the key's type is none a parameter binds	2
+a	corpus	join	=	2	0	computed in Calcite	not asked	1
+a	corpus	join	=	2	0	rechecked	lookup join: restricted, the restriction is sent, and the equality compared as the join pairs each row	7
 a	corpus	projection	*#MULTIPLY	2	1	written by the translator		1
 a	corpus	projection	+#PLUS	2	0	written by the translator		1
 a	corpus	projection	/#DIVIDE	2	0	computed in Calcite	not asked	2
@@ -374,7 +377,9 @@ a	differential	filter	UPPER	1	1	sent		2
 a	differential	filter	UPPER	1	2	rechecked		2
 a	differential	filter	||	2	1	rechecked		1
 a	differential	filter	||	2	4	rechecked		2
-a	differential	join	=	2	0	computed in Calcite	not asked	11
+a	differential	join	=	2	0	computed in Calcite	lookup join: unrestricted, the graph proves no restriction	3
+a	differential	join	=	2	0	computed in Calcite	lookup join: unrestricted, the key is bound to no path and is no UUID	2
+a	differential	join	=	2	0	rechecked	lookup join: restricted, the restriction is sent, and the equality compared as the join pairs each row	6
 a	differential	projection	*#MULTIPLY	2	0	computed in Calcite	not asked	4
 a	differential	projection	+#PLUS	2	0	computed in Calcite	not asked	1
 a	differential	projection	-#MINUS	2	0	written by the translator		1

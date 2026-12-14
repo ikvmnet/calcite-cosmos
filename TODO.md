@@ -968,7 +968,8 @@ already refused for that reason under *Geography*.
   `VARBINARY`, `NULL`, `ANY`, `MULTISET`, `MAP`, `OTHER`, `UUID` or `VARIANT`, which
   `OperatorCompletenessTests.TheProbesTypesAreTheReadableTypes` lists; the gate's probe is to take every one.
 - **A lookup join's key.** The probe does not place a call as a lookup join's key, since the rule's key claim reads the
-  join's other side; the census records each key a plan's lookup join rule was asked of.
+  join's other side. The census records each lookup join's key equality as the rule told it of the join it converted:
+  rechecked where the restriction is sent, and computed in Calcite, with why, where the rule declined the join.
 - **The window functions** are recorded as computed in Calcite, since the adapter has no window node, and are placed
   nowhere.
 - **The provider's padded list, planned as a connection plans it.** The census's pull-request pass plans the provider

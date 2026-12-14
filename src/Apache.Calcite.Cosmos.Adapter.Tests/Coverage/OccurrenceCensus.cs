@@ -206,6 +206,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     return aggregate.getAggCallList().toArray().Cast<org.apache.calcite.rel.core.AggregateCall>().Select(call => new Occurrence(source, input, AggregateCall,
                         CosmosOperatorKey.Of(call.getAggregation()), call.getArgList().size(), 0, node is CosmosRel ? Pushed : ComputedInCalcite,
                         node is CosmosRel ? "" : ReasonOf(said, call.toString())));
+                case CosmosLookupJoin lookup:
+                    // The key equality restricts the probe's statement, sent with each batch's keys, and is compared again as
+                    // the join pairs each row: rechecked, as the rule told it of the join it converted.
+                    return Of(lookup.getCondition(), JoinCondition, Rechecked, ReasonOf(said, lookup.getCondition()));
                 case Join join:
                     return InProcess(join.getCondition(), JoinCondition);
                 default:
@@ -305,7 +309,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Why an expression stayed in process, as its sites told it: the graph's verdict where it was asked, the translator's
-        /// refusal where it was, the aggregate rule's or the sort's answer; or that nothing asked about it.
+        /// refusal where it was, the aggregate rule's or the lookup join rule's answer; or that nothing asked about it.
         /// </summary>
         public static string ReasonOf(ILookup<string, OccurrenceHeard> said, string digest)
         {

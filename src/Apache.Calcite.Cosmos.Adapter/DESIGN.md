@@ -13007,23 +13007,26 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   the last key, and an extreme read again to the first anchor through the merge is Calcite's. The checker's
   own test plants each family. `CosmosOrderMergeMeasurementTests` measures the merge itself, on a container with two
   physical partitions that the caller names; it creates none, and skips without one.
-- **The census counts occurrences, not pushes** (`Tests/Coverage/OccurrenceCensus.cs`). A comparison of plans says
-  what changed; it does not say what was left in process, or why. The census walks every chosen plan of its sources and
+- **The census counts occurrences, not pushes** (`Tests/Coverage/OccurrenceCensus.cs`). A comparison of plans says what
+  changed; it does not say what was left in process, or why. The census walks every chosen plan of its sources and
   records each call node of each expression: its position, its operator's key, arity and depth, and the decision that
   survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
-  graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite
-  otherwise, with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's or the
-  sort's answer, or none heard. The sites tell a capture (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a
-  test arms it for its flow, so planning is unchanged. A residual whose expressions Calcite's simplifier merged can hold
-  a conjunct with fewer casts than the one a site was asked of, and is matched to it with every cast left out. On every
-  run the census rides the rendering check's one pass over the digests' statements and the partition run's first 200,
-  beside A2's count of the expressions each corpus statement registers, and plans the provider corpus once: the shapes
-  a provider that casts its parameters submits, both ways it reads an entity, over a model view and over the document.
-  Its table, `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a
-  decision a commit changes for any occurrence, what the loader dropped and the translator refused among them, shows
-  in its diff. At the gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite
-  planned on an emulator with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes
-  its chosen nodes' occurrences, and the provider corpus explained through a connection.
+  graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite otherwise,
+  with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's answer, or none
+  heard. A lookup join's key equality is rechecked: the restriction is sent with each batch's keys and the equality
+  compared again as the join pairs each row, as the lookup join rule tells it of the join it converts; a join the rule
+  declined is computed in Calcite with the reason its key had no restriction. The sites tell a capture
+  (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a test arms it for its flow, so planning is unchanged. A
+  residual whose expressions Calcite's simplifier merged can hold a conjunct with fewer casts than the one a site was
+  asked of, and is matched to it with every cast left out. On every run the census rides the rendering check's one pass
+  over the digests' statements and the partition run's first 200, beside A2's count of the expressions each corpus
+  statement registers, and plans the provider corpus once: the shapes a provider that casts its parameters submits, both
+  ways it reads an entity, over a model view and over the document. Its table,
+  `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a decision a commit
+  changes for any occurrence, what the loader dropped and the translator refused among them, shows in its diff. At the
+  gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite planned on an emulator
+  with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes its chosen nodes'
+  occurrences, and the provider corpus explained through a connection.
 
 ---
 
