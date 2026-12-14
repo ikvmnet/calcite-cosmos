@@ -13021,7 +13021,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   asked of, and is matched to it with every cast left out. On every run the census rides the rendering check's one pass
   over the digests' statements and the partition run's first 200, beside A2's count of the expressions each corpus
   statement registers, and plans the provider corpus once: the shapes a provider that casts its parameters submits, both
-  ways it reads an entity, over a model view and over the document. Its table,
+  ways it reads an entity, over a model view and over the document, its traversals over the view alone, since through
+  the document a provider reads an array as JSON text, which is no collection. Its table,
   `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a decision a commit
   changes for any occurrence, what the loader dropped and the translator refused among them, shows in its diff. At the
   gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite planned on an emulator

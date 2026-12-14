@@ -8,8 +8,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
     /// <summary>
     /// Statements written as a provider that casts its parameters writes SQL (<c>DESIGN.md</c>, <i>Differential testing</i>):
     /// the planner map's sixteen shapes, each over the store types it takes, every one written both ways an entity reaches
-    /// the container, and conjunctions of one to three and of five to seven conditions that each compare with a
-    /// <c>CAST(? AS T)</c>, which lines 23p and 25p measure.
+    /// the container, the traversals over the view alone, and conjunctions of one to three and of five to seven conditions
+    /// that each compare with a <c>CAST(? AS T)</c>, which lines 23p and 25p measure.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -135,13 +135,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
             yield return Where(15, "a product with a cast parameter", true, "{Price} * CAST(? AS DECIMAL(19, 4)) > CAST(? AS DECIMAL(19, 4))");
             yield return Where(15, "a sum with a cast parameter", true, "{Stock} + CAST(? AS INTEGER) < CAST(? AS INTEGER)");
 
-            // 16. Traversals. Over the document the array is read as one, as the view reads it: the JSON text JSON_QUERY
-            // returns otherwise is no collection, and Calcite's validator refuses to unnest it.
-            var tags = way == ProviderSchema.Document ? "JSON_QUERY(\"p\".\"DOC\", 'strict $.Tags' RETURNING VARCHAR ARRAY)" : Columns("{Tags}");
-            yield return new($"16: a traversal with its ordinality, {way}", 16, way, 0, false,
-                $"SELECT {Columns("{Id}")}, \"t\".\"value\", \"t\".\"ordinality\" FROM {ProviderSchema.From(way)} CROSS JOIN UNNEST({tags}) WITH ORDINALITY AS \"t\"(\"value\", \"ordinality\")");
-            yield return new($"16: an outer traversal, {way}", 16, way, 0, false,
-                $"SELECT {Columns("{Id}")}, \"t\".\"value\" FROM {ProviderSchema.From(way)} LEFT JOIN UNNEST({tags}) AS \"t\"(\"value\") ON TRUE");
+            // 16. Traversals, over the view alone: over the document the provider reads an array as JSON_QUERY's JSON text,
+            // which is no collection to unnest.
+            if (way == ProviderSchema.View)
+            {
+                yield return new($"16: a traversal with its ordinality, {way}", 16, way, 0, false,
+                    $"SELECT {Columns("{Id}")}, \"t\".\"value\", \"t\".\"ordinality\" FROM {ProviderSchema.From(way)} CROSS JOIN UNNEST({Columns("{Tags}")}) WITH ORDINALITY AS \"t\"(\"value\", \"ordinality\")");
+                yield return new($"16: an outer traversal, {way}", 16, way, 0, false,
+                    $"SELECT {Columns("{Id}")}, \"t\".\"value\" FROM {ProviderSchema.From(way)} LEFT JOIN UNNEST({Columns("{Tags}")}) AS \"t\"(\"value\") ON TRUE");
+            }
 
             // The conjunctions lines 23p and 25p measure: one to three, and five to seven, conditions each comparing with a cast parameter.
             foreach (var k in new[] { 1, 2, 3, 5, 6, 7 })
