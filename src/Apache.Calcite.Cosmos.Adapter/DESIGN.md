@@ -8207,9 +8207,10 @@ graph reads every operator: a decision a commit changes shows in its diff. The g
 anything is asked, so a decline by the oracle's wait fails the test rather than enter the table. An operator the probe
 builds no call of is listed as owed, and a window function as computed in Calcite, since the adapter has no window node.
 `operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where it has no Cosmos
-form, and otherwise the rows of each function a candidate names, with the pull request that measures them. The types
-the probe draws values of are among the types the adapter reads (`CosmosReadableTypes`, computed from `CosmosJson.CanRead`
-over Calcite's own list), and those it holds no field of are owed.
+form, and otherwise the rows of each function a candidate names, or of the value as stored where a candidate names none,
+with the pull request that measures them. The types the probe draws values of are among the types the adapter reads
+(`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over Calcite's own list), and those it holds no field of are
+owed.
 
 ### Ownership, the reading precision, and generate mode's run
 

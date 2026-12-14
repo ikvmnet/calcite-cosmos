@@ -113,7 +113,7 @@ BOOL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows 
 BOOL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MAX	PR 12
 CARDINALITY	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
 CASE	shape	Calcite's, the emulator's and the probe account's rows of ?:, IIF	PR 10
-CAST	value itself	Calcite's, the emulator's and the probe account's rows of 	PR 6
+CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
 CBRT	none	Calcite's alone: no Cosmos form	
 CEIL#CEIL	rename	Calcite's, the emulator's and the probe account's rows of CEILING	PR 6
 CEIL#CEIL_BIG_QUERY	rename	Calcite's, the emulator's and the probe account's rows of CEILING	PR 6
@@ -125,7 +125,7 @@ CLR_FT_CONTAINS	rename	Calcite's, the emulator's and the probe account's rows of
 CLR_FT_CONTAINS_ALL	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINSALL	PR 6
 CLR_FT_CONTAINS_ANY	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINSANY	PR 6
 CLR_FT_FUZZY	bound value	Calcite's, the emulator's and the probe account's rows of {object}	PR 6
-CLR_FT_PHRASE	value itself	Calcite's, the emulator's and the probe account's rows of 	PR 6
+CLR_FT_PHRASE	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
 CLR_FT_RRF	rename	Calcite's, the emulator's and the probe account's rows of RRF	PR 6
 CLR_FT_SCORE	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTSCORE	PR 6
 CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint	none	Calcite's alone: no Cosmos form	
@@ -135,7 +135,7 @@ CLR_ST_GEOG_AREA	none	Calcite's alone: no Cosmos form
 CLR_ST_GEOG_ASBINARY	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASEWKB	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASEWKT	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_ASGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of 	PR 6
+CLR_ST_GEOG_ASGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
 CLR_ST_GEOG_ASGEOM	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASGML	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASTEXT	none	Calcite's alone: no Cosmos form	
@@ -174,7 +174,7 @@ CLR_ST_GEOG_GEOMETRYTYPE	shape	Calcite's, the emulator's and the probe account's
 CLR_ST_GEOG_GEOMETRYTYPECODE	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMEWKB	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMEWKT	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_GEOMFROMGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of 	PR 6
+CLR_ST_GEOG_GEOMFROMGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
 CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none	Calcite's alone: no Cosmos form	
@@ -556,7 +556,7 @@ RPAD	none	Calcite's alone: no Cosmos form
 RRF	rename	Calcite's, the emulator's and the probe account's rows of RRF	PR 6
 RTRIM	rename	Calcite's, the emulator's and the probe account's rows of RTRIM	PR 6
 SAFE_ADD	none	Calcite's alone: no Cosmos form	
-SAFE_CAST	value itself	Calcite's, the emulator's and the probe account's rows of 	PR 6
+SAFE_CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
 SAFE_DIVIDE	none	Calcite's alone: no Cosmos form	
 SAFE_MULTIPLY	none	Calcite's alone: no Cosmos form	
 SAFE_NEGATE	none	Calcite's alone: no Cosmos form	
@@ -819,7 +819,7 @@ TRANSLATE3	none	Calcite's alone: no Cosmos form
 TRIM	shape	Calcite's, the emulator's and the probe account's rows of LTRIM, RTRIM, TRIM	PR 6, PR 7
 TRUNC	rename	Calcite's, the emulator's and the probe account's rows of TRUNC	PR 6
 TRUNCATE	rename	Calcite's, the emulator's and the probe account's rows of TRUNC	PR 6
-TRY_CAST	value itself	Calcite's, the emulator's and the probe account's rows of 	PR 6
+TRY_CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
 TYPEOF	none	Calcite's alone: no Cosmos form	
 ToString	rename	Calcite's, the emulator's and the probe account's rows of TOSTRING	PR 6
 UNBASE64	none	Calcite's alone: no Cosmos form	

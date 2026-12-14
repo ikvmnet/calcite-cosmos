@@ -39,10 +39,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 OperatorCompleteness.Table(lines).Should().Equal(Snapshot.Read("Coverage/operator-decisions.tsv", OperatorCompleteness.Header));
         }
 
-        /// <summary>The measurement list is the one the crossing computes.</summary>
+        /// <summary>
+        /// The measurement list is the one the crossing computes, and every row names what its candidates need rows of: a
+        /// candidate whose write names no function, the value itself or a bound value, needs rows of the value as stored.
+        /// </summary>
         [Fact]
-        public void TheMeasurementListIsTheCrossings() =>
-            OperatorCompleteness.Measurements().Should().Equal(Snapshot.Read("Coverage/operator-measurements.tsv", OperatorCompleteness.MeasurementsHeader));
+        public void TheMeasurementListIsTheCrossings()
+        {
+            var measurements = OperatorCompleteness.Measurements();
+            measurements.Where(l => l.Split('\t')[2].EndsWith("rows of ", StringComparison.Ordinal)).Should().BeEmpty();
+            measurements.Should().Equal(Snapshot.Read("Coverage/operator-measurements.tsv", OperatorCompleteness.MeasurementsHeader));
+        }
 
         /// <summary>
         /// Every type the probe's row reads a field as is one the adapter reads a document's value as

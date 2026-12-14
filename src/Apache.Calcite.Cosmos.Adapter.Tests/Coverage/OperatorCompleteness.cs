@@ -113,17 +113,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The measurement list (<c>operator-measurements.tsv</c>), computed from the crossing: for each key, what its rows
         /// need, Calcite's alone where the crossing gives it no Cosmos form, and otherwise the rows of each function a
-        /// candidate names, with the pull request that measures them.
+        /// candidate names, and of the value itself where a candidate names none, with the pull request that measures them.
         /// </summary>
         public static IReadOnlyList<string> Measurements() =>
             [.. CosmosFunctionCrossing.Rows.Where(r => r.Key.Length > 0).GroupBy(r => r.Key).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
             {
                 var candidates = g.Where(r => r.Candidate != CosmosFunctionCrossing.None).ToList();
                 var functions = candidates.SelectMany(r => r.Functions).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+                if (candidates.Any(r => r.Functions.Count == 0))
+                    functions.Add(ValueItself);
                 var needs = candidates.Count == 0 ? "Calcite's alone: no Cosmos form" : "Calcite's, the emulator's and the probe account's rows of " + string.Join(", ", functions);
                 var closers = string.Join(", ", candidates.Select(r => r.Closer).Where(c => c.Length > 0).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
                 return string.Join('\t', g.Key, string.Join(", ", g.Select(r => r.Candidate).Distinct(StringComparer.Ordinal)), needs, closers);
             })];
+
+        /// <summary>What a candidate that names no function needs rows of: the operand the service returns as it holds it, a row for each kind a document stores.</summary>
+        const string ValueItself = "the value itself, a row for each kind a document stores";
 
         /// <summary>The measurement list's header.</summary>
         public const string MeasurementsHeader = "key\tcandidates\tneeds\tcloser";
