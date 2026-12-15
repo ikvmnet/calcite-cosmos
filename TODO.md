@@ -3443,8 +3443,7 @@ across documents* and *A join of a container to itself* is the record.
   only `UNNEST` of `JSON_QUERY … RETURNING VARCHAR ARRAY`, written `AS u(t)` without ordinality, has a row
   (`Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText`, of `VARCHAR` in the form `ARRAY`), measured as a correlate
   over an uncollect of the element alone. The uncollect Calcite's decorrelation merges a traversal into yields
-  renderings instead, `30` as `'30'` and `{"a":1}` as `'{a=1}'`, and in rows of seven fields or more raises wherever a
-  field that is not `Comparable` is read, an object or an array element among them
+  renderings instead, `30` as `'30'` and `{"a":1}` as `'{a=1}'`
   (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement`), so a row for
   any form must say which plan it measured. An element of
   `RETURNING INTEGER ARRAY` or `RETURNING VARCHAR MULTISET` binds and reads nothing, so `u.t IS NULL` over it may raise
@@ -3557,25 +3556,27 @@ across documents* and *A join of a container to itself* is the record.
   on pass-through fields moved beneath it. It belongs to Stage 3's converter, whose inventory of the forms
   `CosmosUnnestRule` converts is to name a correlate's inner, left and ordinality forms; this form must join them. About
   150 to 250 lines and 200 of tests, the row and its measurement among them.
-- **A traversal Calcite's decorrelation merges fails where its wide row is read** — *a failure where build 421 answered,
-  as Calcite's own plan fails; new at build 427.* The merged form's row of seven fields or more is a
-  `FlatLists.ComparableList`, whose `get` casts each field it reads, so reading a field that is not `Comparable` raises
-  `InvalidCastException`. Through the README's connection the row over a container is that wide, five columns, the array
-  and the element; its partition key's column is a `VARIANT`, and its array a list. Over documents of strings alone on
-  an EN20261123 emulator, beside Calcite's own plan, which raises alike: `SELECT * FROM items AS c,
-  UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)`, also with a `WHERE` on the document, with an
-  element term inside an `OR` beside one, and written `LEFT JOIN … ON TRUE`; `SELECT c."$.category" IS NOT NULL, u.t …`;
-  `ROW_NUMBER() OVER (PARTITION BY c."id" ORDER BY u.t)`, `COUNT(*) OVER ()` and `RANK() OVER (PARTITION BY u.t ORDER BY
-  c."id")` over the traversal; and wr, wr2 and wm6 wherever a row reaches the window or the sample. With decorrelation
-  off, the correlate build 421 planned, each answers in both plans. A projection of `id`, `_ts`, `_etag` or the element,
-  `GROUP BY c."id"`, `DISTINCT`, `ORDER BY c."id"`, `UNION`, a lateral, and `SELECT *` with `WHERE u.t = '1'`, which
-  keeps the correlate, answer.
-  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the same
-  with no adapter, and `CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan`
-  holds `SELECT *` and wr to Calcite's raise. What closes it: a fix to the pass-through uncollect's row in Calcite or
-  calcite-dotnet, which those two tests then show; or the adapter binding the form and sending it as `JOIN … IN` (the
-  entry above). Binding would answer where Calcite's merged plan fails, so whether "fail like Calcite" holds the adapter
-  to this failure is decided with the binding, not assumed. The binding belongs where the entry above's does.
+- **A traversal's row of seven fields or more fails where Calcite groups it** — *a failure as Calcite's own plan fails;
+  new at build 427 for `SELECT DISTINCT *` over a traversal Calcite's decorrelation merges, older for a `GROUP BY` of
+  seven fields and an `INTERSECT`.* A key of seven fields or more, which a grouping builds, casts each field to
+  `Comparable` as it is built, so where one holds a value that is not `Comparable`, the partition key's `VARIANT` column
+  holding a value or the array, the statement raises `InvalidCastException`. The merged form's uncollect passes the
+  array through beside the element, so `SELECT DISTINCT * FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING
+  VARCHAR ARRAY)) WITH ORDINALITY AS u(t, o)` groups every field but the array, seven, where the correlate's groups its
+  row of seven whole. Through the README's connection on an EN20261123 emulator, beside Calcite's own plan, which raises
+  alike, it raises over a container where a document holds a partition key value, whatever its elements, declared or
+  not; with decorrelation off, the correlate build 421 planned, it answers over each container holding no object where
+  the array is. With decorrelation on or off, `SELECT COUNT(*) … GROUP BY c."DOC", c."id", c."_ts", c."_etag",
+  c."$.category", u.t, u.o` over the same traversal raises in both plans, and so does the `INTERSECT` of two `SELECT *`
+  of it, except over a declared container with decorrelation off, where it answers; a `GROUP BY` of seven keys one of
+  them `JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)` raises casting the list, and a join on seven such keys
+  fails too. Without a traversal, `DISTINCT`, `GROUP BY` and `INTERSECT` over seven columns, the partition key's among
+  them, answer in both plans.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the
+  `DISTINCT` with no adapter. What closes it: a fix to the key in Calcite or calcite-dotnet, which that test then shows;
+  for the `DISTINCT`, also the adapter binding the merged form (the entry above). Binding would answer where Calcite's
+  merged plan fails, so whether "fail like Calcite" holds the adapter to this failure is decided with the binding, not
+  assumed.
 - **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
   where Calcite answers, and an answer where Calcite raises; new at build 427 for a merged traversal beneath a
   sub-select, a view or a CTE that only narrows the container's columns, expected older for a correlate of two fields,

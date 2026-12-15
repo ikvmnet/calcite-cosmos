@@ -11648,15 +11648,10 @@ it is. So the question is given the element, as a path of its own.
   a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries. The merged form reads each
   element as the row's value converted to the element type: a string or a null as itself, anything else as the text of
   its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`, `{"a":1}` as `'{a=1}'`; over an object where the array is
-  it raises. Its row of seven fields or more is a `FlatLists.ComparableList`, whose `get` casts each field it reads, so
-  reading a field that is not `Comparable` raises `InvalidCastException`: an object or an array element, and through the
-  README's connection, whose rows over a container are that wide, the partition key's `VARIANT` column, which `SELECT *`
-  reads, and the array, which a window copies. Calcite's own plan raises alike (`TODO.md`, *A traversal Calcite's
-  decorrelation merges fails where its wide row is read*).
-  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
-  no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
-  through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or
-  two written `WITH ORDINALITY`, over a plain `JSON_QUERY` of the correlation variable
+  it raises. `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement`
+  measures it, and no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the
+  binding walk sees through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's
+  uncollect of one field, or two written `WITH ORDINALITY`, over a plain `JSON_QUERY` of the correlation variable
   (`CosmosTraversalColumns.Element`), and the correlate rule matches only a filter over a correlate; so the traversal
   and everything above it run in process with Calcite's own operators. Where the array is computed in process from
   `DOC`, as over the container, that is sound, apart from Chapter 14.2's reading of only the documents the request
@@ -11667,7 +11662,12 @@ it is. So the question is given the element, as a path of its own.
   Calcite answers, over an element that is no string, and answers where Calcite raises, over an object where the array
   is (`TODO.md`, *An array the request carries as a typed column is read to its element type where Calcite renders it*).
   What it costs is what the request returns (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in
-  process*).
+  process*). Its row of seven fields or more casts no field it reads, but a key of seven fields or more, which a
+  grouping builds, casts each to `Comparable`, and the uncollect passes the array through, so `SELECT DISTINCT *` over
+  the merged form of a traversal written `WITH ORDINALITY` groups every field but the array, seven, where the
+  correlate's groups its row of seven whole: through the README's connection it raises `InvalidCastException` where the
+  partition key's `VARIANT` column holds a value, as Calcite's own plan does (`TODO.md`, *A traversal's row of seven
+  fields or more fails where Calcite groups it*).
 - **Checked.** `JsonRulesTests` and `PredicateVocabularyTests` state facts by hand on `$.tags[*]`: a comparison, a
   `LIKE` and a null test of the element never raise with nothing declared; a cast of it may raise with nothing declared
   and with every element stated a string, and never raises with every element stated one of `"1"` and `"2"`; its kinds
