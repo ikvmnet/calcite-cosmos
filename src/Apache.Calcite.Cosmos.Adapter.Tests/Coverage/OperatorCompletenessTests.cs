@@ -79,6 +79,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A placed call is asked in the planning form the filter rule asks: <c>IS DISTINCT FROM</c> as a connection delivers
+        /// it, a conjunction whose disjunction the translator writes and whose <c>IS NOT TRUE</c> is sent, is decided so as a
+        /// <c>CASE</c>'s condition and its arm too, which the planning form takes apart, the row's boolean the <c>CASE</c>
+        /// placed beside it marked; and PostgreSQL's <c>GREATEST</c> of one operand, a <c>CASE</c> whose else is null,
+        /// compared with a literal is lifted to the operand's presence and its comparison, each sent. And each placement is
+        /// asked of a statement of its own: a literal is never null, so as a <c>CASE</c>'s condition or its arm a test that
+        /// it is not null leaves only the row's boolean the placements share, and each records the graph's answer.
+        /// </summary>
+        [Fact]
+        public void ACallIsAskedInThePlanningFormTheFilterRuleAsks()
+        {
+            var probe = new OperatorProbe();
+            var container = new Apache.Calcite.Cosmos.Adapter.Metadata.CosmosContainerMetadata("probe").WithFacts(OperatorCompleteness.Rules).WithReasoning(TestReasoning.Own());
+            var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();
+            var deliveries = OperatorConnection.Deliveries.Value;
+            OperatorCompleteness.Placed Asked(string key, string position)
+            {
+                var (call, mark) = OperatorCompleteness.Placement(deliveries[key][0]);
+                mark.Should().BeEmpty(key);
+                var (_, condition, beside) = OperatorCompleteness.Positions(probe, call, full: true, nested: false).Single(p => p.Position == position);
+                return OperatorCompleteness.Ask(probe, container, readings, key, call.getOperands().size(), call, position, condition, beside, []);
+            }
+
+            Asked("IS DISTINCT FROM", "conjunct").Decision.Should().Be("written by the translator | sent");
+            var condition = Asked("IS DISTINCT FROM", "CASE condition");
+            condition.Decision.Should().Be("written by the translator | sent | sent");
+            condition.Term.Should().EndWith(" | read" + OperatorCompleteness.Flag);
+            var arm = Asked("IS DISTINCT FROM", "CASE arm, Pos");
+            arm.Decision.Should().Be("sent | written by the translator | sent");
+            arm.Term.Should().StartWith("read" + OperatorCompleteness.Flag + " | ");
+            Asked("GREATEST#GREATEST_PG", "comparand, a literal").Decision.Should().Be("sent | sent");
+
+            var always = (org.apache.calcite.rex.RexCall)probe.Rex.makeCall(org.apache.calcite.sql.fun.SqlStdOperatorTable.IS_NOT_NULL, probe.Rex.makeLiteral("x"));
+            OperatorCompleteness.Positions(probe, always, full: true, nested: false).Where(p => p.Position is "CASE condition" or "CASE arm, Pos")
+                .Select(p => OperatorCompleteness.Ask(probe, container, readings, "IS NOT NULL", 1, always, p.Position, p.Condition, p.Beside, []))
+                .Select(l => (l.Position, l.Term, l.Graph, l.Translator, l.Decision))
+                .Should().Equal(("CASE condition", "read" + OperatorCompleteness.Flag, "proved", "not asked", "sent"), ("CASE arm, Pos", "read" + OperatorCompleteness.Flag, "proved", "not asked", "sent"));
+        }
+
+        /// <summary>
         /// The measurement list is the one the crossing computes, and every row names what its candidates need rows of: a
         /// candidate whose write names no function, the value itself or a bound value, needs rows of the value as stored.
         /// </summary>

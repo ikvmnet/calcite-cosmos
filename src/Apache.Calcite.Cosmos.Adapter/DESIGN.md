@@ -8208,15 +8208,17 @@ the probe's own writer cannot spell, or spells as the parser refuses, is `no SQL
 
 **What today's path decides for every operator is held to a snapshot** (`OperatorCompletenessTests`). Each operator's
 delivered calls are placed as a filter places a call, read by the production loader and asked of the rendering graph and
-the translator through the production statement, under a declaration that types each path the probe's row reads. At the
+the translator through the production statement of the planning form the filter rule asks, which takes apart a `CASE`
+whose arm raises nowhere, under a declaration that types each path the probe's row reads. At the
 pull request's size that is each scalar's smallest arity a connection delivers as a call, as a whole conjunct where it
 answers a boolean, beneath a `NOT`, as a comparand against a literal and beneath `IS NULL`, and each aggregate's first
 sample grouped and ungrouped. At the gate's it is every call the probe builds, also as a `CASE`'s condition and arms,
 against a parameter, beneath an `OR` beside a call of no Cosmos form, and nested one level past the place depth
 (`RenderingTheory.PlaceDepth`) and one past the narrow depth (`RenderingBundle.NarrowDepth`); and every aggregate sample
 grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and
-`WITHIN DISTINCT`. Each line records the loader's term, the graph's answer, the translator's and the decision, an
-aggregate's with the rule's refusal, and beside them what conversion and planning wrote. The snapshot,
+`WITHIN DISTINCT`. Each line records, for each conjunct of the planning form, the loader's term, the graph's answer, the
+translator's and the decision, the row's boolean a `CASE` placed beside the call marked where it stands apart; an
+aggregate's with the rule's refusal; and beside them what conversion and planning wrote. The snapshot,
 `Tests/Coverage/operator-decisions.tsv` and at the gate
 `operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes
 shows in its diff. The graph's generation is built before anything is asked, so a decline by the oracle's wait fails the

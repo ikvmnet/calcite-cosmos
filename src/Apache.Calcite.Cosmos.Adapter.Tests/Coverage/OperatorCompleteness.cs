@@ -23,8 +23,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// The completeness probe (<c>DESIGN.md</c>, <i>An operator is known by what it is</i>): every operator the universe holds,
     /// its calls built by <see cref="OperatorProbe"/>, delivered as a connection delivers them (<see cref="OperatorConnection"/>),
     /// and the delivered calls placed at the positions a filter gives a call, each read by the production loader and asked of
-    /// the rendering graph and the translator through the production statement, under a declaration that types each path the
-    /// probe's row reads; every aggregate's delivered calls asked of <c>CosmosAggregate</c>.
+    /// the rendering graph and the translator through the production statement of the planning form the filter rule asks,
+    /// under a declaration that types each path the probe's row reads; every aggregate's delivered calls asked of
+    /// <c>CosmosAggregate</c>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -40,11 +41,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <b>What is placed</b> is the delivered call: what conversion wrote, read back over the probe's row. A call conversion
     /// writes none of the probe's row reads, folded into a field or a literal or refused, is placed as built and marked
     /// <see cref="Undelivered"/>, and one whose statement the probe's own writer could not write is placed as built and
-    /// marked <see cref="Unwritten"/>, each asserted only by the snapshot. <b>What is recorded</b> is today's path: the loader's term
-    /// (read, or opaque where any of its subterms is), the rendering graph's answer (proved, its verdict, not owned, or not
-    /// asked), the translator's (written, refused with its message, or not asked), and the decision that survived; and beside
-    /// the placed calls what conversion and planning wrote. The graph's generation is built before anything is asked, and a
-    /// decline by its wait fails the test rather than enter the table.
+    /// marked <see cref="Unwritten"/>, each asserted only by the snapshot. <b>What is recorded</b> is today's path, for each
+    /// conjunct of the planning form (<see cref="Ask"/>): the loader's term (read, or opaque where any of its subterms is), the
+    /// rendering graph's answer (proved, its verdict, not owned, or not asked), the translator's (written, refused with its
+    /// message, or not asked), and the decision that survived; and beside the placed calls what conversion and planning
+    /// wrote. The graph's generation is built before anything is asked, and a decline by its wait fails the test rather than
+    /// enter the table.
     /// </para>
     /// </remarks>
     internal static class OperatorCompleteness
@@ -125,8 +127,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 {
                     var (call, mark) = Placement(delivery);
                     if (placed.Add(call.toString() + mark))
-                        foreach (var (position, condition) in Positions(probe, call, full, nested: placed.Count == 1))
-                            lines.Add(Ask(probe, container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, declines));
+                        foreach (var (position, condition, beside) in Positions(probe, call, full, nested: placed.Count == 1))
+                            lines.Add(Ask(probe, container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, beside, declines));
                 }
 
                 foreach (var delivery in full ? delivered : deliveries![key].Take(1))
@@ -181,9 +183,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// against a literal of its type, and the operand of <c>IS NULL</c>; at the gate also a <c>CASE</c>'s condition and
         /// its arm at either polarity, a comparand against a parameter, beneath an <c>OR</c> beside a call of no Cosmos form,
         /// and for an operator's first call nested one level past each search budget (<see cref="Nested"/>), whose search
-        /// costs the graph a fifth of a second a call.
+        /// costs the graph a fifth of a second a call. Each with the row's boolean a <c>CASE</c> places beside the call, which
+        /// the planning form makes a conjunct of its own where it takes the <c>CASE</c> apart.
         /// </summary>
-        static IEnumerable<(string Position, RexNode Condition)> Positions(OperatorProbe probe, RexCall call, bool full, bool nested)
+        internal static IEnumerable<(string Position, RexNode Condition, RexNode? Beside)> Positions(OperatorProbe probe, RexCall call, bool full, bool nested)
         {
             var rex = probe.Rex;
             var boolean = call.getType().getSqlTypeName() == SqlTypeName.BOOLEAN;
@@ -199,33 +202,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 }
             }
 
-            var placed = new List<(string, RexNode?)>();
+            var placed = new List<(string, RexNode?, RexNode?)>();
             if (boolean)
             {
-                placed.Add(("conjunct", call));
-                placed.Add(("NOT", Make(() => rex.makeCall(SqlStdOperatorTable.NOT, call))));
+                placed.Add(("conjunct", call, null));
+                placed.Add(("NOT", Make(() => rex.makeCall(SqlStdOperatorTable.NOT, call)), null));
             }
 
-            placed.Add(("comparand, a literal", Make(() => rex.makeCall(SqlStdOperatorTable.EQUALS, call, rex.makeZeroLiteral(call.getType())))));
-            placed.Add(("IS NULL", Make(() => rex.makeCall(SqlStdOperatorTable.IS_NULL, call))));
+            placed.Add(("comparand, a literal", Make(() => rex.makeCall(SqlStdOperatorTable.EQUALS, call, rex.makeZeroLiteral(call.getType()))), null));
+            placed.Add(("IS NULL", Make(() => rex.makeCall(SqlStdOperatorTable.IS_NULL, call)), null));
             if (full)
             {
                 var flag = probe.Ref(OperatorProbe.Boolean);
                 if (boolean)
                 {
-                    placed.Add(("CASE condition", Make(() => rex.makeCall(SqlStdOperatorTable.CASE, call, flag, rex.makeLiteral(false)))));
-                    placed.Add(("CASE arm, Pos", Make(() => rex.makeCall(SqlStdOperatorTable.CASE, flag, call, rex.makeLiteral(false)))));
-                    placed.Add(("CASE arm, Neg", Make(() => rex.makeCall(SqlStdOperatorTable.NOT, rex.makeCall(SqlStdOperatorTable.CASE, flag, call, rex.makeLiteral(true))))));
+                    placed.Add(("CASE condition", Make(() => rex.makeCall(SqlStdOperatorTable.CASE, call, flag, rex.makeLiteral(false))), flag));
+                    placed.Add(("CASE arm, Pos", Make(() => rex.makeCall(SqlStdOperatorTable.CASE, flag, call, rex.makeLiteral(false))), flag));
+                    placed.Add(("CASE arm, Neg", Make(() => rex.makeCall(SqlStdOperatorTable.NOT, rex.makeCall(SqlStdOperatorTable.CASE, flag, call, rex.makeLiteral(true)))), flag));
                 }
 
-                placed.Add(("comparand, a parameter", Make(() => rex.makeCall(SqlStdOperatorTable.EQUALS, call, rex.makeDynamicParam(call.getType(), 0)))));
-                placed.Add(("beneath an OR", Make(() => rex.makeCall(SqlStdOperatorTable.OR, boolean ? call : rex.makeCall(SqlStdOperatorTable.IS_NULL, call), NoForm(probe)))));
+                placed.Add(("comparand, a parameter", Make(() => rex.makeCall(SqlStdOperatorTable.EQUALS, call, rex.makeDynamicParam(call.getType(), 0))), null));
+                placed.Add(("beneath an OR", Make(() => rex.makeCall(SqlStdOperatorTable.OR, boolean ? call : rex.makeCall(SqlStdOperatorTable.IS_NULL, call), NoForm(probe))), null));
                 if (nested)
-                    placed.AddRange(Nested(probe, call).Select(n => (n.Position, Make(() => n.Condition))));
+                    placed.AddRange(Nested(probe, call).Select(n => (n.Position, Make(() => n.Condition), (RexNode?)null)));
             }
 
-            return placed.Where(p => p.Item2 is not null).Select(p => (p.Item1, p.Item2!));
+            return placed.Where(p => p.Item2 is not null).Select(p => (p.Item1, p.Item2!, p.Item3));
         }
+
+        /// <summary>What a line's term says of a conjunct that is the row's boolean a <c>CASE</c> placed beside the call.</summary>
+        public const string Flag = ", the placement's flag";
 
         /// <summary>
         /// The nested profile, one level past each search budget, so that each budget's cut is seen: the call as the operand of
@@ -274,10 +280,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             probe.Rex.makeCall(SqlStdOperatorTable.EQUALS, probe.Rex.makeCall(SqlLibraryOperators.SOUNDEX, probe.Ref(0)), probe.Rex.makeLiteral("A000"));
 
         /// <summary>
-        /// Reads and asks one placed call through the production statement, the occurrence capture armed: for each conjunct the
-        /// condition splits into, the loader's term, the graph's answer, the translator's, and the decision.
+        /// Reads and asks one placed call through the production statement, the occurrence capture armed, as the filter rule
+        /// asks a filter's condition (<c>CosmosFilterRule.IsTranslatable</c>): of its planning form
+        /// (<see cref="CosmosFactRewriter.Planned"/>), which takes apart a <c>CASE</c> whose arm raises nowhere and lifts a
+        /// comparison over a <c>CASE</c> whose else is null. For each conjunct the planning form splits into, the loader's
+        /// term, the graph's answer, the translator's, and the decision; the row's boolean the placement put beside the call,
+        /// <paramref name="beside"/>, is marked in its term (<see cref="Flag"/>).
         /// </summary>
-        static Placed Ask(OperatorProbe probe, CosmosContainerMetadata container, IReadOnlyList<CosmosReading> readings, string key, int arity, RexCall call, string position, RexNode condition, List<string> declines)
+        internal static Placed Ask(OperatorProbe probe, CosmosContainerMetadata container, IReadOnlyList<CosmosReading> readings, string key, int arity, RexCall call, string position, RexNode condition, RexNode? beside, List<string> declines)
         {
             var heard = new OccurrenceRecorder();
             CosmosFilterStatement statement;
@@ -286,7 +296,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             {
                 using (heard.Arm())
                 {
-                    statement = CosmosFilterStatement.Of(condition, OperatorProbe.Paths, readings, container, probe.Rex);
+                    // A statement is read and asked once a node: where the planning form is a node this placement did not
+                    // build, the flag its CASE placements share, an operand of the call or the FALSE Calcite's builder
+                    // shares, a copy of it is this placement's own, as each condition placed is.
+                    var planned = CosmosFactRewriter.Planned(condition, OperatorProbe.Paths, container, CosmosImplementor.DefaultRootAlias, probe.Rex, readings);
+                    statement = CosmosFilterStatement.Of(ReferenceEquals(planned, condition) ? condition : probe.Rex.copy(planned), OperatorProbe.Paths, readings, container, probe.Rex);
                     admitted = [.. Enumerable.Range(0, statement.Conjuncts.Count).Select(statement.IsAdmitted)];
                 }
             }
@@ -305,7 +319,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 var conjunct = statement.Statement.Conjuncts[i];
                 var digest = statement.Conjuncts[i].toString();
                 var told = said[digest].ToList();
-                terms.Add(conjunct.Subterms.OfType<SqlPredicate.Opaque>().Any() ? "opaque" : "read");
+                terms.Add((conjunct.Subterms.OfType<SqlPredicate.Opaque>().Any() ? "opaque" : "read") + (beside is not null && statement.Conjuncts[i].equals(beside) ? Flag : ""));
 
                 var graph = told.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome is not ("written by the translator" or "refused by the translator"));
                 graphs.Add(RenderingFamily.Owns(conjunct) == false ? "not owned"

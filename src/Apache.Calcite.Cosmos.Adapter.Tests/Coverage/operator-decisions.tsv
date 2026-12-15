@@ -2133,7 +2133,7 @@ DATEPART	2	DATEPART(FLAG(YEAR), $7)	comparand, a literal, a call the probe wrote
 DATEPART	2	DATEPART(FLAG(YEAR), $7)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DATEPART'.	computed in Calcite
 DATEPART	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Incorrect syntax near the keyword 'YEAR' at line 1, column 34.
 DATEPART	0		a connection's planning				
-DECODE	3	CASE(=($0, 'x'), 'x', null:CHAR(1))	comparand, a literal	opaque	not owned	written	written by the translator
+DECODE	3	CASE(=($0, 'x'), 'x', null:CHAR(1))	comparand, a literal	read | opaque	proved | not owned	not asked | written	sent | written by the translator
 DECODE	3	CASE(=($0, 'x'), 'x', null:CHAR(1))	IS NULL	opaque	not owned	written	written by the translator
 DECODE	0		a connection's conversion				CASE(=($, lit), lit, lit)
 DECODE	0		a connection's planning				no call
@@ -2247,7 +2247,7 @@ GREATEST#GREATEST	1	CASE(IS NULL($0), null:VARCHAR(2000), $0)	comparand, a liter
 GREATEST#GREATEST	1	CASE(IS NULL($0), null:VARCHAR(2000), $0)	IS NULL	opaque	not owned	written	written by the translator
 GREATEST#GREATEST	0		a connection's conversion				CASE(IS NULL($), lit, $)
 GREATEST#GREATEST	0		a connection's planning				=($, lit); CASE(IS NULL($), lit, $)
-GREATEST#GREATEST_PG	1	CASE(IS NOT NULL($0), $0, null:VARCHAR(2000))	comparand, a literal	opaque	not owned	written	written by the translator
+GREATEST#GREATEST_PG	1	CASE(IS NOT NULL($0), $0, null:VARCHAR(2000))	comparand, a literal	read | read	proved | proved	not asked | not asked	sent | sent
 GREATEST#GREATEST_PG	1	CASE(IS NOT NULL($0), $0, null:VARCHAR(2000))	IS NULL	opaque	not owned	written	written by the translator
 GREATEST#GREATEST_PG	0		a connection's conversion				CASE(IS NOT NULL($), $, lit)
 GREATEST#GREATEST_PG	0		a connection's planning				=($, lit); CASE(IS NOT NULL($), $, lit)
@@ -2255,7 +2255,7 @@ LEAST#LEAST	1	CASE(IS NULL($0), null:VARCHAR(2000), $0)	comparand, a literal	opa
 LEAST#LEAST	1	CASE(IS NULL($0), null:VARCHAR(2000), $0)	IS NULL	opaque	not owned	written	written by the translator
 LEAST#LEAST	0		a connection's conversion				CASE(IS NULL($), lit, $)
 LEAST#LEAST	0		a connection's planning				=($, lit); CASE(IS NULL($), lit, $)
-LEAST#LEAST_PG	1	CASE(IS NOT NULL($0), $0, null:VARCHAR(2000))	comparand, a literal	opaque	not owned	written	written by the translator
+LEAST#LEAST_PG	1	CASE(IS NOT NULL($0), $0, null:VARCHAR(2000))	comparand, a literal	read | read	proved | proved	not asked | not asked	sent | sent
 LEAST#LEAST_PG	1	CASE(IS NOT NULL($0), $0, null:VARCHAR(2000))	IS NULL	opaque	not owned	written	written by the translator
 LEAST#LEAST_PG	0		a connection's conversion				CASE(IS NOT NULL($), $, lit)
 LEAST#LEAST_PG	0		a connection's planning				=($, lit); CASE(IS NOT NULL($), $, lit)
