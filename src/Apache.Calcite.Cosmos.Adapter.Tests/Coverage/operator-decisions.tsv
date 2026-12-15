@@ -76,22 +76,22 @@ GROUPING SETS	1	GROUPING SETS($0)	comparand, a literal, a call the probe wrote n
 GROUPING SETS	1	GROUPING SETS($0)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'GROUPING SETS'.	computed in Calcite
 GROUPING SETS	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Incorrect syntax near the keyword 'GROUPING' at line 1, column 25.
 GROUPING SETS	0		a connection's planning				
-GROUPING	1	GROUPING($3)	aggregate, grouped, a call no connection delivers				computed in process
+GROUPING	1	GROUPING($3)	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 GROUPING	0		a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: Argument to GROUPING operator must be a grouped expression
 GROUPING	0		a connection's planning, aggregate, grouped				
-GROUPING	1	GROUPING($3)	aggregate, ungrouped, a call no connection delivers				computed in process
+GROUPING	1	GROUPING($3)	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 GROUPING	0		a connection's conversion, aggregate, ungrouped				fails to convert: SqlValidatorException: GROUPING operator may only occur in an aggregate query
 GROUPING	0		a connection's planning, aggregate, ungrouped				
-GROUP_ID	0	GROUP_ID()	aggregate, grouped, a call no connection delivers				computed in process
+GROUP_ID	0	GROUP_ID()	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 GROUP_ID	0		a connection's conversion, aggregate, grouped				no call
 GROUP_ID	0		a connection's planning, aggregate, grouped				no call
-GROUP_ID	0	GROUP_ID()	aggregate, ungrouped, a call no connection delivers				computed in process
+GROUP_ID	0	GROUP_ID()	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 GROUP_ID	0		a connection's conversion, aggregate, ungrouped				fails to convert: SqlValidatorException: GROUP_ID operator may only occur in an aggregate query
 GROUP_ID	0		a connection's planning, aggregate, ungrouped				
-GROUPING_ID	1	GROUPING_ID($3)	aggregate, grouped, a call no connection delivers				computed in process
+GROUPING_ID	1	GROUPING_ID($3)	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 GROUPING_ID	0		a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: Argument to GROUPING_ID operator must be a grouped expression
 GROUPING_ID	0		a connection's planning, aggregate, grouped				
-GROUPING_ID	1	GROUPING_ID($3)	aggregate, ungrouped, a call no connection delivers				computed in process
+GROUPING_ID	1	GROUPING_ID($3)	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 GROUPING_ID	0		a connection's conversion, aggregate, ungrouped				fails to convert: SqlValidatorException: GROUPING_ID operator may only occur in an aggregate query
 GROUPING_ID	0		a connection's planning, aggregate, ungrouped				
 EXTEND	1	EXTEND($0)	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'EXTEND'.	computed in Calcite
@@ -469,10 +469,10 @@ RUNNING	1	RUNNING($0)	comparand, a literal	opaque	not owned	refused: Unsupported
 RUNNING	1	RUNNING($0)	IS NULL	opaque	not owned	refused: Unsupported function 'RUNNING'.	computed in Calcite
 RUNNING	0		a connection's conversion				RUNNING($)
 RUNNING	0		a connection's planning				=(RUNNING($), lit); RUNNING($)
-SUM	1	SUM($3)	aggregate, grouped				pushed
+SUM	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
 SUM	0		a connection's conversion, aggregate, grouped				SUM($)
 SUM	0		a connection's planning, aggregate, grouped				SUM($)
-SUM	1	SUM($3)	aggregate, ungrouped				computed in process
+SUM	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
 SUM	0		a connection's conversion, aggregate, ungrouped				SUM($)
 SUM	0		a connection's planning, aggregate, ungrouped				SUM($)
 COUNT	0	COUNT()	aggregate, grouped				pushed
@@ -481,28 +481,28 @@ COUNT	0		a connection's planning, aggregate, grouped				COUNT()
 COUNT	0	COUNT()	aggregate, ungrouped				pushed
 COUNT	0		a connection's conversion, aggregate, ungrouped				COUNT()
 COUNT	0		a connection's planning, aggregate, ungrouped				COUNT()
-MODE	1	MODE($3)	aggregate, grouped				computed in process
+MODE	1	MODE($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 MODE	0		a connection's conversion, aggregate, grouped				MODE($)
 MODE	0		a connection's planning, aggregate, grouped				MODE($)
-MODE	1	MODE($3)	aggregate, ungrouped				computed in process
+MODE	1	MODE($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 MODE	0		a connection's conversion, aggregate, ungrouped				MODE($)
 MODE	0		a connection's planning, aggregate, ungrouped				MODE($)
-APPROX_COUNT_DISTINCT	1	COUNT(APPROXIMATE DISTINCT $3)	aggregate, grouped				computed in process
+APPROX_COUNT_DISTINCT	1	COUNT($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 APPROX_COUNT_DISTINCT	0		a connection's conversion, aggregate, grouped				COUNT($) distinct
 APPROX_COUNT_DISTINCT	0		a connection's planning, aggregate, grouped				COUNT($)
-APPROX_COUNT_DISTINCT	1	COUNT(APPROXIMATE DISTINCT $3)	aggregate, ungrouped				computed in process
+APPROX_COUNT_DISTINCT	1	COUNT($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 APPROX_COUNT_DISTINCT	0		a connection's conversion, aggregate, ungrouped				COUNT($) distinct
 APPROX_COUNT_DISTINCT	0		a connection's planning, aggregate, ungrouped				COUNT($)
-ARG_MAX	2	ARG_MAX($3, $4)	aggregate, grouped				computed in process
+ARG_MAX	2	ARG_MAX($3, $4)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ARG_MAX	0		a connection's conversion, aggregate, grouped				ARG_MAX($, $)
 ARG_MAX	0		a connection's planning, aggregate, grouped				ARG_MAX($, $)
-ARG_MAX	2	ARG_MAX($3, $4)	aggregate, ungrouped				computed in process
+ARG_MAX	2	ARG_MAX($3, $4)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ARG_MAX	0		a connection's conversion, aggregate, ungrouped				ARG_MAX($, $)
 ARG_MAX	0		a connection's planning, aggregate, ungrouped				ARG_MAX($, $)
-ARG_MIN	2	ARG_MIN($3, $4)	aggregate, grouped				computed in process
+ARG_MIN	2	ARG_MIN($3, $4)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ARG_MIN	0		a connection's conversion, aggregate, grouped				ARG_MIN($, $)
 ARG_MIN	0		a connection's planning, aggregate, grouped				ARG_MIN($, $)
-ARG_MIN	2	ARG_MIN($3, $4)	aggregate, ungrouped				computed in process
+ARG_MIN	2	ARG_MIN($3, $4)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ARG_MIN	0		a connection's conversion, aggregate, ungrouped				ARG_MIN($, $)
 ARG_MIN	0		a connection's planning, aggregate, ungrouped				ARG_MIN($, $)
 MIN	1	MIN($3)	aggregate, grouped				pushed
@@ -517,23 +517,23 @@ MAX	0		a connection's planning, aggregate, grouped				MAX($)
 MAX	1	MAX($3)	aggregate, ungrouped				pushed
 MAX	0		a connection's conversion, aggregate, ungrouped				MAX($)
 MAX	0		a connection's planning, aggregate, ungrouped				MAX($)
-EVERY	1	EVERY($6)	aggregate, grouped				computed in process
+EVERY	1	EVERY($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 EVERY	0		a connection's conversion, aggregate, grouped				EVERY($)
 EVERY	0		a connection's planning, aggregate, grouped				EVERY($)
-EVERY	1	EVERY($6)	aggregate, ungrouped				computed in process
+EVERY	1	EVERY($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 EVERY	0		a connection's conversion, aggregate, ungrouped				EVERY($)
 EVERY	0		a connection's planning, aggregate, ungrouped				EVERY($)
-SOME	1	SOME($6)	aggregate, grouped				computed in process
+SOME	1	SOME($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 SOME	0		a connection's conversion, aggregate, grouped				SOME($)
 SOME	0		a connection's planning, aggregate, grouped				SOME($)
-SOME	1	SOME($6)	aggregate, ungrouped				computed in process
+SOME	1	SOME($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 SOME	0		a connection's conversion, aggregate, ungrouped				SOME($)
 SOME	0		a connection's planning, aggregate, ungrouped				SOME($)
 LAST_VALUE	0		window				computed in Calcite: the adapter has no window node
-ANY_VALUE	1	ANY_VALUE($3)	aggregate, grouped				computed in process
+ANY_VALUE	1	ANY_VALUE($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ANY_VALUE	0		a connection's conversion, aggregate, grouped				ANY_VALUE($)
 ANY_VALUE	0		a connection's planning, aggregate, grouped				ANY_VALUE($)
-ANY_VALUE	1	ANY_VALUE($3)	aggregate, ungrouped				computed in process
+ANY_VALUE	1	ANY_VALUE($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ANY_VALUE	0		a connection's conversion, aggregate, ungrouped				ANY_VALUE($)
 ANY_VALUE	0		a connection's planning, aggregate, ungrouped				ANY_VALUE($)
 FIRST_VALUE	0		window				computed in Calcite: the adapter has no window node
@@ -541,82 +541,128 @@ NTH_VALUE	0		window				computed in Calcite: the adapter has no window node
 LEAD	0		window				computed in Calcite: the adapter has no window node
 LAG	0		window				computed in Calcite: the adapter has no window node
 NTILE	0		window				computed in Calcite: the adapter has no window node
-SINGLE_VALUE	1	SINGLE_VALUE($3)	aggregate, grouped				computed in process
+SINGLE_VALUE	1	SINGLE_VALUE($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 SINGLE_VALUE	0		a connection's conversion, aggregate, grouped				SINGLE_VALUE($)
 SINGLE_VALUE	0		a connection's planning, aggregate, grouped				SINGLE_VALUE($)
-SINGLE_VALUE	1	SINGLE_VALUE($3)	aggregate, ungrouped				computed in process
+SINGLE_VALUE	1	SINGLE_VALUE($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 SINGLE_VALUE	0		a connection's conversion, aggregate, ungrouped				SINGLE_VALUE($)
 SINGLE_VALUE	0		a connection's planning, aggregate, ungrouped				SINGLE_VALUE($)
-AVG	1	AVG($3)	aggregate, grouped				computed in process
+AVG	1	$SUM0($3)	aggregate, grouped				computed in Calcite: a $SUM0 with a grouping
+AVG	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 AVG	0		a connection's conversion, aggregate, grouped				AVG($)
 AVG	0		a connection's planning, aggregate, grouped				$SUM0($); CAST(/#DIVIDE(CASE(=($, lit), lit, $), $)); COUNT($)
-AVG	1	AVG($3)	aggregate, ungrouped				computed in process
+AVG	1	$SUM0($3)	aggregate, ungrouped				computed in Calcite: a $SUM0 of a nullable argument
+AVG	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 AVG	0		a connection's conversion, aggregate, ungrouped				AVG($)
 AVG	0		a connection's planning, aggregate, ungrouped				$SUM0($); CAST(/#DIVIDE(CASE(=($, lit), lit, $), $)); COUNT($)
-STDDEV_POP	1	STDDEV_POP($3)	aggregate, grouped				computed in process
+STDDEV_POP	1	SUM($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument
+STDDEV_POP	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
+STDDEV_POP	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 STDDEV_POP	0		a connection's conversion, aggregate, grouped				STDDEV_POP($)
 STDDEV_POP	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); CAST(POWER#POWER(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $), lit)); COUNT($); SUM($)
-STDDEV_POP	1	STDDEV_POP($3)	aggregate, ungrouped				computed in process
+STDDEV_POP	1	SUM($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+STDDEV_POP	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+STDDEV_POP	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 STDDEV_POP	0		a connection's conversion, aggregate, ungrouped				STDDEV_POP($)
 STDDEV_POP	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); CAST(POWER#POWER(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $), lit)); COUNT($); SUM($)
-REGR_COUNT	2	REGR_COUNT($3, $4)	aggregate, grouped				computed in process
+REGR_COUNT	2	REGR_COUNT($3, $4)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 REGR_COUNT	0		a connection's conversion, aggregate, grouped				REGR_COUNT($, $)
 REGR_COUNT	0		a connection's planning, aggregate, grouped				REGR_COUNT($, $)
-REGR_COUNT	2	REGR_COUNT($3, $4)	aggregate, ungrouped				computed in process
+REGR_COUNT	2	REGR_COUNT($3, $4)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 REGR_COUNT	0		a connection's conversion, aggregate, ungrouped				REGR_COUNT($, $)
 REGR_COUNT	0		a connection's planning, aggregate, ungrouped				REGR_COUNT($, $)
-REGR_SXX	2	REGR_SXX($3, $4)	aggregate, grouped				computed in process
+REGR_SXX	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+REGR_SXX	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+REGR_SXX	2	REGR_COUNT($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 REGR_SXX	0		a connection's conversion, aggregate, grouped				REGR_SXX($, $)
 REGR_SXX	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); -#MINUS($, CAST(CASE(=($, lit), lit, /#DIVIDE(*#MULTIPLY($, $), $)))); AND(IS NOT NULL($), IS NOT NULL($)); REGR_COUNT($) filtered; SUM($) filtered
-REGR_SXX	2	REGR_SXX($3, $4)	aggregate, ungrouped				computed in process
+REGR_SXX	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+REGR_SXX	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+REGR_SXX	2	REGR_COUNT($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 REGR_SXX	0		a connection's conversion, aggregate, ungrouped				REGR_SXX($, $)
 REGR_SXX	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); -#MINUS($, CAST(CASE(=($, lit), lit, /#DIVIDE(*#MULTIPLY($, $), $)))); AND(IS NOT NULL($), IS NOT NULL($)); REGR_COUNT($) filtered; SUM($) filtered
-REGR_SYY	2	REGR_SYY($3, $4)	aggregate, grouped				computed in process
+REGR_SYY	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+REGR_SYY	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+REGR_SYY	2	REGR_COUNT($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 REGR_SYY	0		a connection's conversion, aggregate, grouped				REGR_SYY($, $)
 REGR_SYY	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); -#MINUS($, CAST(CASE(=($, lit), lit, /#DIVIDE(*#MULTIPLY($, $), $)))); AND(IS NOT NULL($), IS NOT NULL($)); REGR_COUNT($) filtered; SUM($) filtered
-REGR_SYY	2	REGR_SYY($3, $4)	aggregate, ungrouped				computed in process
+REGR_SYY	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+REGR_SYY	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+REGR_SYY	2	REGR_COUNT($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 REGR_SYY	0		a connection's conversion, aggregate, ungrouped				REGR_SYY($, $)
 REGR_SYY	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); -#MINUS($, CAST(CASE(=($, lit), lit, /#DIVIDE(*#MULTIPLY($, $), $)))); AND(IS NOT NULL($), IS NOT NULL($)); REGR_COUNT($) filtered; SUM($) filtered
-COVAR_POP	2	COVAR_POP($3, $4)	aggregate, grouped				computed in process
+COVAR_POP	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+COVAR_POP	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_POP	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_POP	2	REGR_COUNT($, $) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 COVAR_POP	0		a connection's conversion, aggregate, grouped				COVAR_POP($, $)
 COVAR_POP	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); AND(IS NOT NULL($), IS NOT NULL($)); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $)); REGR_COUNT($, $) filtered; SUM($) filtered
-COVAR_POP	2	COVAR_POP($3, $4)	aggregate, ungrouped				computed in process
+COVAR_POP	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+COVAR_POP	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_POP	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_POP	2	REGR_COUNT($, $) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 COVAR_POP	0		a connection's conversion, aggregate, ungrouped				COVAR_POP($, $)
 COVAR_POP	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); AND(IS NOT NULL($), IS NOT NULL($)); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $)); REGR_COUNT($, $) filtered; SUM($) filtered
-COVAR_SAMP	2	COVAR_SAMP($3, $4)	aggregate, grouped				computed in process
+COVAR_SAMP	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+COVAR_SAMP	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_SAMP	2	SUM($) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_SAMP	2	REGR_COUNT($, $) filtered	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 COVAR_SAMP	0		a connection's conversion, aggregate, grouped				COVAR_SAMP($, $)
 COVAR_SAMP	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); AND(IS NOT NULL($), IS NOT NULL($)); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); REGR_COUNT($, $) filtered; SUM($) filtered
-COVAR_SAMP	2	COVAR_SAMP($3, $4)	aggregate, ungrouped				computed in process
+COVAR_SAMP	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of
+COVAR_SAMP	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_SAMP	2	SUM($) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
+COVAR_SAMP	2	REGR_COUNT($, $) filtered	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 COVAR_SAMP	0		a connection's conversion, aggregate, ungrouped				COVAR_SAMP($, $)
 COVAR_SAMP	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); AND(IS NOT NULL($), IS NOT NULL($)); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); REGR_COUNT($, $) filtered; SUM($) filtered
-STDDEV_SAMP	1	STDDEV_SAMP($3)	aggregate, grouped				computed in process
+STDDEV_SAMP	1	SUM($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument
+STDDEV_SAMP	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
+STDDEV_SAMP	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 STDDEV_SAMP	0		a connection's conversion, aggregate, grouped				STDDEV_SAMP($)
 STDDEV_SAMP	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); CAST(POWER#POWER(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit))), lit)); COUNT($); SUM($)
-STDDEV_SAMP	1	STDDEV_SAMP($3)	aggregate, ungrouped				computed in process
+STDDEV_SAMP	1	SUM($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+STDDEV_SAMP	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+STDDEV_SAMP	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 STDDEV_SAMP	0		a connection's conversion, aggregate, ungrouped				STDDEV_SAMP($)
 STDDEV_SAMP	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); CAST(POWER#POWER(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit))), lit)); COUNT($); SUM($)
-STDDEV	1	STDDEV($3)	aggregate, grouped				computed in process
+STDDEV	1	SUM($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument
+STDDEV	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
+STDDEV	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 STDDEV	0		a connection's conversion, aggregate, grouped				STDDEV($)
 STDDEV	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); CAST(POWER#POWER(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit))), lit)); COUNT($); SUM($)
-STDDEV	1	STDDEV($3)	aggregate, ungrouped				computed in process
+STDDEV	1	SUM($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+STDDEV	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+STDDEV	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 STDDEV	0		a connection's conversion, aggregate, ungrouped				STDDEV($)
 STDDEV	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); CAST(POWER#POWER(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit))), lit)); COUNT($); SUM($)
-VAR_POP	1	VAR_POP($3)	aggregate, grouped				computed in process
+VAR_POP	1	SUM($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument
+VAR_POP	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
+VAR_POP	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 VAR_POP	0		a connection's conversion, aggregate, grouped				VAR_POP($)
 VAR_POP	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $)); COUNT($); SUM($)
-VAR_POP	1	VAR_POP($3)	aggregate, ungrouped				computed in process
+VAR_POP	1	SUM($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+VAR_POP	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+VAR_POP	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 VAR_POP	0		a connection's conversion, aggregate, ungrouped				VAR_POP($)
 VAR_POP	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $)); COUNT($); SUM($)
-VAR_SAMP	1	VAR_SAMP($3)	aggregate, grouped				computed in process
+VAR_SAMP	1	SUM($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument
+VAR_SAMP	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
+VAR_SAMP	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 VAR_SAMP	0		a connection's conversion, aggregate, grouped				VAR_SAMP($)
 VAR_SAMP	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); COUNT($); SUM($)
-VAR_SAMP	1	VAR_SAMP($3)	aggregate, ungrouped				computed in process
+VAR_SAMP	1	SUM($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+VAR_SAMP	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+VAR_SAMP	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 VAR_SAMP	0		a connection's conversion, aggregate, ungrouped				VAR_SAMP($)
 VAR_SAMP	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); COUNT($); SUM($)
-VARIANCE	1	VARIANCE($3)	aggregate, grouped				computed in process
+VARIANCE	1	SUM($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument
+VARIANCE	1	SUM($3)	aggregate, grouped				computed in Calcite: a SUM of a nullable argument
+VARIANCE	1	COUNT($3)	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 VARIANCE	0		a connection's conversion, aggregate, grouped				VARIANCE($)
 VARIANCE	0		a connection's planning, aggregate, grouped				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); COUNT($); SUM($)
-VARIANCE	1	VARIANCE($3)	aggregate, ungrouped				computed in process
+VARIANCE	1	SUM($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+VARIANCE	1	SUM($3)	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0
+VARIANCE	1	COUNT($3)	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null
 VARIANCE	0		a connection's conversion, aggregate, ungrouped				VARIANCE($)
 VARIANCE	0		a connection's planning, aggregate, ungrouped				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); COUNT($); SUM($)
 BITCOUNT	1	BITCOUNT($3)	comparand, a literal	opaque	not owned	refused: Unsupported function 'BITCOUNT'.	computed in Calcite
@@ -647,22 +693,22 @@ BITNOT	1	BITNOT($3)	comparand, a literal	opaque	not owned	refused: Unsupported f
 BITNOT	1	BITNOT($3)	IS NULL	opaque	not owned	refused: Unsupported function 'BITNOT'.	computed in Calcite
 BITNOT	0		a connection's conversion				BITNOT($)
 BITNOT	0		a connection's planning				=(BITNOT($), lit); BITNOT($)
-BIT_AND	1	BIT_AND($3)	aggregate, grouped				computed in process
+BIT_AND	1	BIT_AND($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BIT_AND	0		a connection's conversion, aggregate, grouped				BIT_AND($)
 BIT_AND	0		a connection's planning, aggregate, grouped				BIT_AND($)
-BIT_AND	1	BIT_AND($3)	aggregate, ungrouped				computed in process
+BIT_AND	1	BIT_AND($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BIT_AND	0		a connection's conversion, aggregate, ungrouped				BIT_AND($)
 BIT_AND	0		a connection's planning, aggregate, ungrouped				BIT_AND($)
-BIT_OR	1	BIT_OR($3)	aggregate, grouped				computed in process
+BIT_OR	1	BIT_OR($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BIT_OR	0		a connection's conversion, aggregate, grouped				BIT_OR($)
 BIT_OR	0		a connection's planning, aggregate, grouped				BIT_OR($)
-BIT_OR	1	BIT_OR($3)	aggregate, ungrouped				computed in process
+BIT_OR	1	BIT_OR($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BIT_OR	0		a connection's conversion, aggregate, ungrouped				BIT_OR($)
 BIT_OR	0		a connection's planning, aggregate, ungrouped				BIT_OR($)
-BIT_XOR	1	BIT_XOR($3)	aggregate, grouped				computed in process
+BIT_XOR	1	BIT_XOR($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BIT_XOR	0		a connection's conversion, aggregate, grouped				BIT_XOR($)
 BIT_XOR	0		a connection's planning, aggregate, grouped				BIT_XOR($)
-BIT_XOR	1	BIT_XOR($3)	aggregate, ungrouped				computed in process
+BIT_XOR	1	BIT_XOR($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BIT_XOR	0		a connection's conversion, aggregate, ungrouped				BIT_XOR($)
 BIT_XOR	0		a connection's planning, aggregate, ungrouped				BIT_XOR($)
 <<	2	<<($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '<<'.	computed in Calcite
@@ -681,10 +727,10 @@ RIGHTSHIFT	2	RIGHTSHIFT($3, 2)	comparand, a literal	opaque	not owned	refused: Un
 RIGHTSHIFT	2	RIGHTSHIFT($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'RIGHTSHIFT'.	computed in Calcite
 RIGHTSHIFT	0		a connection's conversion				RIGHTSHIFT($, lit)
 RIGHTSHIFT	0		a connection's planning				=(RIGHTSHIFT($, lit), lit); RIGHTSHIFT($, lit)
-$HISTOGRAM	1	$HISTOGRAM($3)	aggregate, grouped				computed in process
+$HISTOGRAM	1	$HISTOGRAM($3)	aggregate, grouped, conversion's call				computed in Calcite: an aggregate the rule does not read
 $HISTOGRAM	0		a connection's conversion, aggregate, grouped				$HISTOGRAM($)
 $HISTOGRAM	0		a connection's planning, aggregate, grouped				fails to plan: CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].
-$HISTOGRAM	1	$HISTOGRAM($3)	aggregate, ungrouped				computed in process
+$HISTOGRAM	1	$HISTOGRAM($3)	aggregate, ungrouped, conversion's call				computed in Calcite: an aggregate the rule does not read
 $HISTOGRAM	0		a connection's conversion, aggregate, ungrouped				$HISTOGRAM($)
 $HISTOGRAM	0		a connection's planning, aggregate, ungrouped				fails to plan: CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].
 $HISTOGRAM_MIN	1	$HISTOGRAM_MIN($3)	comparand, a literal	opaque	not owned	refused: Unsupported function '$HISTOGRAM_MIN'.	computed in Calcite
@@ -703,10 +749,10 @@ $HISTOGRAM_LAST_VALUE	1	$HISTOGRAM_LAST_VALUE($3)	comparand, a literal	opaque	no
 $HISTOGRAM_LAST_VALUE	1	$HISTOGRAM_LAST_VALUE($3)	IS NULL	opaque	not owned	refused: Unsupported function '$HISTOGRAM_LAST_VALUE'.	computed in Calcite
 $HISTOGRAM_LAST_VALUE	0		a connection's conversion				$HISTOGRAM_LAST_VALUE($)
 $HISTOGRAM_LAST_VALUE	0		a connection's planning				$HISTOGRAM_LAST_VALUE($); =($HISTOGRAM_LAST_VALUE($), lit)
-$SUM0	1	SUM($3)	aggregate, grouped				pushed
+$SUM0	1	$SUM0($3)	aggregate, grouped				computed in Calcite: a $SUM0 with a grouping
 $SUM0	0		a connection's conversion, aggregate, grouped				CASE(IS NOT NULL($), CAST($), lit); SUM($)
 $SUM0	0		a connection's planning, aggregate, grouped				$SUM0($)
-$SUM0	1	SUM($3)	aggregate, ungrouped				computed in process
+$SUM0	1	$SUM0($3)	aggregate, ungrouped				computed in Calcite: a $SUM0 of a nullable argument
 $SUM0	0		a connection's conversion, aggregate, ungrouped				CASE(IS NOT NULL($), CAST($), lit); SUM($)
 $SUM0	0		a connection's planning, aggregate, ungrouped				$SUM0($)
 CUME_DIST	0		window				computed in Calcite: the adapter has no window node
@@ -808,10 +854,10 @@ JSON_OBJECT	1	JSON_OBJECT($0)	comparand, a literal, a call the probe wrote no st
 JSON_OBJECT	1	JSON_OBJECT($0)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'JSON_OBJECT'.	computed in Calcite
 JSON_OBJECT	0		a connection's conversion				no SQL: InvalidCastException: Unable to cast object of type 'org.apache.calcite.sql.SqlIdentifier' to type 'org.apache.calcite.sql.SqlLiteral'.
 JSON_OBJECT	0		a connection's planning				
-JSON_OBJECTAGG_NULL_ON_NULL	2	JSON_OBJECTAGG_NULL_ON_NULL($0, $0)	aggregate, grouped, a call no connection delivers				computed in process
+JSON_OBJECTAGG_NULL_ON_NULL	2	JSON_OBJECTAGG_NULL_ON_NULL($, $)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked
 JSON_OBJECTAGG_NULL_ON_NULL	0		a connection's conversion, aggregate, grouped				JSON_OBJECTAGG_NULL_ON_NULL($, $); JSON_TYPE#JSON_TYPE_OPERATOR($)
 JSON_OBJECTAGG_NULL_ON_NULL	0		a connection's planning, aggregate, grouped				JSON_OBJECTAGG_NULL_ON_NULL($, $); JSON_TYPE#JSON_TYPE_OPERATOR($)
-JSON_OBJECTAGG_NULL_ON_NULL	2	JSON_OBJECTAGG_NULL_ON_NULL($0, $0)	aggregate, ungrouped, a call no connection delivers				computed in process
+JSON_OBJECTAGG_NULL_ON_NULL	2	JSON_OBJECTAGG_NULL_ON_NULL($, $)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
 JSON_OBJECTAGG_NULL_ON_NULL	0		a connection's conversion, aggregate, ungrouped				JSON_OBJECTAGG_NULL_ON_NULL($, $); JSON_TYPE#JSON_TYPE_OPERATOR($)
 JSON_OBJECTAGG_NULL_ON_NULL	0		a connection's planning, aggregate, ungrouped				JSON_OBJECTAGG_NULL_ON_NULL($, $); JSON_TYPE#JSON_TYPE_OPERATOR($)
 JSON_ARRAY	1	JSON_ARRAY(FLAG(ABSENT_ON_NULL))	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_ARRAY'.	computed in Calcite
@@ -854,10 +900,10 @@ JSON_SET#SqlStdOperatorTable.JSON_SET	3	JSON_SET($0, 'x', 'x')	comparand, a lite
 JSON_SET#SqlStdOperatorTable.JSON_SET	3	JSON_SET($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
 JSON_SET#SqlStdOperatorTable.JSON_SET	0		a connection's conversion				JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit)
 JSON_SET#SqlStdOperatorTable.JSON_SET	0		a connection's planning				=(JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit), lit); JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit)
-JSON_ARRAYAGG_ABSENT_ON_NULL	1	JSON_ARRAYAGG_ABSENT_ON_NULL($3)	aggregate, grouped, a call no connection delivers				computed in process
+JSON_ARRAYAGG_ABSENT_ON_NULL	1	JSON_ARRAYAGG_ABSENT_ON_NULL($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
 JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's conversion, aggregate, grouped				JSON_ARRAYAGG_ABSENT_ON_NULL($); JSON_TYPE#JSON_TYPE_OPERATOR($)
 JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's planning, aggregate, grouped				JSON_ARRAYAGG_ABSENT_ON_NULL($); JSON_TYPE#JSON_TYPE_OPERATOR($)
-JSON_ARRAYAGG_ABSENT_ON_NULL	1	JSON_ARRAYAGG_ABSENT_ON_NULL($3)	aggregate, ungrouped, a call no connection delivers				computed in process
+JSON_ARRAYAGG_ABSENT_ON_NULL	1	JSON_ARRAYAGG_ABSENT_ON_NULL($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
 JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's conversion, aggregate, ungrouped				JSON_ARRAYAGG_ABSENT_ON_NULL($); JSON_TYPE#JSON_TYPE_OPERATOR($)
 JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's planning, aggregate, ungrouped				JSON_ARRAYAGG_ABSENT_ON_NULL($); JSON_TYPE#JSON_TYPE_OPERATOR($)
 BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'x'))	conjunct	read | read	proved | proved	not asked | not asked	sent | sent
@@ -1279,18 +1325,18 @@ CARDINALITY	1	CARDINALITY($9)	comparand, a literal	opaque	not owned	written	writ
 CARDINALITY	1	CARDINALITY($9)	IS NULL	opaque	not owned	written	written by the translator
 CARDINALITY	0		a connection's conversion				CARDINALITY($)
 CARDINALITY	0		a connection's planning				=(CARDINALITY($), lit); CARDINALITY($)
-COLLECT	1	COLLECT($3)	aggregate, grouped				computed in process
+COLLECT	1	COLLECT($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 COLLECT	0		a connection's conversion, aggregate, grouped				COLLECT($)
 COLLECT	0		a connection's planning, aggregate, grouped				COLLECT($)
-COLLECT	1	COLLECT($3)	aggregate, ungrouped				computed in process
+COLLECT	1	COLLECT($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 COLLECT	0		a connection's conversion, aggregate, ungrouped				COLLECT($)
 COLLECT	0		a connection's planning, aggregate, ungrouped				COLLECT($)
 PERCENTILE_CONT#PERCENTILE_CONT	0		probe owed				no fields of the probe's row give a call Calcite's checker admits and its inference types
 PERCENTILE_DISC#PERCENTILE_DISC	0		probe owed				no fields of the probe's row give a call Calcite's checker admits and its inference types
-LISTAGG	1	LISTAGG($0)	aggregate, grouped				computed in process
+LISTAGG	1	LISTAGG($0)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 LISTAGG	0		a connection's conversion, aggregate, grouped				LISTAGG($)
 LISTAGG	0		a connection's planning, aggregate, grouped				LISTAGG($)
-LISTAGG	1	LISTAGG($0)	aggregate, ungrouped				computed in process
+LISTAGG	1	LISTAGG($0)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 LISTAGG	0		a connection's conversion, aggregate, ungrouped				LISTAGG($)
 LISTAGG	0		a connection's planning, aggregate, ungrouped				LISTAGG($)
 FUSION	0		probe owed				no fields of the probe's row give a call Calcite's checker admits and its inference types
@@ -1371,10 +1417,10 @@ HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.Big
 HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	2	HILBERT($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'HILBERT'.	computed in Calcite
 HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	0		a connection's conversion				HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)($, lit)
 HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	0		a connection's planning				=(HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)($, lit), lit); HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)($, lit)
-ST_ACCUM	1	ST_ACCUM($10)	aggregate, grouped				computed in process
+ST_ACCUM	1	ST_ACCUM($10)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ST_ACCUM	0		a connection's conversion, aggregate, grouped				ST_ACCUM($)
 ST_ACCUM	0		a connection's planning, aggregate, grouped				ST_ACCUM($)
-ST_ACCUM	1	ST_ACCUM($10)	aggregate, ungrouped				computed in process
+ST_ACCUM	1	ST_ACCUM($10)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ST_ACCUM	0		a connection's conversion, aggregate, ungrouped				ST_ACCUM($)
 ST_ACCUM	0		a connection's planning, aggregate, ungrouped				ST_ACCUM($)
 ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	2	ST_ADDPOINT($10, $10)	IS NULL	opaque	not owned	refused: Unsupported function 'ST_ADDPOINT'.	computed in Calcite
@@ -1449,10 +1495,10 @@ ST_CLOSESTCOORDINATE	0		a connection's planning				ST_CLOSESTCOORDINATE($, $)
 ST_CLOSESTPOINT	2	ST_CLOSESTPOINT($10, $10)	IS NULL	opaque	not owned	refused: Unsupported function 'ST_CLOSESTPOINT'.	computed in Calcite
 ST_CLOSESTPOINT	0		a connection's conversion				ST_CLOSESTPOINT($, $)
 ST_CLOSESTPOINT	0		a connection's planning				ST_CLOSESTPOINT($, $)
-ST_COLLECT	1	ST_COLLECT($10)	aggregate, grouped				computed in process
+ST_COLLECT	1	ST_COLLECT($10)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ST_COLLECT	0		a connection's conversion, aggregate, grouped				ST_COLLECT($)
 ST_COLLECT	0		a connection's planning, aggregate, grouped				ST_COLLECT($)
-ST_COLLECT	1	ST_COLLECT($10)	aggregate, ungrouped				computed in process
+ST_COLLECT	1	ST_COLLECT($10)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ST_COLLECT	0		a connection's conversion, aggregate, ungrouped				ST_COLLECT($)
 ST_COLLECT	0		a connection's planning, aggregate, ungrouped				ST_COLLECT($)
 ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry,int)	2	ST_CONSTRAINEDDELAUNAY($10, $3)	IS NULL	opaque	not owned	refused: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.	computed in Calcite
@@ -1993,10 +2039,10 @@ ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(o
 ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	1	ST_UNARYUNION($10)	IS NULL	opaque	not owned	refused: Unsupported function 'ST_UNARYUNION'.	computed in Calcite
 ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	0		a connection's conversion				ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)($)
 ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	0		a connection's planning				ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)($)
-ST_UNION	1	ST_UNION($10)	aggregate, grouped				computed in process
+ST_UNION	1	ST_UNION($10)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ST_UNION	0		a connection's conversion, aggregate, grouped				ST_UNION($)
 ST_UNION	0		a connection's planning, aggregate, grouped				ST_UNION($)
-ST_UNION	1	ST_UNION($10)	aggregate, ungrouped				computed in process
+ST_UNION	1	ST_UNION($10)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ST_UNION	0		a connection's conversion, aggregate, ungrouped				ST_UNION($)
 ST_UNION	0		a connection's planning, aggregate, ungrouped				ST_UNION($)
 ST_WITHIN	2	ST_WITHIN($10, $10)	conjunct	opaque	not owned	refused: Unsupported function 'ST_WITHIN'.	computed in Calcite
@@ -2362,82 +2408,82 @@ EXISTSNODE	2	EXISTSNODE($0, 'x')	comparand, a literal	opaque	not owned	refused: 
 EXISTSNODE	2	EXISTSNODE($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'EXISTSNODE'.	computed in Calcite
 EXISTSNODE	0		a connection's conversion				EXISTSNODE($, lit)
 EXISTSNODE	0		a connection's planning				=(EXISTSNODE($, lit), lit); EXISTSNODE($, lit)
-BOOL_AND	1	BOOL_AND($6)	aggregate, grouped				computed in process
+BOOL_AND	1	BOOL_AND($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BOOL_AND	0		a connection's conversion, aggregate, grouped				BOOL_AND($)
 BOOL_AND	0		a connection's planning, aggregate, grouped				BOOL_AND($)
-BOOL_AND	1	BOOL_AND($6)	aggregate, ungrouped				computed in process
+BOOL_AND	1	BOOL_AND($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BOOL_AND	0		a connection's conversion, aggregate, ungrouped				BOOL_AND($)
 BOOL_AND	0		a connection's planning, aggregate, ungrouped				BOOL_AND($)
-BOOL_OR	1	BOOL_OR($6)	aggregate, grouped				computed in process
+BOOL_OR	1	BOOL_OR($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BOOL_OR	0		a connection's conversion, aggregate, grouped				BOOL_OR($)
 BOOL_OR	0		a connection's planning, aggregate, grouped				BOOL_OR($)
-BOOL_OR	1	BOOL_OR($6)	aggregate, ungrouped				computed in process
+BOOL_OR	1	BOOL_OR($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BOOL_OR	0		a connection's conversion, aggregate, ungrouped				BOOL_OR($)
 BOOL_OR	0		a connection's planning, aggregate, ungrouped				BOOL_OR($)
-BOOLAND_AGG	1	BOOLAND_AGG($6)	aggregate, grouped				computed in process
+BOOLAND_AGG	1	BOOLAND_AGG($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BOOLAND_AGG	0		a connection's conversion, aggregate, grouped				BOOLAND_AGG($)
 BOOLAND_AGG	0		a connection's planning, aggregate, grouped				BOOLAND_AGG($)
-BOOLAND_AGG	1	BOOLAND_AGG($6)	aggregate, ungrouped				computed in process
+BOOLAND_AGG	1	BOOLAND_AGG($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BOOLAND_AGG	0		a connection's conversion, aggregate, ungrouped				BOOLAND_AGG($)
 BOOLAND_AGG	0		a connection's planning, aggregate, ungrouped				BOOLAND_AGG($)
-BOOLOR_AGG	1	BOOLOR_AGG($6)	aggregate, grouped				computed in process
+BOOLOR_AGG	1	BOOLOR_AGG($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BOOLOR_AGG	0		a connection's conversion, aggregate, grouped				BOOLOR_AGG($)
 BOOLOR_AGG	0		a connection's planning, aggregate, grouped				BOOLOR_AGG($)
-BOOLOR_AGG	1	BOOLOR_AGG($6)	aggregate, ungrouped				computed in process
+BOOLOR_AGG	1	BOOLOR_AGG($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BOOLOR_AGG	0		a connection's conversion, aggregate, ungrouped				BOOLOR_AGG($)
 BOOLOR_AGG	0		a connection's planning, aggregate, ungrouped				BOOLOR_AGG($)
-LOGICAL_AND	1	LOGICAL_AND($6)	aggregate, grouped				computed in process
+LOGICAL_AND	1	LOGICAL_AND($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 LOGICAL_AND	0		a connection's conversion, aggregate, grouped				LOGICAL_AND($)
 LOGICAL_AND	0		a connection's planning, aggregate, grouped				LOGICAL_AND($)
-LOGICAL_AND	1	LOGICAL_AND($6)	aggregate, ungrouped				computed in process
+LOGICAL_AND	1	LOGICAL_AND($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 LOGICAL_AND	0		a connection's conversion, aggregate, ungrouped				LOGICAL_AND($)
 LOGICAL_AND	0		a connection's planning, aggregate, ungrouped				LOGICAL_AND($)
-LOGICAL_OR	1	LOGICAL_OR($6)	aggregate, grouped				computed in process
+LOGICAL_OR	1	LOGICAL_OR($6)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 LOGICAL_OR	0		a connection's conversion, aggregate, grouped				LOGICAL_OR($)
 LOGICAL_OR	0		a connection's planning, aggregate, grouped				LOGICAL_OR($)
-LOGICAL_OR	1	LOGICAL_OR($6)	aggregate, ungrouped				computed in process
+LOGICAL_OR	1	LOGICAL_OR($6)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 LOGICAL_OR	0		a connection's conversion, aggregate, ungrouped				LOGICAL_OR($)
 LOGICAL_OR	0		a connection's planning, aggregate, ungrouped				LOGICAL_OR($)
-COUNTIF	1	COUNT() FILTER $6	aggregate, grouped				computed in process
+COUNTIF	1	COUNT() FILTER $6	aggregate, grouped				computed in Calcite: a FILTER clause, which the service has no form of
 COUNTIF	0		a connection's conversion, aggregate, grouped				COUNT() filtered; IS TRUE($)
 COUNTIF	0		a connection's planning, aggregate, grouped				COUNT() filtered; IS TRUE($)
-COUNTIF	1	COUNT() FILTER $6	aggregate, ungrouped				computed in process
+COUNTIF	1	COUNT() FILTER $6	aggregate, ungrouped				computed in Calcite: a FILTER clause, which the service has no form of
 COUNTIF	0		a connection's conversion, aggregate, ungrouped				COUNT() filtered; IS TRUE($)
 COUNTIF	0		a connection's planning, aggregate, ungrouped				COUNT() filtered; IS TRUE($)
-ARRAY_AGG	1	ARRAY_AGG($3)	aggregate, grouped				computed in process
+ARRAY_AGG	1	ARRAY_AGG($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ARRAY_AGG	0		a connection's conversion, aggregate, grouped				ARRAY_AGG($)
 ARRAY_AGG	0		a connection's planning, aggregate, grouped				ARRAY_AGG($)
-ARRAY_AGG	1	ARRAY_AGG($3)	aggregate, ungrouped				computed in process
+ARRAY_AGG	1	ARRAY_AGG($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ARRAY_AGG	0		a connection's conversion, aggregate, ungrouped				ARRAY_AGG($)
 ARRAY_AGG	0		a connection's planning, aggregate, ungrouped				ARRAY_AGG($)
-ARRAY_CONCAT_AGG	1	ARRAY_CONCAT_AGG($9)	aggregate, grouped				computed in process
+ARRAY_CONCAT_AGG	1	ARRAY_CONCAT_AGG($9)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 ARRAY_CONCAT_AGG	0		a connection's conversion, aggregate, grouped				ARRAY_CONCAT_AGG($)
 ARRAY_CONCAT_AGG	0		a connection's planning, aggregate, grouped				ARRAY_CONCAT_AGG($)
-ARRAY_CONCAT_AGG	1	ARRAY_CONCAT_AGG($9)	aggregate, ungrouped				computed in process
+ARRAY_CONCAT_AGG	1	ARRAY_CONCAT_AGG($9)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 ARRAY_CONCAT_AGG	0		a connection's conversion, aggregate, ungrouped				ARRAY_CONCAT_AGG($)
 ARRAY_CONCAT_AGG	0		a connection's planning, aggregate, ungrouped				ARRAY_CONCAT_AGG($)
-STRING_AGG	1	LISTAGG($0)	aggregate, grouped				computed in process
+STRING_AGG	1	LISTAGG($0)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 STRING_AGG	0		a connection's conversion, aggregate, grouped				LISTAGG($)
 STRING_AGG	0		a connection's planning, aggregate, grouped				LISTAGG($)
-STRING_AGG	1	LISTAGG($0)	aggregate, ungrouped				computed in process
+STRING_AGG	1	LISTAGG($0)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 STRING_AGG	0		a connection's conversion, aggregate, ungrouped				LISTAGG($)
 STRING_AGG	0		a connection's planning, aggregate, ungrouped				LISTAGG($)
-GROUP_CONCAT	1	LISTAGG($0)	aggregate, grouped				computed in process
+GROUP_CONCAT	1	LISTAGG($0)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 GROUP_CONCAT	0		a connection's conversion, aggregate, grouped				LISTAGG($)
 GROUP_CONCAT	0		a connection's planning, aggregate, grouped				LISTAGG($)
-GROUP_CONCAT	1	LISTAGG($0)	aggregate, ungrouped				computed in process
+GROUP_CONCAT	1	LISTAGG($0)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 GROUP_CONCAT	0		a connection's conversion, aggregate, ungrouped				LISTAGG($)
 GROUP_CONCAT	0		a connection's planning, aggregate, ungrouped				LISTAGG($)
-MAX_BY	2	MAX_BY($3, $4)	aggregate, grouped				computed in process
+MAX_BY	2	MAX_BY($3, $4)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 MAX_BY	0		a connection's conversion, aggregate, grouped				MAX_BY($, $)
 MAX_BY	0		a connection's planning, aggregate, grouped				MAX_BY($, $)
-MAX_BY	2	MAX_BY($3, $4)	aggregate, ungrouped				computed in process
+MAX_BY	2	MAX_BY($3, $4)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 MAX_BY	0		a connection's conversion, aggregate, ungrouped				MAX_BY($, $)
 MAX_BY	0		a connection's planning, aggregate, ungrouped				MAX_BY($, $)
-MIN_BY	2	MIN_BY($3, $4)	aggregate, grouped				computed in process
+MIN_BY	2	MIN_BY($3, $4)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 MIN_BY	0		a connection's conversion, aggregate, grouped				MIN_BY($, $)
 MIN_BY	0		a connection's planning, aggregate, grouped				MIN_BY($, $)
-MIN_BY	2	MIN_BY($3, $4)	aggregate, ungrouped				computed in process
+MIN_BY	2	MIN_BY($3, $4)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 MIN_BY	0		a connection's conversion, aggregate, ungrouped				MIN_BY($, $)
 MIN_BY	0		a connection's planning, aggregate, ungrouped				MIN_BY($, $)
 PERCENTILE_CONT#PERCENTILE_CONT2	0		window				computed in Calcite: the adapter has no window node
@@ -3094,16 +3140,16 @@ SAFE_ORDINAL	0		a connection's planning				=(SAFE_ORDINAL($, lit), lit); SAFE_OR
 <=>	2	<=>($0, 'x')	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 <=>	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "<= >" at line 1, column 1546.
 <=>	0		a connection's planning				
-BITAND_AGG	1	BITAND_AGG($3)	aggregate, grouped				computed in process
+BITAND_AGG	1	BITAND_AGG($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BITAND_AGG	0		a connection's conversion, aggregate, grouped				BITAND_AGG($)
 BITAND_AGG	0		a connection's planning, aggregate, grouped				BITAND_AGG($)
-BITAND_AGG	1	BITAND_AGG($3)	aggregate, ungrouped				computed in process
+BITAND_AGG	1	BITAND_AGG($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BITAND_AGG	0		a connection's conversion, aggregate, ungrouped				BITAND_AGG($)
 BITAND_AGG	0		a connection's planning, aggregate, ungrouped				BITAND_AGG($)
-BITOR_AGG	1	BITOR_AGG($3)	aggregate, grouped				computed in process
+BITOR_AGG	1	BITOR_AGG($3)	aggregate, grouped				computed in Calcite: an aggregate the rule does not read
 BITOR_AGG	0		a connection's conversion, aggregate, grouped				BITOR_AGG($)
 BITOR_AGG	0		a connection's planning, aggregate, grouped				BITOR_AGG($)
-BITOR_AGG	1	BITOR_AGG($3)	aggregate, ungrouped				computed in process
+BITOR_AGG	1	BITOR_AGG($3)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 BITOR_AGG	0		a connection's conversion, aggregate, ungrouped				BITOR_AGG($)
 BITOR_AGG	0		a connection's planning, aggregate, ungrouped				BITOR_AGG($)
 BIT_LENGTH	1	BIT_LENGTH($0)	comparand, a literal	opaque	not owned	refused: Unsupported function 'BIT_LENGTH'.	computed in Calcite
@@ -3740,16 +3786,16 @@ CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	0		a connection's planning				CLR_S
 CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	2	CLR_ST_GEOG_POLYFROMWKB($21, 1)	IS NULL	opaque	not owned	refused: Unsupported function 'CLR_ST_GEOG_POLYFROMWKB'.	computed in Calcite
 CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	0		a connection's conversion				CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid($, lit)
 CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	0		a connection's planning				CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid(CAST($), lit)
-AGG_M2M	1	AGG_M2M($3)	aggregate, grouped, a call no connection delivers				computed in process
+AGG_M2M	1	AGG_M2M($3)	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 AGG_M2M	0		a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2M(<NUMERIC>)
 AGG_M2M	0		a connection's planning, aggregate, grouped				
-AGG_M2M	1	AGG_M2M($3)	aggregate, ungrouped, a call no connection delivers				computed in process
+AGG_M2M	1	AGG_M2M($3)	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 AGG_M2M	0		a connection's conversion, aggregate, ungrouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2M(<NUMERIC>)
 AGG_M2M	0		a connection's planning, aggregate, ungrouped				
-AGG_M2V	1	AGG_M2V($3)	aggregate, grouped, a call no connection delivers				computed in process
+AGG_M2V	1	AGG_M2V($3)	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 AGG_M2V	0		a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2V(<NUMERIC>)
 AGG_M2V	0		a connection's planning, aggregate, grouped				
-AGG_M2V	1	AGG_M2V($3)	aggregate, ungrouped, a call no connection delivers				computed in process
+AGG_M2V	1	AGG_M2V($3)	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read
 AGG_M2V	0		a connection's conversion, aggregate, ungrouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2V(<NUMERIC>)
 AGG_M2V	0		a connection's planning, aggregate, ungrouped				
 $ANONYMOUS_ROW	2	ROW($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'ROW'.	computed in Calcite

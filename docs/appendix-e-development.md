@@ -291,7 +291,8 @@ change moves a line, so a commit shows every decision it changes:
 
 - `OperatorCompletenessTests.EveryOperatorCalciteHoldsIsDecidedByTheGraph` places what a connection delivers of the
   calls each operator's own checker admits, for every operator Calcite holds, as a filter places a call, and records
-  what the loader, the rendering graph and the translator decide, beside what the connection's conversion and planning
+  what the loader, the rendering graph and the translator decide, and for an aggregate what its rule decides of each
+  call planning chose, over the row the statement reads, beside what the connection's conversion and planning
   wrote: `operator-decisions.tsv` on every run, and `operator-decisions-full.tsv`, every call at every position, where
   `COSMOS_PARTITION_GATE=1`. The full probe takes about 40 to 50 minutes in Release.
 - `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every call of every expression a chosen plan holds, a ranked

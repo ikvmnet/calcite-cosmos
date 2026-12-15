@@ -75,6 +75,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         readonly HashSet<string> _readers;
         readonly List<string> _readings;
         readonly Dictionary<string, int> _ordinals;
+        readonly org.apache.calcite.rel.type.RelDataType _row;
 
         OperatorConnection(string? fun, CosmosReasoning reasoning)
         {
@@ -113,7 +114,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 command.ExecuteScalar();
             }
 
-            var readings = Walk(_converted[0]).OfType<Project>().First(p => p.getInput() is TableScan).getProjects().toArray().Cast<RexNode>().ToList();
+            var derived = Walk(_converted[0]).OfType<Project>().First(p => p.getInput() is TableScan);
+            _row = derived.getRowType();
+            var readings = derived.getProjects().toArray().Cast<RexNode>().ToList();
             _readings = [.. readings.Select(e => e.toString())];
             _ordinals = new(StringComparer.Ordinal);
             for (var ordinal = 0; ordinal < readings.Count; ordinal++)
@@ -466,16 +469,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             var sql = Statement(probe, call, grouped, modifier);
             if (sql.StartsWith(OperatorDelivery.NoSql, StringComparison.Ordinal))
-                return new OperatorDelivery(sql, "", "");
+                return new OperatorDelivery(sql, "", "") { Input = _row };
 
-            var (failure, weakened) = Explain(sql);
+            var heard = new OccurrenceRecorder();
+            var (failure, weakened) = Explain(sql, heard);
             if (_converted.Count == 0)
-                return new OperatorDelivery(sql, "fails to convert: " + failure, "");
+                return new OperatorDelivery(sql, "fails to convert: " + failure, "") { Input = _row };
 
             var nodes = Walk(_converted[0]).ToList();
             var aggregates = nodes.OfType<Aggregate>().SelectMany(a => a.getAggCallList().toArray().Cast<AggregateCall>().Select(c => Rebase(c, a.getInput()))).OfType<AggregateCall>().ToList();
+            var told = heard.Heard.Where(h => h.Site == CosmosOccurrenceCapture.Aggregate).ToList();
+            var planning = _chosen.Nodes.OfType<Aggregate>().SelectMany(a => a.getAggCallList().toArray().Cast<AggregateCall>()
+                .Select(c => (Rebase(c, a.getInput()), Shape(c), a is Apache.Calcite.Cosmos.Adapter.Rel.CosmosRel, told.LastOrDefault(h => h.Digest == c.toString())?.Reason))).ToList();
             var planned = _chosen.Nodes.Count > 0 ? Shapes(_chosen.Nodes, _readers, weakened) : "fails to plan: " + failure;
-            return new OperatorDelivery(sql, Shapes(nodes, _readers, new HashSet<string>()), planned) { Aggregates = aggregates };
+            return new OperatorDelivery(sql, Shapes(nodes, _readers, new HashSet<string>()), planned) { Aggregates = aggregates, Planning = planning, Input = _row };
         }
 
         /// <summary>
@@ -483,13 +490,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// and the templates of the conjuncts of every weakening the split pushed, which planning's shapes leave out of a
         /// pushed filter.
         /// </summary>
-        (string? Failure, IReadOnlySet<string> Weakened) Explain(string sql)
+        (string? Failure, IReadOnlySet<string> Weakened) Explain(string sql, OccurrenceRecorder? heard = null)
         {
             _converted.Clear();
             _chosen.Clear();
             string? failure = null;
             var rendering = new RenderingRecorder();
             using (rendering.Arm())
+            using (heard?.Arm())
             using (org.apache.calcite.runtime.Hook.CONVERTED.addThread(new Converted(_converted)))
             using (org.apache.calcite.runtime.Hook.PLANNER.addThread(_chosen))
             {
@@ -539,8 +547,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     return failed ? null : (RexNode)result;
                 }
 
+                case Calc calc:
+                {
+                    var program = calc.getProgram();
+                    var projects = program.getProjectList().toArray().Cast<RexLocalRef>().Select(p => program.expandLocalRef(p)).ToList();
+                    var rebased = new RexNode?[projects.Count];
+                    var failed = false;
+                    var result = expression.accept(new Substitute(i =>
+                    {
+                        if (failed)
+                            return null;
+
+                        var at = rebased[i] ??= Rebase(projects[i], calc.getInput());
+                        failed |= at is null;
+                        return at;
+                    }));
+                    return failed ? null : (RexNode)result;
+                }
+
                 case Filter filter:
                     return Rebase(expression, filter.getInput());
+                case org.apache.calcite.rel.convert.Converter converter:
+                    return Rebase(expression, converter.getInput());
+                case org.apache.calcite.plan.volcano.RelSubset subset when (subset.getBest() ?? subset.getOriginal()) is { } chosen:
+                    return Rebase(expression, chosen);
                 case TableScan:
                 {
                     var failed = false;
@@ -638,14 +668,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 foreach (var expression in top.Expressions.Where(e => readers.Contains(e.toString()) == false))
                     shapes.Add(Template(expression, readers));
                 if (node is Aggregate aggregate)
-                    foreach (var call in aggregate.getAggCallList().toArray().Cast<AggregateCall>())
-                        shapes.Add(CosmosOperatorKey.Of(call.getAggregation()) + "(" + string.Join(", ", Enumerable.Repeat("$", call.getArgList().size())) + ")"
-                            + (call.isDistinct() ? " distinct" : "") + (call.filterArg >= 0 ? " filtered" : "") + (call.distinctKeys is null ? "" : " within distinct")
-                            + (call.getCollation().getFieldCollations().isEmpty() ? "" : " ordered"));
+                    shapes.UnionWith(aggregate.getAggCallList().toArray().Cast<AggregateCall>().Select(Shape));
             }
 
             return shapes.Count > 0 ? string.Join("; ", shapes) : OperatorDelivery.NoCall;
         }
+
+        /// <summary>An aggregate call as a template: its key over a field for each argument, and its modifiers.</summary>
+        static string Shape(AggregateCall call) =>
+            CosmosOperatorKey.Of(call.getAggregation()) + "(" + string.Join(", ", Enumerable.Repeat("$", call.getArgList().size())) + ")"
+            + (call.isDistinct() ? " distinct" : "") + (call.filterArg >= 0 ? " filtered" : "") + (call.distinctKeys is null ? "" : " within distinct")
+            + (call.getCollation().getFieldCollations().isEmpty() ? "" : " ordered");
 
         /// <summary>An expression as a template over operator keys: a field or a reading <c>$</c>, a literal <c>lit</c>, a parameter <c>?</c>.</summary>
         public static string Template(RexNode node, IReadOnlySet<string> readers) => node switch

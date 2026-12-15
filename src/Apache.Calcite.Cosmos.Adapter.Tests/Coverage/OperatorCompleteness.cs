@@ -65,6 +65,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>What a position says of a call placed as built, whose statement the probe's own writer could not write, so that no connection was asked.</summary>
         public const string Unwritten = ", a call the probe wrote no statement of";
 
+        /// <summary>What a position says of an aggregate call conversion wrote, asked where planning chose no aggregate call.</summary>
+        public const string Converted = ", conversion's call";
+
+        /// <summary>What a position says of an aggregate call planning wrote over an expression the probe's row does not hold, which is not asked.</summary>
+        public const string Computed = ", a call planning writes over an expression the probe's row does not hold";
+
         /// <summary>The mark of a call placed as built: whether a connection was asked, by what its delivery says.</summary>
         static string MarkOf(OperatorDelivery delivery) => delivery.Unwritten ? Unwritten : Undelivered;
 
@@ -320,10 +326,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// An aggregate's samples, delivered grouped and ungrouped, each delivered call asked of <c>CosmosAggregate.CanImplement</c>:
-        /// its first at the pull request's size, and at the gate each with every modifier beside it (<see cref="Modified"/>).
-        /// A sample whose statement delivers no call the probe's row reads is asked as built and marked <see cref="Undelivered"/>,
-        /// or <see cref="Unwritten"/> where the probe could not write its statement.
+        /// An aggregate's samples, delivered grouped and ungrouped, each call planning chose asked of <c>CosmosAggregate.CanImplement</c>
+        /// over the row the statement reads, as the connection's derived table types it: its first at the pull request's size,
+        /// and at the gate each with every modifier beside it (<see cref="Modified"/>). Where planning chose no aggregate call,
+        /// conversion's calls are asked and marked <see cref="Converted"/>; where conversion wrote none either, the
+        /// sample is asked as built and marked <see cref="Undelivered"/>, or <see cref="Unwritten"/> where the probe could not
+        /// write its statement. A call planning wrote over an expression the row does not hold is marked <see cref="Computed"/>,
+        /// with what planning chose for it and the aggregate rule's refusal as planning heard it, or that the rule asked none.
         /// </summary>
         static IEnumerable<Placed> Aggregates(OperatorProbe probe, OperatorConnection.Pool? pool, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries,
             string key, SqlAggFunction aggregate, IReadOnlyList<CosmosReading> readings, bool full)
@@ -335,26 +344,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 yield break;
             }
 
-            var input = probe.InputRowType();
             var asked = (full ? samples.SelectMany(Modified) : [("", samples[0])]).SelectMany(m => new[] { true, false }.Select(grouped => (m.Item1, m.Item2, grouped)));
             foreach (var (modifier, call, grouped) in asked)
             {
                 var delivery = pool is not null ? pool.Deliver(aggregate, call, grouped, modifier) : deliveries![key][grouped ? 1 : 0];
                 var position = (grouped ? "aggregate, grouped" : "aggregate, ungrouped") + modifier;
-                var placed = delivery.Aggregates.Count > 0 ? delivery.Aggregates.Select(c => (Call: c, Mark: "")) : [(Call: call, Mark: MarkOf(delivery))];
-                foreach (var (made, mark) in placed)
+                var placed = delivery.Planning.Count > 0 ? delivery.Planning.Select(p => (p.Call, p.Written, p.Pushed, p.Refusal, Mark: p.Call is null ? Computed : ""))
+                    : delivery.Aggregates.Count > 0 ? delivery.Aggregates.Select(c => ((AggregateCall?)c, c.toString(), false, (string?)null, Mark: Converted))
+                    : [((AggregateCall?)call, call.toString(), false, (string?)null, Mark: MarkOf(delivery))];
+                foreach (var (made, written, pushed, told, mark) in placed)
                 {
                     string decision;
                     try
                     {
-                        decision = CosmosAggregate.CanImplement(made, input, OperatorProbe.Paths, readings, OperatorProbe.Facts, grouped, CosmosServiceTarget.Azure) ? OccurrenceCensus.Pushed : "computed in process";
+                        decision = made is null ? pushed ? OccurrenceCensus.Pushed : OccurrenceCensus.ComputedInCalcite + ": " + (told ?? OccurrenceCensus.NotAsked)
+                            : CosmosAggregate.RefusalOf(made, delivery.Input ?? throw new InvalidOperationException("the delivery holds no row"), OperatorProbe.Paths, readings, OperatorProbe.Facts, grouped, CosmosServiceTarget.Azure) is { } refusal
+                            ? OccurrenceCensus.ComputedInCalcite + ": " + refusal
+                            : OccurrenceCensus.Pushed;
                     }
                     catch (Exception e)
                     {
                         decision = "throws: " + e.GetType().Name + ": " + e.Message;
                     }
 
-                    yield return new(key, call.getArgList().size(), made.toString(), position + mark, "", "", "", decision);
+                    yield return new(key, call.getArgList().size(), made?.toString() ?? written, position + mark, "", "", "", decision);
                 }
 
                 foreach (var line in Delivery(key, ", " + position, delivery))

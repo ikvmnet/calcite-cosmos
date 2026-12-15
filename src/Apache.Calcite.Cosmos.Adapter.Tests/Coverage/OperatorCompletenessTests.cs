@@ -60,6 +60,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// The probe asks an aggregate call as planning chose it, over the row its statement reads, where every reading is
+        /// nullable as its expression is: <c>SUM</c>, <c>$SUM0</c>, <c>AVG</c>, <c>COUNT</c>, <c>MIN</c> and <c>MAX</c>,
+        /// grouped and not, read pushed exactly where the connection's planning chose the adapter's aggregate.
+        /// </summary>
+        [Fact]
+        public void AnAggregateIsAskedAsAConnectionPlansIt()
+        {
+            var deliveries = OperatorConnection.Deliveries.Value;
+            var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();
+            foreach (var key in new[] { "SUM", "$SUM0", "AVG", "COUNT", "MIN", "MAX" })
+                foreach (var (delivery, grouped) in deliveries[key].Select((d, i) => (d, i == 1)))
+                {
+                    delivery.Planning.Should().NotBeEmpty(key).And.OnlyContain(p => p.Call != null, key);
+                    var admitted = delivery.Planning.All(p => Apache.Calcite.Cosmos.Adapter.Rel.CosmosAggregate.RefusalOf(p.Call!, delivery.Input!, OperatorProbe.Paths, readings, OperatorProbe.Facts, grouped, Apache.Calcite.Cosmos.Adapter.Metadata.CosmosServiceTarget.Azure) is null);
+                    admitted.Should().Be(delivery.Planning.All(p => p.Pushed), $"{key}, {(grouped ? "grouped" : "ungrouped")}: {delivery.Planned}");
+                }
+        }
+
+        /// <summary>
         /// The measurement list is the one the crossing computes, and every row names what its candidates need rows of: a
         /// candidate whose write names no function, the value itself or a bound value, needs rows of the value as stored.
         /// </summary>

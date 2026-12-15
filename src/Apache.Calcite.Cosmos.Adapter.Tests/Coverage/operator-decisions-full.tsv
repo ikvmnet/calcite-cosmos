@@ -201,16 +201,16 @@ $HISTOGRAM	a connection's planning, aggregate, ungrouped, distinct				fails to p
 $HISTOGRAM	a connection's planning, aggregate, ungrouped, filtered				fails to plan: CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].	3
 $HISTOGRAM	a connection's planning, aggregate, ungrouped, ordered					3
 $HISTOGRAM	a connection's planning, aggregate, ungrouped, within distinct					3
-$HISTOGRAM	aggregate, grouped				computed in process	3
-$HISTOGRAM	aggregate, grouped, distinct				computed in process	3
-$HISTOGRAM	aggregate, grouped, filtered				computed in process	3
-$HISTOGRAM	aggregate, grouped, ordered, a call no connection delivers				computed in process	3
-$HISTOGRAM	aggregate, grouped, within distinct, a call no connection delivers				computed in process	3
-$HISTOGRAM	aggregate, ungrouped				computed in process	3
-$HISTOGRAM	aggregate, ungrouped, distinct				computed in process	3
-$HISTOGRAM	aggregate, ungrouped, filtered				computed in process	3
-$HISTOGRAM	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	3
-$HISTOGRAM	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	3
+$HISTOGRAM	aggregate, grouped, conversion's call				computed in Calcite: an aggregate the rule does not read	3
+$HISTOGRAM	aggregate, grouped, distinct, conversion's call				computed in Calcite: a DISTINCT aggregate, which the service has no form of	3
+$HISTOGRAM	aggregate, grouped, filtered, conversion's call				computed in Calcite: a FILTER clause, which the service has no form of	3
+$HISTOGRAM	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	3
+$HISTOGRAM	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	3
+$HISTOGRAM	aggregate, ungrouped, conversion's call				computed in Calcite: an aggregate the rule does not read	3
+$HISTOGRAM	aggregate, ungrouped, distinct, conversion's call				computed in Calcite: a DISTINCT aggregate, which the service has no form of	3
+$HISTOGRAM	aggregate, ungrouped, filtered, conversion's call				computed in Calcite: a FILTER clause, which the service has no form of	3
+$HISTOGRAM	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	3
+$HISTOGRAM	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	3
 $HISTOGRAM_FIRST_VALUE	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	9
 $HISTOGRAM_FIRST_VALUE	IS NULL	opaque	not owned	refused: Unsupported function '$HISTOGRAM_FIRST_VALUE'.	computed in Calcite	38
 $HISTOGRAM_FIRST_VALUE	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function '$HISTOGRAM_FIRST_VALUE'.	computed in Calcite	12
@@ -471,16 +471,16 @@ $SUM0	a connection's planning, aggregate, ungrouped, distinct				$SUM0($)	2
 $SUM0	a connection's planning, aggregate, ungrouped, filtered				$SUM0($) filtered; IS TRUE($)	2
 $SUM0	a connection's planning, aggregate, ungrouped, ordered					2
 $SUM0	a connection's planning, aggregate, ungrouped, within distinct					2
-$SUM0	aggregate, grouped				pushed	2
-$SUM0	aggregate, grouped, distinct				computed in process	2
-$SUM0	aggregate, grouped, filtered				computed in process	2
-$SUM0	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-$SUM0	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-$SUM0	aggregate, ungrouped				computed in process	2
-$SUM0	aggregate, ungrouped, distinct				computed in process	2
-$SUM0	aggregate, ungrouped, filtered				computed in process	2
-$SUM0	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-$SUM0	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+$SUM0	aggregate, grouped				computed in Calcite: a $SUM0 with a grouping	2
+$SUM0	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+$SUM0	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+$SUM0	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+$SUM0	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+$SUM0	aggregate, ungrouped				computed in Calcite: a $SUM0 of a nullable argument	2
+$SUM0	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+$SUM0	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+$SUM0	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+$SUM0	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 $THROW_UNLESS	CASE arm, Neg, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$THROW_UNLESS'.	computed in Calcite	5
 $THROW_UNLESS	CASE arm, Pos, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$THROW_UNLESS'.	computed in Calcite	5
 $THROW_UNLESS	CASE condition, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$THROW_UNLESS'.	computed in Calcite	5
@@ -2706,16 +2706,16 @@ AGG_M2M	a connection's planning, aggregate, ungrouped, distinct					8
 AGG_M2M	a connection's planning, aggregate, ungrouped, filtered					8
 AGG_M2M	a connection's planning, aggregate, ungrouped, ordered					8
 AGG_M2M	a connection's planning, aggregate, ungrouped, within distinct					8
-AGG_M2M	aggregate, grouped, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, grouped, distinct, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, grouped, filtered, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, ungrouped, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, ungrouped, distinct, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, ungrouped, filtered, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-AGG_M2M	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+AGG_M2M	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	8
+AGG_M2M	aggregate, grouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	8
+AGG_M2M	aggregate, grouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	8
+AGG_M2M	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+AGG_M2M	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+AGG_M2M	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	8
+AGG_M2M	aggregate, ungrouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	8
+AGG_M2M	aggregate, ungrouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	8
+AGG_M2M	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+AGG_M2M	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 AGG_M2V	a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2V(<BOOLEAN>)	1
 AGG_M2V	a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2V(<CHARACTER>)	1
 AGG_M2V	a connection's conversion, aggregate, grouped				fails to convert: SqlValidatorException: No match found for function signature AGG_M2V(<DATE>)	1
@@ -2774,16 +2774,16 @@ AGG_M2V	a connection's planning, aggregate, ungrouped, distinct					8
 AGG_M2V	a connection's planning, aggregate, ungrouped, filtered					8
 AGG_M2V	a connection's planning, aggregate, ungrouped, ordered					8
 AGG_M2V	a connection's planning, aggregate, ungrouped, within distinct					8
-AGG_M2V	aggregate, grouped, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, grouped, distinct, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, grouped, filtered, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, ungrouped, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, ungrouped, distinct, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, ungrouped, filtered, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-AGG_M2V	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+AGG_M2V	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	8
+AGG_M2V	aggregate, grouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	8
+AGG_M2V	aggregate, grouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	8
+AGG_M2V	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+AGG_M2V	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+AGG_M2V	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	8
+AGG_M2V	aggregate, ungrouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	8
+AGG_M2V	aggregate, ungrouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	8
+AGG_M2V	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+AGG_M2V	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 AND	CASE arm, Neg	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	2
 AND	CASE arm, Neg	opaque	not owned	written	written by the translator	1
 AND	CASE arm, Neg	read	proved	not asked	sent	3
@@ -2870,16 +2870,20 @@ ANY_VALUE	a connection's planning, aggregate, ungrouped, filtered				ANY_VALUE($
 ANY_VALUE	a connection's planning, aggregate, ungrouped, filtered				ANY_VALUE($) filtered; IS TRUE($); JSON_VALUE($, lit)	2
 ANY_VALUE	a connection's planning, aggregate, ungrouped, ordered					8
 ANY_VALUE	a connection's planning, aggregate, ungrouped, within distinct					8
-ANY_VALUE	aggregate, grouped				computed in process	8
-ANY_VALUE	aggregate, grouped, distinct				computed in process	8
-ANY_VALUE	aggregate, grouped, filtered				computed in process	8
-ANY_VALUE	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-ANY_VALUE	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-ANY_VALUE	aggregate, ungrouped				computed in process	8
-ANY_VALUE	aggregate, ungrouped, distinct				computed in process	8
-ANY_VALUE	aggregate, ungrouped, filtered				computed in process	8
-ANY_VALUE	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-ANY_VALUE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+ANY_VALUE	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+ANY_VALUE	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+ANY_VALUE	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	6
+ANY_VALUE	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+ANY_VALUE	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ANY_VALUE	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ANY_VALUE	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ANY_VALUE	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+ANY_VALUE	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+ANY_VALUE	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	8
+ANY_VALUE	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ANY_VALUE	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ANY_VALUE	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ANY_VALUE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 APPROX_COUNT_DISTINCT	a connection's conversion, aggregate, grouped				COUNT($) distinct	8
 APPROX_COUNT_DISTINCT	a connection's conversion, aggregate, grouped				COUNT($, $) distinct	8
 APPROX_COUNT_DISTINCT	a connection's conversion, aggregate, grouped				COUNT($, $, $) distinct	8
@@ -3108,16 +3112,18 @@ APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered			
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, ordered					80
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, within distinct					80
-APPROX_COUNT_DISTINCT	aggregate, grouped				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, grouped, distinct				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, grouped, filtered				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, grouped, ordered, a call no connection delivers				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, grouped, within distinct, a call no connection delivers				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, ungrouped				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, ungrouped, distinct				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, ungrouped, filtered				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	80
-APPROX_COUNT_DISTINCT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	80
+APPROX_COUNT_DISTINCT	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	70
+APPROX_COUNT_DISTINCT	aggregate, grouped, conversion's call				computed in Calcite: a DISTINCT aggregate, which the service has no form of	10
+APPROX_COUNT_DISTINCT	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	70
+APPROX_COUNT_DISTINCT	aggregate, grouped, distinct, conversion's call				computed in Calcite: a DISTINCT aggregate, which the service has no form of	10
+APPROX_COUNT_DISTINCT	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	80
+APPROX_COUNT_DISTINCT	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	80
+APPROX_COUNT_DISTINCT	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	80
+APPROX_COUNT_DISTINCT	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	80
+APPROX_COUNT_DISTINCT	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	80
+APPROX_COUNT_DISTINCT	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	80
+APPROX_COUNT_DISTINCT	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	80
+APPROX_COUNT_DISTINCT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	80
 ARG_MAX	a connection's conversion, aggregate, grouped				ARG_MAX($, $)	8
 ARG_MAX	a connection's conversion, aggregate, grouped, distinct				ARG_MAX($, $) distinct	8
 ARG_MAX	a connection's conversion, aggregate, grouped, filtered				ARG_MAX($, $) filtered; IS TRUE($)	8
@@ -3144,16 +3150,19 @@ ARG_MAX	a connection's planning, aggregate, ungrouped, filtered				ARG_MAX($, $)
 ARG_MAX	a connection's planning, aggregate, ungrouped, filtered				ARG_MAX($, $) filtered; IS TRUE($); JSON_VALUE($, lit)	2
 ARG_MAX	a connection's planning, aggregate, ungrouped, ordered					8
 ARG_MAX	a connection's planning, aggregate, ungrouped, within distinct					8
-ARG_MAX	aggregate, grouped				computed in process	8
-ARG_MAX	aggregate, grouped, distinct				computed in process	8
-ARG_MAX	aggregate, grouped, filtered				computed in process	8
-ARG_MAX	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-ARG_MAX	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-ARG_MAX	aggregate, ungrouped				computed in process	8
-ARG_MAX	aggregate, ungrouped, distinct				computed in process	8
-ARG_MAX	aggregate, ungrouped, filtered				computed in process	8
-ARG_MAX	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-ARG_MAX	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+ARG_MAX	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+ARG_MAX	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+ARG_MAX	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+ARG_MAX	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ARG_MAX	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ARG_MAX	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ARG_MAX	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+ARG_MAX	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+ARG_MAX	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+ARG_MAX	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ARG_MAX	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ARG_MAX	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ARG_MAX	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 ARG_MIN	a connection's conversion, aggregate, grouped				ARG_MIN($, $)	8
 ARG_MIN	a connection's conversion, aggregate, grouped, distinct				ARG_MIN($, $) distinct	8
 ARG_MIN	a connection's conversion, aggregate, grouped, filtered				ARG_MIN($, $) filtered; IS TRUE($)	8
@@ -3180,16 +3189,19 @@ ARG_MIN	a connection's planning, aggregate, ungrouped, filtered				ARG_MIN($, $)
 ARG_MIN	a connection's planning, aggregate, ungrouped, filtered				ARG_MIN($, $) filtered; IS TRUE($); JSON_VALUE($, lit)	2
 ARG_MIN	a connection's planning, aggregate, ungrouped, ordered					8
 ARG_MIN	a connection's planning, aggregate, ungrouped, within distinct					8
-ARG_MIN	aggregate, grouped				computed in process	8
-ARG_MIN	aggregate, grouped, distinct				computed in process	8
-ARG_MIN	aggregate, grouped, filtered				computed in process	8
-ARG_MIN	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-ARG_MIN	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-ARG_MIN	aggregate, ungrouped				computed in process	8
-ARG_MIN	aggregate, ungrouped, distinct				computed in process	8
-ARG_MIN	aggregate, ungrouped, filtered				computed in process	8
-ARG_MIN	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-ARG_MIN	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+ARG_MIN	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+ARG_MIN	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+ARG_MIN	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+ARG_MIN	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ARG_MIN	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ARG_MIN	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ARG_MIN	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+ARG_MIN	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+ARG_MIN	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+ARG_MIN	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ARG_MIN	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ARG_MIN	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ARG_MIN	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 ARRAY#ARRAY	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY'.	computed in Calcite	191
 ARRAY#ARRAY	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'ARRAY'.	computed in Calcite	21
 ARRAY#ARRAY	a connection's conversion				ARRAY#ARRAY($)	16
@@ -3535,16 +3547,19 @@ ARRAY_AGG	a connection's planning, aggregate, ungrouped, filtered				ARRAY_AGG($
 ARRAY_AGG	a connection's planning, aggregate, ungrouped, filtered				ARRAY_AGG($) filtered; IS TRUE($); JSON_VALUE($, lit)	2
 ARRAY_AGG	a connection's planning, aggregate, ungrouped, ordered					8
 ARRAY_AGG	a connection's planning, aggregate, ungrouped, within distinct					8
-ARRAY_AGG	aggregate, grouped				computed in process	8
-ARRAY_AGG	aggregate, grouped, distinct				computed in process	8
-ARRAY_AGG	aggregate, grouped, filtered				computed in process	8
-ARRAY_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-ARRAY_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-ARRAY_AGG	aggregate, ungrouped				computed in process	8
-ARRAY_AGG	aggregate, ungrouped, distinct				computed in process	8
-ARRAY_AGG	aggregate, ungrouped, filtered				computed in process	8
-ARRAY_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-ARRAY_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+ARRAY_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+ARRAY_AGG	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+ARRAY_AGG	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+ARRAY_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ARRAY_AGG	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ARRAY_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ARRAY_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+ARRAY_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+ARRAY_AGG	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+ARRAY_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+ARRAY_AGG	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+ARRAY_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+ARRAY_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 ARRAY_APPEND	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY_APPEND'.	computed in Calcite	5
 ARRAY_APPEND	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'ARRAY_APPEND'.	computed in Calcite	2
 ARRAY_APPEND	a connection's conversion				ARRAY_APPEND(ARRAY#ARRAY_VALUE_CONSTRUCTOR(CAST(lit)), ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
@@ -3694,16 +3709,16 @@ ARRAY_CONCAT_AGG	a connection's planning, aggregate, ungrouped, distinct				ARRA
 ARRAY_CONCAT_AGG	a connection's planning, aggregate, ungrouped, filtered				ARRAY_CONCAT_AGG($) filtered; IS TRUE($)	1
 ARRAY_CONCAT_AGG	a connection's planning, aggregate, ungrouped, ordered					1
 ARRAY_CONCAT_AGG	a connection's planning, aggregate, ungrouped, within distinct					1
-ARRAY_CONCAT_AGG	aggregate, grouped				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, grouped, distinct				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, grouped, filtered				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, ungrouped				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, ungrouped, distinct				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, ungrouped, filtered				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-ARRAY_CONCAT_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+ARRAY_CONCAT_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+ARRAY_CONCAT_AGG	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ARRAY_CONCAT_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ARRAY_CONCAT_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ARRAY_CONCAT_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+ARRAY_CONCAT_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+ARRAY_CONCAT_AGG	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ARRAY_CONCAT_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ARRAY_CONCAT_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ARRAY_CONCAT_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 ARRAY_CONTAINS	CASE arm, Neg	opaque	not owned	refused: Unsupported function 'ARRAY_CONTAINS'.	computed in Calcite	5
 ARRAY_CONTAINS	CASE arm, Neg, a call no connection delivers	opaque	not owned	refused: Unsupported function 'ARRAY_CONTAINS'.	computed in Calcite	2
 ARRAY_CONTAINS	CASE arm, Pos	opaque	not owned	refused: Unsupported function 'ARRAY_CONTAINS'.	computed in Calcite	5
@@ -4498,18 +4513,18 @@ AVG	a connection's planning, aggregate, ungrouped, filtered				$SUM0($) filtered
 AVG	a connection's planning, aggregate, ungrouped, filtered				$SUM0($) filtered; CAST(/#DIVIDE(CASE(=($, lit), lit, $), $)); COUNT($) filtered; IS TRUE($)	1
 AVG	a connection's planning, aggregate, ungrouped, ordered					2
 AVG	a connection's planning, aggregate, ungrouped, within distinct					2
-AVG	aggregate, grouped				computed in process	1
-AVG	aggregate, grouped				pushed	1
-AVG	aggregate, grouped, distinct				computed in process	2
-AVG	aggregate, grouped, filtered				computed in process	2
-AVG	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-AVG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-AVG	aggregate, ungrouped				computed in process	1
-AVG	aggregate, ungrouped				pushed	1
-AVG	aggregate, ungrouped, distinct				computed in process	2
-AVG	aggregate, ungrouped, filtered				computed in process	2
-AVG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-AVG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+AVG	aggregate, grouped				computed in Calcite: a $SUM0 with a grouping	2
+AVG	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+AVG	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+AVG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+AVG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+AVG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+AVG	aggregate, ungrouped				computed in Calcite: a $SUM0 of a nullable argument	2
+AVG	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+AVG	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+AVG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+AVG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+AVG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 BASE64	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 BASE64	IS NULL	opaque	not owned	refused: Unsupported function 'BASE64'.	computed in Calcite	18
 BASE64	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'BASE64'.	computed in Calcite	5
@@ -5078,16 +5093,16 @@ BITAND_AGG	a connection's planning, aggregate, ungrouped, distinct				BITAND_AGG
 BITAND_AGG	a connection's planning, aggregate, ungrouped, filtered				BITAND_AGG($) filtered; IS TRUE($)	1
 BITAND_AGG	a connection's planning, aggregate, ungrouped, ordered					1
 BITAND_AGG	a connection's planning, aggregate, ungrouped, within distinct					1
-BITAND_AGG	aggregate, grouped				computed in process	1
-BITAND_AGG	aggregate, grouped, distinct				computed in process	1
-BITAND_AGG	aggregate, grouped, filtered				computed in process	1
-BITAND_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BITAND_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BITAND_AGG	aggregate, ungrouped				computed in process	1
-BITAND_AGG	aggregate, ungrouped, distinct				computed in process	1
-BITAND_AGG	aggregate, ungrouped, filtered				computed in process	1
-BITAND_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BITAND_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BITAND_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BITAND_AGG	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BITAND_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BITAND_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BITAND_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BITAND_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BITAND_AGG	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BITAND_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BITAND_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BITAND_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BITCOUNT	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	8
 BITCOUNT	IS NULL	opaque	not owned	refused: Unsupported function 'BITCOUNT'.	computed in Calcite	18
 BITCOUNT	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'BITCOUNT'.	computed in Calcite	7
@@ -5213,16 +5228,16 @@ BITOR_AGG	a connection's planning, aggregate, ungrouped, distinct				BITOR_AGG($
 BITOR_AGG	a connection's planning, aggregate, ungrouped, filtered				BITOR_AGG($) filtered; IS TRUE($)	1
 BITOR_AGG	a connection's planning, aggregate, ungrouped, ordered					1
 BITOR_AGG	a connection's planning, aggregate, ungrouped, within distinct					1
-BITOR_AGG	aggregate, grouped				computed in process	1
-BITOR_AGG	aggregate, grouped, distinct				computed in process	1
-BITOR_AGG	aggregate, grouped, filtered				computed in process	1
-BITOR_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BITOR_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BITOR_AGG	aggregate, ungrouped				computed in process	1
-BITOR_AGG	aggregate, ungrouped, distinct				computed in process	1
-BITOR_AGG	aggregate, ungrouped, filtered				computed in process	1
-BITOR_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BITOR_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BITOR_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BITOR_AGG	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BITOR_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BITOR_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BITOR_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BITOR_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BITOR_AGG	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BITOR_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BITOR_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BITOR_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BITXOR	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	10
 BITXOR	IS NULL	opaque	not owned	refused: Unsupported function 'BITXOR'.	computed in Calcite	29
 BITXOR	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'BITXOR'.	computed in Calcite	12
@@ -5282,16 +5297,16 @@ BIT_AND	a connection's planning, aggregate, ungrouped, distinct				BIT_AND($)	1
 BIT_AND	a connection's planning, aggregate, ungrouped, filtered				BIT_AND($) filtered; IS TRUE($)	1
 BIT_AND	a connection's planning, aggregate, ungrouped, ordered					1
 BIT_AND	a connection's planning, aggregate, ungrouped, within distinct					1
-BIT_AND	aggregate, grouped				computed in process	1
-BIT_AND	aggregate, grouped, distinct				computed in process	1
-BIT_AND	aggregate, grouped, filtered				computed in process	1
-BIT_AND	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BIT_AND	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BIT_AND	aggregate, ungrouped				computed in process	1
-BIT_AND	aggregate, ungrouped, distinct				computed in process	1
-BIT_AND	aggregate, ungrouped, filtered				computed in process	1
-BIT_AND	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BIT_AND	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BIT_AND	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BIT_AND	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BIT_AND	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BIT_AND	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BIT_AND	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BIT_AND	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BIT_AND	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BIT_AND	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BIT_AND	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BIT_AND	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BIT_COUNT#BIT_COUNT_BIG_QUERY	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	8
 BIT_COUNT#BIT_COUNT_BIG_QUERY	IS NULL	opaque	not owned	refused: Unsupported function 'BIT_COUNT'.	computed in Calcite	18
 BIT_COUNT#BIT_COUNT_BIG_QUERY	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'BIT_COUNT'.	computed in Calcite	7
@@ -5439,16 +5454,16 @@ BIT_OR	a connection's planning, aggregate, ungrouped, distinct				BIT_OR($)	1
 BIT_OR	a connection's planning, aggregate, ungrouped, filtered				BIT_OR($) filtered; IS TRUE($)	1
 BIT_OR	a connection's planning, aggregate, ungrouped, ordered					1
 BIT_OR	a connection's planning, aggregate, ungrouped, within distinct					1
-BIT_OR	aggregate, grouped				computed in process	1
-BIT_OR	aggregate, grouped, distinct				computed in process	1
-BIT_OR	aggregate, grouped, filtered				computed in process	1
-BIT_OR	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BIT_OR	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BIT_OR	aggregate, ungrouped				computed in process	1
-BIT_OR	aggregate, ungrouped, distinct				computed in process	1
-BIT_OR	aggregate, ungrouped, filtered				computed in process	1
-BIT_OR	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BIT_OR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BIT_OR	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BIT_OR	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BIT_OR	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BIT_OR	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BIT_OR	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BIT_OR	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BIT_OR	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BIT_OR	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BIT_OR	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BIT_OR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BIT_XOR	a connection's conversion, aggregate, grouped				BIT_XOR($)	1
 BIT_XOR	a connection's conversion, aggregate, grouped, distinct				BIT_XOR($) distinct	1
 BIT_XOR	a connection's conversion, aggregate, grouped, filtered				BIT_XOR($) filtered; IS TRUE($)	1
@@ -5469,16 +5484,16 @@ BIT_XOR	a connection's planning, aggregate, ungrouped, distinct				BIT_XOR($)	1
 BIT_XOR	a connection's planning, aggregate, ungrouped, filtered				BIT_XOR($) filtered; IS TRUE($)	1
 BIT_XOR	a connection's planning, aggregate, ungrouped, ordered					1
 BIT_XOR	a connection's planning, aggregate, ungrouped, within distinct					1
-BIT_XOR	aggregate, grouped				computed in process	1
-BIT_XOR	aggregate, grouped, distinct				computed in process	1
-BIT_XOR	aggregate, grouped, filtered				computed in process	1
-BIT_XOR	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BIT_XOR	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BIT_XOR	aggregate, ungrouped				computed in process	1
-BIT_XOR	aggregate, ungrouped, distinct				computed in process	1
-BIT_XOR	aggregate, ungrouped, filtered				computed in process	1
-BIT_XOR	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BIT_XOR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BIT_XOR	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BIT_XOR	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+BIT_XOR	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BIT_XOR	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BIT_XOR	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BIT_XOR	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BIT_XOR	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+BIT_XOR	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BIT_XOR	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BIT_XOR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BOOLAND_AGG	a connection's conversion, aggregate, grouped				BOOLAND_AGG($)	1
 BOOLAND_AGG	a connection's conversion, aggregate, grouped, distinct				BOOLAND_AGG($)	1
 BOOLAND_AGG	a connection's conversion, aggregate, grouped, filtered				BOOLAND_AGG($) filtered; IS TRUE($)	1
@@ -5499,16 +5514,16 @@ BOOLAND_AGG	a connection's planning, aggregate, ungrouped, distinct				BOOLAND_A
 BOOLAND_AGG	a connection's planning, aggregate, ungrouped, filtered				BOOLAND_AGG($) filtered; IS TRUE($)	1
 BOOLAND_AGG	a connection's planning, aggregate, ungrouped, ordered					1
 BOOLAND_AGG	a connection's planning, aggregate, ungrouped, within distinct					1
-BOOLAND_AGG	aggregate, grouped				computed in process	1
-BOOLAND_AGG	aggregate, grouped, distinct				computed in process	1
-BOOLAND_AGG	aggregate, grouped, filtered				computed in process	1
-BOOLAND_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BOOLAND_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BOOLAND_AGG	aggregate, ungrouped				computed in process	1
-BOOLAND_AGG	aggregate, ungrouped, distinct				computed in process	1
-BOOLAND_AGG	aggregate, ungrouped, filtered				computed in process	1
-BOOLAND_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BOOLAND_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BOOLAND_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BOOLAND_AGG	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOLAND_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOLAND_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOLAND_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BOOLAND_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BOOLAND_AGG	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOLAND_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOLAND_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOLAND_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BOOLOR_AGG	a connection's conversion, aggregate, grouped				BOOLOR_AGG($)	1
 BOOLOR_AGG	a connection's conversion, aggregate, grouped, distinct				BOOLOR_AGG($)	1
 BOOLOR_AGG	a connection's conversion, aggregate, grouped, filtered				BOOLOR_AGG($) filtered; IS TRUE($)	1
@@ -5529,16 +5544,16 @@ BOOLOR_AGG	a connection's planning, aggregate, ungrouped, distinct				BOOLOR_AGG
 BOOLOR_AGG	a connection's planning, aggregate, ungrouped, filtered				BOOLOR_AGG($) filtered; IS TRUE($)	1
 BOOLOR_AGG	a connection's planning, aggregate, ungrouped, ordered					1
 BOOLOR_AGG	a connection's planning, aggregate, ungrouped, within distinct					1
-BOOLOR_AGG	aggregate, grouped				computed in process	1
-BOOLOR_AGG	aggregate, grouped, distinct				computed in process	1
-BOOLOR_AGG	aggregate, grouped, filtered				computed in process	1
-BOOLOR_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BOOLOR_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BOOLOR_AGG	aggregate, ungrouped				computed in process	1
-BOOLOR_AGG	aggregate, ungrouped, distinct				computed in process	1
-BOOLOR_AGG	aggregate, ungrouped, filtered				computed in process	1
-BOOLOR_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BOOLOR_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BOOLOR_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BOOLOR_AGG	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOLOR_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOLOR_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOLOR_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BOOLOR_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BOOLOR_AGG	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOLOR_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOLOR_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOLOR_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BOOL_AND	a connection's conversion, aggregate, grouped				BOOL_AND($)	1
 BOOL_AND	a connection's conversion, aggregate, grouped, distinct				BOOL_AND($)	1
 BOOL_AND	a connection's conversion, aggregate, grouped, filtered				BOOL_AND($) filtered; IS TRUE($)	1
@@ -5559,16 +5574,16 @@ BOOL_AND	a connection's planning, aggregate, ungrouped, distinct				BOOL_AND($)	
 BOOL_AND	a connection's planning, aggregate, ungrouped, filtered				BOOL_AND($) filtered; IS TRUE($)	1
 BOOL_AND	a connection's planning, aggregate, ungrouped, ordered					1
 BOOL_AND	a connection's planning, aggregate, ungrouped, within distinct					1
-BOOL_AND	aggregate, grouped				computed in process	1
-BOOL_AND	aggregate, grouped, distinct				computed in process	1
-BOOL_AND	aggregate, grouped, filtered				computed in process	1
-BOOL_AND	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BOOL_AND	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BOOL_AND	aggregate, ungrouped				computed in process	1
-BOOL_AND	aggregate, ungrouped, distinct				computed in process	1
-BOOL_AND	aggregate, ungrouped, filtered				computed in process	1
-BOOL_AND	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BOOL_AND	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BOOL_AND	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BOOL_AND	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOL_AND	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOL_AND	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOL_AND	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BOOL_AND	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BOOL_AND	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOL_AND	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOL_AND	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOL_AND	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 BOOL_OR	a connection's conversion, aggregate, grouped				BOOL_OR($)	1
 BOOL_OR	a connection's conversion, aggregate, grouped, distinct				BOOL_OR($)	1
 BOOL_OR	a connection's conversion, aggregate, grouped, filtered				BOOL_OR($) filtered; IS TRUE($)	1
@@ -5589,16 +5604,16 @@ BOOL_OR	a connection's planning, aggregate, ungrouped, distinct				BOOL_OR($)	1
 BOOL_OR	a connection's planning, aggregate, ungrouped, filtered				BOOL_OR($) filtered; IS TRUE($)	1
 BOOL_OR	a connection's planning, aggregate, ungrouped, ordered					1
 BOOL_OR	a connection's planning, aggregate, ungrouped, within distinct					1
-BOOL_OR	aggregate, grouped				computed in process	1
-BOOL_OR	aggregate, grouped, distinct				computed in process	1
-BOOL_OR	aggregate, grouped, filtered				computed in process	1
-BOOL_OR	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-BOOL_OR	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-BOOL_OR	aggregate, ungrouped				computed in process	1
-BOOL_OR	aggregate, ungrouped, distinct				computed in process	1
-BOOL_OR	aggregate, ungrouped, filtered				computed in process	1
-BOOL_OR	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-BOOL_OR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+BOOL_OR	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+BOOL_OR	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOL_OR	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOL_OR	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOL_OR	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+BOOL_OR	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+BOOL_OR	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+BOOL_OR	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+BOOL_OR	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+BOOL_OR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 CALL	probe owed				no arity from 0 to 10 its count accepts	1
 CARDINALITY	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 CARDINALITY	IS NULL	opaque	not owned	refused: CARDINALITY over ANY has no Cosmos equivalent; ARRAY_LENGTH counts an array.	computed in Calcite	1
@@ -9732,16 +9747,21 @@ COLLECT	a connection's planning, aggregate, ungrouped, filtered				COLLECT($) fi
 COLLECT	a connection's planning, aggregate, ungrouped, ordered				COLLECT($) ordered	6
 COLLECT	a connection's planning, aggregate, ungrouped, ordered				COLLECT($) ordered; JSON_VALUE($, lit)	2
 COLLECT	a connection's planning, aggregate, ungrouped, within distinct					8
-COLLECT	aggregate, grouped				computed in process	8
-COLLECT	aggregate, grouped, distinct				computed in process	8
-COLLECT	aggregate, grouped, filtered				computed in process	8
-COLLECT	aggregate, grouped, ordered				computed in process	8
-COLLECT	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-COLLECT	aggregate, ungrouped				computed in process	8
-COLLECT	aggregate, ungrouped, distinct				computed in process	8
-COLLECT	aggregate, ungrouped, filtered				computed in process	8
-COLLECT	aggregate, ungrouped, ordered				computed in process	8
-COLLECT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+COLLECT	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+COLLECT	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+COLLECT	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+COLLECT	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+COLLECT	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COLLECT	aggregate, grouped, ordered				computed in Calcite: an ordering of its own, which the service has no form of	6
+COLLECT	aggregate, grouped, ordered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an ordering of its own, which the service has no form of	2
+COLLECT	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+COLLECT	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+COLLECT	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+COLLECT	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+COLLECT	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COLLECT	aggregate, ungrouped, ordered				computed in Calcite: an ordering of its own, which the service has no form of	6
+COLLECT	aggregate, ungrouped, ordered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an ordering of its own, which the service has no form of	2
+COLLECT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 COLON	probe owed				no profile builds a call and its checker states no families	1
 COLUMN_LIST	IS NULL	opaque	not owned	refused: Unsupported function 'ROW'.	computed in Calcite	50
 COLUMN_LIST	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'COLUMN_LIST'.	computed in Calcite	12
@@ -11080,18 +11100,22 @@ COUNT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, 
 COUNT	a connection's planning, aggregate, ungrouped, filtered				COUNT() filtered; IS TRUE($)	1
 COUNT	a connection's planning, aggregate, ungrouped, ordered					81
 COUNT	a connection's planning, aggregate, ungrouped, within distinct					81
-COUNT	aggregate, grouped				computed in process	80
+COUNT	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	60
 COUNT	aggregate, grouped				pushed	1
-COUNT	aggregate, grouped, distinct				computed in process	80
-COUNT	aggregate, grouped, filtered				computed in process	81
-COUNT	aggregate, grouped, ordered, a call no connection delivers				computed in process	81
-COUNT	aggregate, grouped, within distinct, a call no connection delivers				computed in process	81
-COUNT	aggregate, ungrouped				computed in process	80
+COUNT	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a COUNT of a value, where the service counts a JSON null	20
+COUNT	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	70
+COUNT	aggregate, grouped, distinct, conversion's call				computed in Calcite: a DISTINCT aggregate, which the service has no form of	10
+COUNT	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	61
+COUNT	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	20
+COUNT	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	81
+COUNT	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	81
+COUNT	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	80
 COUNT	aggregate, ungrouped				pushed	1
-COUNT	aggregate, ungrouped, distinct				computed in process	80
-COUNT	aggregate, ungrouped, filtered				computed in process	81
-COUNT	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	81
-COUNT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	81
+COUNT	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	80
+COUNT	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	61
+COUNT	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	20
+COUNT	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	81
+COUNT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	81
 COUNTIF	a connection's conversion, aggregate, grouped				COUNT() filtered; IS TRUE($)	1
 COUNTIF	a connection's conversion, aggregate, grouped, distinct				COUNT() filtered; IS TRUE($)	1
 COUNTIF	a connection's conversion, aggregate, grouped, filtered				COUNT() filtered; IS TRUE($)	1
@@ -11112,16 +11136,16 @@ COUNTIF	a connection's planning, aggregate, ungrouped, distinct				COUNT() filte
 COUNTIF	a connection's planning, aggregate, ungrouped, filtered				COUNT() filtered; IS TRUE($)	1
 COUNTIF	a connection's planning, aggregate, ungrouped, ordered					1
 COUNTIF	a connection's planning, aggregate, ungrouped, within distinct					1
-COUNTIF	aggregate, grouped				computed in process	1
-COUNTIF	aggregate, grouped, distinct				computed in process	1
-COUNTIF	aggregate, grouped, filtered				computed in process	1
-COUNTIF	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-COUNTIF	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-COUNTIF	aggregate, ungrouped				computed in process	1
-COUNTIF	aggregate, ungrouped, distinct				computed in process	1
-COUNTIF	aggregate, ungrouped, filtered				computed in process	1
-COUNTIF	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-COUNTIF	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+COUNTIF	aggregate, grouped				computed in Calcite: a FILTER clause, which the service has no form of	1
+COUNTIF	aggregate, grouped, distinct				computed in Calcite: a FILTER clause, which the service has no form of	1
+COUNTIF	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+COUNTIF	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+COUNTIF	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+COUNTIF	aggregate, ungrouped				computed in Calcite: a FILTER clause, which the service has no form of	1
+COUNTIF	aggregate, ungrouped, distinct				computed in Calcite: a FILTER clause, which the service has no form of	1
+COUNTIF	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+COUNTIF	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+COUNTIF	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 COVAR_POP	a connection's conversion, aggregate, grouped				COVAR_POP($, $)	2
 COVAR_POP	a connection's conversion, aggregate, grouped, distinct				COVAR_POP($, $) distinct	2
 COVAR_POP	a connection's conversion, aggregate, grouped, filtered				COVAR_POP($, $) filtered; IS TRUE($)	2
@@ -11148,16 +11172,20 @@ COVAR_POP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY(
 COVAR_POP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); AND(IS TRUE($), IS NOT NULL($), IS NOT NULL($)); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $)); REGR_COUNT($, $) filtered; SUM($) filtered	1
 COVAR_POP	a connection's planning, aggregate, ungrouped, ordered					2
 COVAR_POP	a connection's planning, aggregate, ungrouped, within distinct					2
-COVAR_POP	aggregate, grouped				computed in process	2
-COVAR_POP	aggregate, grouped, distinct				computed in process	2
-COVAR_POP	aggregate, grouped, filtered				computed in process	2
-COVAR_POP	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-COVAR_POP	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-COVAR_POP	aggregate, ungrouped				computed in process	2
-COVAR_POP	aggregate, ungrouped, distinct				computed in process	2
-COVAR_POP	aggregate, ungrouped, filtered				computed in process	2
-COVAR_POP	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-COVAR_POP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+COVAR_POP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_POP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_POP	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	7
+COVAR_POP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_POP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_POP	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+COVAR_POP	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+COVAR_POP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_POP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_POP	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	7
+COVAR_POP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_POP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_POP	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+COVAR_POP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 COVAR_SAMP	a connection's conversion, aggregate, grouped				COVAR_SAMP($, $)	2
 COVAR_SAMP	a connection's conversion, aggregate, grouped, distinct				COVAR_SAMP($, $) distinct	2
 COVAR_SAMP	a connection's conversion, aggregate, grouped, filtered				COVAR_SAMP($, $) filtered; IS TRUE($)	2
@@ -11184,16 +11212,20 @@ COVAR_SAMP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY
 COVAR_SAMP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); AND(IS TRUE($), IS NOT NULL($), IS NOT NULL($)); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); REGR_COUNT($, $) filtered; SUM($) filtered	1
 COVAR_SAMP	a connection's planning, aggregate, ungrouped, ordered					2
 COVAR_SAMP	a connection's planning, aggregate, ungrouped, within distinct					2
-COVAR_SAMP	aggregate, grouped				computed in process	2
-COVAR_SAMP	aggregate, grouped, distinct				computed in process	2
-COVAR_SAMP	aggregate, grouped, filtered				computed in process	2
-COVAR_SAMP	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-COVAR_SAMP	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-COVAR_SAMP	aggregate, ungrouped				computed in process	2
-COVAR_SAMP	aggregate, ungrouped, distinct				computed in process	2
-COVAR_SAMP	aggregate, ungrouped, filtered				computed in process	2
-COVAR_SAMP	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-COVAR_SAMP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+COVAR_SAMP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_SAMP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_SAMP	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	7
+COVAR_SAMP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_SAMP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_SAMP	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+COVAR_SAMP	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+COVAR_SAMP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_SAMP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_SAMP	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	7
+COVAR_SAMP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+COVAR_SAMP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	5
+COVAR_SAMP	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+COVAR_SAMP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 CRC32	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 CRC32	IS NULL	opaque	not owned	refused: Unsupported function 'CRC32'.	computed in Calcite	18
 CRC32	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'CRC32'.	computed in Calcite	5
@@ -12285,16 +12317,16 @@ EVERY	a connection's planning, aggregate, ungrouped, distinct				EVERY($)	1
 EVERY	a connection's planning, aggregate, ungrouped, filtered				EVERY($) filtered; IS TRUE($)	1
 EVERY	a connection's planning, aggregate, ungrouped, ordered					1
 EVERY	a connection's planning, aggregate, ungrouped, within distinct					1
-EVERY	aggregate, grouped				computed in process	1
-EVERY	aggregate, grouped, distinct				computed in process	1
-EVERY	aggregate, grouped, filtered				computed in process	1
-EVERY	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-EVERY	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-EVERY	aggregate, ungrouped				computed in process	1
-EVERY	aggregate, ungrouped, distinct				computed in process	1
-EVERY	aggregate, ungrouped, filtered				computed in process	1
-EVERY	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-EVERY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+EVERY	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+EVERY	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+EVERY	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+EVERY	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+EVERY	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+EVERY	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+EVERY	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+EVERY	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+EVERY	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+EVERY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 EXCEPT	probe owed				no profile builds a call its checker admits	1
 EXCEPT ALL	probe owed				no profile builds a call its checker admits	1
 EXISTS#SqlLibraryOperators.EXISTS	CASE arm, Neg, a call no connection delivers	opaque	not owned	refused: Unsupported function 'EXISTS'.	computed in Calcite	4
@@ -14033,15 +14065,15 @@ GROUPING	a connection's planning, aggregate, ungrouped					80
 GROUPING	a connection's planning, aggregate, ungrouped, distinct					80
 GROUPING	a connection's planning, aggregate, ungrouped, ordered					80
 GROUPING	a connection's planning, aggregate, ungrouped, within distinct					80
-GROUPING	aggregate, grouped				computed in process	10
-GROUPING	aggregate, grouped, a call no connection delivers				computed in process	70
-GROUPING	aggregate, grouped, distinct, a call no connection delivers				computed in process	80
-GROUPING	aggregate, grouped, ordered, a call no connection delivers				computed in process	80
-GROUPING	aggregate, grouped, within distinct, a call no connection delivers				computed in process	80
-GROUPING	aggregate, ungrouped, a call no connection delivers				computed in process	80
-GROUPING	aggregate, ungrouped, distinct, a call no connection delivers				computed in process	80
-GROUPING	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	80
-GROUPING	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	80
+GROUPING	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	10
+GROUPING	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	70
+GROUPING	aggregate, grouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	80
+GROUPING	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	80
+GROUPING	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	80
+GROUPING	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	80
+GROUPING	aggregate, ungrouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	80
+GROUPING	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	80
+GROUPING	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	80
 GROUPING SETS	CASE arm, Neg, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'GROUPING SETS'.	computed in Calcite	5
 GROUPING SETS	CASE arm, Pos, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'GROUPING SETS'.	computed in Calcite	5
 GROUPING SETS	CASE condition, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'GROUPING SETS'.	computed in Calcite	5
@@ -14135,15 +14167,15 @@ GROUPING_ID	a connection's planning, aggregate, ungrouped					80
 GROUPING_ID	a connection's planning, aggregate, ungrouped, distinct					80
 GROUPING_ID	a connection's planning, aggregate, ungrouped, ordered					80
 GROUPING_ID	a connection's planning, aggregate, ungrouped, within distinct					80
-GROUPING_ID	aggregate, grouped				computed in process	10
-GROUPING_ID	aggregate, grouped, a call no connection delivers				computed in process	70
-GROUPING_ID	aggregate, grouped, distinct, a call no connection delivers				computed in process	80
-GROUPING_ID	aggregate, grouped, ordered, a call no connection delivers				computed in process	80
-GROUPING_ID	aggregate, grouped, within distinct, a call no connection delivers				computed in process	80
-GROUPING_ID	aggregate, ungrouped, a call no connection delivers				computed in process	80
-GROUPING_ID	aggregate, ungrouped, distinct, a call no connection delivers				computed in process	80
-GROUPING_ID	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	80
-GROUPING_ID	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	80
+GROUPING_ID	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	10
+GROUPING_ID	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	70
+GROUPING_ID	aggregate, grouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	80
+GROUPING_ID	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	80
+GROUPING_ID	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	80
+GROUPING_ID	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	80
+GROUPING_ID	aggregate, ungrouped, distinct, a call no connection delivers				computed in Calcite: a DISTINCT aggregate, which the service has no form of	80
+GROUPING_ID	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	80
+GROUPING_ID	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	80
 GROUP_CONCAT	a connection's conversion, aggregate, grouped				LISTAGG($)	1
 GROUP_CONCAT	a connection's conversion, aggregate, grouped				LISTAGG($, $)	1
 GROUP_CONCAT	a connection's conversion, aggregate, grouped, distinct				LISTAGG($) distinct	1
@@ -14178,16 +14210,16 @@ GROUP_CONCAT	a connection's planning, aggregate, ungrouped, filtered				IS TRUE(
 GROUP_CONCAT	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); LISTAGG($, $) filtered	1
 GROUP_CONCAT	a connection's planning, aggregate, ungrouped, ordered					2
 GROUP_CONCAT	a connection's planning, aggregate, ungrouped, within distinct					2
-GROUP_CONCAT	aggregate, grouped				computed in process	2
-GROUP_CONCAT	aggregate, grouped, distinct				computed in process	2
-GROUP_CONCAT	aggregate, grouped, filtered				computed in process	2
-GROUP_CONCAT	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-GROUP_CONCAT	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-GROUP_CONCAT	aggregate, ungrouped				computed in process	2
-GROUP_CONCAT	aggregate, ungrouped, distinct				computed in process	2
-GROUP_CONCAT	aggregate, ungrouped, filtered				computed in process	2
-GROUP_CONCAT	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-GROUP_CONCAT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+GROUP_CONCAT	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	2
+GROUP_CONCAT	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+GROUP_CONCAT	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+GROUP_CONCAT	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+GROUP_CONCAT	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+GROUP_CONCAT	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	2
+GROUP_CONCAT	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+GROUP_CONCAT	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+GROUP_CONCAT	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+GROUP_CONCAT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 GROUP_ID	a connection's conversion, aggregate, grouped				no call	1
 GROUP_ID	a connection's conversion, aggregate, grouped, ordered				fails to convert: SqlValidatorException: Aggregate expression 'GROUP_ID' must not contain a WITHIN GROUP clause	1
 GROUP_ID	a connection's conversion, aggregate, grouped, within distinct				fails to convert: SqlParseException: Encountered "DISTINCT" at line 1, column 70.	1
@@ -14200,12 +14232,12 @@ GROUP_ID	a connection's planning, aggregate, grouped, within distinct					1
 GROUP_ID	a connection's planning, aggregate, ungrouped					1
 GROUP_ID	a connection's planning, aggregate, ungrouped, ordered					1
 GROUP_ID	a connection's planning, aggregate, ungrouped, within distinct					1
-GROUP_ID	aggregate, grouped, a call no connection delivers				computed in process	1
-GROUP_ID	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-GROUP_ID	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-GROUP_ID	aggregate, ungrouped, a call no connection delivers				computed in process	1
-GROUP_ID	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-GROUP_ID	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+GROUP_ID	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	1
+GROUP_ID	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+GROUP_ID	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+GROUP_ID	aggregate, ungrouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	1
+GROUP_ID	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+GROUP_ID	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 HEX	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 HEX	IS NULL	opaque	not owned	refused: Unsupported function 'HEX'.	computed in Calcite	11
 HEX	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'HEX'.	computed in Calcite	3
@@ -17116,22 +17148,25 @@ JSON_ARRAYAGG_ABSENT_ON_NULL	a connection's planning, aggregate, ungrouped, orde
 JSON_ARRAYAGG_ABSENT_ON_NULL	a connection's planning, aggregate, ungrouped, ordered				JSON_ARRAYAGG_ABSENT_ON_NULL($) ordered; JSON_TYPE#JSON_TYPE_OPERATOR($)	4
 JSON_ARRAYAGG_ABSENT_ON_NULL	a connection's planning, aggregate, ungrouped, ordered				JSON_ARRAYAGG_ABSENT_ON_NULL($) ordered; JSON_TYPE#JSON_TYPE_OPERATOR(JSON_VALUE($, lit))	2
 JSON_ARRAYAGG_ABSENT_ON_NULL	a connection's planning, aggregate, ungrouped, within distinct					8
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped				computed in process	2
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, a call no connection delivers				computed in process	6
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, distinct				computed in process	2
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, distinct, a call no connection delivers				computed in process	6
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, filtered, a call no connection delivers				computed in process	8
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, ordered				computed in process	2
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, ordered, a call no connection delivers				computed in process	6
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped				computed in process	2
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, a call no connection delivers				computed in process	6
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, distinct				computed in process	2
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, distinct, a call no connection delivers				computed in process	6
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, filtered, a call no connection delivers				computed in process	8
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, ordered				computed in process	2
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	6
-JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	2
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	5
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	2
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	5
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	8
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, ordered				computed in Calcite: an ordering of its own, which the service has no form of	2
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, ordered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an ordering of its own, which the service has no form of	5
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, ordered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	2
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	6
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	2
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	6
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	8
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, ordered				computed in Calcite: an ordering of its own, which the service has no form of	2
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, ordered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an ordering of its own, which the service has no form of	6
+JSON_ARRAYAGG_ABSENT_ON_NULL	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	3
 JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_DEPTH'.	computed in Calcite	49
 JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'JSON_DEPTH'.	computed in Calcite	12
@@ -17697,16 +17732,16 @@ JSON_OBJECTAGG_NULL_ON_NULL	a connection's planning, aggregate, ungrouped, disti
 JSON_OBJECTAGG_NULL_ON_NULL	a connection's planning, aggregate, ungrouped, filtered					1
 JSON_OBJECTAGG_NULL_ON_NULL	a connection's planning, aggregate, ungrouped, ordered					1
 JSON_OBJECTAGG_NULL_ON_NULL	a connection's planning, aggregate, ungrouped, within distinct					1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, distinct, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, filtered, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, distinct, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, filtered, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, filtered, a call no connection delivers				computed in Calcite: a FILTER clause, which the service has no form of	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+JSON_OBJECTAGG_NULL_ON_NULL	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	3
 JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_PRETTY'.	computed in Calcite	49
 JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'JSON_PRETTY'.	computed in Calcite	12
@@ -19174,16 +19209,16 @@ LISTAGG	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); L
 LISTAGG	a connection's planning, aggregate, ungrouped, ordered				LISTAGG($) ordered	1
 LISTAGG	a connection's planning, aggregate, ungrouped, ordered				LISTAGG($, $) ordered	1
 LISTAGG	a connection's planning, aggregate, ungrouped, within distinct					2
-LISTAGG	aggregate, grouped				computed in process	2
-LISTAGG	aggregate, grouped, distinct				computed in process	2
-LISTAGG	aggregate, grouped, filtered				computed in process	2
-LISTAGG	aggregate, grouped, ordered				computed in process	2
-LISTAGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-LISTAGG	aggregate, ungrouped				computed in process	2
-LISTAGG	aggregate, ungrouped, distinct				computed in process	2
-LISTAGG	aggregate, ungrouped, filtered				computed in process	2
-LISTAGG	aggregate, ungrouped, ordered				computed in process	2
-LISTAGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+LISTAGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	2
+LISTAGG	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+LISTAGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+LISTAGG	aggregate, grouped, ordered				computed in Calcite: an ordering of its own, which the service has no form of	2
+LISTAGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+LISTAGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	2
+LISTAGG	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+LISTAGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+LISTAGG	aggregate, ungrouped, ordered				computed in Calcite: an ordering of its own, which the service has no form of	2
+LISTAGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 LITERAL_AGG	probe owed				no fields of the probe's row give a call Calcite's checker admits and its inference types	1
 LN	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	8
 LN	IS NULL	opaque	not owned	written	written by the translator	4
@@ -19506,16 +19541,16 @@ LOGICAL_AND	a connection's planning, aggregate, ungrouped, distinct				LOGICAL_A
 LOGICAL_AND	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); LOGICAL_AND($) filtered	1
 LOGICAL_AND	a connection's planning, aggregate, ungrouped, ordered					1
 LOGICAL_AND	a connection's planning, aggregate, ungrouped, within distinct					1
-LOGICAL_AND	aggregate, grouped				computed in process	1
-LOGICAL_AND	aggregate, grouped, distinct				computed in process	1
-LOGICAL_AND	aggregate, grouped, filtered				computed in process	1
-LOGICAL_AND	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-LOGICAL_AND	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-LOGICAL_AND	aggregate, ungrouped				computed in process	1
-LOGICAL_AND	aggregate, ungrouped, distinct				computed in process	1
-LOGICAL_AND	aggregate, ungrouped, filtered				computed in process	1
-LOGICAL_AND	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-LOGICAL_AND	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+LOGICAL_AND	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_AND	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_AND	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+LOGICAL_AND	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+LOGICAL_AND	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+LOGICAL_AND	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_AND	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_AND	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+LOGICAL_AND	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+LOGICAL_AND	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 LOGICAL_OR	a connection's conversion, aggregate, grouped				LOGICAL_OR($)	1
 LOGICAL_OR	a connection's conversion, aggregate, grouped, distinct				LOGICAL_OR($)	1
 LOGICAL_OR	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); LOGICAL_OR($) filtered	1
@@ -19536,16 +19571,16 @@ LOGICAL_OR	a connection's planning, aggregate, ungrouped, distinct				LOGICAL_OR
 LOGICAL_OR	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); LOGICAL_OR($) filtered	1
 LOGICAL_OR	a connection's planning, aggregate, ungrouped, ordered					1
 LOGICAL_OR	a connection's planning, aggregate, ungrouped, within distinct					1
-LOGICAL_OR	aggregate, grouped				computed in process	1
-LOGICAL_OR	aggregate, grouped, distinct				computed in process	1
-LOGICAL_OR	aggregate, grouped, filtered				computed in process	1
-LOGICAL_OR	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-LOGICAL_OR	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-LOGICAL_OR	aggregate, ungrouped				computed in process	1
-LOGICAL_OR	aggregate, ungrouped, distinct				computed in process	1
-LOGICAL_OR	aggregate, ungrouped, filtered				computed in process	1
-LOGICAL_OR	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-LOGICAL_OR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+LOGICAL_OR	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_OR	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_OR	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+LOGICAL_OR	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+LOGICAL_OR	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+LOGICAL_OR	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_OR	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+LOGICAL_OR	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+LOGICAL_OR	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+LOGICAL_OR	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 LOWER	IS NULL	opaque	not owned	refused: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite	3
 LOWER	IS NULL	opaque	not owned	refused: LOWER is computed in process: it is no call S reads.	computed in Calcite	1
 LOWER	IS NULL	read	proved	not asked	sent	6
@@ -19886,20 +19921,30 @@ MAX	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); JSON_
 MAX	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); MAX($) filtered	6
 MAX	a connection's planning, aggregate, ungrouped, ordered					8
 MAX	a connection's planning, aggregate, ungrouped, within distinct					8
-MAX	aggregate, grouped				computed in process	4
+MAX	aggregate, grouped				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MAX	aggregate, grouped				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
 MAX	aggregate, grouped				pushed	4
-MAX	aggregate, grouped, distinct				computed in process	4
+MAX	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
+MAX	aggregate, grouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MAX	aggregate, grouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
 MAX	aggregate, grouped, distinct				pushed	4
-MAX	aggregate, grouped, filtered				computed in process	8
-MAX	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-MAX	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-MAX	aggregate, ungrouped				computed in process	4
+MAX	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
+MAX	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MAX	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MAX	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MAX	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+MAX	aggregate, ungrouped				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MAX	aggregate, ungrouped				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
+MAX	aggregate, ungrouped				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
 MAX	aggregate, ungrouped				pushed	4
-MAX	aggregate, ungrouped, distinct				computed in process	4
+MAX	aggregate, ungrouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MAX	aggregate, ungrouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
+MAX	aggregate, ungrouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
 MAX	aggregate, ungrouped, distinct				pushed	4
-MAX	aggregate, ungrouped, filtered				computed in process	8
-MAX	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-MAX	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+MAX	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MAX	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MAX	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MAX	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 MAX_BY	a connection's conversion, aggregate, grouped				MAX_BY($, $)	8
 MAX_BY	a connection's conversion, aggregate, grouped, distinct				MAX_BY($, $) distinct	8
 MAX_BY	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); MAX_BY($, $) filtered	8
@@ -19926,16 +19971,19 @@ MAX_BY	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); JS
 MAX_BY	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); MAX_BY($, $) filtered	6
 MAX_BY	a connection's planning, aggregate, ungrouped, ordered					8
 MAX_BY	a connection's planning, aggregate, ungrouped, within distinct					8
-MAX_BY	aggregate, grouped				computed in process	8
-MAX_BY	aggregate, grouped, distinct				computed in process	8
-MAX_BY	aggregate, grouped, filtered				computed in process	8
-MAX_BY	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-MAX_BY	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-MAX_BY	aggregate, ungrouped				computed in process	8
-MAX_BY	aggregate, ungrouped, distinct				computed in process	8
-MAX_BY	aggregate, ungrouped, filtered				computed in process	8
-MAX_BY	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-MAX_BY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+MAX_BY	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+MAX_BY	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+MAX_BY	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+MAX_BY	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MAX_BY	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MAX_BY	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MAX_BY	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+MAX_BY	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+MAX_BY	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+MAX_BY	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MAX_BY	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MAX_BY	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MAX_BY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 MD5	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 MD5	IS NULL	opaque	not owned	refused: Unsupported function 'MD5'.	computed in Calcite	18
 MD5	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'MD5'.	computed in Calcite	5
@@ -20005,20 +20053,30 @@ MIN	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); JSON_
 MIN	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); MIN($) filtered	6
 MIN	a connection's planning, aggregate, ungrouped, ordered					8
 MIN	a connection's planning, aggregate, ungrouped, within distinct					8
-MIN	aggregate, grouped				computed in process	4
+MIN	aggregate, grouped				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MIN	aggregate, grouped				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
 MIN	aggregate, grouped				pushed	4
-MIN	aggregate, grouped, distinct				computed in process	4
+MIN	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
+MIN	aggregate, grouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MIN	aggregate, grouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
 MIN	aggregate, grouped, distinct				pushed	4
-MIN	aggregate, grouped, filtered				computed in process	8
-MIN	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-MIN	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-MIN	aggregate, ungrouped				computed in process	4
+MIN	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
+MIN	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MIN	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MIN	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MIN	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+MIN	aggregate, ungrouped				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MIN	aggregate, ungrouped				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
+MIN	aggregate, ungrouped				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
 MIN	aggregate, ungrouped				pushed	4
-MIN	aggregate, ungrouped, distinct				computed in process	4
+MIN	aggregate, ungrouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a ARRAY, which the service orders by no rule Calcite shares	1
+MIN	aggregate, ungrouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a GEOMETRY, which the service orders by no rule Calcite shares	1
+MIN	aggregate, ungrouped, distinct				computed in Calcite: an extreme whose order is not Calcite's: a conversion with no stored form that keeps its order	2
 MIN	aggregate, ungrouped, distinct				pushed	4
-MIN	aggregate, ungrouped, filtered				computed in process	8
-MIN	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-MIN	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+MIN	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MIN	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MIN	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MIN	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 MINUTE	IS NULL	opaque	not owned	refused: Unsupported function 'EXTRACT'.	computed in Calcite	15
 MINUTE	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'MINUTE'.	computed in Calcite	11
 MINUTE	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'MINUTE'.	computed in Calcite	2
@@ -20074,16 +20132,19 @@ MIN_BY	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); JS
 MIN_BY	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); MIN_BY($, $) filtered	6
 MIN_BY	a connection's planning, aggregate, ungrouped, ordered					8
 MIN_BY	a connection's planning, aggregate, ungrouped, within distinct					8
-MIN_BY	aggregate, grouped				computed in process	8
-MIN_BY	aggregate, grouped, distinct				computed in process	8
-MIN_BY	aggregate, grouped, filtered				computed in process	8
-MIN_BY	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-MIN_BY	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-MIN_BY	aggregate, ungrouped				computed in process	8
-MIN_BY	aggregate, ungrouped, distinct				computed in process	8
-MIN_BY	aggregate, ungrouped, filtered				computed in process	8
-MIN_BY	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-MIN_BY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+MIN_BY	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+MIN_BY	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+MIN_BY	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+MIN_BY	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MIN_BY	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MIN_BY	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MIN_BY	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+MIN_BY	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+MIN_BY	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+MIN_BY	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MIN_BY	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MIN_BY	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MIN_BY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 MOD	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	8
 MOD	IS NULL	opaque	not owned	refused: Arithmetic typed 'DECIMAL(14, 4)' is computed exactly in decimal by Calcite and in doubles by the service, which do not agree on a fraction.	computed in Calcite	1
 MOD	IS NULL	opaque	not owned	refused: Arithmetic typed 'DECIMAL(19, 4)' is computed exactly in decimal by Calcite and in doubles by the service, which do not agree on a fraction.	computed in Calcite	1
@@ -20172,16 +20233,19 @@ MODE	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); JSON
 MODE	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); MODE($) filtered	6
 MODE	a connection's planning, aggregate, ungrouped, ordered					8
 MODE	a connection's planning, aggregate, ungrouped, within distinct					8
-MODE	aggregate, grouped				computed in process	8
-MODE	aggregate, grouped, distinct				computed in process	8
-MODE	aggregate, grouped, filtered				computed in process	8
-MODE	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-MODE	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-MODE	aggregate, ungrouped				computed in process	8
-MODE	aggregate, ungrouped, distinct				computed in process	8
-MODE	aggregate, ungrouped, filtered				computed in process	8
-MODE	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-MODE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+MODE	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+MODE	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+MODE	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+MODE	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MODE	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MODE	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MODE	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+MODE	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+MODE	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	8
+MODE	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	6
+MODE	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+MODE	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+MODE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 MONTH	IS NULL	opaque	not owned	refused: Unsupported function 'EXTRACT'.	computed in Calcite	11
 MONTH	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'MONTH'.	computed in Calcite	15
 MONTH	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'MONTH'.	computed in Calcite	2
@@ -23393,16 +23457,16 @@ REGR_COUNT	a connection's planning, aggregate, ungrouped, distinct				REGR_COUNT
 REGR_COUNT	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); REGR_COUNT($, $) filtered	2
 REGR_COUNT	a connection's planning, aggregate, ungrouped, ordered					2
 REGR_COUNT	a connection's planning, aggregate, ungrouped, within distinct					2
-REGR_COUNT	aggregate, grouped				computed in process	2
-REGR_COUNT	aggregate, grouped, distinct				computed in process	2
-REGR_COUNT	aggregate, grouped, filtered				computed in process	2
-REGR_COUNT	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-REGR_COUNT	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-REGR_COUNT	aggregate, ungrouped				computed in process	2
-REGR_COUNT	aggregate, ungrouped, distinct				computed in process	2
-REGR_COUNT	aggregate, ungrouped, filtered				computed in process	2
-REGR_COUNT	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-REGR_COUNT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+REGR_COUNT	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	2
+REGR_COUNT	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+REGR_COUNT	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_COUNT	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+REGR_COUNT	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+REGR_COUNT	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	2
+REGR_COUNT	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+REGR_COUNT	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_COUNT	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+REGR_COUNT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 REGR_SXX	a connection's conversion, aggregate, grouped				REGR_SXX($, $)	2
 REGR_SXX	a connection's conversion, aggregate, grouped, distinct				REGR_SXX($, $) distinct	2
 REGR_SXX	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); REGR_SXX($, $) filtered	2
@@ -23429,16 +23493,20 @@ REGR_SXX	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($
 REGR_SXX	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); -#MINUS($, CAST(CASE(=($, lit), lit, /#DIVIDE(*#MULTIPLY($, $), $)))); AND(IS TRUE($), IS NOT NULL($), IS NOT NULL($)); REGR_COUNT($) filtered; SUM($) filtered	1
 REGR_SXX	a connection's planning, aggregate, ungrouped, ordered					2
 REGR_SXX	a connection's planning, aggregate, ungrouped, within distinct					2
-REGR_SXX	aggregate, grouped				computed in process	2
-REGR_SXX	aggregate, grouped, distinct				computed in process	2
-REGR_SXX	aggregate, grouped, filtered				computed in process	2
-REGR_SXX	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-REGR_SXX	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-REGR_SXX	aggregate, ungrouped				computed in process	2
-REGR_SXX	aggregate, ungrouped, distinct				computed in process	2
-REGR_SXX	aggregate, ungrouped, filtered				computed in process	2
-REGR_SXX	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-REGR_SXX	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+REGR_SXX	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SXX	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SXX	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+REGR_SXX	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SXX	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SXX	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+REGR_SXX	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+REGR_SXX	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SXX	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SXX	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+REGR_SXX	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SXX	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SXX	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+REGR_SXX	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 REGR_SYY	a connection's conversion, aggregate, grouped				REGR_SYY($, $)	2
 REGR_SYY	a connection's conversion, aggregate, grouped, distinct				REGR_SYY($, $) distinct	2
 REGR_SYY	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); REGR_SYY($, $) filtered	2
@@ -23465,16 +23533,20 @@ REGR_SYY	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($
 REGR_SYY	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); -#MINUS($, CAST(CASE(=($, lit), lit, /#DIVIDE(*#MULTIPLY($, $), $)))); AND(IS TRUE($), IS NOT NULL($), IS NOT NULL($)); REGR_COUNT($) filtered; SUM($) filtered	1
 REGR_SYY	a connection's planning, aggregate, ungrouped, ordered					2
 REGR_SYY	a connection's planning, aggregate, ungrouped, within distinct					2
-REGR_SYY	aggregate, grouped				computed in process	2
-REGR_SYY	aggregate, grouped, distinct				computed in process	2
-REGR_SYY	aggregate, grouped, filtered				computed in process	2
-REGR_SYY	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-REGR_SYY	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-REGR_SYY	aggregate, ungrouped				computed in process	2
-REGR_SYY	aggregate, ungrouped, distinct				computed in process	2
-REGR_SYY	aggregate, ungrouped, filtered				computed in process	2
-REGR_SYY	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-REGR_SYY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+REGR_SYY	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SYY	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SYY	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+REGR_SYY	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SYY	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SYY	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+REGR_SYY	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+REGR_SYY	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SYY	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SYY	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+REGR_SYY	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+REGR_SYY	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	4
+REGR_SYY	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+REGR_SYY	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 REPEAT	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 REPEAT	IS NULL	opaque	not owned	refused: REPEAT is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite	3
 REPEAT	IS NULL	opaque	not owned	refused: REPEAT is computed in process: it is no call S reads.	computed in Calcite	15
@@ -25080,14 +25152,16 @@ SINGLE_VALUE	a connection's planning, aggregate, ungrouped				SINGLE_VALUE($)	8
 SINGLE_VALUE	a connection's planning, aggregate, ungrouped, distinct				SINGLE_VALUE($)	8
 SINGLE_VALUE	a connection's planning, aggregate, ungrouped, ordered					8
 SINGLE_VALUE	a connection's planning, aggregate, ungrouped, within distinct					8
-SINGLE_VALUE	aggregate, grouped				computed in process	8
-SINGLE_VALUE	aggregate, grouped, distinct				computed in process	8
-SINGLE_VALUE	aggregate, grouped, ordered, a call no connection delivers				computed in process	8
-SINGLE_VALUE	aggregate, grouped, within distinct, a call no connection delivers				computed in process	8
-SINGLE_VALUE	aggregate, ungrouped				computed in process	8
-SINGLE_VALUE	aggregate, ungrouped, distinct				computed in process	8
-SINGLE_VALUE	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	8
-SINGLE_VALUE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	8
+SINGLE_VALUE	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	6
+SINGLE_VALUE	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+SINGLE_VALUE	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	6
+SINGLE_VALUE	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read	2
+SINGLE_VALUE	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+SINGLE_VALUE	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
+SINGLE_VALUE	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	8
+SINGLE_VALUE	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	8
+SINGLE_VALUE	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	8
+SINGLE_VALUE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	8
 SINH	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	11
 SINH	IS NULL	opaque	not owned	refused: Unsupported function 'SINH'.	computed in Calcite	25
 SINH	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SINH'.	computed in Calcite	9
@@ -25139,16 +25213,16 @@ SOME	a connection's planning, aggregate, ungrouped, distinct				SOME($)	1
 SOME	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); SOME($) filtered	1
 SOME	a connection's planning, aggregate, ungrouped, ordered					1
 SOME	a connection's planning, aggregate, ungrouped, within distinct					1
-SOME	aggregate, grouped				computed in process	1
-SOME	aggregate, grouped, distinct				computed in process	1
-SOME	aggregate, grouped, filtered				computed in process	1
-SOME	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-SOME	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-SOME	aggregate, ungrouped				computed in process	1
-SOME	aggregate, ungrouped, distinct				computed in process	1
-SOME	aggregate, ungrouped, filtered				computed in process	1
-SOME	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-SOME	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+SOME	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+SOME	aggregate, grouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+SOME	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+SOME	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+SOME	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+SOME	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+SOME	aggregate, ungrouped, distinct				computed in Calcite: an aggregate the rule does not read	1
+SOME	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+SOME	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+SOME	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 SORT_ARRAY	IS NULL	opaque	not owned	refused: Unsupported function 'SORT_ARRAY'.	computed in Calcite	6
 SORT_ARRAY	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SORT_ARRAY'.	computed in Calcite	3
 SORT_ARRAY	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'SORT_ARRAY'.	computed in Calcite	1
@@ -25516,16 +25590,22 @@ STDDEV	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, 
 STDDEV	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); COUNT($) filtered; IS TRUE($); POWER#POWER(/#DIVIDE(CASE(<(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), lit), lit, -#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $))), CASE(=($, lit), lit, -#MINUS($, lit))), lit); SUM($) filtered	1
 STDDEV	a connection's planning, aggregate, ungrouped, ordered					2
 STDDEV	a connection's planning, aggregate, ungrouped, within distinct					2
-STDDEV	aggregate, grouped				computed in process	2
-STDDEV	aggregate, grouped, distinct				computed in process	2
-STDDEV	aggregate, grouped, filtered				computed in process	2
-STDDEV	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-STDDEV	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-STDDEV	aggregate, ungrouped				computed in process	2
-STDDEV	aggregate, ungrouped, distinct				computed in process	2
-STDDEV	aggregate, ungrouped, filtered				computed in process	2
-STDDEV	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-STDDEV	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+STDDEV	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+STDDEV	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+STDDEV	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument	2
+STDDEV	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+STDDEV	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+STDDEV	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+STDDEV	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STDDEV	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+STDDEV	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+STDDEV	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+STDDEV	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+STDDEV	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+STDDEV	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+STDDEV	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+STDDEV	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STDDEV	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 STDDEV_POP	a connection's conversion, aggregate, grouped				STDDEV_POP($)	2
 STDDEV_POP	a connection's conversion, aggregate, grouped, distinct				STDDEV_POP($) distinct	2
 STDDEV_POP	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); STDDEV_POP($) filtered	2
@@ -25552,16 +25632,22 @@ STDDEV_POP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY
 STDDEV_POP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); COUNT($) filtered; IS TRUE($); POWER#POWER(/#DIVIDE(CASE(<(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), lit), lit, -#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $))), $), lit); SUM($) filtered	1
 STDDEV_POP	a connection's planning, aggregate, ungrouped, ordered					2
 STDDEV_POP	a connection's planning, aggregate, ungrouped, within distinct					2
-STDDEV_POP	aggregate, grouped				computed in process	2
-STDDEV_POP	aggregate, grouped, distinct				computed in process	2
-STDDEV_POP	aggregate, grouped, filtered				computed in process	2
-STDDEV_POP	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-STDDEV_POP	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-STDDEV_POP	aggregate, ungrouped				computed in process	2
-STDDEV_POP	aggregate, ungrouped, distinct				computed in process	2
-STDDEV_POP	aggregate, ungrouped, filtered				computed in process	2
-STDDEV_POP	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-STDDEV_POP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+STDDEV_POP	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+STDDEV_POP	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+STDDEV_POP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument	2
+STDDEV_POP	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+STDDEV_POP	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+STDDEV_POP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+STDDEV_POP	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STDDEV_POP	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+STDDEV_POP	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+STDDEV_POP	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+STDDEV_POP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+STDDEV_POP	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+STDDEV_POP	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+STDDEV_POP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+STDDEV_POP	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STDDEV_POP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 STDDEV_SAMP	a connection's conversion, aggregate, grouped				STDDEV_SAMP($)	2
 STDDEV_SAMP	a connection's conversion, aggregate, grouped, distinct				STDDEV_SAMP($) distinct	2
 STDDEV_SAMP	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); STDDEV_SAMP($) filtered	2
@@ -25588,16 +25674,22 @@ STDDEV_SAMP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPL
 STDDEV_SAMP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); COUNT($) filtered; IS TRUE($); POWER#POWER(/#DIVIDE(CASE(<(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), lit), lit, -#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $))), CASE(=($, lit), lit, -#MINUS($, lit))), lit); SUM($) filtered	1
 STDDEV_SAMP	a connection's planning, aggregate, ungrouped, ordered					2
 STDDEV_SAMP	a connection's planning, aggregate, ungrouped, within distinct					2
-STDDEV_SAMP	aggregate, grouped				computed in process	2
-STDDEV_SAMP	aggregate, grouped, distinct				computed in process	2
-STDDEV_SAMP	aggregate, grouped, filtered				computed in process	2
-STDDEV_SAMP	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-STDDEV_SAMP	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-STDDEV_SAMP	aggregate, ungrouped				computed in process	2
-STDDEV_SAMP	aggregate, ungrouped, distinct				computed in process	2
-STDDEV_SAMP	aggregate, ungrouped, filtered				computed in process	2
-STDDEV_SAMP	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-STDDEV_SAMP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+STDDEV_SAMP	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+STDDEV_SAMP	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+STDDEV_SAMP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument	2
+STDDEV_SAMP	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+STDDEV_SAMP	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+STDDEV_SAMP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+STDDEV_SAMP	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STDDEV_SAMP	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+STDDEV_SAMP	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+STDDEV_SAMP	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+STDDEV_SAMP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+STDDEV_SAMP	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+STDDEV_SAMP	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+STDDEV_SAMP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+STDDEV_SAMP	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STDDEV_SAMP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 STRCMP	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 STRCMP	IS NULL	opaque	not owned	refused: Unsupported function 'STRCMP'.	computed in Calcite	35
 STRCMP	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'STRCMP'.	computed in Calcite	10
@@ -25673,16 +25765,16 @@ STRING_AGG	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($)
 STRING_AGG	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); LISTAGG($, $) filtered	1
 STRING_AGG	a connection's planning, aggregate, ungrouped, ordered					2
 STRING_AGG	a connection's planning, aggregate, ungrouped, within distinct					2
-STRING_AGG	aggregate, grouped				computed in process	2
-STRING_AGG	aggregate, grouped, distinct				computed in process	2
-STRING_AGG	aggregate, grouped, filtered				computed in process	2
-STRING_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-STRING_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-STRING_AGG	aggregate, ungrouped				computed in process	2
-STRING_AGG	aggregate, ungrouped, distinct				computed in process	2
-STRING_AGG	aggregate, ungrouped, filtered				computed in process	2
-STRING_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-STRING_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+STRING_AGG	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	2
+STRING_AGG	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+STRING_AGG	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+STRING_AGG	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STRING_AGG	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+STRING_AGG	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	2
+STRING_AGG	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+STRING_AGG	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+STRING_AGG	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+STRING_AGG	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 STRING_TO_ARRAY	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
 STRING_TO_ARRAY	IS NULL	opaque	not owned	refused: Unsupported function 'STRING_TO_ARRAY'.	computed in Calcite	70
 STRING_TO_ARRAY	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'STRING_TO_ARRAY'.	computed in Calcite	22
@@ -25878,16 +25970,16 @@ ST_ACCUM	a connection's planning, aggregate, ungrouped, distinct				ST_ACCUM($)	
 ST_ACCUM	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); ST_ACCUM($) filtered	1
 ST_ACCUM	a connection's planning, aggregate, ungrouped, ordered					1
 ST_ACCUM	a connection's planning, aggregate, ungrouped, within distinct					1
-ST_ACCUM	aggregate, grouped				computed in process	1
-ST_ACCUM	aggregate, grouped, distinct				computed in process	1
-ST_ACCUM	aggregate, grouped, filtered				computed in process	1
-ST_ACCUM	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-ST_ACCUM	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-ST_ACCUM	aggregate, ungrouped				computed in process	1
-ST_ACCUM	aggregate, ungrouped, distinct				computed in process	1
-ST_ACCUM	aggregate, ungrouped, filtered				computed in process	1
-ST_ACCUM	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-ST_ACCUM	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+ST_ACCUM	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+ST_ACCUM	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ST_ACCUM	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ST_ACCUM	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ST_ACCUM	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+ST_ACCUM	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+ST_ACCUM	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ST_ACCUM	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ST_ACCUM	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ST_ACCUM	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	IS NULL	opaque	not owned	refused: Unsupported function 'ST_ADDPOINT'.	computed in Calcite	3
 ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'ST_ADDPOINT'.	computed in Calcite	1
 ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	a connection's conversion				ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)($, $)	1
@@ -26481,16 +26573,16 @@ ST_COLLECT	a connection's planning, aggregate, ungrouped, distinct				ST_COLLECT
 ST_COLLECT	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); ST_COLLECT($) filtered	1
 ST_COLLECT	a connection's planning, aggregate, ungrouped, ordered					1
 ST_COLLECT	a connection's planning, aggregate, ungrouped, within distinct					1
-ST_COLLECT	aggregate, grouped				computed in process	1
-ST_COLLECT	aggregate, grouped, distinct				computed in process	1
-ST_COLLECT	aggregate, grouped, filtered				computed in process	1
-ST_COLLECT	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-ST_COLLECT	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-ST_COLLECT	aggregate, ungrouped				computed in process	1
-ST_COLLECT	aggregate, ungrouped, distinct				computed in process	1
-ST_COLLECT	aggregate, ungrouped, filtered				computed in process	1
-ST_COLLECT	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-ST_COLLECT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+ST_COLLECT	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+ST_COLLECT	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ST_COLLECT	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ST_COLLECT	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ST_COLLECT	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+ST_COLLECT	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+ST_COLLECT	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ST_COLLECT	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ST_COLLECT	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ST_COLLECT	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	IS NULL	opaque	not owned	refused: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.	computed in Calcite	4
 ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'ST_CONSTRAINEDDELAUNAY'.	computed in Calcite	2
@@ -30436,16 +30528,16 @@ ST_UNION	a connection's planning, aggregate, ungrouped, distinct				ST_UNION($)	
 ST_UNION	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); ST_UNION($) filtered	1
 ST_UNION	a connection's planning, aggregate, ungrouped, ordered					1
 ST_UNION	a connection's planning, aggregate, ungrouped, within distinct					1
-ST_UNION	aggregate, grouped				computed in process	1
-ST_UNION	aggregate, grouped, distinct				computed in process	1
-ST_UNION	aggregate, grouped, filtered				computed in process	1
-ST_UNION	aggregate, grouped, ordered, a call no connection delivers				computed in process	1
-ST_UNION	aggregate, grouped, within distinct, a call no connection delivers				computed in process	1
-ST_UNION	aggregate, ungrouped				computed in process	1
-ST_UNION	aggregate, ungrouped, distinct				computed in process	1
-ST_UNION	aggregate, ungrouped, filtered				computed in process	1
-ST_UNION	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	1
-ST_UNION	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	1
+ST_UNION	aggregate, grouped				computed in Calcite: an aggregate the rule does not read	1
+ST_UNION	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ST_UNION	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ST_UNION	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ST_UNION	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
+ST_UNION	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read	1
+ST_UNION	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	1
+ST_UNION	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	1
+ST_UNION	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	1
+ST_UNION	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	1
 ST_WITHIN	CASE arm, Neg	opaque	not owned	refused: Unsupported function 'ST_WITHIN'.	computed in Calcite	4
 ST_WITHIN	CASE arm, Pos	opaque	not owned	refused: Unsupported function 'ST_WITHIN'.	computed in Calcite	4
 ST_WITHIN	CASE condition	opaque	not owned	refused: Unsupported function 'ST_WITHIN'.	computed in Calcite	4
@@ -31218,16 +31310,16 @@ SUM	a connection's planning, aggregate, ungrouped, distinct				SUM($)	2
 SUM	a connection's planning, aggregate, ungrouped, filtered				IS TRUE($); SUM($) filtered	2
 SUM	a connection's planning, aggregate, ungrouped, ordered					2
 SUM	a connection's planning, aggregate, ungrouped, within distinct					2
-SUM	aggregate, grouped				pushed	2
-SUM	aggregate, grouped, distinct				computed in process	2
-SUM	aggregate, grouped, filtered				computed in process	2
-SUM	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-SUM	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-SUM	aggregate, ungrouped				computed in process	2
-SUM	aggregate, ungrouped, distinct				computed in process	2
-SUM	aggregate, ungrouped, filtered				computed in process	2
-SUM	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-SUM	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+SUM	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+SUM	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+SUM	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+SUM	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+SUM	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+SUM	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+SUM	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	2
+SUM	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	2
+SUM	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+SUM	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 SYSDATE	IS NULL	opaque	not owned	refused: Unsupported function 'SYSDATE'.	computed in Calcite	1
 SYSDATE	a connection's conversion				SYSDATE()	1
 SYSDATE	a connection's planning				no call	1
@@ -32979,16 +33071,22 @@ VARIANCE	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($
 VARIANCE	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); COUNT($) filtered; IS TRUE($); SUM($) filtered	1
 VARIANCE	a connection's planning, aggregate, ungrouped, ordered					2
 VARIANCE	a connection's planning, aggregate, ungrouped, within distinct					2
-VARIANCE	aggregate, grouped				computed in process	2
-VARIANCE	aggregate, grouped, distinct				computed in process	2
-VARIANCE	aggregate, grouped, filtered				computed in process	2
-VARIANCE	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-VARIANCE	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-VARIANCE	aggregate, ungrouped				computed in process	2
-VARIANCE	aggregate, ungrouped, distinct				computed in process	2
-VARIANCE	aggregate, ungrouped, filtered				computed in process	2
-VARIANCE	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-VARIANCE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+VARIANCE	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+VARIANCE	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+VARIANCE	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument	2
+VARIANCE	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+VARIANCE	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+VARIANCE	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+VARIANCE	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+VARIANCE	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+VARIANCE	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+VARIANCE	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+VARIANCE	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+VARIANCE	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+VARIANCE	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+VARIANCE	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+VARIANCE	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+VARIANCE	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 VARIANTNULL	IS NULL	opaque	not owned	refused: Unsupported function 'VARIANTNULL'.	computed in Calcite	1
 VARIANTNULL	a connection's conversion				VARIANTNULL()	1
 VARIANTNULL	a connection's planning				VARIANTNULL()	1
@@ -33021,16 +33119,22 @@ VAR_POP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($,
 VAR_POP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), $)); COUNT($) filtered; IS TRUE($); SUM($) filtered	1
 VAR_POP	a connection's planning, aggregate, ungrouped, ordered					2
 VAR_POP	a connection's planning, aggregate, ungrouped, within distinct					2
-VAR_POP	aggregate, grouped				computed in process	2
-VAR_POP	aggregate, grouped, distinct				computed in process	2
-VAR_POP	aggregate, grouped, filtered				computed in process	2
-VAR_POP	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-VAR_POP	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-VAR_POP	aggregate, ungrouped				computed in process	2
-VAR_POP	aggregate, ungrouped, distinct				computed in process	2
-VAR_POP	aggregate, ungrouped, filtered				computed in process	2
-VAR_POP	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-VAR_POP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+VAR_POP	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+VAR_POP	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+VAR_POP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument	2
+VAR_POP	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+VAR_POP	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+VAR_POP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+VAR_POP	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+VAR_POP	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+VAR_POP	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+VAR_POP	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+VAR_POP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+VAR_POP	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+VAR_POP	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+VAR_POP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+VAR_POP	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+VAR_POP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 VAR_SAMP	a connection's conversion, aggregate, grouped				VAR_SAMP($)	2
 VAR_SAMP	a connection's conversion, aggregate, grouped, distinct				VAR_SAMP($) distinct	2
 VAR_SAMP	a connection's conversion, aggregate, grouped, filtered				IS TRUE($); VAR_SAMP($) filtered	2
@@ -33057,16 +33161,22 @@ VAR_SAMP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($
 VAR_SAMP	a connection's planning, aggregate, ungrouped, filtered				*#MULTIPLY($, $); CAST(/#DIVIDE(-#MINUS($, /#DIVIDE(*#MULTIPLY($, $), $)), CASE(=($, lit), lit, -#MINUS($, lit)))); COUNT($) filtered; IS TRUE($); SUM($) filtered	1
 VAR_SAMP	a connection's planning, aggregate, ungrouped, ordered					2
 VAR_SAMP	a connection's planning, aggregate, ungrouped, within distinct					2
-VAR_SAMP	aggregate, grouped				computed in process	2
-VAR_SAMP	aggregate, grouped, distinct				computed in process	2
-VAR_SAMP	aggregate, grouped, filtered				computed in process	2
-VAR_SAMP	aggregate, grouped, ordered, a call no connection delivers				computed in process	2
-VAR_SAMP	aggregate, grouped, within distinct, a call no connection delivers				computed in process	2
-VAR_SAMP	aggregate, ungrouped				computed in process	2
-VAR_SAMP	aggregate, ungrouped, distinct				computed in process	2
-VAR_SAMP	aggregate, ungrouped, filtered				computed in process	2
-VAR_SAMP	aggregate, ungrouped, ordered, a call no connection delivers				computed in process	2
-VAR_SAMP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in process	2
+VAR_SAMP	aggregate, grouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+VAR_SAMP	aggregate, grouped				computed in Calcite: a SUM of a nullable argument	2
+VAR_SAMP	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM of a nullable argument	2
+VAR_SAMP	aggregate, grouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+VAR_SAMP	aggregate, grouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+VAR_SAMP	aggregate, grouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+VAR_SAMP	aggregate, grouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+VAR_SAMP	aggregate, grouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
+VAR_SAMP	aggregate, ungrouped				computed in Calcite: a COUNT of a value, where the service counts a JSON null	2
+VAR_SAMP	aggregate, ungrouped				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+VAR_SAMP	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a SUM with no grouping, which over no document the service sums to 0	2
+VAR_SAMP	aggregate, ungrouped, distinct, a call planning writes over an expression the probe's row does not hold				computed in Calcite: not asked	6
+VAR_SAMP	aggregate, ungrouped, filtered				computed in Calcite: a FILTER clause, which the service has no form of	4
+VAR_SAMP	aggregate, ungrouped, filtered, a call planning writes over an expression the probe's row does not hold				computed in Calcite: a FILTER clause, which the service has no form of	2
+VAR_SAMP	aggregate, ungrouped, ordered, a call no connection delivers				computed in Calcite: an ordering of its own, which the service has no form of	2
+VAR_SAMP	aggregate, ungrouped, within distinct, a call no connection delivers				computed in Calcite: WITHIN DISTINCT, which the service has no form of	2
 VECTORDISTANCE	IS NULL	opaque	not owned	refused: 'VECTORDISTANCE' requires a vector path the container declares; the container declares none.	computed in Calcite	132
 VECTORDISTANCE	IS NULL	opaque	not owned	refused: Function 'VECTORDISTANCE' with 10 argument(s) has no Cosmos equivalent.	computed in Calcite	16
 VECTORDISTANCE	IS NULL	opaque	not owned	refused: Function 'VECTORDISTANCE' with 5 argument(s) has no Cosmos equivalent.	computed in Calcite	16

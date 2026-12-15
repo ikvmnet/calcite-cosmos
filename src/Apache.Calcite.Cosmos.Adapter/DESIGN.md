@@ -8194,8 +8194,10 @@ that answers a boolean is the statement's condition; any other is projected and 
 none of the probe's own literals is, so that no comparison folds against an operand. What conversion wrote is read off
 `Hook.CONVERTED` and read back over the probe's row, and that is the call the completeness probe places; a call no
 connection delivers, which conversion folds into a field or a literal or refuses, is placed as built and marked so, and
-one the probe wrote no statement of is marked as that. What planning rewrites is recorded beside the placed call, not
-placed: `AVG`'s quotient of `$SUM0` and `COUNT` is planning's, and the call placed is conversion's `AVG`. What
+one the probe wrote no statement of is marked as that. What planning rewrites is recorded beside a scalar's placed call,
+not placed. An aggregate's placed calls are those planning chose, `AVG`'s `$SUM0` and `COUNT` among them, asked of the
+aggregate rule over the row the statement reads, where a reading is nullable as its expression is; conversion's are
+placed, and marked so, where planning chose none. What
 planning chose is read off the nodes Volcano chose, the root read off the planner's root set since Volcano tells every
 chosen node but that one, the adapter's own weakenings left out, since no connection hands them over. Each is written as
 a template over operator keys, a field, a literal and a parameter. The crossing's `delivered` column is `itself` where
@@ -8213,8 +8215,9 @@ sample grouped and ungrouped. At the gate's it is every call the probe builds, a
 against a parameter, beneath an `OR` beside a call of no Cosmos form, and nested one level past the place depth
 (`RenderingTheory.PlaceDepth`) and one past the narrow depth (`RenderingBundle.NarrowDepth`); and every aggregate sample
 grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and
-`WITHIN DISTINCT`. Each line records the loader's term, the graph's answer, the translator's and the decision, and beside
-them what conversion and planning wrote. The snapshot, `Tests/Coverage/operator-decisions.tsv` and at the gate
+`WITHIN DISTINCT`. Each line records the loader's term, the graph's answer, the translator's and the decision, an
+aggregate's with the rule's refusal, and beside them what conversion and planning wrote. The snapshot,
+`Tests/Coverage/operator-decisions.tsv` and at the gate
 `operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes
 shows in its diff. The graph's generation is built before anything is asked, so a decline by the oracle's wait fails the
 test rather than enter the table. A sample is a call its operator's own checker admits, built over the row's fields of

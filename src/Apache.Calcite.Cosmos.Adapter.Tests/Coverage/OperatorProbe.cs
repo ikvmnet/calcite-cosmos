@@ -513,7 +513,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 : "an operand of a family the probe holds no value of: " + string.Join(", ", families.Where(f => Operand(f, 0, true, Ref) is null).Select(f => f?.name() ?? "unstated").Distinct());
         }
 
-        /// <summary>The probe's row as an aggregate's input reads it: every field typed as the row types it, and none nullable.</summary>
+        /// <summary>
+        /// The probe's row with every field typed as the row types it and none nullable, as though each path were present: the
+        /// row an aggregate's samples are typed and admitted over, and the crossing's, which says what the adapter writes of an
+        /// aggregate whose argument is present. No connection delivers it, since a reading is nullable wherever its expression
+        /// is, so the completeness probe asks a delivered call over the row its statement reads (<see cref="OperatorDelivery.Input"/>).
+        /// </summary>
         public RelDataType InputRowType()
         {
             var builder = _types.builder();

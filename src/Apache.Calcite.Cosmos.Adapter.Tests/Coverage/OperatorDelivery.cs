@@ -35,6 +35,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The aggregate calls conversion wrote, over the probe's row as an aggregate's input reads it; those whose arguments are expressions the row does not hold are left out.</summary>
         public IReadOnlyList<AggregateCall> Aggregates { get; init; } = [];
 
+        /// <summary>
+        /// The aggregate calls planning chose: each over the probe's row, or none where an argument is an expression the row
+        /// does not hold, and as a template; whether the service computes it, the node planning chose for it the adapter's;
+        /// and the aggregate rule's refusal of it, where the rule asked about it and refused it.
+        /// </summary>
+        public IReadOnlyList<(AggregateCall? Call, string Written, bool Pushed, string? Refusal)> Planning { get; init; } = [];
+
+        /// <summary>The row an aggregate's statement reads, as the connection's derived table types it, each reading nullable where its expression is.</summary>
+        public org.apache.calcite.rel.type.RelDataType? Input { get; init; }
+
         /// <summary>Whether the probe's own writer failed: no connection was asked.</summary>
         public bool Unwritten => Sql.StartsWith(NoSql, System.StringComparison.Ordinal);
 
