@@ -73,13 +73,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// The provider corpus planned once in a process, each statement in a flow armed for the capture, in a reasoning of
-        /// its own whose build is awaited first: its occurrences, source <c>q</c>.
+        /// its own whose build is awaited first: each statement with its occurrences, source <c>q</c>.
         /// </summary>
-        public static readonly Lazy<IReadOnlyList<Occurrence>> Provider = new(() =>
+        public static readonly Lazy<IReadOnlyList<(ProviderStatement Statement, IReadOnlyList<Occurrence> Occurrences)>> ProviderByStatement = new(() =>
         {
             var reasoning = TestReasoning.Own();
-            return [.. ProviderStatements.All.SelectMany(statement => Planned("q", "provider, " + statement.Way, () => ProviderSchema.Plan(statement.Sql, reasoning)))];
+            return [.. ProviderStatements.All.Select(statement => (statement, Planned("q", "provider, " + statement.Way, () => ProviderSchema.Plan(statement.Sql, reasoning))))];
         });
+
+        /// <summary>The provider corpus's occurrences (<see cref="ProviderByStatement"/>), its statements' in order.</summary>
+        public static readonly Lazy<IReadOnlyList<Occurrence>> Provider = new(() => [.. ProviderByStatement.Value.SelectMany(p => p.Occurrences)]);
 
         /// <summary>
         /// The pull request's table: the rendering check's pass, its partitions held to the pull request's predicates, the
