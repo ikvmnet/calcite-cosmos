@@ -253,7 +253,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// A pushed filter's conjuncts, read off the statement the implementor renders it from: sent where the rendering graph
-        /// printed it, written by the translator where it admitted the translator's text, and computed in Calcite otherwise.
+        /// printed it, written by the translator where it admitted the translator's text, and computed in Calcite otherwise;
+        /// a weakening the split pushed beside them is no conjunct of the statement (<see cref="IsWeakening"/>).
         /// </summary>
         static IEnumerable<(RexNode, string, string)> Implemented(CosmosFilter filter, ILookup<string, OccurrenceHeard> said)
         {
@@ -272,7 +273,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             }
 
             var statement = CosmosFilterStatement.Of(filter.Sent(implementor), implementor.Fields, implementor.Readings, table.Container, rexBuilder, implementor.RootAlias);
-            var decided = Enumerable.Range(0, statement.Conjuncts.Count).Select(i => (statement.Conjuncts[i], statement.IsAdmitted(i)
+            var decided = Enumerable.Range(0, statement.Conjuncts.Count).Where(i => IsWeakening(said, filter, statement.Conjuncts[i]) == false).Select(i => (statement.Conjuncts[i], statement.IsAdmitted(i)
                 ? statement.Form(i) is not null ? Sent : WrittenByTheTranslator
                 : ComputedInCalcite, statement.IsAdmitted(i) ? "" : ReasonOf(said, statement.Conjuncts[i]))).ToList();
             GC.KeepAlive(statement);
@@ -281,11 +282,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// A pushed filter's conjuncts as its sites told them, where no implementor reads its input: sent where the graph
-        /// proved one, written by the translator where it wrote one, and sent otherwise, as the filter sends it.
+        /// proved one, written by the translator where it wrote one, and sent otherwise, as the filter sends it; a weakening
+        /// the split pushed beside them is no conjunct of the statement (<see cref="IsWeakening"/>).
         /// </summary>
         public static IEnumerable<(RexNode, string, string)> Heard(CosmosFilter filter, ILookup<string, OccurrenceHeard> said) =>
-            CosmosFilterStatement.ConjunctsOf(filter.getCondition()).Select(c => (c,
+            CosmosFilterStatement.ConjunctsOf(filter.getCondition()).Where(c => IsWeakening(said, filter, c) == false).Select(c => (c,
                 said[c.ToString()].Any(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome == "written by the translator") ? WrittenByTheTranslator : Sent, ""));
+
+        /// <summary>
+        /// Whether a pushed filter's conjunct is a weakening the split pushed beside the conjuncts it admitted, a restriction
+        /// the adapter adds, whose conjunct is counted rechecked where the plan keeps it in process: where the split that built
+        /// the filter told it as one, which it tells with the filter's condition. A conjunct the split admitted is the
+        /// statement's, though another split pushed a weakening equal to it in a filter the plan did not choose.
+        /// </summary>
+        static bool IsWeakening(ILookup<string, OccurrenceHeard> said, CosmosFilter filter, RexNode conjunct) =>
+            said[conjunct.toString()].Any(h => h.Site == CosmosOccurrenceCapture.Split && h.Position == CosmosOccurrenceCapture.SplitWeakening
+                && h.Reason == filter.getCondition().toString());
 
         /// <summary>One occurrence for each call node of an expression, the expression's own at depth 0, outermost first.</summary>
         static IEnumerable<Occurrence> Expand(string source, string input, RexNode top, string position, string decision, string reason)

@@ -13030,7 +13030,10 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   that survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
   graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite otherwise,
   with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's answer, or none
-  heard. A lookup join's key equality is rechecked: the restriction is sent with each batch's keys and the equality
+  heard. A weakening the split sends is no conjunct of the statement: the split tells the capture each weakening it
+  pushes and the condition of the filter it pushes it in, and the census leaves out of a filter the plan chose each
+  conjunct told as a weakening of that filter. A lookup join's key equality is rechecked: the
+  restriction is sent with each batch's keys and the equality
   compared again as the join pairs each row, as the lookup join rule tells it of the join it converts; a join the rule
   declined is computed in Calcite with the reason its key had no restriction. The sites tell a capture
   (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a test arms it for its flow, so planning is unchanged. A

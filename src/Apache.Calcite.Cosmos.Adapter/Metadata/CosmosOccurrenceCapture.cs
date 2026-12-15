@@ -13,7 +13,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     {
 
         /// <summary>The sites that tell the census, by the name it records them under.</summary>
-        internal const string Filter = "filter", Translator = "translator", Aggregate = "aggregate", Sort = "sort", LookupJoin = "lookup join";
+        internal const string Filter = "filter", Translator = "translator", Aggregate = "aggregate", Sort = "sort", LookupJoin = "lookup join", Split = "split";
+
+        /// <summary>The position the split tells a weakening it pushes at, with the condition of the filter it pushes it in.</summary>
+        internal const string SplitWeakening = "weakening";
 
         static readonly AsyncLocal<ICosmosOccurrenceObserver?> Current = new();
 

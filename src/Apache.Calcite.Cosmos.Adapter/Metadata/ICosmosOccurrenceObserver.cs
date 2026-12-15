@@ -19,7 +19,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <param name="position">Where the expression stands at that site: a conjunct, a value, a projection, a rank, a key.</param>
         /// <param name="node">The expression.</param>
         /// <param name="outcome">What the site answered: proved, written, refused, ordered, restricted, and the rest.</param>
-        /// <param name="reason">Why, where the answer gives a reason: the graph's, or the translator's refusal; none otherwise.</param>
+        /// <param name="reason">
+        /// Why, where the answer gives a reason: the graph's, or the translator's refusal; for a weakening the split pushes,
+        /// the condition of the filter it pushes it in; none otherwise.
+        /// </param>
         void Asked(string site, string position, RexNode node, string outcome, string? reason);
 
         /// <summary>

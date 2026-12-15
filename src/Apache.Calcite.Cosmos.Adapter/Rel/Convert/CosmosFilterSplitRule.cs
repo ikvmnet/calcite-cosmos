@@ -247,6 +247,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             }
 
             var inner = filter.copy(filter.getTraitSet(), filter.getInput(), Compose(rexBuilder, pushable));
+
+            // The occurrence capture's split site, inert unless a test arms it: each weakening the half pushes beside the
+            // conjuncts admitted, with the condition of the filter it is pushed in, which the census counts as no conjunct
+            // of the statement where the plan chose that filter.
+            if (Metadata.CosmosOccurrenceCapture.Armed)
+                foreach (var weakening in pushable.Where(p => admitted.Contains(p) == false))
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Split, Metadata.CosmosOccurrenceCapture.SplitWeakening, weakening, "pushed", inner.getCondition().toString());
+
             call.transformTo(filter.copy(filter.getTraitSet(), inner, left));
         }
 

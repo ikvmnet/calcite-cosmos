@@ -51,6 +51,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A weakening the split pushes is no conjunct of the statement: where the provider compares a view's text with a cast
+        /// parameter, the comparison is rechecked in process and the definedness test the split sends beside it is recorded
+        /// nowhere, so the statement holds no <c>IS_DEFINED</c>.
+        /// </summary>
+        [Fact]
+        public void ASplitsWeakeningIsNoConjunctOfTheStatement()
+        {
+            var statement = ProviderStatements.All.Single(s => s.Name.StartsWith("1: text equal to a cast parameter,", StringComparison.Ordinal) && s.Way == ProviderSchema.View);
+            var occurrences = OccurrenceCensus.Planned("q", "provider", () => ProviderSchema.Plan(statement.Sql, TestReasoning.Own()));
+            occurrences.Should().Contain(o => o.Position == OccurrenceCensus.Conjunct && o.Key == "=" && o.Depth == 0 && o.Decision == OccurrenceCensus.Rechecked);
+            occurrences.Should().NotContain(o => o.Key == "IS_DEFINED");
+        }
+
+        /// <summary>
+        /// A weakening equal to the conjunct the plan rechecks is that conjunct's sent half and counted once, where the plan
+        /// keeps it: a view's text unequal to a literal is compared in process, and the split sends beside its presence, its
+        /// type and the inequality itself, kept from a weakening's disjunct, so the statement holds one inequality, rechecked,
+        /// and no test of a type.
+        /// </summary>
+        [Fact]
+        public void AWeakeningEqualToTheConjunctRecheckedIsCountedOnce()
+        {
+            var containers = RenderingInputs.Built([.. Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.CosmosDifferentialTests.Containers.Select(c => c.WithReasoning(TestReasoning.Own()))]);
+            var statement = RenderingInputs.Differential("differential", ["SELECT c.\"id\" FROM typed AS c WHERE JSON_VALUE(c.\"DOC\", '$.label') <> '30'"], containers).Single();
+            var occurrences = OccurrenceCensus.Planned("a", "differential", statement.Plan).Where(o => o.Depth == 0).Select(o => (o.Position, o.Key, o.Decision)).ToList();
+            occurrences.Should().Equal((OccurrenceCensus.Conjunct, "<>", OccurrenceCensus.Rechecked));
+        }
+
+        /// <summary>
         /// The suite's capture reads a conjunct whose weakening the split sent as rechecked, as the census's own passes read
         /// it: where kind is 5 the label is a string, but the facts graph reads the typed kind coarsely, so the label's
         /// equality stays in process and its weakening is sent beside the kind (<c>AStratumAConjunctReadCoarselyRestsOnIsNotRead</c>).
