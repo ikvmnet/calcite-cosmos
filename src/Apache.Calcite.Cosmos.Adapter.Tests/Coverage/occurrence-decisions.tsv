@@ -126,30 +126,18 @@ a	corpus	window	COUNT	1	0	computed in Calcite	the adapter has no window node	1
 a	corpus	window	RANK	0	0	computed in Calcite	the adapter has no window node	2
 a	corpus	window	ROW_NUMBER	0	0	computed in Calcite	the adapter has no window node	1
 a	corpus	window	SUM	1	0	computed in Calcite	the adapter has no window node	1
-a	dates	filter	<	2	0	computed in Calcite	not asked	2
-a	dates	filter	<	2	0	computed in Calcite	the graph: unproven	4
-a	dates	filter	<=	2	0	computed in Calcite	not asked	2
-a	dates	filter	<=	2	0	computed in Calcite	the graph: unproven	4
-a	dates	filter	<>	2	0	computed in Calcite	not asked	2
-a	dates	filter	<>	2	0	computed in Calcite	the graph: unproven	4
-a	dates	filter	=	2	0	computed in Calcite	not asked	2
-a	dates	filter	=	2	0	computed in Calcite	the graph: unproven	4
-a	dates	filter	=	2	1	computed in Calcite	not asked	4
-a	dates	filter	=	2	1	computed in Calcite	the graph: unproven	8
-a	dates	filter	>	2	0	computed in Calcite	not asked	2
-a	dates	filter	>	2	0	computed in Calcite	the graph: unproven	4
-a	dates	filter	>=	2	0	computed in Calcite	not asked	2
-a	dates	filter	>=	2	0	computed in Calcite	the graph: unproven	4
-a	dates	filter	CAST	1	1	computed in Calcite	not asked	12
-a	dates	filter	CAST	1	1	computed in Calcite	the graph: unproven	24
-a	dates	filter	CAST	1	2	computed in Calcite	not asked	4
-a	dates	filter	CAST	1	2	computed in Calcite	the graph: unproven	8
-a	dates	filter	JSON_VALUE	2	2	computed in Calcite	not asked	12
-a	dates	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	24
-a	dates	filter	JSON_VALUE	2	3	computed in Calcite	not asked	4
-a	dates	filter	JSON_VALUE	2	3	computed in Calcite	the graph: unproven	8
-a	dates	filter	OR	2	0	computed in Calcite	not asked	2
-a	dates	filter	OR	2	0	computed in Calcite	the graph: unproven	4
+a	dates	filter	<	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	<=	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	<>	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	=	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	=	2	1	computed in Calcite	the graph: unproven	12
+a	dates	filter	>	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	>=	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	CAST	1	1	computed in Calcite	the graph: unproven	36
+a	dates	filter	CAST	1	2	computed in Calcite	the graph: unproven	12
+a	dates	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	36
+a	dates	filter	JSON_VALUE	2	3	computed in Calcite	the graph: unproven	12
+a	dates	filter	OR	2	0	computed in Calcite	the graph: unproven	6
 a	differential	aggregate	$SUM0	1	0	computed in Calcite	not asked	1
 a	differential	aggregate	$SUM0	1	0	pushed		2
 a	differential	aggregate	COUNT	0	0	computed in Calcite	beside COUNT, aggregate: computed in process, a COUNT of a value, where the service counts a JSON null	1

@@ -100,7 +100,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         public static IEnumerable<Occurrence> Parameterised() => RenderingCheckRun.WithParameters.Value.Occurrences.Select(o => o.Occurrence).Concat(DateCasts.Value);
 
         /// <summary>The date casts the digests plan (<see cref="PlanDigests.DateCastStatements"/>), planned once in a process.</summary>
-        static readonly Lazy<IReadOnlyList<Occurrence>> DateCasts = new(() =>
+        internal static readonly Lazy<IReadOnlyList<Occurrence>> DateCasts = new(() =>
         {
             var reasoning = TestReasoning.Own();
             return [.. PlanDigests.DateCastStatements(reasoning, CosmosServiceTarget.Azure).SelectMany(statement => Planned("a", statement.Input, statement.Plan))];
@@ -346,9 +346,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         };
 
         /// <summary>
-        /// What the sites told, by each expression's digest and, apart, by its digest with every cast left out: Calcite's
-        /// simplifier drops a cast of a cast when a program's expressions are merged into a residual's, so that the residual a
-        /// plan holds can read a conjunct a site was asked of with fewer casts.
+        /// What the sites told, by each expression's digest and, apart, by its digest with every cast left out, a safe cast
+        /// among them: Calcite's simplifier drops a cast of a cast, and a safe cast that converts nothing, when a program's
+        /// expressions are merged into a residual's, so that the residual a plan holds can read a conjunct a site was asked of
+        /// with fewer casts.
         /// </summary>
         public static ILookup<string, OccurrenceHeard> Said(IEnumerable<OccurrenceHeard> heard) =>
             heard.SelectMany(h => new[] { (Key: h.Digest, Heard: h), (Key: UncastKey + h.Uncast, Heard: h) }).ToLookup(p => p.Key, p => p.Heard, StringComparer.Ordinal);
@@ -356,10 +357,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The prefix of a key <see cref="Said"/> files an expression under by its digest with every cast left out.</summary>
         const string UncastKey = "uncast: ";
 
-        /// <summary>An expression's digest with every cast left out, its operands' in its place.</summary>
+        /// <summary>An expression's digest with every cast left out, a safe cast among them, its operands' in its place.</summary>
         public static string Uncast(RexNode node) => node switch
         {
-            RexCall call when call.getKind() == org.apache.calcite.sql.SqlKind.CAST => Uncast((RexNode)call.getOperands().get(0)),
+            RexCall call when call.getKind() == org.apache.calcite.sql.SqlKind.CAST || call.getKind() == org.apache.calcite.sql.SqlKind.SAFE_CAST => Uncast((RexNode)call.getOperands().get(0)),
             RexCall call => call.getOperator().getName() + "(" + string.Join(", ", call.getOperands().toArray().Cast<RexNode>().Select(Uncast)) + ")",
             _ => node.toString(),
         };

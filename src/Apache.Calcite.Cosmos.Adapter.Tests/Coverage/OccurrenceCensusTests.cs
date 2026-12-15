@@ -7,6 +7,7 @@ using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
+using Apache.Calcite.Cosmos.Adapter.Tests.Planning;
 
 using FluentAssertions;
 
@@ -125,6 +126,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             walked.Should().Contain(o => o.Decision == OccurrenceCensus.Rechecked, "the label's weakening is sent beside the kind");
             captured.Select(o => (o.Key, o.Decision)).Should().BeEquivalentTo(walked.Select(o => (o.Key, o.Decision)));
+        }
+
+        /// <summary>
+        /// A conjunct a residual holds with a safe cast Calcite's simplifier dropped is read as the site was asked of it with
+        /// the cast: each date cast's condition, compared with a parameter bare, cast or safely cast, gives the graph's verdict,
+        /// and none reads as not asked.
+        /// </summary>
+        [Fact]
+        public void AConditionWhoseSafeCastTheSimplifierDroppedIsReadAsItWasAsked()
+        {
+            var conditions = OccurrenceCensus.DateCasts.Value.Where(o => o.Position == OccurrenceCensus.Conjunct && o.Depth == 0).ToList();
+            conditions.Should().HaveCount(PlanDigests.DateCastStatements(null, CosmosServiceTarget.Azure).Count());
+            conditions.Should().OnlyContain(o => o.Reason.StartsWith("the graph: ", StringComparison.Ordinal));
         }
 
         /// <summary>
