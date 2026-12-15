@@ -633,8 +633,11 @@ owns the client.
 ### Geography
 
 The translations, the refusal and the path pushdown are in place, and every form they emit has been
-executed against an account. What is left is one sort that could push and does not, one operator that
-is not offered, and one thing that cannot be fixed here at all.
+executed against an account. What is left is a distance sort whose plan through a connection is not yet
+verified, `CLR_ST_GEOG_ASGEOJSON`'s answer over a scalar at its path, one operator that is not offered,
+a recheck nothing has asked for yet, a line between antipodal points that is the geography package's to
+fix, and a polygon's ring, which the service and the package read by different rules and this adapter
+has to bridge.
 
 - **Selecting a shape materializes** — *built, by #149, and the gap is worth remembering.* Everything
   above was about reaching an *operator*, and nothing had asked what happens when the geography is
@@ -652,10 +655,10 @@ is not offered, and one thing that cannot be fixed here at all.
   column is the stored GeoJSON as the service sends it, not the text the function writes, which adds a `crs` member
   naming EPSG:4326: measured on both emulators, a view projecting
   `CLR_ST_GEOG_ASGEOJSON(CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.location')))` answers
-  `{"type":"Point","coordinates":[-111.5,38.3]}` where Calcite's plan answers it with the `crs` member, and a filter
-  above it, computed in process, reads the stored text, so `= ?` bound to Calcite's text keeps nothing where Calcite
-  keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps every shape. The fix is the column read as
-  the function writes it, or computed in process.
+  `{"type":"Point","coordinates":[-111.5,38.3]}` on EN20261019 and the same indented on EN20260907, where Calcite's plan
+  answers it with the `crs` member, and a filter above it, computed in process, reads the stored text, so `= ?` bound to
+  Calcite's text keeps nothing where Calcite keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps
+  every shape. The fix is the column read as the function writes it, or computed in process.
 
 - **`ORDER BY` over a distance now pushes** — *built; one shape left to verify.* A distance-ordered
   query used to read every matching document and sort in process. `CosmosSort` now writes the
@@ -689,31 +692,118 @@ is not offered, and one thing that cannot be fixed here at all.
   declares a path's shape, and over a `Polygon` the service would return a ring array where the
   in-process answer throws — a wrong answer in place of an error, which is the trade this adapter
   refuses everywhere else.
-- **A pushed predicate cannot be rechecked in process** — *blocked upstream, and now for a measured
-  reason.* `CosmosFilterSplitRule` pushes a weakened predicate and rechecks the original above, which
-  needs an in-process answer that agrees with the service. **It does not agree.** `ST_DISTANCE` beside
-  `GeographyFunctions.Distance`, same pairs, one account:
+- **A pushed spatial predicate cannot be rechecked in process** — *open; where it reads a ring as the
+  service does, the package now agrees with the service closely, not exactly: to six significant
+  digits at the widest gap measured.*
+  `CosmosFilterSplitRule` pushes a weakened predicate and rechecks the original above, which needs an
+  in-process answer that agrees with the service.
+  `ST_DISTANCE` beside `CLR_ST_GEOG_DISTANCE`, the same pairs, measured on the emulator at
+  `Apache.Calcite.Geography` 2.0.1-pre.282 (the emulator reproduces every printed digit of the
+  account's figures):
 
-  | pair | service | in process | relative |
+  | pair | service | in process | apart |
   | --- | --- | --- | --- |
-  | equator, 1° east | 111319.490736 | 111195.101177 | 1.1e-3 |
-  | equator, 1° north | 110574.388493 | 111195.101177 | 5.6e-3 |
-  | 47°N, short hop | 1342.143313 | 1341.006922 | 8.5e-4 |
-  | 80°N, 1° east | 19393.246802 | 19308.589000 | 4.4e-3 |
-  | antimeridian | 21927.872478 | 21901.159212 | 1.2e-3 |
-  | near the pole | 22338.795683 | 22239.020235 | 4.5e-3 |
-  | continental | 1544278.966766 | 1545986.824436 | 1.1e-3 |
+  | equator, 1° east | 111319.490736 | 111319.490793 | 57 µm |
+  | equator, 1° north | 110574.388493 | 110574.388558 | 65 µm |
+  | 47°N, short hop | 1342.143313 | 1342.143308 | 5 µm |
+  | 80°N, 1° east | 19393.246802 | 19393.246801 | under 1 µm |
+  | antimeridian | 21927.872478 | 21927.872478 | under 1 µm |
+  | near the pole | 22338.795683 | 22338.795683 | under 1 µm |
+  | continental | 1544278.966766 | 1544278.964774 | 2 mm |
 
-  The numbers say what the difference *is* rather than that there is one. 111195.101177 is one degree
-  on a sphere of mean radius 6371008.8; 111319.490736 is one degree on the WGS84 ellipsoid at the
-  equator. **The service is ellipsoidal and the package is spherical**, and the gap reaches 0.56%. A
-  recheck would discard rows whose true distance sits within half a percent of the threshold, which is
-  exactly the failure the gate exists to prevent. Nothing here fixes it — the evaluator would have to
-  answer on the ellipsoid, which is `Apache.Calcite.Geography`'s to change.
+  Both measure on the WGS84 ellipsoid: the package's distances moved there from a sphere in
+  calcite-dotnet's [#91](https://github.com/ikvmnet/calcite-dotnet/pull/91), which closed
+  [#90](https://github.com/ikvmnet/calcite-dotnet/issues/90). And both draw the edge between two
+  vertices as a great-circle arc, not a geodesic, measured on the emulator. Over an edge between
+  vertices at 45°N, 60°W and 60°E, where the great-circle arc and the geodesic are 4.4 km apart at the
+  middle, the service's inside-outside boundary sits within 40 nm of the great circle. That held at two
+  longitudes and on a short edge too. All 136 true-false answers from `ST_WITHIN` and `ST_INTERSECTS`
+  across 34 points, each against a line and a box wound counter-clockwise, matched the package's.
+  Distances from a point to a line agree to 0.2 mm within 5 km of the edge, and to about a centimetre
+  at 1,100 km. From a point to a polygon whose ring both read alike, the widest gap measured was
+  4.75 m: from `POINT(90 0)` to the southern cap in the winding measurement below, the service measures
+  1,851,843.776 m and the package 1,851,848.526 m.
 
-  What the same run settles is the boundary: the service's comparison is exact, `<=` matching at the
-  distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as `<=` is right rather than an
-  inference from PostGIS.
+  The two agree closely, not exactly, and a recheck would discard a row whose distance sits within
+  that margin of the threshold. So spatial predicates still push exactly or not at all. Allowing a
+  recheck means deciding that 4.75 m at 1,850 km is close enough, and settling the ring first: a
+  recheck would read a ring as the package does, which for an outer ring with more than half the earth
+  on its left is not the region the service chose its rows by (below). Nothing asks for that yet.
+
+  The first measurement, against the account, also settled the boundary: the service's comparison is
+  exact, `<=` matching at the distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as
+  `<=` is right rather than an inference from PostGIS.
+- **`CLR_ST_GEOG_ISVALID` disagrees with the service on two shapes** — *one is the geography
+  package's, filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200); the
+  other is this adapter's own trade.* Measured on the emulator beside `ST_ISVALID`, across twelve
+  shapes:
+  - **A line between two antipodal points**, `LINESTRING(0 0, 180 0)`: the service says invalid ("an
+    edge … with antipodal endpoints is invalid"), and the package says valid. That is the package's
+    defect: no single shortest path joins two antipodal points, so the line is not one shape. S2's
+    `S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+    rounding decides: a vertex built from 180° carries `sin(π)` = 1.2e-16, so this line passes, while
+    `LINESTRING(30 0, -150 0)` fails. Of 180 such lines, each from a whole-degree longitude to its
+    antipode, 22 fail and 158 pass, the same at 0°, 10° and 45° of latitude. Both polygons tried with
+    such an edge passed, one of them built on the edge of `LINESTRING(30 0, -150 0)`, since S2's Java
+    library at 2.0.0, which the package uses, checks no ring for one; the service was not asked about
+    either.
+  - **A polygon whose ring is not closed**: the service says invalid, and the package's GeoJSON reader
+    throws before the function runs. GeoJSON requires a ring to be closed, so the reader is right to
+    refuse it. The difference is this adapter's: over a stored shape it sends the property to the
+    service rather than reading it, so the service answers where the reader would fail.
+
+  The other ten agree. The call pushes over a stored shape, so there a query gets the service's answer;
+  over a computed shape it gets the package's. Over a stored ring that is not closed, a pushed query
+  therefore answers where one run in process would fail, unless it also selects the shape as a
+  geometry, which is read back through the package's reader.
+- **The geography package reads a polygon's ring by its size, the service by its winding** —
+  *measured; this adapter's to close, not built.* The service reads a ring as the region on its left. The
+  package's `S2Geographies.ToLoop` calls `loop.normalize()`, which reads every ring as the smaller
+  region it encloses, however it is wound. Measured on the emulator at
+  `Apache.Calcite.Geography` 2.0.1-pre.282, on containers with no spatial index (the emulator kept none
+  of those asked for), over a box from 10°W to 10°E and 20°N to 40°N and a ring through three points on
+  10°S, each wound both ways:
+
+  | ring | the service reads | its `ST_AREA` | the package reads | its area |
+  | --- | --- | --- | --- | --- |
+  | the box, counter-clockwise | the box | 4.267e12 m² | the box | 4.267e12 m² |
+  | the box, clockwise | everything outside the box | 5.058e14 m² | the box | 4.267e12 m² |
+  | 10°S, the northern side on its left | the northern region | 3.259e14 m² | the southern cap | 1.839e14 m² |
+  | 10°S, the southern side on its left | the southern cap | 1.842e14 m² | the southern cap | 1.839e14 m² |
+
+  The southern cap's two areas differ by 0.15%, though all six points answer alike for it.
+
+  The service read each ring the same way as a projection over the stored polygon with the point a
+  literal, and as a filter over stored points with the polygon a literal. Of 100 true-false answers —
+  `ST_WITHIN` and `ST_INTERSECTS` in those two forms for six points, and `ST_ISVALID` of the four
+  rings — 48 disagree with the package's, every one over the clockwise box or the ring with the northern
+  side on its left, and every one at a point 963 km or more from the ring. Distances split with them:
+  from `POINT(0 30)`, inside the box, to the clockwise box the service measures 963,627 m and the
+  package 0. Nothing calls any of the four invalid: `ST_ISVALID`, `ST_ISVALIDDETAILED` and the
+  package's `IsValid` all answer valid.
+
+  A user sees the same query keep opposite rows pushed and in process.
+  `CLR_ST_GEOG_WITHIN` of a stored point in the clockwise box, written as a literal, pushes as
+  `ST_WITHIN(c.point, {…})` and keeps the five points outside the box; with the pushdown rules
+  excluded, evaluated in process, it keeps the one point inside. Through a connection the constant is
+  folded to a JTS polygon while planning, and `CosmosJson.ToGeoJsonValue` writes it back in the same
+  ring order, so that too pushes and keeps the five.
+
+  The package's reading is the common one. Read from their own documentation and source, MySQL,
+  Snowflake, Sedona, s2geography and MongoDB read the smaller region by default, as BigQuery's WKT and
+  WKB functions do, several of them with an opt-in mode that reads the winding instead, and PostGIS
+  does in practice. S2 itself reads a loop by its winding, and the package normalizes each loop to the
+  smaller region, as s2geography does unless asked not to. SQL Server reads the winding, as the service
+  does, and so does BigQuery in what it loads from files or a stream, while it reads GeoJSON's region
+  off the flat map; Oracle calls a ring wound clockwise invalid. So the gap is this adapter's to close.
+  A ring it writes into a statement, as a literal or a bound parameter, can be written in the order
+  that makes the service read the region the package reads. A predicate over a stored polygon, or a
+  distance to one selected or sorted by, can push only where the service's reading is shown to be the
+  smaller region, and runs in process otherwise. Neither is built: this adapter sends each ring as it
+  was written and rewrites none. Until then, a user avoids it by winding each outer ring
+  counter-clockwise and keeping each polygon smaller than a hemisphere, the one form both read alike
+  for a polygon of one ring (how the two read a polygon with a hole was not measured); the manual's
+  18.9 says so.
 - **A mixed expression is not refused** — *not available; recorded so nobody looks again.* There is no
   `GEOGRAPHY` type — a geography and a geometry are the same type carried by the same class — so
   `CLR_ST_GEOG_DISTANCE(ST_BUFFER(g, 0.1), h)` buffers in degrees, measures in metres, and both halves run.
@@ -764,10 +854,9 @@ is not offered, and one thing that cannot be fixed here at all.
   it); `LIKE` with `ESCAPE`, and a bracket-escaping rewrite that would lift the bracket-pattern
   decline (Cosmos `LIKE` reads `[…]` as a character range where SQL does not — measured, and why
   bracket and computed patterns are refused); `TRIM` of a non-space character and `TRUNCATE` to
-  decimal places, both needing Cosmos's two-argument arity **verified** first; `IS DISTINCT FROM`,
-  expressible with the `??` operator once the null-versus-undefined semantics are measured. `IS TRUE`
-  and its family are written over a stored boolean since #181 — `DESIGN.md` under *A cast to a boolean
-  is the stored boolean* — and remain declined over anything else, an arbitrary expression's undefined
+  decimal places, both needing Cosmos's two-argument arity **verified** first. `IS TRUE` and its
+  family are written over a stored boolean since #181 — `DESIGN.md` under *A cast to a boolean is the
+  stored boolean* — and remain declined over anything else, an arbitrary expression's undefined
   arising where a test written at the path cannot see it. `JSON_VALUE(…, RETURNING BOOLEAN)` is the
   nearest candidate to take next: it asserts a boolean rather than parsing one, so it needs no
   declaration to be the stored value, and nothing has asked.
@@ -880,7 +969,9 @@ and listed so the asymmetry is visible: `IS_DATETIME`, `IS_INTEGER`, `STRINGTONU
 `ST_ISVALIDDETAILED`, `GETCURRENTTICKS`, `DATETIMETOTICKS`, `TICKSTODATETIME`. **`ST_AREA` belongs
 here rather than among the renames**, which is the trap the geography package exists to avoid:
 Calcite's `ST_AREA` is planar and the service's is geodesic, so they are different measures under
-one name, and the package declares no `CLR_ST_GEOG_AREA` to carry the geodesic one yet.
+one name. The package's `CLR_ST_GEOG_AREA` is geodesic and runs in process, but it is not the service's
+measure either: over the southern cap under *Geography* (above) the service's `ST_AREA` is 1.842e14 m²
+and the package's 1.839e14 m².
 
 **No Cosmos form, recorded so nobody looks again.** Every one of these is a scalar function Calcite
 offers and the service does not: `LPAD`, `RPAD`, `INITCAP`, `SPACE`, `ASCII`, `CHR`, `TRANSLATE3`,
@@ -1723,6 +1814,16 @@ old wording did not allow for.
   IS NOT TRUE FROM ordering AS c` sends `(IS_BOOL(c.b) ? c.b : null)` twice, with a filter kept in process or
   without. The answer is Calcite's. `CosmosProjectResidualRule` takes the whole column for a fragment equal to
   it, and the split would do the same.
+- **Over a view computing a column, the weakening derived over the view is sent beside the stronger one
+  derived beneath it** — *small, the request alone; since #272.* `CosmosFilterSplitRule` weakens a filter over
+  a projection as it weakens any other, and sends that weakening beside the one the transpose derives beneath
+  the view, so `SELECT t."id" FROM (SELECT c."id", c."DOC", LOWER(JSON_VALUE(c."DOC", '$.s')) AS "ls" FROM
+  products AS c) AS t WHERE CASE WHEN t."ls" = 'q' THEN JSON_VALUE(t."DOC", '$.k') = 'a' ELSE
+  INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel' END` sends `WHERE (((c.k = @p0) OR IS_DEFINED(c.name)) AND
+  (IS_DEFINED(c.name) OR ((c.k = @p1) AND IS_DEFINED(c.s))))` under both targets, where before #272 it sent
+  the second conjunct alone, which implies the first. No answer changes; the service evaluates a test its
+  sibling implies. The proper fix is the facts graph's: relating the two weakenings, so that one is found
+  applied beneath the other or deleted beside it, a change of its own.
 
 ### A row's width is weighed at the wire and nowhere else — *medium*
 
@@ -2706,18 +2807,19 @@ across documents* and *A join of a container to itself* is the record.
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
   on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
-  the document. Nothing else prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each
-  read back one way. Azure stores every integer written outside int64 as a double and prints it one way,
-  whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree
-  (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly
-  this now: it is named only where reading each printing as the double it stands for leaves the rows
-  agreeing, the projected printing being the one the service answers when the yardstick asks it
-  (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row held any number past
-  2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed: what still gives
-  EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*, the statement of
-  `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and in the tests
-  `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and `CosmosKeyComparerTests`
-  hold to it, and remarks in `CosmosStoredValueMeasurementTests` and `CosmosDeclaredFactPlanningTests`.
+  the document. Nothing else printed two ways on EN20260907, where it was measured: 2^53 + 1, 2^63 - 1,
+  -2^63 - 1 and 2^64 each read back one way. Azure stores every integer written outside int64 as a double
+  and prints it one way, whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the
+  two plans agree (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two
+  ways* is exactly this now: it is named only where reading each printing as the double it stands for
+  leaves the rows agreeing, the projected printing being the one the service answers when the yardstick
+  asks it (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row held any
+  number past 2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed: what still
+  gives EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*, the
+  statement of `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and in
+  the tests `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and
+  `CosmosKeyComparerTests` hold to it, and remarks in `CosmosStoredValueMeasurementTests` and
+  `CosmosDeclaredFactPlanningTests`.
 
   The adapter's own wrong value beside it is fixed: `RETURNING BIGINT` over Azure's
   `9.223372036854776E+18` answered `9223372036854775807`, `CosmosJson.GetInteger` letting the double 2^63
@@ -2745,15 +2847,15 @@ across documents* and *A join of a container to itself* is the record.
   `CASE` branch only where its condition holds, so
   `CASE WHEN LOWER(JSON_VALUE(c."DOC", '$.e')) = 'x' THEN JSON_VALUE(c."DOC", '$.w' RETURNING BIGINT) END`
   sends `(IS_NUMBER(c.w) ? c.w : null)` as a column, planned on 2026-10-20, and a 1E+19 at `w` would fail
-  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands, and the
-  right side of an `AND` or `OR` Calcite short-circuits, are the same question. The fix is the one above:
-  such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering graph's switch
-  (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS` holds that it is
-  never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once value positions
-  are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the set-aside cells the
-  strata use, and nothing added in C#; its gates are the statement and a document in the differential, recorded as a
-  divergence the day value positions open, source A sampling a branch's false condition beside a refusing reading, and
-  C6 running projections.
+  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands are the same
+  question; an `AND` or `OR` is not, Calcite evaluating both operands (`Calcite.ConnectivesAreKleene`). The fix is the
+  one above: such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering
+  graph's switch (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS`
+  holds that it is never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once
+  value positions are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the
+  set-aside cells the strata use, and nothing added in C#; its gates are the statement and a document in the
+  differential, recorded as a divergence the day value positions open, source A sampling a branch's false condition
+  beside a refusing reading, and C6 running projections.
 - **A selected `JSON_QUERY … RETURNING VARIANT ARRAY` is read back with its elements boxed** — *small, soundness; on
   `main`.* Calcite's `JSON_QUERY` holds each element of a `VARIANT ARRAY` in no box, and the reader returns a selected
   column of one with each element in a `VARIANT` box (`CosmosJson`'s collection reading). So where a plan selects the
@@ -2829,6 +2931,18 @@ across documents* and *A join of a container to itself* is the record.
   translator addition is a candidate. Probed and in: filters, sorts, the aggregate forms, `LIKE`,
   and the array traversal — the guess that the oracle could not evaluate an in-process unnest was
   wrong, and the corpus says so.
+- **No soundness check plans a statement through a connection** — *small, a gap.* The differential's
+  parameterised half (`CosmosDifferentialTests.Run`), `RenderingInputs` and `RenderingCheckRun` plan
+  through the harness, the adapter's rules and Calcite's `Calc` rules alone, and so do the pins in
+  `CosmosParameterSwitchPlanningTests`. A connection's planner runs Calcite's standard rules too,
+  which hand the adapter conditions the harness never builds: `IS [NOT] DISTINCT FROM ?` rewritten
+  into a condition holding the parameter's own null test (*A conjunct the translator keeps still
+  sends what the rendering graph declines elsewhere*), an equality's value substituted, a `HAVING`
+  on a group key moved beneath the aggregate, an `IN` list past 20 turned into a semi-join. Over
+  3,744 connection cases on each emulator #276's last review found nothing else outside a recorded
+  class. The fix is a connection leg for the parameterised half: each statement run through a
+  `CalciteDataSource` over the corpus's containers, the oracle the same connection with the pushdown
+  rules excluded through `Hook.PLANNER`.
 - **Emulator gaps, asserted — done for the two that were wrong; keep the shape.** A skip must be
   earned by detecting the gap, never by asking which endpoint answered: the flat request charge and
   the discarded composite index were both hard-coded to `IsEmulator`, so an emulator that fixed
@@ -2901,8 +3015,9 @@ across documents* and *A join of a container to itself* is the record.
     reader itself over the merge beside measuring it.
   - **A page sent with no order is judged as one done in process.** `OrderJudgement.Pushed` looks only for
     an `ORDER BY` or an extreme in what was sent, so a plan sending `OFFSET n LIMIT m` alone, a page, counts
-    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own,
-    or a finding of its own, wherever the same statement unpaged holds the right rows or is that finding.
+    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own, a
+    subquery's page always and another wherever the same statement unpaged holds the right rows, or a finding
+    of its own where the same statement unpaged is that finding.
     The gate's three pages are windows of tied rows, a `WHERE` pinning the key, so nothing is hidden today;
     the rule should count a page sent as pushed.
 
@@ -2911,6 +3026,16 @@ across documents* and *A join of a container to itself* is the record.
   multi-key text by culture, the count varying with the order the service returns ties in. The fix is
   `calcite-dotnet`'s: `JavaComparisons.Compare` should compare a string ordinally and route NaN through
   `Double.compare`.
+
+  The same comparator misjoins. The runtime's merge join over text keys sorts its inputs ordinally and
+  compares their keys by culture, so it misses a match where the two orders part, `A` beside `a`, and
+  `NOT EXISTS` and `NOT IN` answer wrongly wherever Volcano takes one: in Calcite's own plans, the
+  differential's reference among them, and in the adapter's, on `main` alike. Over four documents of
+  `products` whose `k` are `a`, `A`, `b` and `a`, the first and third holding `s` of `q`, `SELECT c."id"
+  FROM products AS c WHERE NOT EXISTS (SELECT 1 FROM products AS d WHERE JSON_VALUE(d."DOC", '$.k') =
+  JSON_VALUE(c."DOC", '$.k') AND JSON_VALUE(d."DOC", '$.s') = 'q')` answers the second, first and fourth
+  where SQL answers the second, a one-key sort of `k` ordering `A`, `a`, `a`, `b` and a two-key sort
+  `a`, `a`, `A`, `b`. It is the runtime's to fix, by the same `JavaComparisons.Compare`.
 - **The partition generator's vocabulary** — *small.* Its text expressions are an accessor, a
   column or a cast under `UPPER`, `LOWER`, `COALESCE` or `||`, and every one of those but the
   `COALESCE` is null for a null — which is why the run never met a function that answers a value
@@ -3583,18 +3708,26 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared)
-  or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
-  rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
-  translator refuses, a parse among them, takes its conjunct into process whole. The partition key's `VARIANT` ordered
-  against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's declaration proves its order — under
-  `Production` where it holds no string or only characters below U+D800, under `Emulator` where it holds no string —
-  though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=` is sent under both sets whatever the
-  key's declaration, and through Calcite's own driver, which hands the bind the value as it came, the service keeps the
-  documents holding it where Calcite keeps none. On Azure `REVERSE` of a property compared with a parameter is sent:
-  `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds a character beyond U+FFFF, where Calcite
-  keeps the document reversed to it, and no other comparison with such a value is vouched for
-  (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared, a
+  parameter's own null test) or a `UUID` cast compared with a parameter is the translator's whole
+  (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where the conjunct is its
+  own is written in it as before; a term the translator refuses, a parse among them, takes its conjunct into process
+  whole, and under `Emulator` the null test of a parameter that may hold text is one (`WriteDynamicParam`). A
+  parameter's null test is what the optional filter `? IS NULL OR x = ?` writes, and what Calcite makes, through a
+  connection, of `IS NOT DISTINCT FROM ?` and `IS DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?` and `(x IS NOT
+  NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, the conjunct holding it written whole or computed in process
+  accordingly, and the second's truth test the rendering graph's; a lone surrogate bound there may fail by name where
+  Calcite answers, and over `REAL` the first answers where Calcite fails (`docs/08`, 8.4 and 8.7; `docs/23`;
+  `CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Older than 3B;
+  the proper fix is the rendering graph reading the null test, which Stage 3 brings with values known at bind (the
+  re-plan's PR 3). The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck,
+  where the key's declaration proves its order — under `Production` where it holds no string or only characters below
+  U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared with a
+  parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver, which hands
+  the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. On Azure `REVERSE`
+  of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value
+  holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison with such a
+  value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
@@ -3621,8 +3754,11 @@ across documents* and *A join of a container to itself* is the record.
   parameter, bound to a category, answers `'y'` for that category's documents where Calcite answers `'n'` for every row;
   `JSON_VALUE(… RETURNING INTEGER) + 2147483647 < ?` answers otherwise where Calcite's `INTEGER` sum wraps; and a `REAL`
   comparison, and a `DOUBLE` one over a path that may hold a whole number, with a parameter answer where Calcite fails
-  reading the number. A comparison of the document column projected alone, and a function of it, are computed in
-  process. Main sends the same texts (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
+  reading the number. A comparison of the document column projected alone is computed in process only against a
+  parameter: against a literal or another column it is sent as the document, `c."DOC" > 'a'` as `(c > @p0)`, and an `IN`
+  holding both sends the literal's equality and computes the parameter's in process. A `LIKE` of it with a literal
+  pattern may be sent too, `c."DOC" LIKE '{%'` as `STARTSWITH(c, @p0)`. Main sends the same texts
+  (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
   The fix is the select list's condition read through the rendering graph, which reads the document column as its text
   (`SqlValue.Json`) and proves no form of the rest: 3D's.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
@@ -5077,8 +5213,8 @@ across documents* and *A join of a container to itself* is the record.
 - **The in-process judge of an opaque weakening fills typed fields alone** — *done at h15.* `CalciteInProcess` fills a
   field read as text or JSON, a view's column among them, as the reader renders it, so line 1c judges those conjuncts
   too: none is left out at the pull request's size.
-- **Past source A's cap no judge draws two places set together beside the others absent but by chance, and lines 1, 2
-  and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
+- **Past source A's cap no judge draws two or more places set together beside the others absent but by chance, and lines
+  1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
   places where there are no more than its cap, and otherwise the *i*-th value of each place beside the *i*-th of every
   other, then draws at random. Line 13 adds each value set alone beside the others at their first
   (`RenderingDocumentSampler.Apart`); lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart. So a
@@ -5087,8 +5223,8 @@ across documents* and *A join of a container to itself* is the record.
   finds such a row, partition 147's `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}` and 267's
   `{"metadata":true,"price":"30"}`. Nor does line 13's in-process claim set a binding field a conjunct reads only
   through an opaque term (`c.id` in partition 416), so such a conjunct is judged in process on no document, and one
-  reaching line 13's witness fails. Drawing pairs, or apart in lines 1, 2 and 1c, multiplies their documents by the
-  places a bundle reads, which wants measuring.
+  reaching line 13's witness fails. Drawing two or three places set together, or apart in lines 1, 2 and 1c, multiplies
+  their documents, which wants measuring.
 - **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
   `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
   first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,

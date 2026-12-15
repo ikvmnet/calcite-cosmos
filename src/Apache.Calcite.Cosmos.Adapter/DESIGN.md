@@ -3459,10 +3459,10 @@ the row model rather than a pending item.
 `COALESCE` and `NULLIF` need no entry — the validator expands both to `CASE` before a `RexCall`
 exists. Several plausible additions are deliberately absent: `LOG(x, base)` and `SQUARE` are not in
 Calcite's standard table, so nothing can produce them; `CBRT` is, and Cosmos has no counterpart.
-`IS DISTINCT FROM` is declined because reproducing its null semantics over a property that may be
-*undefined* needs a Cosmos behaviour that has not been measured, and a wrong answer is worse than a
-refused pushdown. The `IS TRUE` / `IS FALSE` family was declined for the same reason, and now has
-that behaviour measured over the one operand it is written for — the next section.
+The `IS TRUE` / `IS FALSE` family was declined because reproducing its null semantics over a property
+that may be *undefined* needed a Cosmos behaviour not then measured, and a wrong answer is worse than
+a refused pushdown; it now has that behaviour measured over the one operand it is written for — the
+next section.
 
 #### A cast to a boolean is the stored boolean, where the schema says so
 
@@ -3561,18 +3561,20 @@ down as its own column, the compact JSON arrives as Calcite would have computed 
 above over exactly that. The split does not weaken that refusal; it supplies the one thing the refusal
 said was missing.
 
-**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression written twice
-is one column, and what decides "the same" is the node's operator, operands and type. It was the
-digest, `ToString`, which prints no type: the text accessor, `RETURNING INTEGER` and
-`RETURNING DECIMAL` over one path all print `JSON_VALUE($0, '$.price')`, so the second reading the walk
-found was rebased onto the first one's column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2`
-beside the same path `RETURNING INTEGER` answered 12 for a price of 25, where Calcite answers 12.5,
-with no error; the text accessor beside the integer one failed to implement, its column handed to an
-expression typed for the other. `CosmosProjectResidualRule` shares the index and the rebase, and
-matched a residual filter's path to a projected column the same way. Both now key a fragment by the
-node itself, as the predicate loader numbers its opaque terms and the filter split counts what it has
-applied — IKVM maps Java's `equals` and `hashCode` onto the dictionary's — and a reading of a path as
-another type is a column of its own (`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
+**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression found twice by
+the walk is one column (a column pushed whole is sent again as another's fragment: `TODO.md`, *The
+projection split sends a column it pushes whole again as another column's fragment*), and what decides
+"the same" is the node's operator, operands and type. It was the digest, `ToString`, which prints no
+type: the text accessor, `RETURNING INTEGER` and `RETURNING DECIMAL` over one path all print
+`JSON_VALUE($0, '$.price')`, so the second reading the walk found was rebased onto the first one's
+column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2` beside the same path `RETURNING INTEGER`
+answered 12 for a price of 25, where Calcite answers 12.5, with no error; the text accessor beside the
+integer one failed to implement, its column handed to an expression typed for the other.
+`CosmosProjectResidualRule` shares the index and the rebase, and matched a residual filter's path to a
+projected column the same way. Both now key a fragment by the node itself, as the predicate loader
+numbers its opaque terms and the filter split counts what it has applied — IKVM maps Java's `equals` and
+`hashCode` onto the dictionary's — and a reading of a path as another type is a column of its own
+(`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
 `CosmosDifferentialTests.TwoReadingsOfOnePathAnswerWhatCalciteAnswers`).
 
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
@@ -4457,8 +4459,8 @@ as before.
   unit — at the first unit two strings differ in, a unit below U+D800 is below every surrogate and every unit from
   U+E000 under both rules;
 - a number strictly within ±2^53, which is read back as itself, and past which every value — an int64 the service
-  orders exactly, or a double printed as another integer — reads back on the same side. Strictly, because a service
-  comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
+  orders exactly, or a double, however a release prints it projected — reads back on the same side. Strictly, because
+  a service comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
 - a value the key reads as null, which R3 has already placed alike in both orders: exactly before the last key, where
   R3 makes the null class one tie class at the service, and as a refinement on the last, where a tie of Calcite's is
   free and the service may order undefined below null.
@@ -5302,7 +5304,9 @@ so no scalar conversion reorders the rows.
 
 None of that changed. What changed is that
 [`Apache.Calcite.Geography`](https://github.com/ikvmnet/calcite-dotnet) supplies a family of
-`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, over S2.
+`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, as the service does:
+distances on the ellipsoid, and, measured on the emulator, the edge between two vertices drawn as a
+great-circle arc. Which side of a polygon's ring is inside, the two decide by different rules (below).
 
 **There is still no `GEOGRAPHY` type, and that is a decision rather than an omission.** A geography
 and a geometry are the same type carried by the same class, and the operator's name is the whole of
@@ -5476,11 +5480,50 @@ parameter as it does a literal.
 
 **What is still out is the loose bound with a recheck above.** `CosmosFilterSplitRule` pushes a
 weakened predicate and rechecks the original in process, which needs an in-process answer that agrees
-with the service. The geography package computes one over S2, and nothing has measured whether it
-agrees with Cosmos at a polygon edge, across the antimeridian, at the poles, or on a distance sitting
-exactly on a threshold — a sphere and an ellipsoid differ by tenths of a percent, far more than enough
-to disagree about a threshold, and a recheck that disagrees discards rows the service returned. Until
-that measurement exists these push exactly or they do not push at all.
+with the service. Measured, the package's comes close: between two points its distances agree with the
+service's to eight significant digits or better, across the antimeridian and near the pole as well,
+from a point to a line to seven, and from a point to a polygon whose ring both read alike to six.
+Both draw an edge as a great-circle arc, and in every case measured on the emulator they put an edge
+in the same place to within a micrometre. (The point-to-point distances were measured against an
+account first, and the emulator reproduces them to every printed digit; the rest was measured on the
+emulator alone.) Close is not equal. A distance from a point 1,850 km outside a polygon differed by
+4.75 m, and a recheck that disagrees discards a row the service returned, so these push exactly or
+they do not push at all. A recheck would also read a ring as the package does, which is not always the
+region the service chose its rows by (below).
+
+**A polygon's ring is read two ways, and the calls still push.** The service reads a ring by its
+winding, the region on its left being inside. The package's `S2Geographies.ToLoop` calls
+`loop.normalize()`, which reads every ring as the smaller region it encloses, however it is wound. The
+two agree on a polygon of one ring only when it is wound counter-clockwise around less than half the
+earth; how the two read a polygon with a hole was not measured, and the package finds a hole by
+nesting, not by its winding. Measured on the emulator, a box wound clockwise is everything outside the
+box to the service and the box to the package, a single ring with more than half the earth on its left
+is that larger region to the service and the smaller to the package, and 48 of 100 true-false answers
+over four rings disagree, every one at a point 963 km or more from the ring. Neither side calls any of
+the four invalid. So a predicate over such a polygon keeps one region's rows pushed and the other's in
+process. This adapter sends a ring as it was written and rewrites none. No ring, however it is
+written, makes the package read a region larger than half the earth, so no ring around such a region
+is read alike by both. The package's reading is the common one: MySQL, Snowflake, Sedona, s2geography
+and MongoDB read the smaller region by default, as BigQuery's WKT and WKB functions do, and PostGIS
+does in practice, while SQL Server reads the winding, as the service does, and so does BigQuery in
+what it loads. So the bridge is this adapter's: a ring it writes into a statement can be written so
+the service reads the package's region, and a predicate over a stored polygon, or a distance to one,
+can push only where the service's reading is shown to be the smaller region. Neither is built.
+`TODO.md` records it, and the manual's 18.9 tells a user the form both read alike.
+
+**`CLR_ST_GEOG_ISVALID` and the service's `ST_ISVALID` differ on two shapes, and the call still
+pushes.** Measured on the emulator, across twelve shapes. The service calls a line between two
+antipodal points invalid, and the package calls most such lines valid. That is the package's defect,
+filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200): no single
+shortest path joins two antipodal points, so the line is not one shape, and S2's
+`S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+rounding decides pair by pair; a vertex built from 180° carries `sin(π)` = 1.2e-16, so
+`LINESTRING(0 0, 180 0)` passes, while `LINESTRING(30 0, -150 0)` fails. The service also calls a
+polygon whose ring is not closed invalid, where the package's reader refuses the GeoJSON. That
+refusal is right, GeoJSON requiring a ring to be closed, and the difference is this adapter's own
+trade: over a stored shape the call is sent to the service rather than the shape read, so the service
+answers where reading it in process would fail. A query that also selects the shape as a geometry
+still fails, the column being read back through the package's reader. `TODO.md` records both.
 
 ### What a table tells the planner
 
@@ -10487,20 +10530,21 @@ weakening's Rex is read back by the loader and printed as the filter beneath pri
 best of what was read, which the conjunct implies. Every question it asks S is imported as the filter beneath's oracle
 imports it: each place the question reads, a path read only inside a call among them, and each computed place's
 characters, each as the weakening's bundle held it. Over the paths alone, with no computed place's characters, S proves
-nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S proves no
-implication, documents judge it: source A's, drawn from the weakening's bundle and for the form sent (`DrawnFor`), mixed
-and each value set alone beside the others at their first. IrEval judges each where it models every reading, and Calcite
-in process each drawn for the form wherever the conjunct compiles alone through its binding. A document counts only
-where every target the set serves answers the form, its computed places read as the service evaluates them, but a row
-Calcite keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails
-the weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no
-other; for a conjunct holding an opaque term that row must be Calcite's in process, since IrEval answers one only where
-the opaque term does not decide. Line 1c reads computed places and counts answered documents the same way. At the pull
-request's size the round trip reads 996 weakenings: 883 back as themselves, 82 sent as S's form, 20 declined beneath and
-11 testing a path over a field or a call, not pushed. At the gate's size it reads 3,275: 2,907, 337, the same 20 and 11.
-The four sent as S's form at either size that read back as themselves before S read a parameter are the check run's
-parameterised residual under each set, weakened to its string branch where it was weakened to presence (*The string
-branch against a parameter*).
+nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S leaves the
+implication unproven, documents judge it: source A's, drawn from the weakening's bundle and for the form sent
+(`DrawnFor`), mixed and each value set alone beside the others at their first. IrEval judges each where it models every
+reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those drawn from the
+weakening's bundle for witnesses alone, so that they can fail a weakening and pass none. A document counts only where
+every target the set serves answers the form, its computed places read as the service evaluates them, but a row Calcite
+keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails the
+weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no other;
+for a conjunct holding an opaque term that row must be Calcite's in process on a document drawn for the form, since
+IrEval answers one only where the opaque term does not decide. Line 1c reads computed places and counts answered
+documents the same way. At the pull request's size the round trip reads 1,023 weakenings: 910 back as themselves, 82
+sent as S's form, 20 declined beneath and 11 testing a path over a field or a call, not pushed. At the gate's size it
+reads 3,381: 3,012, 338, the same 20 and 11. The four sent as S's form at either size that read back as themselves
+before S read a parameter are the check run's parameterised residual under each set, weakened to its string branch where
+it was weakened to presence (*The string branch against a parameter*).
 At either size the witness is reached by two, partitions 328 under each set, which both evaluators judge without a
 witness; every other is decided before any document is drawn.
 
@@ -12374,15 +12418,23 @@ a property compared with a parameter (*A function compared with a parameter on A
 matched by `LIKE` (*The document column*), arithmetic or a numeric function of a number, a `DOUBLE` or `REAL`
 comparison, and a `TINYINT` comparison and, on Azure, a type test of a parameter, each answering where Calcite fails.
 That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
-`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
-refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
-into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
-anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the translator's recheck
-(*The deletions*), and a conjunct it would have anchored is computed in process. No input of the census holds one; it
-costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are correctness fixes.
-A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose bind failed by name
-where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the translator keeps it, so
-it fails as Calcite's plan does, only the message changing.
+`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A parameter's own null test
+is such a term, one the plan does not read: the optional filter `? IS NULL OR x = ?` writes one, and through a
+connection Calcite makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?`, and of `IS DISTINCT
+FROM ?`, `(x IS NOT NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so the conjunct holding it is the translator's
+whole, and computed in process where it refuses a part, under `Emulator` the null test of a parameter that may hold text
+among them, while the second's truth test is S's (`WriteDynamicParam`;
+`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Against a value
+Calcite makes `x = 'a'` of the first and `(x = 'a') IS NOT TRUE` of the second, which S reads. Older than 3B; the proper
+fix is S reading the null test, which Stage 3 brings with values known at bind (the re-plan's PR 3). A term the
+translator refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its
+conjunct into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every
+ordering an anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the
+translator's recheck (*The deletions*), and a conjunct it would have anchored is computed in process. No input of the
+census holds one; it costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals
+are correctness fixes. A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and
+whose bind failed by name where Calcite's plan fails as well, is declined where the conjunct is S's and refused where
+the translator keeps it, so it fails as Calcite's plan does, only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's
@@ -12821,13 +12873,14 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
     all: the emulator returns a document whole as it was written, which Calcite's `BIGINT` cannot read,
     and, on EN20260907, prints a projection of it as another integer while ordering it by the double.
   - **A failure is narrowed and named.** It is narrowed through its page, its keys and its conjuncts, as
-    a predicate is, and named by its family. The family is read from what the failure holds. Strings
-    from both sides of U+D800, or an answer that would be allowable had Calcite compared text by code
-    point, are the string order's. A leading key that one document leaves absent and another holds null
-    is the null class's. An integer the container holds written in [2^63, 2^64), as written or as the
-    emulator prints it, is the read-back's. Where the service was handed no order and
-    the answer still fails, the CLR runtime's own order is to blame — two or more keys by culture — and
-    the failure is reported apart, as `calcite-dotnet`'s.
+    a predicate is, never into a smaller statement that is a finding of its own, and named by its
+    family. The family is read from what the failure holds. Strings from both sides of U+D800, or an
+    answer that would be allowable had Calcite compared text by code point, are the string order's. A
+    leading key that one document leaves absent and another holds null is the null class's. An integer
+    the container holds written in [2^63, 2^64), as written or as the emulator prints it, is the
+    read-back's. Where the service was handed no order and the answer still fails, the CLR runtime's own
+    order is to blame — two or more keys by culture — and the failure is reported apart, as
+    `calcite-dotnet`'s.
 
   **On main it failed.** Over the adapter at `4b2ccb3`, on
   the emulator, the gate's 1,000 items came to 1,092 statements, of which 115 were not judged because
@@ -12851,11 +12904,11 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   points, and the emulator printing a projected double past 2^53 to 17 digits where a document read
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
-  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is the
-  family and the page holds rows of that statement's answer, as many as its window. A third finding
-  came from an earlier draw of the generator and is in
-  `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
-  answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.
+  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is
+  that finding of its own and the page holds rows of that statement's answer, as many as its window. A
+  third finding came from an earlier draw of the generator and is in `TODO.md` too: a comparison of two
+  nullable declared strings keeps the rows where both are null. 94 answers were the CLR runtime's own,
+  every one of them a sort of two keys or more done in process.
 
   **Asked once, no order it pushes fails** (*The service's order, asked once*). Over the same 1,000
   items, 1,092 statements, 116 not judged: 64 sent the service an `ORDER BY`, 14 an extreme and 2 a page
