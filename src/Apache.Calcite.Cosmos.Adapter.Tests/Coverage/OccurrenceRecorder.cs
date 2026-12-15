@@ -44,7 +44,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         public void Asked(string site, string position, RexNode node, string outcome, string? reason) => Add(new(site, position, node.toString(), OccurrenceCensus.Uncast(node), outcome, reason));
 
-        public void Aggregated(string position, AggregateCall call, string outcome) => Add(new(CosmosOccurrenceCapture.Aggregate, position, call.toString(), call.toString(), outcome, null));
+        public void Aggregated(string position, AggregateCall call, string outcome, string? reason) => Add(new(CosmosOccurrenceCapture.Aggregate, position, call.toString(), call.toString(), outcome, reason));
 
         void Add(OccurrenceHeard heard)
         {

@@ -52,6 +52,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The reason given where no site was heard asking about an expression.</summary>
         public const string NotAsked = "not asked";
 
+        /// <summary>The reason given where every site that asked about an expression accepted it, and its node computes it in Calcite with nothing beside it refused.</summary>
+        public const string NoneRefused = "no site refused it";
+
+        /// <summary>What the reason says where a node computes in Calcite what every site accepted because its input is computed there, before the node's name.</summary>
+        public const string InputComputed = "its input is computed in Calcite: ";
+
         /// <summary>The positions an expression stands in.</summary>
         public const string Conjunct = "filter", Projection = "projection", AggregateCall = "aggregate", JoinCondition = "join", RankedBy = "rank", Traversal = "traversal",
             WindowCall = "window";
@@ -204,7 +210,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             IEnumerable<Occurrence> Of(RexNode top, string position, string decision, string reason) => Expand(source, input, top, position, decision, reason);
             IEnumerable<Occurrence> InProcess(RexNode condition, string position) => CosmosFilterStatement.ConjunctsOf(condition).SelectMany(c =>
-                weakened.Contains(c.toString()) || weakened.Contains(UncastKey + Uncast(c)) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(said, c)));
+                weakened.Contains(c.toString()) || weakened.Contains(UncastKey + Uncast(c)) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(c)));
+
+            // Why the node computes an expression in Calcite: a site's refusal of it, or none heard; and where every site that
+            // asked accepted it, the node's own reason, asked once.
+            string? accepted = null;
+            string ReasonOf(RexNode e) => RefusalOf(said, e) ?? (accepted ??= Accepted(node, said));
 
             switch (node)
             {
@@ -215,18 +226,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 case Project project when node is CosmosRel:
                     return project.getProjects().toArray().Cast<RexNode>().SelectMany(e => Of(e, Projection, WrittenByTheTranslator, ""));
                 case Project project:
-                    return project.getProjects().toArray().Cast<RexNode>().SelectMany(e => Of(e, Projection, ComputedInCalcite, ReasonOf(said, e)));
+                    return project.getProjects().toArray().Cast<RexNode>().SelectMany(e => Of(e, Projection, ComputedInCalcite, ReasonOf(e)));
                 case Calc calc:
                 {
                     var program = calc.getProgram();
                     var condition = program.getCondition() is { } c ? InProcess(program.expandLocalRef(c), Conjunct) : [];
                     return condition.Concat(program.getProjectList().toArray().Cast<RexLocalRef>().Select(program.expandLocalRef)
-                        .SelectMany(e => Of(e, Projection, ComputedInCalcite, ReasonOf(said, e))));
+                        .SelectMany(e => Of(e, Projection, ComputedInCalcite, ReasonOf(e))));
                 }
                 case Aggregate aggregate:
                     return aggregate.getAggCallList().toArray().Cast<org.apache.calcite.rel.core.AggregateCall>().Select(call => new Occurrence(source, input, AggregateCall,
                         CosmosOperatorKey.Of(call.getAggregation()), call.getArgList().size(), 0, node is CosmosRel ? Pushed : ComputedInCalcite,
-                        node is CosmosRel ? "" : ReasonOf(said, call.toString())));
+                        node is CosmosRel ? "" : RefusalOf(said, call.toString()) ?? (accepted ??= Accepted(node, said))));
                 case CosmosRank rank:
                     // A ranked search's score is written into its ORDER BY RANK and nowhere else, beside the projections it
                     // subsumes.
@@ -238,7 +249,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 case CosmosLookupJoin lookup:
                     // The key equality restricts the probe's statement, sent with each batch's keys, and is compared again as
                     // the join pairs each row: rechecked, as the rule told it of the join it converted.
-                    return Of(lookup.getCondition(), JoinCondition, Rechecked, ReasonOf(said, lookup.getCondition()));
+                    return Of(lookup.getCondition(), JoinCondition, Rechecked, ToldOf(said, lookup.getCondition()));
                 case Join join:
                     return InProcess(join.getCondition(), JoinCondition);
                 default:
@@ -246,7 +257,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     var collector = new TopLevel();
                     node.accept(collector);
                     var position = node.getRelTypeName().ToLowerInvariant();
-                    return collector.Expressions.SelectMany(e => node is CosmosRel ? Of(e, position, WrittenByTheTranslator, "") : Of(e, position, ComputedInCalcite, ReasonOf(said, e)));
+                    return collector.Expressions.SelectMany(e => node is CosmosRel ? Of(e, position, WrittenByTheTranslator, "") : Of(e, position, ComputedInCalcite, ReasonOf(e)));
                 }
             }
         }
@@ -275,7 +286,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var statement = CosmosFilterStatement.Of(filter.Sent(implementor), implementor.Fields, implementor.Readings, table.Container, rexBuilder, implementor.RootAlias);
             var decided = Enumerable.Range(0, statement.Conjuncts.Count).Where(i => IsWeakening(said, filter, statement.Conjuncts[i]) == false).Select(i => (statement.Conjuncts[i], statement.IsAdmitted(i)
                 ? statement.Form(i) is not null ? Sent : WrittenByTheTranslator
-                : ComputedInCalcite, statement.IsAdmitted(i) ? "" : ReasonOf(said, statement.Conjuncts[i]))).ToList();
+                : ComputedInCalcite, statement.IsAdmitted(i) ? "" : RefusalOf(said, statement.Conjuncts[i]) ?? NoneRefused)).ToList();
             GC.KeepAlive(statement);
             return decided;
         }
@@ -355,28 +366,73 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Why an expression stayed in process, as its sites told it of the expression, or where none told of it, of the
-        /// expression with every cast left out (<see cref="Said"/>).
+        /// expression with every cast left out (<see cref="Said"/>); none where every site that asked accepted it.
         /// </summary>
-        public static string ReasonOf(ILookup<string, OccurrenceHeard> said, RexNode node) =>
-            said.Contains(node.toString()) ? ReasonOf(said, node.toString()) : ReasonOf(said, UncastKey + Uncast(node));
+        public static string? RefusalOf(ILookup<string, OccurrenceHeard> said, RexNode node) =>
+            said[node.toString()].Any(Answers) ? RefusalOf(said, node.toString()) : RefusalOf(said, UncastKey + Uncast(node));
+
+        /// <summary>Whether a site's telling answers a question about the expression: the split's tells only what it split and pushed.</summary>
+        static bool Answers(OccurrenceHeard heard) => heard.Site != CosmosOccurrenceCapture.Split;
+
+        /// <summary>
+        /// Whether a site's answer accepts the expression: the graph proved it, the translator wrote it, the aggregate rule
+        /// pushed it, the service orders by it or the lookup join rule restricted by it; no reason it stayed in process.
+        /// </summary>
+        static bool Accepts(OccurrenceHeard heard) => heard.Outcome is "proved" or "written by the translator" or "written" or "pushed" or "ordered by the service" or "restricted";
 
         /// <summary>
         /// Why an expression stayed in process, as its sites told it: the graph's verdict where it was asked, the translator's
-        /// refusal where it was, the aggregate rule's or the lookup join rule's answer; or that nothing asked about it.
+        /// refusal where it was, the aggregate rule's or the lookup join rule's; that nothing asked about it; or none where
+        /// every site that asked accepted it, since an acceptance is no reason.
         /// </summary>
-        public static string ReasonOf(ILookup<string, OccurrenceHeard> said, string digest)
+        public static string? RefusalOf(ILookup<string, OccurrenceHeard> said, string digest)
         {
-            var heard = said[digest].ToList();
+            var heard = said[digest].Where(Answers).ToList();
             if (heard.Count == 0)
                 return NotAsked;
 
-            if (heard.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome is not ("written by the translator" or "refused by the translator")) is { } graph)
+            if (heard.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome is not ("written by the translator" or "refused by the translator") && Accepts(h) == false) is { } graph)
                 return "the graph: " + graph.Outcome + (graph.Reason is { } why ? ", " + Line(why) : "");
             if (heard.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Translator && h.Outcome == "refused") is { } refusal)
                 return "the translator's refusal: " + Line(refusal.Reason ?? "");
 
-            var last = heard[^1];
-            return last.Site + ": " + last.Outcome + (last.Reason is { } reason ? ", " + Line(reason) : "");
+            return heard.LastOrDefault(h => Accepts(h) == false) is { } last ? Told(last) : null;
+        }
+
+        /// <summary>What the last site to answer about an expression told, accepted or not: why a lookup join's key is rechecked.</summary>
+        static string ToldOf(ILookup<string, OccurrenceHeard> said, RexNode node) =>
+            said[node.toString()].Where(Answers).LastOrDefault() is { } last ? Told(last) : NotAsked;
+
+        /// <summary>A site's answer as the census writes it: the site, its outcome and its reason.</summary>
+        static string Told(OccurrenceHeard heard) => heard.Site + ": " + heard.Outcome + (heard.Reason is { } reason ? ", " + Line(reason) : "");
+
+        /// <summary>
+        /// Why a node computes in Calcite an expression every site that asked about accepted: its input is computed in
+        /// Calcite, naming the node; or it holds an expression a site refused, which keeps it whole in process, named with
+        /// the refusal; or <see cref="NoneRefused"/>.
+        /// </summary>
+        static string Accepted(RelNode node, ILookup<string, OccurrenceHeard> said)
+        {
+            var inputs = node.getInputs().toArray().Cast<RelNode>().Select(i => i is org.apache.calcite.plan.volcano.RelSubset subset ? subset.getBest() ?? subset.getOriginal() : i);
+            if (inputs.FirstOrDefault(i => i is not null and not (CosmosRel or org.apache.calcite.rel.convert.Converter)) is { } computed)
+                return InputComputed + computed.getRelTypeName();
+
+            IEnumerable<RexNode> Conjuncts(RexNode? condition) => condition is null ? [] : CosmosFilterStatement.ConjunctsOf(condition);
+            var expressions = node switch
+            {
+                Filter filter => Conjuncts(filter.getCondition()),
+                Project project => project.getProjects().toArray().Cast<RexNode>(),
+                Calc calc => Conjuncts(calc.getProgram().getCondition() is { } c ? calc.getProgram().expandLocalRef(c) : null)
+                    .Concat(calc.getProgram().getProjectList().toArray().Cast<RexLocalRef>().Select(calc.getProgram().expandLocalRef)),
+                Join join => Conjuncts(join.getCondition()),
+                _ => [],
+            };
+            var refused = expressions.OfType<RexCall>().Select(e => (Key: CosmosOperatorKey.Of(e.getOperator()), Refusal: RefusalOf(said, e)))
+                .Concat(node is Aggregate aggregate
+                    ? aggregate.getAggCallList().toArray().Cast<org.apache.calcite.rel.core.AggregateCall>().Select(call => (Key: CosmosOperatorKey.Of(call.getAggregation()), Refusal: RefusalOf(said, call.toString())))
+                    : [])
+                .FirstOrDefault(r => r.Refusal is not (null or NotAsked));
+            return refused.Refusal is { } refusal ? "beside " + refused.Key + ", " + refusal : NoneRefused;
         }
 
         /// <summary>A reason's first line, at most 200 characters.</summary>

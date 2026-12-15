@@ -1,13 +1,14 @@
 source	input	position	key	arity	depth	decision	reason	count
-a	corpus	aggregate	$SUM0	1	0	computed in Calcite	aggregate: computed in process	3
+a	corpus	aggregate	$SUM0	1	0	computed in Calcite	aggregate: computed in process, a $SUM0 with a grouping	3
 a	corpus	aggregate	$SUM0	1	0	computed in Calcite	not asked	3
-a	corpus	aggregate	COUNT	0	0	computed in Calcite	aggregate: pushed	2
+a	corpus	aggregate	COUNT	0	0	computed in Calcite	beside $SUM0, aggregate: computed in process, a $SUM0 with a grouping	1
+a	corpus	aggregate	COUNT	0	0	computed in Calcite	its input is computed in Calcite: ClrCursorFilter	1
 a	corpus	aggregate	COUNT	0	0	computed in Calcite	not asked	5
 a	corpus	aggregate	COUNT	0	0	pushed		7
 a	corpus	aggregate	COUNT	1	0	computed in Calcite	not asked	6
 a	corpus	aggregate	MAX	1	0	computed in Calcite	not asked	2
 a	corpus	aggregate	MIN	1	0	computed in Calcite	not asked	1
-a	corpus	aggregate	SUM	1	0	computed in Calcite	aggregate: computed in process	1
+a	corpus	aggregate	SUM	1	0	computed in Calcite	aggregate: computed in process, a SUM of a nullable argument	1
 a	corpus	aggregate	SUM	1	0	computed in Calcite	not asked	2
 a	corpus	filter	<	2	0	computed in Calcite	not asked	1
 a	corpus	filter	<	2	0	sent		3
@@ -103,13 +104,13 @@ a	corpus	projection	>	2	1	computed in Calcite	not asked	1
 a	corpus	projection	CASE	3	0	computed in Calcite	not asked	2
 a	corpus	projection	CASE	3	1	computed in Calcite	not asked	2
 a	corpus	projection	CASE	3	2	computed in Calcite	not asked	1
+a	corpus	projection	CAST	1	0	computed in Calcite	no site refused it	5
 a	corpus	projection	CAST	1	0	computed in Calcite	not asked	2
 a	corpus	projection	CAST	1	0	computed in Calcite	the translator's refusal: Field ordinal 5 is a computed projection and has no document path.	1
-a	corpus	projection	CAST	1	0	computed in Calcite	translator: written	5
 a	corpus	projection	JSON_QUERY	5	1	computed in Calcite	not asked	1
+a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: Unsupported function 'JSON_VALUE'.	3
 a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	not asked	2
 a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
-a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	translator: written	3
 a	corpus	projection	JSON_VALUE	2	0	written by the translator		15
 a	corpus	projection	JSON_VALUE	2	2	written by the translator		1
 a	corpus	projection	StringToArray	1	0	computed in Calcite	not asked	1
@@ -151,14 +152,14 @@ a	dates	filter	OR	2	0	computed in Calcite	not asked	2
 a	dates	filter	OR	2	0	computed in Calcite	the graph: unproven	4
 a	differential	aggregate	$SUM0	1	0	computed in Calcite	not asked	1
 a	differential	aggregate	$SUM0	1	0	pushed		2
-a	differential	aggregate	COUNT	0	0	computed in Calcite	aggregate: pushed	1
+a	differential	aggregate	COUNT	0	0	computed in Calcite	beside COUNT, aggregate: computed in process, a COUNT of a value, where the service counts a JSON null	1
 a	differential	aggregate	COUNT	0	0	computed in Calcite	not asked	8
 a	differential	aggregate	COUNT	0	0	pushed		13
-a	differential	aggregate	COUNT	1	0	computed in Calcite	aggregate: computed in process	4
+a	differential	aggregate	COUNT	1	0	computed in Calcite	aggregate: computed in process, a COUNT of a value, where the service counts a JSON null	4
 a	differential	aggregate	COUNT	1	0	computed in Calcite	not asked	3
 a	differential	aggregate	MAX	1	0	pushed		2
 a	differential	aggregate	MIN	1	0	pushed		1
-a	differential	aggregate	SUM	1	0	computed in Calcite	aggregate: computed in process	1
+a	differential	aggregate	SUM	1	0	computed in Calcite	aggregate: computed in process, a SUM with no grouping, which over no document the service sums to 0	1
 a	differential	filter	*#MULTIPLY	2	1	rechecked		3
 a	differential	filter	*#MULTIPLY	2	4	rechecked		1
 a	differential	filter	+#PLUS	2	1	rechecked		3
@@ -378,12 +379,13 @@ a	differential	projection	=	2	2	computed in Calcite	not asked	1
 a	differential	projection	CASE	3	0	computed in Calcite	not asked	4
 a	differential	projection	CASE	3	0	written by the translator		4
 a	differential	projection	CASE	3	1	computed in Calcite	not asked	1
+a	differential	projection	CAST	1	0	computed in Calcite	its input is computed in Calcite: ClrCursorValues	2
+a	differential	projection	CAST	1	0	computed in Calcite	no site refused it	1
 a	differential	projection	CAST	1	0	computed in Calcite	not asked	8
 a	differential	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-a	differential	projection	CAST	1	0	computed in Calcite	translator: written	3
 a	differential	projection	CAST	1	0	written by the translator		30
+a	differential	projection	CAST	1	1	computed in Calcite	no site refused it	1
 a	differential	projection	CAST	1	1	computed in Calcite	not asked	3
-a	differential	projection	CAST	1	1	computed in Calcite	translator: written	1
 a	differential	projection	CAST	1	1	written by the translator		1
 a	differential	projection	CAST	1	2	written by the translator		2
 a	differential	projection	CHAR_LENGTH	1	0	computed in Calcite	not asked	5
@@ -393,9 +395,10 @@ a	differential	projection	IS NOT NULL	1	1	written by the translator		1
 a	differential	projection	IS NULL	1	1	written by the translator		1
 a	differential	projection	JSON_QUERY	5	0	written by the translator		4
 a	differential	projection	JSON_QUERY	5	1	written by the translator		1
+a	differential	projection	JSON_VALUE	2	0	computed in Calcite	beside =, the graph: unproven	2
+a	differential	projection	JSON_VALUE	2	0	computed in Calcite	no site refused it	2
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	not asked	1
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	4
-a	differential	projection	JSON_VALUE	2	0	computed in Calcite	translator: written	4
 a	differential	projection	JSON_VALUE	2	0	written by the translator		125
 a	differential	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
 a	differential	projection	JSON_VALUE	2	1	written by the translator		45
@@ -942,7 +945,7 @@ c	partitions	filter	||	2	4	computed in Calcite	the translator's refusal: JSON_VA
 c	partitions	filter	||	2	4	rechecked		5
 c	partitions	filter	||	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
 c	partitions	filter	||	2	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
-q	provider, a model view	aggregate	COUNT	0	0	computed in Calcite	aggregate: pushed	1
+q	provider, a model view	aggregate	COUNT	0	0	computed in Calcite	its input is computed in Calcite: ClrCursorCalc	1
 q	provider, a model view	aggregate	COUNT	0	0	pushed		1
 q	provider, a model view	filter	*#MULTIPLY	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
 q	provider, a model view	filter	+#PLUS	2	1	rechecked		1
@@ -1021,24 +1024,31 @@ q	provider, a model view	filter	TRIM	3	1	rechecked		1
 q	provider, a model view	filter	UPPER	1	1	rechecked		1
 q	provider, a model view	filter	||	2	1	rechecked		4
 q	provider, a model view	filter	||	2	2	rechecked		1
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	its input is computed in Calcite: ClrCursorAggregate	1
 q	provider, a model view	projection	CAST	1	0	computed in Calcite	not asked	1
-q	provider, a model view	projection	CAST	1	0	computed in Calcite	translator: written	4
 q	provider, a model view	projection	CAST	1	1	written by the translator		1
 q	provider, a model view	projection	CLR_ST_GEOG_DISTANCE	2	0	written by the translator		1
-q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	0	computed in Calcite	translator: written	3
+q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
 q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	written by the translator		1
+q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
 q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_QUERY'.	1
-q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	translator: written	3
-q	provider, a model view	projection	JSON_QUERY	5	1	computed in Calcite	translator: written	3
+q	provider, a model view	projection	JSON_QUERY	5	1	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	JSON_QUERY	5	1	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
 q	provider, a model view	projection	JSON_QUERY	5	2	written by the translator		1
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	9
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	18
 q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: An accessor typed 'DATE' over 'c.Day' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declared form amon	3
 q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: An accessor typed 'TIME(3)' over 'c.At' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declared form am	3
 q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: An accessor typed 'TIMESTAMP(3)' over 'c.Created' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declar	4
 q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	4
-q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	translator: written	27
-q	provider, a model view	projection	JSON_VALUE	2	1	computed in Calcite	translator: written	3
+q	provider, a model view	projection	JSON_VALUE	2	1	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	JSON_VALUE	2	1	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
 q	provider, a model view	statement		0	0	fails to plan	CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].	1
-q	provider, the document	aggregate	COUNT	0	0	computed in Calcite	aggregate: pushed	1
+q	provider, the document	aggregate	COUNT	0	0	computed in Calcite	its input is computed in Calcite: ClrCursorCalc	1
 q	provider, the document	aggregate	COUNT	0	0	pushed		1
 q	provider, the document	filter	*#MULTIPLY	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
 q	provider, the document	filter	+#PLUS	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1

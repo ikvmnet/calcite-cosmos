@@ -31,7 +31,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <param name="position">Whether the aggregate groups.</param>
         /// <param name="call">The aggregate call.</param>
         /// <param name="outcome">Whether it is pushed.</param>
-        void Aggregated(string position, AggregateCall call, string outcome);
+        /// <param name="reason">Why not, where it is not: the aggregate rule's refusal.</param>
+        void Aggregated(string position, AggregateCall call, string outcome, string? reason);
 
     }
 

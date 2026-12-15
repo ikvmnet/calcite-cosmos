@@ -19,6 +19,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     public class OccurrenceCensusTests
     {
 
+        /// <summary>The answers by which a site accepts an expression, as the census writes them.</summary>
+        static readonly string[] Acceptances = ["the graph: proved", "filter: written by the translator", "translator: written", "aggregate: pushed", "sort: ordered by the service", "lookup join: restricted"];
+
         /// <summary>
         /// The census at the pull request's size, the digests' statements, the partition run's first 200, the statements with
         /// parameters planned with no values and the provider corpus, equals <c>occurrence-decisions.tsv</c>, and no
@@ -31,6 +34,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var occurrences = OccurrenceCensus.PullRequest();
             occurrences.Where(o => o.Reason.Contains(OccurrenceCensus.WaitDecline, StringComparison.Ordinal)).Select(o => $"{o.Input}: {o.Reason}")
                 .Should().BeEmpty("the graph's generation is built before anything plans");
+            occurrences.Where(o => o.Decision == OccurrenceCensus.ComputedInCalcite && Acceptances.Any(a => o.Reason == a || o.Reason.StartsWith(a + ", ", StringComparison.Ordinal)))
+                .Select(o => $"{o.Input} {o.Key}: {o.Reason}").Should().BeEmpty("an acceptance is no reason an expression is computed in Calcite");
             OccurrenceCensus.Table(occurrences).Should().Equal(Snapshot.Read("Coverage/occurrence-decisions.tsv", OccurrenceCensus.Header));
         }
 
@@ -77,6 +82,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var statement = RenderingInputs.Differential("differential", ["SELECT c.\"id\" FROM typed AS c WHERE JSON_VALUE(c.\"DOC\", '$.label') <> '30'"], containers).Single();
             var occurrences = OccurrenceCensus.Planned("a", "differential", statement.Plan).Where(o => o.Depth == 0).Select(o => (o.Position, o.Key, o.Decision)).ToList();
             occurrences.Should().Equal((OccurrenceCensus.Conjunct, "<>", OccurrenceCensus.Rechecked));
+        }
+
+        /// <summary>
+        /// A site's acceptance is no reason an expression is computed in Calcite: where every site that asked accepted it, the
+        /// reason is its node's. The corpus's scalar subquery counts over a filter Calcite computes; its deep paths are written
+        /// by the translator beside a key known only once the row is read, which it refuses; and the join by key projects the
+        /// key's cast, which the translator writes, over the scan, where nothing beside it is refused.
+        /// </summary>
+        [Fact]
+        public void AnExpressionEverySiteAcceptedGivesItsNodesReason()
+        {
+            var statements = RenderingInputs.Corpus(TestReasoning.Own()).Where(s => s.Name is "Subquery.ScalarCorrelated" or "Project.DeepPaths" or "Join.LookupByKey").ToDictionary(s => s.Name);
+            OccurrenceCensus.Planned("a", "corpus", statements["Subquery.ScalarCorrelated"].Plan).Should().Contain(o =>
+                o.Position == OccurrenceCensus.AggregateCall && o.Key == "COUNT" && o.Decision == OccurrenceCensus.ComputedInCalcite && o.Reason == OccurrenceCensus.InputComputed + "ClrCursorFilter");
+            OccurrenceCensus.Planned("a", "corpus", statements["Project.DeepPaths"].Plan).Where(o => o.Position == OccurrenceCensus.Projection && o.Depth == 0).Select(o => o.Reason)
+                .Should().HaveCount(4).And.OnlyContain(r => r.StartsWith("beside JSON_VALUE, the translator's refusal: ", StringComparison.Ordinal) || r.StartsWith("the translator's refusal: ", StringComparison.Ordinal));
+            OccurrenceCensus.Planned("a", "corpus", statements["Join.LookupByKey"].Plan).Should().Contain(o =>
+                o.Position == OccurrenceCensus.Projection && o.Key == "CAST" && o.Depth == 0 && o.Decision == OccurrenceCensus.ComputedInCalcite && o.Reason == OccurrenceCensus.NoneRefused);
         }
 
         /// <summary>

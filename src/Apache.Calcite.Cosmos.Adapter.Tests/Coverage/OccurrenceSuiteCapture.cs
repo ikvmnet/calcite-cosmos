@@ -95,7 +95,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             public void Asked(string site, string position, org.apache.calcite.rex.RexNode node, string outcome, string? reason) => Heard.Asked(site, position, node, outcome, reason);
 
-            public void Aggregated(string position, org.apache.calcite.rel.core.AggregateCall call, string outcome) => Heard.Aggregated(position, call, outcome);
+            public void Aggregated(string position, org.apache.calcite.rel.core.AggregateCall call, string outcome, string? reason) => Heard.Aggregated(position, call, outcome, reason);
 
         }
 

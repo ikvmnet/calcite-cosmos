@@ -13029,8 +13029,10 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   them, which Calcite's own shuttle does not visit: its position, its operator's key, arity and depth, and the decision
   that survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
   graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite otherwise,
-  with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's answer, or none
-  heard. A weakening the split sends is no conjunct of the statement: the split tells the capture each weakening it
+  with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's refusal, or none
+  heard. An acceptance is no reason: an expression every site that asked accepted gives its node's, an input computed
+  in Calcite, named, a refusal of an expression beside it, which keeps the node whole in process, or that no site
+  refused it. A weakening the split sends is no conjunct of the statement: the split tells the capture each weakening it
   pushes and the condition of the filter it pushes it in, and the census leaves out of a filter the plan chose each
   conjunct told as a weakening of that filter. A lookup join's key equality is rechecked: the
   restriction is sent with each batch's keys and the equality

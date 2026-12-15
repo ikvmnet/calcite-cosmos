@@ -89,15 +89,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         /// <exception cref="ArgumentNullException">Any argument is <c>null</c>.</exception>
         public static bool CanImplement(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
         {
-            var admitted = Admits(call, inputRowType, fields, readings, facts, grouped, target);
+            var refusal = RefusalOf(call, inputRowType, fields, readings, facts, grouped, target);
             if (CosmosOccurrenceCapture.Armed)
-                CosmosOccurrenceCapture.Observer?.Aggregated(grouped ? "grouped" : "ungrouped", call, admitted ? "pushed" : "computed in process");
+                CosmosOccurrenceCapture.Observer?.Aggregated(grouped ? "grouped" : "ungrouped", call, refusal is null ? "pushed" : "computed in process", refusal);
 
-            return admitted;
+            return refusal is null;
         }
 
-        /// <summary>Whether the service computes an aggregate call as Calcite does: <see cref="CanImplement"/>'s answer.</summary>
-        static bool Admits(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
+        /// <summary>
+        /// Why the service does not compute an aggregate call as Calcite does, or <c>null</c> where it does:
+        /// <see cref="CanImplement"/>'s answer, and the census's reason for it.
+        /// </summary>
+        internal static string? RefusalOf(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
         {
             if (call is null)
                 throw new ArgumentNullException(nameof(call));
@@ -111,12 +114,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                 throw new ArgumentNullException(nameof(facts));
 
             // DISTINCT aggregates and FILTER clauses have no Cosmos equivalent.
-            if (call.isDistinct() || call.hasFilter() || call.distinctKeys is not null)
-                return false;
+            if (call.isDistinct())
+                return "a DISTINCT aggregate, which the service has no form of";
+            if (call.hasFilter())
+                return "a FILTER clause, which the service has no form of";
+            if (call.distinctKeys is not null)
+                return "WITHIN DISTINCT, which the service has no form of";
 
             // An aggregate carrying its own ordering cannot be expressed either.
             if (call.getCollation() is not null && call.getCollation().getFieldCollations().size() > 0)
-                return false;
+                return "an ordering of its own, which the service has no form of";
 
             var arguments = call.getArgList();
 
@@ -130,27 +137,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                     // the JSON null where SQL excludes it. Admitting COUNT(x) over a non-nullable
                     // column — the value aggregates' reasoning — was probed and is dead code:
                     // Calcite rewrites that COUNT(x) to COUNT(*) before any rule sees it.
-                    return arguments.size() == 0;
+                    return arguments.size() == 0 ? null : "a COUNT of a value, where the service counts a JSON null";
 
                 case var sum when ReferenceEquals(sum, SqlStdOperatorTable.SUM):
                     // Only per group: over no document the service sums to 0, measured on both emulators, where SQL's SUM
                     // is NULL, and only an aggregate with no grouping sums no document. AGGREGATE_REDUCE_FUNCTIONS writes that
                     // one as CASE WHEN COUNT(x) = 0 THEN NULL ELSE $SUM0(x) END, which pushes its two calls.
-                    return grouped && arguments.size() == 1 && IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue());
+                    return grouped == false ? "a SUM with no grouping, which over no document the service sums to 0"
+                        : arguments.size() != 1 || IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "a SUM of a nullable argument"
+                        : null;
 
                 case var sum0 when ReferenceEquals(sum0, SqlStdOperatorTable.SUM0):
                     // SUM with no NULL of its own, where SUM is not pushed: with no grouping, over no document 0, as the
                     // service's SUM is on both emulators. Azure's over no document is not measured; the $SUM0 the reduce
                     // writes is read only where the count beside it is not 0, and nothing else writes one with no grouping.
-                    return grouped == false && arguments.size() == 1 && IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue());
+                    return grouped ? "a $SUM0 with a grouping"
+                        : arguments.size() != 1 || IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "a $SUM0 of a nullable argument"
+                        : null;
 
                 case var extreme when IsExtreme(extreme):
                     // An extreme is an order the service computes, and pushes where the order is Calcite's and the two
                     // skip the same values: asked once, of the facts the rows aggregated satisfy. See
                     // CosmosServiceOrder.Extreme, and ExtremeOf for the operand. One proved only around anchors is
                     // checked as the row arrives (CosmosOrderExtreme), which needs the one row an ungrouped aggregate has.
-                    return ExtremeVerdict(call, inputRowType, fields, readings, facts, CosmosRendering.SetFor(target)) is { } verdict
-                        && (verdict.IsProved || verdict.IsAnchored && grouped == false);
+                    return ExtremeVerdict(call, inputRowType, fields, readings, facts, CosmosRendering.SetFor(target)) is not { } verdict ? "an extreme whose argument binds no path"
+                        : verdict.IsProved || verdict.IsAnchored && grouped == false ? null
+                        : verdict.IsAnchored ? "an extreme proved only around anchors, with a grouping"
+                        : "an extreme whose order is not Calcite's: " + verdict.Reason;
 
                 case var avg when ReferenceEquals(avg, SqlStdOperatorTable.AVG):
                     // Cosmos AVG returns the exact mean; Calcite types an integer AVG as an integer
@@ -161,12 +174,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                     // approximate and the two agree exactly; an integer AVG is carried by
                     // AGGREGATE_REDUCE_FUNCTIONS as SUM and COUNT with the division done above, in
                     // SQL's own semantics.
-                    return arguments.size() == 1
-                        && IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue())
-                        && IsApproximateNumeric(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue());
+                    return arguments.size() != 1 || IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "an AVG of a nullable argument"
+                        : IsApproximateNumeric(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "an AVG of an exact argument"
+                        : null;
 
                 default:
-                    return false;
+                    return "an aggregate the rule does not read";
             }
         }
 
