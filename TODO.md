@@ -2899,12 +2899,12 @@ across documents* and *A join of a container to itself* is the record.
   reaches central, which is when the `apache-snapshots` repository leaves `Directory.Build.props`.
   The workflow has no schedule, so until then a breaking snapshot shows up on whichever run comes
   next, often an unrelated pull request; a scheduled run on `main` would show it there first. A
-  snapshot can also move plans the tests pin, as build 427 did by merging a traversal in Calcite's
-  decorrelation; a local build still resolving an older snapshot then fails those pins until it
-  cleans. And the build converts the local repository's one `-SNAPSHOT.jar` copy, which a build
-  rewrites from what it resolves, so one sharing that repository with a build still resolving an
-  older snapshot can convert the older though it resolves the newer: the converted
-  `calcite.core.dll` shows which was converted.
+  snapshot can also move plans or answers the tests pin, as build 427 did by merging a traversal in
+  Calcite's decorrelation and build 435 by letting that traversal's row of seven fields be read; a
+  local build still resolving an older snapshot then fails those pins until it cleans. And the build
+  converts the local repository's one `-SNAPSHOT.jar` copy, which a build rewrites from what it
+  resolves, so one sharing that repository with a build still resolving an older snapshot can convert
+  the older though it resolves the newer: the converted `calcite.core.dll` shows which was converted.
 
 ---
 
