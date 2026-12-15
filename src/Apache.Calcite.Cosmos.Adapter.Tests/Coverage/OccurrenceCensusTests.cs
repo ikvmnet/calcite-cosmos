@@ -35,6 +35,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A ranked search records its score, a traversal its array and a window its calls, none of which Calcite's own
+        /// shuttle visits: the corpus's search ranked by score, its traversal and its row number each record their function.
+        /// </summary>
+        [Fact]
+        public void ARankATraversalAndAWindowRecordTheirFunctions()
+        {
+            var statements = RenderingInputs.Corpus(TestReasoning.Own()).Where(s => s.Name is "Search.RankedByScore" or "Unnest.Traversal" or "Window.RowNumber").ToDictionary(s => s.Name);
+            OccurrenceCensus.Planned("a", "corpus", statements["Search.RankedByScore"].Plan).Should().Contain(o =>
+                o.Position == OccurrenceCensus.RankedBy && o.Key == "FULLTEXTSCORE" && o.Depth == 0 && o.Decision == OccurrenceCensus.WrittenByTheTranslator);
+            OccurrenceCensus.Planned("a", "corpus", statements["Unnest.Traversal"].Plan).Should().Contain(o =>
+                o.Position == OccurrenceCensus.Traversal && o.Key == "StringToArray" && o.Depth == 0 && o.Decision == OccurrenceCensus.WrittenByTheTranslator);
+            OccurrenceCensus.Planned("a", "corpus", statements["Window.RowNumber"].Plan).Should().Contain(o =>
+                o.Position == OccurrenceCensus.WindowCall && o.Key == "ROW_NUMBER" && o.Decision == OccurrenceCensus.ComputedInCalcite && o.Reason == OccurrenceCensus.NoWindowNode);
+        }
+
+        /// <summary>
         /// The suite's capture reads a conjunct whose weakening the split sent as rechecked, as the census's own passes read
         /// it: where kind is 5 the label is a string, but the facts graph reads the typed kind coarsely, so the label's
         /// equality stays in process and its weakening is sent beside the kind (<c>AStratumAConjunctReadCoarselyRestsOnIsNotRead</c>).

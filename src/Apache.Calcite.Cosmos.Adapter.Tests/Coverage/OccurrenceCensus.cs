@@ -26,12 +26,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <b>The unit is an occurrence</b>, not a push: a filter's conjunct, a projected expression, an aggregate call and a
-    /// join's condition each hold one occurrence a call node, with its operator's key, arity and depth, so that what the
-    /// loader dropped and the translator refused is counted beside what was sent. A pushed filter's conjunct is sent where
-    /// the rendering graph printed it and written by the translator where it admitted the translator's text; a conjunct
-    /// left in process is rechecked where the split sent its weakening, and computed in Calcite otherwise, with the reason
-    /// its sites gave: the graph's verdict, or the translator's refusal, or none heard.
+    /// <b>The unit is an occurrence</b>, not a push: a filter's conjunct, a projected expression, an aggregate call, a
+    /// join's condition, a ranked search's score, a traversal's array and a window's call each hold one occurrence a call
+    /// node, with its operator's key, arity and depth, so that what the loader dropped and the translator refused is
+    /// counted beside what was sent. A pushed filter's conjunct is sent where the rendering graph printed it and written by
+    /// the translator where it admitted the translator's text; a conjunct left in process is rechecked where the split sent
+    /// its weakening, and computed in Calcite otherwise, with the reason its sites gave: the graph's verdict, or the
+    /// translator's refusal, or none heard.
     /// </para>
     /// <para>
     /// <b>The sources on the <c>any</c> leg</b> are every statement the digests plan: the rendering check's pass over the
@@ -52,7 +53,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         public const string NotAsked = "not asked";
 
         /// <summary>The positions an expression stands in.</summary>
-        public const string Conjunct = "filter", Projection = "projection", AggregateCall = "aggregate", JoinCondition = "join";
+        public const string Conjunct = "filter", Projection = "projection", AggregateCall = "aggregate", JoinCondition = "join", RankedBy = "rank", Traversal = "traversal",
+            WindowCall = "window";
+
+        /// <summary>Why a window's calls are computed in Calcite.</summary>
+        public const string NoWindowNode = "the adapter has no window node";
 
         /// <summary>What a decline by the oracle's wait says, which the census never records: it fails.</summary>
         public const string WaitDecline = "no generation within";
@@ -191,7 +196,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// The occurrences one node holds, its inputs apart: what a plan's walk reads at each node, and what the suite's capture
-        /// reads of each node Volcano chose, whose inputs are its sets.
+        /// reads of each node Volcano chose, whose inputs are its sets. A node whose expressions Calcite's own shuttle does not
+        /// visit is read by its kind: a ranked search's score and projections, a traversal's array and a window's calls.
         /// </summary>
         public static IEnumerable<Occurrence> Node(string source, string input, RelNode node, ILookup<string, OccurrenceHeard> said, IReadOnlySet<string> weakened,
             Func<CosmosFilter, ILookup<string, OccurrenceHeard>, IEnumerable<(RexNode Conjunct, string Decision, string Reason)>> pushed)
@@ -221,6 +227,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     return aggregate.getAggCallList().toArray().Cast<org.apache.calcite.rel.core.AggregateCall>().Select(call => new Occurrence(source, input, AggregateCall,
                         CosmosOperatorKey.Of(call.getAggregation()), call.getArgList().size(), 0, node is CosmosRel ? Pushed : ComputedInCalcite,
                         node is CosmosRel ? "" : ReasonOf(said, call.toString())));
+                case CosmosRank rank:
+                    // A ranked search's score is written into its ORDER BY RANK and nowhere else, beside the projections it
+                    // subsumes.
+                    return Of(rank.Rank, RankedBy, WrittenByTheTranslator, "").Concat(rank.Projects.toArray().Cast<RexNode>().SelectMany(e => Of(e, Projection, WrittenByTheTranslator, "")));
+                case CosmosUnnest unnest:
+                    return Of(unnest.Array, Traversal, WrittenByTheTranslator, "");
+                case Window window:
+                    return window.groups.toArray().Cast<Window.Group>().SelectMany(g => g.aggCalls.toArray().Cast<RexNode>()).SelectMany(call => Of(call, WindowCall, ComputedInCalcite, NoWindowNode));
                 case CosmosLookupJoin lookup:
                     // The key equality restricts the probe's statement, sent with each batch's keys, and is compared again as
                     // the join pairs each row: rechecked, as the rule told it of the join it converted.

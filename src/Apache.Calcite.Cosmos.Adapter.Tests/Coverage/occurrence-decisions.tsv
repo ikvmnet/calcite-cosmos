@@ -114,6 +114,17 @@ a	corpus	projection	JSON_VALUE	2	0	written by the translator		15
 a	corpus	projection	JSON_VALUE	2	2	written by the translator		1
 a	corpus	projection	StringToArray	1	0	computed in Calcite	not asked	1
 a	corpus	projection	UPPER	1	0	computed in Calcite	not asked	1
+a	corpus	rank	FULLTEXTSCORE	2	0	written by the translator		1
+a	corpus	rank	FULLTEXTSCORE	2	1	written by the translator		6
+a	corpus	rank	JSON_VALUE	2	1	written by the translator		1
+a	corpus	rank	JSON_VALUE	2	2	written by the translator		6
+a	corpus	rank	RRF	2	0	written by the translator		3
+a	corpus	traversal	JSON_QUERY	5	1	written by the translator		6
+a	corpus	traversal	StringToArray	1	0	written by the translator		6
+a	corpus	window	COUNT	1	0	computed in Calcite	the adapter has no window node	1
+a	corpus	window	RANK	0	0	computed in Calcite	the adapter has no window node	2
+a	corpus	window	ROW_NUMBER	0	0	computed in Calcite	the adapter has no window node	1
+a	corpus	window	SUM	1	0	computed in Calcite	the adapter has no window node	1
 a	dates	filter	<	2	0	computed in Calcite	not asked	2
 a	dates	filter	<	2	0	computed in Calcite	the graph: unproven	4
 a	dates	filter	<=	2	0	computed in Calcite	not asked	2
@@ -465,6 +476,7 @@ a	differential	projection	UPPER	1	0	computed in Calcite	not asked	5
 a	differential	projection	UPPER	1	0	written by the translator		1
 a	differential	projection	||	2	0	computed in Calcite	not asked	1
 a	differential	projection	||	2	0	written by the translator		1
+a	differential	traversal	JSON_QUERY	5	0	written by the translator		2
 a	parameters	filter	<	2	0	rechecked		1
 a	parameters	filter	<	2	0	sent		2
 a	parameters	filter	<	2	1	rechecked		2

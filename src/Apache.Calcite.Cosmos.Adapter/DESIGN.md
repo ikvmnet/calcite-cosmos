@@ -13025,8 +13025,9 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   physical partitions that the caller names; it creates none, and skips without one.
 - **The census counts occurrences, not pushes** (`Tests/Coverage/OccurrenceCensus.cs`). A comparison of plans says what
   changed; it does not say what was left in process, or why. The census walks every chosen plan of its sources and
-  records each call node of each expression: its position, its operator's key, arity and depth, and the decision that
-  survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
+  records each call node of each expression, a ranked search's score, a traversal's array and a window's calls among
+  them, which Calcite's own shuttle does not visit: its position, its operator's key, arity and depth, and the decision
+  that survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
   graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite otherwise,
   with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's answer, or none
   heard. A lookup join's key equality is rechecked: the restriction is sent with each batch's keys and the equality
