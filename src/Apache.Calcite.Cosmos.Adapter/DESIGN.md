@@ -5304,7 +5304,9 @@ so no scalar conversion reorders the rows.
 
 None of that changed. What changed is that
 [`Apache.Calcite.Geography`](https://github.com/ikvmnet/calcite-dotnet) supplies a family of
-`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, over S2.
+`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, as the service does:
+distances on the ellipsoid, and, measured on the emulator, the edge between two vertices drawn as a
+great-circle arc. Which side of a polygon's ring is inside, the two decide by different rules (below).
 
 **There is still no `GEOGRAPHY` type, and that is a decision rather than an omission.** A geography
 and a geometry are the same type carried by the same class, and the operator's name is the whole of
@@ -5478,11 +5480,50 @@ parameter as it does a literal.
 
 **What is still out is the loose bound with a recheck above.** `CosmosFilterSplitRule` pushes a
 weakened predicate and rechecks the original in process, which needs an in-process answer that agrees
-with the service. The geography package computes one over S2, and nothing has measured whether it
-agrees with Cosmos at a polygon edge, across the antimeridian, at the poles, or on a distance sitting
-exactly on a threshold — a sphere and an ellipsoid differ by tenths of a percent, far more than enough
-to disagree about a threshold, and a recheck that disagrees discards rows the service returned. Until
-that measurement exists these push exactly or they do not push at all.
+with the service. Measured, the package's comes close: between two points its distances agree with the
+service's to eight significant digits or better, across the antimeridian and near the pole as well,
+from a point to a line to seven, and from a point to a polygon whose ring both read alike to six.
+Both draw an edge as a great-circle arc, and in every case measured on the emulator they put an edge
+in the same place to within a micrometre. (The point-to-point distances were measured against an
+account first, and the emulator reproduces them to every printed digit; the rest was measured on the
+emulator alone.) Close is not equal. A distance from a point 1,850 km outside a polygon differed by
+4.75 m, and a recheck that disagrees discards a row the service returned, so these push exactly or
+they do not push at all. A recheck would also read a ring as the package does, which is not always the
+region the service chose its rows by (below).
+
+**A polygon's ring is read two ways, and the calls still push.** The service reads a ring by its
+winding, the region on its left being inside. The package's `S2Geographies.ToLoop` calls
+`loop.normalize()`, which reads every ring as the smaller region it encloses, however it is wound. The
+two agree on a polygon of one ring only when it is wound counter-clockwise around less than half the
+earth; how the two read a polygon with a hole was not measured, and the package finds a hole by
+nesting, not by its winding. Measured on the emulator, a box wound clockwise is everything outside the
+box to the service and the box to the package, a single ring with more than half the earth on its left
+is that larger region to the service and the smaller to the package, and 48 of 100 true-false answers
+over four rings disagree, every one at a point 963 km or more from the ring. Neither side calls any of
+the four invalid. So a predicate over such a polygon keeps one region's rows pushed and the other's in
+process. This adapter sends a ring as it was written and rewrites none. No ring, however it is
+written, makes the package read a region larger than half the earth, so no ring around such a region
+is read alike by both. The package's reading is the common one: MySQL, Snowflake, Sedona, s2geography
+and MongoDB read the smaller region by default, as BigQuery's WKT and WKB functions do, and PostGIS
+does in practice, while SQL Server reads the winding, as the service does, and so does BigQuery in
+what it loads. So the bridge is this adapter's: a ring it writes into a statement can be written so
+the service reads the package's region, and a predicate over a stored polygon, or a distance to one,
+can push only where the service's reading is shown to be the smaller region. Neither is built.
+`TODO.md` records it, and the manual's 18.9 tells a user the form both read alike.
+
+**`CLR_ST_GEOG_ISVALID` and the service's `ST_ISVALID` differ on two shapes, and the call still
+pushes.** Measured on the emulator, across twelve shapes. The service calls a line between two
+antipodal points invalid, and the package calls most such lines valid. That is the package's defect,
+filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200): no single
+shortest path joins two antipodal points, so the line is not one shape, and S2's
+`S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+rounding decides pair by pair; a vertex built from 180° carries `sin(π)` = 1.2e-16, so
+`LINESTRING(0 0, 180 0)` passes, while `LINESTRING(30 0, -150 0)` fails. The service also calls a
+polygon whose ring is not closed invalid, where the package's reader refuses the GeoJSON. That
+refusal is right, GeoJSON requiring a ring to be closed, and the difference is this adapter's own
+trade: over a stored shape the call is sent to the service rather than the shape read, so the service
+answers where reading it in process would fail. A query that also selects the shape as a geometry
+still fails, the column being read back through the package's reader. `TODO.md` records both.
 
 ### What a table tells the planner
 
@@ -10489,20 +10530,21 @@ weakening's Rex is read back by the loader and printed as the filter beneath pri
 best of what was read, which the conjunct implies. Every question it asks S is imported as the filter beneath's oracle
 imports it: each place the question reads, a path read only inside a call among them, and each computed place's
 characters, each as the weakening's bundle held it. Over the paths alone, with no computed place's characters, S proves
-nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S proves no
-implication, documents judge it: source A's, drawn from the weakening's bundle and for the form sent (`DrawnFor`), mixed
-and each value set alone beside the others at their first. IrEval judges each where it models every reading, and Calcite
-in process each drawn for the form wherever the conjunct compiles alone through its binding. A document counts only
-where every target the set serves answers the form, its computed places read as the service evaluates them, but a row
-Calcite keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails
-the weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no
-other; for a conjunct holding an opaque term that row must be Calcite's in process, since IrEval answers one only where
-the opaque term does not decide. Line 1c reads computed places and counts answered documents the same way. At the pull
-request's size the round trip reads 996 weakenings: 883 back as themselves, 82 sent as S's form, 20 declined beneath and
-11 testing a path over a field or a call, not pushed. At the gate's size it reads 3,275: 2,907, 337, the same 20 and 11.
-The four sent as S's form at either size that read back as themselves before S read a parameter are the check run's
-parameterised residual under each set, weakened to its string branch where it was weakened to presence (*The string
-branch against a parameter*).
+nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S leaves the
+implication unproven, documents judge it: source A's, drawn from the weakening's bundle and for the form sent
+(`DrawnFor`), mixed and each value set alone beside the others at their first. IrEval judges each where it models every
+reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those drawn from the
+weakening's bundle for witnesses alone, so that they can fail a weakening and pass none. A document counts only where
+every target the set serves answers the form, its computed places read as the service evaluates them, but a row Calcite
+keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails the
+weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no other;
+for a conjunct holding an opaque term that row must be Calcite's in process on a document drawn for the form, since
+IrEval answers one only where the opaque term does not decide. Line 1c reads computed places and counts answered
+documents the same way. At the pull request's size the round trip reads 1,023 weakenings: 910 back as themselves, 82
+sent as S's form, 20 declined beneath and 11 testing a path over a field or a call, not pushed. At the gate's size it
+reads 3,381: 3,012, 338, the same 20 and 11. The four sent as S's form at either size that read back as themselves
+before S read a parameter are the check run's parameterised residual under each set, weakened to its string branch where
+it was weakened to presence (*The string branch against a parameter*).
 At either size the witness is reached by two, partitions 328 under each set, which both evaluators judge without a
 witness; every other is decided before any document is drawn.
 
