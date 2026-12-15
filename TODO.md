@@ -640,8 +640,11 @@ owns the client.
 ### Geography
 
 The translations, the refusal and the path pushdown are in place, and every form they emit has been
-executed against an account. What is left is one sort that could push and does not, one operator that
-is not offered, and one thing that cannot be fixed here at all.
+executed against an account. What is left is a distance sort whose plan through a connection is not yet
+verified, `CLR_ST_GEOG_ASGEOJSON`'s answer over a scalar at its path, one operator that is not offered,
+a recheck nothing has asked for yet, a line between antipodal points that is the geography package's to
+fix, and a polygon's ring, which the service and the package read by different rules and this adapter
+has to bridge.
 
 - **Selecting a shape materializes** — *built, by #149, and the gap is worth remembering.* Everything
   above was about reaching an *operator*, and nothing had asked what happens when the geography is
@@ -696,31 +699,118 @@ is not offered, and one thing that cannot be fixed here at all.
   declares a path's shape, and over a `Polygon` the service would return a ring array where the
   in-process answer throws — a wrong answer in place of an error, which is the trade this adapter
   refuses everywhere else.
-- **A pushed predicate cannot be rechecked in process** — *blocked upstream, and now for a measured
-  reason.* `CosmosFilterSplitRule` pushes a weakened predicate and rechecks the original above, which
-  needs an in-process answer that agrees with the service. **It does not agree.** `ST_DISTANCE` beside
-  `GeographyFunctions.Distance`, same pairs, one account:
+- **A pushed spatial predicate cannot be rechecked in process** — *open; where it reads a ring as the
+  service does, the package now agrees with the service closely, not exactly: to six significant
+  digits at the widest gap measured.*
+  `CosmosFilterSplitRule` pushes a weakened predicate and rechecks the original above, which needs an
+  in-process answer that agrees with the service.
+  `ST_DISTANCE` beside `CLR_ST_GEOG_DISTANCE`, the same pairs, measured on the emulator at
+  `Apache.Calcite.Geography` 2.0.1-pre.282 (the emulator reproduces every printed digit of the
+  account's figures):
 
-  | pair | service | in process | relative |
+  | pair | service | in process | apart |
   | --- | --- | --- | --- |
-  | equator, 1° east | 111319.490736 | 111195.101177 | 1.1e-3 |
-  | equator, 1° north | 110574.388493 | 111195.101177 | 5.6e-3 |
-  | 47°N, short hop | 1342.143313 | 1341.006922 | 8.5e-4 |
-  | 80°N, 1° east | 19393.246802 | 19308.589000 | 4.4e-3 |
-  | antimeridian | 21927.872478 | 21901.159212 | 1.2e-3 |
-  | near the pole | 22338.795683 | 22239.020235 | 4.5e-3 |
-  | continental | 1544278.966766 | 1545986.824436 | 1.1e-3 |
+  | equator, 1° east | 111319.490736 | 111319.490793 | 57 µm |
+  | equator, 1° north | 110574.388493 | 110574.388558 | 65 µm |
+  | 47°N, short hop | 1342.143313 | 1342.143308 | 5 µm |
+  | 80°N, 1° east | 19393.246802 | 19393.246801 | under 1 µm |
+  | antimeridian | 21927.872478 | 21927.872478 | under 1 µm |
+  | near the pole | 22338.795683 | 22338.795683 | under 1 µm |
+  | continental | 1544278.966766 | 1544278.964774 | 2 mm |
 
-  The numbers say what the difference *is* rather than that there is one. 111195.101177 is one degree
-  on a sphere of mean radius 6371008.8; 111319.490736 is one degree on the WGS84 ellipsoid at the
-  equator. **The service is ellipsoidal and the package is spherical**, and the gap reaches 0.56%. A
-  recheck would discard rows whose true distance sits within half a percent of the threshold, which is
-  exactly the failure the gate exists to prevent. Nothing here fixes it — the evaluator would have to
-  answer on the ellipsoid, which is `Apache.Calcite.Geography`'s to change.
+  Both measure on the WGS84 ellipsoid: the package's distances moved there from a sphere in
+  calcite-dotnet's [#91](https://github.com/ikvmnet/calcite-dotnet/pull/91), which closed
+  [#90](https://github.com/ikvmnet/calcite-dotnet/issues/90). And both draw the edge between two
+  vertices as a great-circle arc, not a geodesic, measured on the emulator. Over an edge between
+  vertices at 45°N, 60°W and 60°E, where the great-circle arc and the geodesic are 4.4 km apart at the
+  middle, the service's inside-outside boundary sits within 40 nm of the great circle. That held at two
+  longitudes and on a short edge too. All 136 true-false answers from `ST_WITHIN` and `ST_INTERSECTS`
+  across 34 points, each against a line and a box wound counter-clockwise, matched the package's.
+  Distances from a point to a line agree to 0.2 mm within 5 km of the edge, and to about a centimetre
+  at 1,100 km. From a point to a polygon whose ring both read alike, the widest gap measured was
+  4.75 m: from `POINT(90 0)` to the southern cap in the winding measurement below, the service measures
+  1,851,843.776 m and the package 1,851,848.526 m.
 
-  What the same run settles is the boundary: the service's comparison is exact, `<=` matching at the
-  distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as `<=` is right rather than an
-  inference from PostGIS.
+  The two agree closely, not exactly, and a recheck would discard a row whose distance sits within
+  that margin of the threshold. So spatial predicates still push exactly or not at all. Allowing a
+  recheck means deciding that 4.75 m at 1,850 km is close enough, and settling the ring first: a
+  recheck would read a ring as the package does, which for an outer ring with more than half the earth
+  on its left is not the region the service chose its rows by (below). Nothing asks for that yet.
+
+  The first measurement, against the account, also settled the boundary: the service's comparison is
+  exact, `<=` matching at the distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as
+  `<=` is right rather than an inference from PostGIS.
+- **`CLR_ST_GEOG_ISVALID` disagrees with the service on two shapes** — *one is the geography
+  package's, filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200); the
+  other is this adapter's own trade.* Measured on the emulator beside `ST_ISVALID`, across twelve
+  shapes:
+  - **A line between two antipodal points**, `LINESTRING(0 0, 180 0)`: the service says invalid ("an
+    edge … with antipodal endpoints is invalid"), and the package says valid. That is the package's
+    defect: no single shortest path joins two antipodal points, so the line is not one shape. S2's
+    `S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+    rounding decides: a vertex built from 180° carries `sin(π)` = 1.2e-16, so this line passes, while
+    `LINESTRING(30 0, -150 0)` fails. Of 180 such lines, each from a whole-degree longitude to its
+    antipode, 22 fail and 158 pass, the same at 0°, 10° and 45° of latitude. Both polygons tried with
+    such an edge passed, one of them built on the edge of `LINESTRING(30 0, -150 0)`, since S2's Java
+    library at 2.0.0, which the package uses, checks no ring for one; the service was not asked about
+    either.
+  - **A polygon whose ring is not closed**: the service says invalid, and the package's GeoJSON reader
+    throws before the function runs. GeoJSON requires a ring to be closed, so the reader is right to
+    refuse it. The difference is this adapter's: over a stored shape it sends the property to the
+    service rather than reading it, so the service answers where the reader would fail.
+
+  The other ten agree. The call pushes over a stored shape, so there a query gets the service's answer;
+  over a computed shape it gets the package's. Over a stored ring that is not closed, a pushed query
+  therefore answers where one run in process would fail, unless it also selects the shape as a
+  geometry, which is read back through the package's reader.
+- **The geography package reads a polygon's ring by its size, the service by its winding** —
+  *measured; this adapter's to close, not built.* The service reads a ring as the region on its left. The
+  package's `S2Geographies.ToLoop` calls `loop.normalize()`, which reads every ring as the smaller
+  region it encloses, however it is wound. Measured on the emulator at
+  `Apache.Calcite.Geography` 2.0.1-pre.282, on containers with no spatial index (the emulator kept none
+  of those asked for), over a box from 10°W to 10°E and 20°N to 40°N and a ring through three points on
+  10°S, each wound both ways:
+
+  | ring | the service reads | its `ST_AREA` | the package reads | its area |
+  | --- | --- | --- | --- | --- |
+  | the box, counter-clockwise | the box | 4.267e12 m² | the box | 4.267e12 m² |
+  | the box, clockwise | everything outside the box | 5.058e14 m² | the box | 4.267e12 m² |
+  | 10°S, the northern side on its left | the northern region | 3.259e14 m² | the southern cap | 1.839e14 m² |
+  | 10°S, the southern side on its left | the southern cap | 1.842e14 m² | the southern cap | 1.839e14 m² |
+
+  The southern cap's two areas differ by 0.15%, though all six points answer alike for it.
+
+  The service read each ring the same way as a projection over the stored polygon with the point a
+  literal, and as a filter over stored points with the polygon a literal. Of 100 true-false answers —
+  `ST_WITHIN` and `ST_INTERSECTS` in those two forms for six points, and `ST_ISVALID` of the four
+  rings — 48 disagree with the package's, every one over the clockwise box or the ring with the northern
+  side on its left, and every one at a point 963 km or more from the ring. Distances split with them:
+  from `POINT(0 30)`, inside the box, to the clockwise box the service measures 963,627 m and the
+  package 0. Nothing calls any of the four invalid: `ST_ISVALID`, `ST_ISVALIDDETAILED` and the
+  package's `IsValid` all answer valid.
+
+  A user sees the same query keep opposite rows pushed and in process.
+  `CLR_ST_GEOG_WITHIN` of a stored point in the clockwise box, written as a literal, pushes as
+  `ST_WITHIN(c.point, {…})` and keeps the five points outside the box; with the pushdown rules
+  excluded, evaluated in process, it keeps the one point inside. Through a connection the constant is
+  folded to a JTS polygon while planning, and `CosmosJson.ToGeoJsonValue` writes it back in the same
+  ring order, so that too pushes and keeps the five.
+
+  The package's reading is the common one. Read from their own documentation and source, MySQL,
+  Snowflake, Sedona, s2geography and MongoDB read the smaller region by default, as BigQuery's WKT and
+  WKB functions do, several of them with an opt-in mode that reads the winding instead, and PostGIS
+  does in practice. S2 itself reads a loop by its winding, and the package normalizes each loop to the
+  smaller region, as s2geography does unless asked not to. SQL Server reads the winding, as the service
+  does, and so does BigQuery in what it loads from files or a stream, while it reads GeoJSON's region
+  off the flat map; Oracle calls a ring wound clockwise invalid. So the gap is this adapter's to close.
+  A ring it writes into a statement, as a literal or a bound parameter, can be written in the order
+  that makes the service read the region the package reads. A predicate over a stored polygon, or a
+  distance to one selected or sorted by, can push only where the service's reading is shown to be the
+  smaller region, and runs in process otherwise. Neither is built: this adapter sends each ring as it
+  was written and rewrites none. Until then, a user avoids it by winding each outer ring
+  counter-clockwise and keeping each polygon smaller than a hemisphere, the one form both read alike
+  for a polygon of one ring (how the two read a polygon with a hole was not measured); the manual's
+  18.9 says so.
 - **A mixed expression is not refused** — *not available; recorded so nobody looks again.* There is no
   `GEOGRAPHY` type — a geography and a geometry are the same type carried by the same class — so
   `CLR_ST_GEOG_DISTANCE(ST_BUFFER(g, 0.1), h)` buffers in degrees, measures in metres, and both halves run.
@@ -887,7 +977,9 @@ and listed so the asymmetry is visible: `IS_DATETIME`, `IS_INTEGER`, `STRINGTONU
 `ST_ISVALIDDETAILED`, `GETCURRENTTICKS`, `DATETIMETOTICKS`, `TICKSTODATETIME`. **`ST_AREA` belongs
 here rather than among the renames**, which is the trap the geography package exists to avoid:
 Calcite's `ST_AREA` is planar and the service's is geodesic, so they are different measures under
-one name, and the package declares no `CLR_ST_GEOG_AREA` to carry the geodesic one yet.
+one name. The package's `CLR_ST_GEOG_AREA` is geodesic and runs in process, but it is not the service's
+measure either: over the southern cap under *Geography* (above) the service's `ST_AREA` is 1.842e14 m²
+and the package's 1.839e14 m².
 
 **No Cosmos form, recorded so nobody looks again.** Every one of these is a scalar function Calcite
 offers and the service does not: `LPAD`, `RPAD`, `INITCAP`, `SPACE`, `ASCII`, `CHR`, `TRANSLATE3`,
