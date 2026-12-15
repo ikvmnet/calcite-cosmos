@@ -155,17 +155,87 @@ rather than sent to return a number in the wrong units.
 ## 18.8 A pushed spatial predicate is not rechecked
 
 Spatial predicates push exactly or not at all; a weakened version with an in-process recheck is not
-used. The reason is measured: the service computes distances on the WGS84 ellipsoid and the package's
-in-process evaluator on a sphere, and they differ by up to about half a percent. A recheck would discard
-rows whose true distance sits within that margin of the threshold.
+used.
 
-A consequence: a query whose spatial predicate does *not* push — say, over a computed shape — is
-evaluated entirely by the in-process, spherical evaluator, and can disagree with a pushed version of
-the same query near a boundary.
+The service and the package measure distances and draw edges the same way: both measure distances on
+the WGS84 ellipsoid, and both draw the edge between two vertices as a great-circle arc. Measured side
+by side, their distances between two points agree to eight significant digits or better, and from a
+point to a line to seven, about a centimetre apart 1,100 km off a line; to a polygon whose ring the
+two read as the same region (18.9), the widest gap measured was 4.75 m, from a point 1,850 km outside
+it. In every case measured, the two put a polygon's edge in the same place to within a micrometre. Of
+these, only the distances between two points were also measured against an account; the rest, here and
+below, was measured on the emulator.
 
-## 18.9 Not offered
+That is close, not identical, and a recheck would act on the difference: it would discard a row the
+service kept whose distance sits within that margin of the threshold. For the same reason, a query
+whose spatial predicate does *not* push — say, over a shape computed from a document's values — can
+disagree with a pushed version of the same query for a point that close to a boundary. Over a polygon
+whose ring the two read as different regions, it can disagree far from any boundary too (18.9).
 
-`ST_ISVALIDDETAILED` (Cosmos-specific, returns a document), a geodesic `ST_AREA`, and sorting by
+`CLR_ST_GEOG_ISVALID` differs from the service on two of the twelve shapes measured. The service calls
+a line between two antipodal points invalid, where the package calls most such lines valid
+([calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200)); and the service calls a
+polygon whose ring is not closed invalid, where the package cannot read its GeoJSON at all, so a query
+that reads the shape in process fails. Over a stored shape the call is pushed, so there the query gets
+the service's answer; but a query that also selects a stored ring that is not closed as a geometry
+still fails, the column being read back through the package's reader.
+
+## 18.9 Write each outer ring counter-clockwise
+
+The service and the package do not read a polygon's ring the same way. The service reads it by its
+winding: the region on the ring's left is inside, so a ring wound counter-clockwise encloses the
+region it goes around. The package reads every ring as the smaller of the two regions it divides the
+earth into, whichever way it is wound. For a polygon of one ring, the two agree only when it is wound
+counter-clockwise around less than half the earth. How the two read a polygon with a hole was not
+measured.
+
+Measured on the emulator, over a box from 10°W to 10°E and 20°N to 40°N, and a ring through three
+points on 10°S, each wound both ways:
+
+| ring | pushed, the service reads | in process, the package reads |
+| --- | --- | --- |
+| the box, counter-clockwise | the box | the box |
+| the box, clockwise | everything outside the box | the box |
+| 10°S, the northern side on its left | the northern region | the southern cap |
+| 10°S, the southern side on its left | the southern cap | the southern cap |
+
+So where a polygon's one ring has more than half the earth on its left — wound clockwise around a
+smaller region, or counter-clockwise around a larger one — the polygon is one region when the
+predicate is pushed and the other when it runs in process, and every point off the ring answers
+`CLR_ST_GEOG_WITHIN` and `CLR_ST_GEOG_INTERSECTS` the other way, not only points near an edge. Over
+six stored points, one of them inside the box, this query returns the five points outside the box
+when it is pushed, and only the one inside when it is evaluated in process (measured with the
+adapter's pushdown rules turned off):
+
+```sql
+SELECT c."id"
+FROM "winding" AS c
+WHERE CLR_ST_GEOG_WITHIN(
+        CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.point')),
+        CLR_ST_GEOG_GEOMFROMGEOJSON('{"type":"Polygon","coordinates":[[[-10,20],[-10,40],[10,40],[10,20],[-10,20]]]}'))
+```
+
+Distances split the same way: from `POINT(0 30)`, inside the box, to the box wound clockwise, the
+service measures 963,627 m and the package 0.
+
+Nothing warns of it. Both sides call all four rings valid, and the adapter sends a ring in the order it
+was written, whether written into the statement or bound as a parameter. So wherever the call pushes,
+the predicate gets the service's reading. Wherever it runs in process, it gets the package's: over a
+shape computed from a document's values, over GeoJSON text passed through a string parameter (18.6),
+or wherever the rest of the query keeps it there (Chapter 8.1). This is an exception to the rule of
+Chapter 1.3 that a query gives the same answer pushed and in process, and to Chapter 1.4's that a
+statement the service would answer differently is never sent.
+
+**Write each outer ring counter-clockwise and around less than half the earth.** Counter-clockwise is
+what GeoJSON's right-hand rule and Cosmos ask; less than half the earth is the only size the package
+reads as written. Written so, both read a polygon of one ring as the region you mean. A ring around
+more than half the earth has no form both read alike: the package reads it as the smaller region
+however it is wound.
+
+## 18.10 Not offered
+
+`ST_ISVALIDDETAILED` (Cosmos-specific, returns a document), the service's `ST_AREA` (the package's
+`CLR_ST_GEOG_AREA` runs in process instead, and does not give the service's figures), and sorting by
 anything spatial other than a distance.
 
 ---
