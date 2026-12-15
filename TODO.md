@@ -2469,6 +2469,15 @@ holds. Three bugs planted in what was added were each caught by it.
   iterations, 64 cases, a split depth of 4. The plan's §3.8 proposes limits per profile, measured on a corpus.
 - **The declared differential corpus** — *medium.* The rows the service returns for a pushed plan, against an
   in-process evaluation of the same query, over containers with schemas. The plan's step 1, still owed.
+- **A fatal crash inside Eggnog's join run** — *unknown size; seen once, on Eggnog 1.1.1.* A whole-suite run of `main`
+  offline on net8.0 died after 52 minutes with *Fatal error. System.AccessViolationException: Attempted to read or write
+  protected memory*, at `Eggnog.Relations.JoinRun.RunFusedScan` beneath `Eggnog.Scope.Run`, reached from
+  `RenderingBundle.Run` through `RenderingOracle.Ask` and `CosmosFilterSplitRule.Admitted` in
+  `CosmosProjectResidualRule.matches`, while planning `CosmosPlannerTests.ANegatedComparisonStillPushesItsDefinedness`.
+  The process wrote no result file. Four other whole-suite runs, the next on the same build among them, passed that test
+  in under a third of a second. A test job that meets it ends with that line and no result, so a red run whose log ends
+  there is this crash, not the change under test. What closes it: an issue on alethic/eggnog with the stack, argued from
+  Eggnog's own behaviour; nothing here changes Eggnog.
 - F7, alias-blind consumers, wants the tests over `CosmosUnnest` aliases the plan names.
 - F9, documentation drift, wants re-reading against what is here now.
 - **What Eggnog adds beyond the closure** — *large, each its own decision.*
