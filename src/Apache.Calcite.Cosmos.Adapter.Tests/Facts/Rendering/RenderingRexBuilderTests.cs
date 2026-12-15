@@ -324,15 +324,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// Each accessor the loader reads a path through, one path each: text, raw, a <c>RETURNING</c> of each kind of number
         /// (a 32- and a 64-bit integer, a float, a double), a boolean and a decimal, a cast of text to a number and of a raw
-        /// value to text, and the view's columns. The integer types and <c>FLOAT</c> beside these are of their class.
+        /// value to text, and the view's columns. The integer types and <c>FLOAT</c> beside these are of their class. The raw
+        /// value is the accessor as the adapter writes it, typed <c>ANY</c> and <c>NOT NULL</c>
+        /// (<see cref="RenderingRexBuilder.RawValue"/>): the <c>RETURNING ANY</c> a statement writes is nullable, and no
+        /// path is read through it.
         /// </summary>
         static IEnumerable<RexNode> Accessors() =>
         [
-            JsonValue("text", SqlTypeName.VARCHAR), JsonValue("raw", SqlTypeName.ANY),
+            JsonValue("text", SqlTypeName.VARCHAR), RenderingRexBuilder.RawValue(Rex, JsonValue("raw", SqlTypeName.VARCHAR))!,
             .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.REAL, SqlTypeName.DOUBLE, SqlTypeName.BOOLEAN, SqlTypeName.DECIMAL }
                 .Select(t => JsonValue("typed" + t.getName(), t)),
             .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.DOUBLE }.Select(t => Rex.makeCast(Nullable(t), JsonValue("cast" + t.getName(), SqlTypeName.VARCHAR))),
-            Rex.makeCast(Nullable(SqlTypeName.VARCHAR), JsonValue("castRaw", SqlTypeName.ANY)),
+            Rex.makeCast(Nullable(SqlTypeName.VARCHAR), RenderingRexBuilder.RawValue(Rex, JsonValue("castRaw", SqlTypeName.VARCHAR))!),
             Rex.makeInputRef(Nullable(SqlTypeName.VARIANT), 1), Rex.makeInputRef(Nullable(SqlTypeName.VARCHAR), 2), Rex.makeInputRef(Nullable(SqlTypeName.INTEGER), 3),
             Rex.makeInputRef(Nullable(SqlTypeName.VARCHAR), 4),
         ];
@@ -528,10 +531,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .DistinctBy(w => (w.Source, w.Conjunct, w.Mine!.Text, w.Set))];
 
         /// <summary>
-        /// Six of the gate's statements, planned once a process in a generate run of their own over the differential's
-        /// containers, at either size: partitions 2410, 2411, 2419 and 2420, whose weakenings under <c>Production</c>
-        /// compare the concatenation <c>id || '!'</c>; 416, whose conjunct reads <c>id</c> only inside an opaque term; and
-        /// 166, whose conjuncts under <c>Emulator</c> hold tests Calcite in process does not compile alone.
+        /// Six of the gate's statements and one of the test's, planned once a process in a generate run of their own over the
+        /// differential's containers, at either size: partitions 2410, 2411, 2419 and 2420, whose weakenings under
+        /// <c>Production</c> compare the concatenation <c>id || '!'</c>; 2419r, 2419 reading its price <c>RETURNING DOUBLE</c>
+        /// where 2419 casts the text, whose weakening is 2419's and whose conjunct holds no opaque term, where 2419's reads the
+        /// cast inside one, a computed place over a cast being spelled by none; 416, whose conjunct reads <c>id</c> only inside
+        /// an opaque term; and 166, whose conjuncts under <c>Emulator</c> hold tests Calcite in process does not compile alone.
         /// </summary>
         static readonly Lazy<IReadOnlyList<RenderingGenerateRun.Weakened>> Gate = new(() =>
         {
@@ -543,6 +548,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     + "ELSE CAST(c.\"$.category\" AS VARCHAR) NOT LIKE '_prin_' END) OR (((JSON_VALUE(c.\"DOC\", '$.price') + 1) / 3) < 340 OR (c.\"id\" || '!') = 'BIKES')))"),
                 ("2419", "SELECT c.\"id\" FROM typed AS c WHERE ((c.\"id\" || '!') <> 'TRUE' OR (((CAST(JSON_VALUE(c.\"DOC\", '$.price') AS DOUBLE) * 2E0) < 31E0) IS FALSE))"),
                 ("2420", "SELECT c.\"id\" FROM typed AS c WHERE NOT (((c.\"id\" || '!') <> 'TRUE' OR (((CAST(JSON_VALUE(c.\"DOC\", '$.price') AS DOUBLE) * 2E0) < 31E0) IS FALSE)))"),
+                ("2419r", "SELECT c.\"id\" FROM typed AS c WHERE ((c.\"id\" || '!') <> 'TRUE' OR (((JSON_VALUE(c.\"DOC\", '$.price' RETURNING DOUBLE) * 2E0) < 31E0) IS FALSE))"),
                 ("416", "SELECT c.\"id\" FROM products AS c WHERE (CASE WHEN ((JSON_VALUE(c.\"DOC\", '$.price') + 1) > 0 OR JSON_VALUE(c.\"DOC\", '$.tags[0]') IS NULL) "
                     + "THEN (c.\"id\" < 'outdoor' OR COALESCE(JSON_VALUE(c.\"DOC\", '$.tags[0]'), 'none') LIKE '%e%') ELSE (JSON_VALUE(c.\"DOC\", '$.metadata') || '!') NOT LIKE 'B%' END)"),
                 ("166", "SELECT c.\"id\" FROM products AS c WHERE NOT (((JSON_VALUE(c.\"DOC\", '$.metadata') = 'shoes' AND CAST(JSON_VALUE(c.\"DOC\", '$.price') AS DOUBLE) = 120E0) "
@@ -556,7 +562,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .DistinctBy(w => (w.Source, w.Conjunct, w.Mine!.Text, w.Set))];
         });
 
-        /// <summary>The weakenings of six of the gate's statements under the asserted sets (<see cref="Gate"/>), as <see cref="Weakenings"/> gives the run's.</summary>
+        /// <summary>The weakenings of the seven statements under the asserted sets (<see cref="Gate"/>), as <see cref="Weakenings"/> gives the run's.</summary>
         internal static IReadOnlyList<RenderingGenerateRun.Weakened> GateStatements() => Gate.Value;
 
         /// <summary>
@@ -773,11 +779,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// A weakening comparing a computed place round trips as the filter beneath admits it: over six of the gate's
-        /// statements (<see cref="GateStatements"/>), each <c>Production</c> weakening whose form reads a computed place of
-        /// its conjunct, partitions 2410's, 2411's, 2419's and 2420's comparison of <c>id || '!'</c>, is held <c>Equal</c> to
+        /// A weakening comparing a computed place round trips as the filter beneath admits it: over the seven statements
+        /// (<see cref="GateStatements"/>), each <c>Production</c> weakening whose form reads a computed place of
+        /// its conjunct, partitions 2410's, 2411's, 2419's, 2419r's and 2420's comparison of <c>id || '!'</c>, is held <c>Equal</c> to
         /// the reading of its Rex over the import the filter beneath's oracle asks it over, the place's characters among it,
-        /// and is printed and read back as itself; and no weakening of the six is a problem. Asked over the paths alone, with
+        /// and is printed and read back as itself; and no weakening of the seven is a problem. Asked over the paths alone, with
         /// no computed place, S proves nothing exact of the four, though the filter beneath proves each exact and sends it.
         /// </summary>
         [Fact]
@@ -789,7 +795,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var weakenings = GateStatements();
             var computed = weakenings.Where(w => w.Set == RenderingSet.Production && OverAComputedPlace(w)).ToList();
             var (all, over) = (Pushed(source: weakenings), Pushed(source: computed));
-            TestContext.Current.TestOutputHelper?.WriteLine($"{all.Weakenings} weakenings of the six: {all.Exact} printed and read back as themselves, {all.Guarded} sent as S's form of what "
+            TestContext.Current.TestOutputHelper?.WriteLine($"{all.Weakenings} weakenings of the seven: {all.Exact} printed and read back as themselves, {all.Guarded} sent as S's form of what "
                 + $"Calcite reads of them, {all.Declined.Count} declined beneath; {computed.Count} under Production over a computed place, {over.Exact} of them read back as themselves");
             foreach (var w in computed)
                 TestContext.Current.TestOutputHelper?.WriteLine($"over a computed place: {w.Set} {w.Input} {w.Name}/{w.Statement}/{w.Conjunct} {w.Mine}");
@@ -835,6 +841,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             return form;
         }
 
+        /// <summary>A form with the disjuncts of the first <c>OR</c> it meets that read a path dropped, as G13 dropped one.</summary>
+        static ServiceForm DroppedOver(ServiceForm form, string path)
+        {
+            if (form.Kind == ServiceFormKind.Or)
+                return form.Members.Where(m => m.Paths.Contains(path) == false).ToList() is var kept && kept.Count == 1 ? kept[0] : ServiceForm.JunctionOf(CosmosServiceTest.Or, kept);
+
+            for (var i = 0; i < form.Members.Count; i++)
+                if (DroppedOver(form.Members[i], path) is var dropped && dropped.Equals(form.Members[i]) == false)
+                    return form.Kind == ServiceFormKind.Not ? ServiceForm.NotOf(dropped) : ServiceForm.JunctionOf(form.Test, form.Members.Select((m, j) => j == i ? dropped : m));
+
+            return form;
+        }
+
         /// <summary>A Rex with each comparison of a concatenation with a string written against the string marked: <c>id || '!' = 'BIKES'</c> as <c>id || '!' = 'BIKES!'</c>.</summary>
         static RexNode Marked(RexNode node)
         {
@@ -855,12 +874,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             ? Like(ServiceForm.CompareOf(f.Test, f.Path, JsonValues.Of(JsonValues.StringOf(f.Literal!) + "x")), f) : null);
 
         /// <summary>
-        /// A planted builder is judged by the rows its conjunct keeps, over six of the gate's statements
-        /// (<see cref="GateStatements"/>), on their <c>Production</c> weakenings. One writing 2419's comparison of
-        /// <c>id || '!'</c> by <c>=</c> for <c>&lt;&gt;</c> is caught by both evaluators on <c>{"id":""}</c>, which Calcite
-        /// keeps and the form drops: IrEval's witness and Calcite's in process, though 2419's conjunct holds no opaque term.
-        /// G13's, dropping the last disjunct of the first <c>OR</c>, is caught on 2410's <c>{"category":"","id":""}</c>, its
-        /// category drawn apart, beside the other places at their first. One comparing the place with <c>''</c>, which
+        /// A planted builder is judged by the rows its conjunct keeps, over the seven statements
+        /// (<see cref="GateStatements"/>), on their <c>Production</c> weakenings. One writing the comparison of
+        /// <c>id || '!'</c> by <c>=</c> for <c>&lt;&gt;</c> is caught on <c>{"id":""}</c>, which Calcite keeps and the form
+        /// drops: by both evaluators over 2419r's, whose conjunct holds no opaque term, IrEval's witness and Calcite's in
+        /// process; and in process over 2419's, whose conjunct reads its price's cast inside an opaque term, where IrEval
+        /// tosses a coin.
+        /// One dropping 2410's disjunct over its category, as G13 dropped the last of the first <c>OR</c>, is caught on
+        /// <c>{"category":"","id":""}</c>, its category drawn apart, beside the other places at their first. One comparing the place with <c>''</c>, which
         /// <c>id || '!'</c> never is, is sound, and 2410's and 2419's are each sent as S's form of what Calcite reads of them.
         /// One writing 2411's literal <c>'BIKES!'</c> drops a row Calcite keeps
         /// (<c>{"id":"BIKES","metadata":"none","price":1019}</c>) and keeps none on any document drawn, so it is caught for want
@@ -872,8 +893,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var weakenings = GateStatements();
             IReadOnlyList<RenderingGenerateRun.Weakened> Of(params string[] names) => [.. weakenings.Where(w => w.Set == RenderingSet.Production && names.Contains(w.Name))];
 
-            var flipped = Pushed(build => form => build(FlippedPlace(form)), source: Of("2419"));
-            var dropped = Pushed(build => form => build(Dropped(form)), source: Of("2410"));
+            var flipped = Pushed(build => form => build(FlippedPlace(form)), source: Of("2419", "2419r"));
+            var dropped = Pushed(build => form => build(DroppedOver(form, "$[\"category\"]")), source: Of("2410"));
             var other = Pushed(build => form => build(OtherLiteral(form)), source: Of("2410", "2419"));
             var marked = Pushed(build => form => build(form) is { } rex ? Marked(rex) : null, source: Of("2411"));
             foreach (var (name, problems) in new[] { ("flipped", flipped.Problems), ("dropped", dropped.Problems), ("other", other.Problems), ("marked", marked.Problems) })
@@ -881,8 +902,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     TestContext.Current.TestOutputHelper?.WriteLine($"{name}: {problem}");
             TestContext.Current.TestOutputHelper?.WriteLine($"other: {other.Weakenings} weakenings, {other.Guarded} sent as S's form of what Calcite reads of them");
 
-            flipped.Problems.Should().Contain(p => p.Contains("IrEval: ", StringComparison.Ordinal) && p.Contains("on {\"id\":\"\"}", StringComparison.Ordinal)
-                && p.Contains("Calcite keeps {\"id\":\"\"} in process, Azure False", StringComparison.Ordinal), "both evaluators judge a conjunct with no opaque term");
+            flipped.Problems.Should().Contain(p => p.Contains(" 2419r/", StringComparison.Ordinal) && p.Contains("IrEval: ", StringComparison.Ordinal)
+                && p.Contains("on {\"id\":\"\"}", StringComparison.Ordinal) && p.Contains("Calcite keeps {\"id\":\"\"} in process, Azure False", StringComparison.Ordinal),
+                "both evaluators judge a conjunct with no opaque term");
+            flipped.Problems.Should().Contain(p => p.Contains(" 2419/", StringComparison.Ordinal) && p.Contains("Calcite keeps {\"id\":\"\"} in process, Azure False", StringComparison.Ordinal),
+                "a conjunct holding an opaque term is judged in process");
             dropped.Problems.Should().Contain(p => p.Contains("{\"category\":\"\",\"id\":\"\"}", StringComparison.Ordinal), "the category set alone is drawn apart");
             other.Problems.Should().BeEmpty("id || '!' is never ''");
             other.Guarded.Should().BeGreaterThanOrEqualTo(2, "2410's and 2419's are each sent as S's form of the planted reading");

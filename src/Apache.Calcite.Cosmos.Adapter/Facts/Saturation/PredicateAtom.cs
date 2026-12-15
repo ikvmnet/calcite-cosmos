@@ -112,19 +112,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             reader.StartsWith("cast:", StringComparison.Ordinal) && reader.IndexOf(':', "cast:".Length) is var colon and > 0 ? reader.Substring(0, colon) : reader;
 
         /// <summary>
-        /// The columns a raw value is read through, as <c>Calcite.RawNullIsSqlNull</c> names them: a promoted path's
-        /// <c>VARIANT</c>, an <c>ANY</c>, a field typed <c>VARCHAR</c>.
+        /// The columns a raw value is read through, as the rows name them: <c>Calcite.RawNullIsSqlNull</c> a promoted path's
+        /// <c>VARIANT</c>, an <c>ANY</c> and a field typed <c>VARCHAR</c>, and <c>Calcite.ACharColumnComparesTheStringItHolds</c>
+        /// a field typed <c>CHAR</c>.
         /// </summary>
-        public static readonly IReadOnlyList<string> RawColumns = ["VARIANT", "ANY", "VARCHAR"];
-
-        /// <summary>
-        /// The columns a raw value is read through that no row measured, each read as the measured columns' union until one
-        /// does: a field typed <c>CHAR</c>, whose padding no row measured. S's rules give each the union's rows (rawtyped).
-        /// </summary>
-        public static readonly IReadOnlyList<string> UnionColumns = ["CHAR"];
-
-        /// <summary>Every column a raw value is read through: the measured ones, and those read as their union.</summary>
-        public static IEnumerable<string> Columns => RawColumns.Concat(UnionColumns);
+        public static readonly IReadOnlyList<string> RawColumns = ["VARIANT", "ANY", "VARCHAR", "CHAR"];
 
         /// <summary>
         /// Returns a reader read through one raw column: <c>raw:VARIANT</c> for <c>raw</c>, <c>cast:VARCHAR:raw:ANY</c> for
@@ -138,7 +130,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>The raw column a reader is read through, or <c>null</c> for a reader naming none.</summary>
         public static string? ColumnOf(string reader)
         {
-            foreach (var column in Columns)
+            foreach (var column in RawColumns)
                 if (reader == RawReader + ":" + column || reader.EndsWith(":" + RawReader + ":" + column, StringComparison.Ordinal))
                     return column;
 
@@ -281,13 +273,14 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>
         /// Whether the facts graph reads the atom as Calcite does on TRUE and FALSE, by the rows of the readings it reads so
         /// (<c>readsexactly</c>, <c>Calcite.TheFactsGraphReadsTheseReadingsExactly</c>): a presence test by the presence tests'
-        /// row and a type test by the type tests', whatever reads its path, and any other by its reading, its raw column apart,
-        /// beside the class of what it is compared with, <c>Number</c> where that holds a number and <c>None</c> otherwise.
+        /// row and a type test by the type tests', whatever reads its path, and any other by its reading, a raw value with the
+        /// column it is read through, beside the class of what it is compared with, <c>Number</c> where that holds a number and
+        /// <c>None</c> otherwise. So a raw value read through a column the row does not name is read coarsely.
         /// </summary>
         /// <param name="exact">The readings the rows say the facts graph reads exactly, beside each class.</param>
         public bool ReadExactly(ValueSet<(string, CosmosValueClass)> exact) =>
             exact.Contains(Test == DefinedTest ? (RenderingFamily.PresenceTest, CosmosValueClass.None) : Kinds is not null ? (RenderingFamily.TypeTest, CosmosValueClass.None)
-                : (Columnless(Reader), Operand is { } operand && IsNumber(operand) || Points is { } points && points.AsEnumerable().Any(IsNumber) ? CosmosValueClass.Number : CosmosValueClass.None));
+                : (Reader, Operand is { } operand && IsNumber(operand) || Points is { } points && points.AsEnumerable().Any(IsNumber) ? CosmosValueClass.Number : CosmosValueClass.None));
 
         /// <summary>The operator whose truth is this one's falsehood, on a row where either is known.</summary>
         public static string Negate(string op) => op switch
@@ -777,7 +770,9 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// rendering of ASCII and a structure's of any class alike. A class the rows read as rendered is matched as its
         /// rendering: a boolean as <c>true</c> or <c>false</c>, a number in its grammar's units (<see cref="Renderings.MayBeNumberUnit"/>),
         /// so a pattern holding another unit as itself misses every number, and a structure between its brackets
-        /// (<see cref="Renderings.MayRenderStructureLike"/>). Anything else is either.
+        /// (<see cref="Renderings.MayRenderStructureLike"/>). A value of another class the rows read as itself Calcite casts
+        /// to a string and raises over, but where the pattern is <c>%</c> alone, which it reads as a null test
+        /// (<c>Calcite.LikeReadsItsPatternsUnits</c>). Anything else is either.
         /// </summary>
         Truths LikeOn(PathCell cell, Truths isNull, ReadingRows rows, ValueSet<LikeUnit> units)
         {
@@ -787,7 +782,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
             var pattern = LikePattern.Read(StringOf(Operand!), units);
             var universal = pattern is not null && AffixPattern.Universal(pattern.Spelled);
-            var renders = CosmosValueClasses.Of(cell) is { } kind && rows.ReadsAs(kind, CalciteRead.Renders);
+            var kind = CosmosValueClasses.Of(cell);
+            var renders = kind is { } read && rows.ReadsAs(read, CalciteRead.Renders);
+            if (kind is { } held && held != CosmosValueClass.String && renders == false && rows.ReadsAs(held, CalciteRead.Itself))
+                return truths | (universal ? Truths.True : Truths.Raises);
+
             static Truths Of(bool? match) => match is bool m ? m ? Truths.True : Truths.False : Truths.True | Truths.False;
             return truths | (pattern is null ? Truths.True | Truths.False : cell switch
             {

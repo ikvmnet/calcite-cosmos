@@ -57,8 +57,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Every reading a row names an evaluator for, with the evaluator and the rows naming it; and each raw column's reading of
-        /// those whose columns a row states, through every column a row measured and every column read as their union, with the
-        /// evaluator and rows of its reading through every column, as the readings rules derive them.
+        /// those whose columns a row states, through every column a row measured, with the evaluator and rows of its reading
+        /// through every column, as the readings rules derive them.
         /// </summary>
         static IReadOnlyList<(string Reader, ReadingEvaluator Evaluator, ValueSet<string> Rows)> Named()
         {
@@ -66,7 +66,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .Select(g => (Reader: g.Key, Evaluator: g.Select(r => r.Evaluator).Distinct().Single(), Rows: ValueSet.From(g.Select(r => r.Row)))).ToList();
             var columns = ProbeRows.Measured.Columns.Reads;
             var inColumns = named.Where(n => columns.Any(c => c.Reading == n.Reader))
-                .SelectMany(n => columns.Where(c => c.Reading == n.Reader).Select(c => c.Column).Distinct().Concat(PredicateAtom.UnionColumns)
+                .SelectMany(n => columns.Where(c => c.Reading == n.Reader).Select(c => c.Column).Distinct()
                     .Select(column => (Reader: PredicateAtom.InColumn(n.Reader, column), n.Evaluator, n.Rows)));
             return [.. named, .. inColumns];
         }
@@ -343,8 +343,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Each reading rests on the rows that name its evaluator, beside its own, in both graphs: the null test's rows of the
-        /// text, the raw value through a <c>VARIANT</c>, its cast to text through an <c>ANY</c>, a typed reading, <c>RETURNING
-        /// DECIMAL</c>, a numeric cast and the boolean cast of the text, and <c>typed:VARCHAR</c>, the text's beside its own.
+        /// text, the raw value through a <c>VARIANT</c>, its cast to text through an <c>ANY</c>, both through a <c>CHAR</c>,
+        /// whose own is the row stating that column, a typed reading, <c>RETURNING DECIMAL</c>, a numeric cast and the boolean
+        /// cast of the text, and <c>typed:VARCHAR</c>, the text's beside its own.
         /// </summary>
         [Fact]
         public void EachReadingRestsOnTheRowsThatNameItsEvaluator()
@@ -355,6 +356,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 [PredicateAtom.TextReader] = text,
                 [PredicateAtom.RawIn("VARIANT")] = ["Calcite.RawNullIsSqlNull", "Calcite.RawStringEqualityIsOrdinal"],
                 [PredicateAtom.InColumn(CastOfRaw, "ANY")] = ["Calcite.CastOfARawValueToText", "Calcite.TextOrderIsByCodeUnit"],
+                [PredicateAtom.RawIn("CHAR")] = ["Calcite.ACharColumnComparesTheStringItHolds", "Calcite.RawNullIsSqlNull", "Calcite.RawStringEqualityIsOrdinal"],
+                [PredicateAtom.InColumn(CastOfRaw, "CHAR")] = ["Calcite.ACharColumnComparesTheStringItHolds", "Calcite.CastOfARawValueToText", "Calcite.TextOrderIsByCodeUnit"],
                 [PredicateAtom.TypedReader("INTEGER")] = ["Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.ReturningAsserts"],
                 [PredicateAtom.TypedReader("DECIMAL")] = ["Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.JsonValueRendersScalarsAsText", "Calcite.ReturningDecimalParsesTheRendering"],
                 [PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader)] = ["Calcite.CastOfTheAccessorParsesTheRendering", "Calcite.JsonValueRendersScalarsAsText"],

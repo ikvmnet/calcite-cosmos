@@ -355,8 +355,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>
         /// A raw value read through any other column is a pair of its kind but placed by no order, so over two strings its
         /// cell is TRUE or FALSE and nothing is proven: an <c>ANY</c> orders across types by raising, a <c>VARIANT</c> has no
-        /// ordering, and no row measured a <c>CHAR</c>'s padding (<c>PredicateAtom.UnionColumns</c>), so none of them reads a
-        /// string as itself.
+        /// ordering, and a <c>CHAR</c> column's row measured it beside a literal and a parameter alone, never beside another
+        /// reading (<c>Calcite.ACharColumnComparesTheStringItHolds</c>), so no row orders any of them by the strings it holds.
         /// </summary>
         [Fact]
         public void ARawValueThroughAnyOtherColumnIsUnplaced()

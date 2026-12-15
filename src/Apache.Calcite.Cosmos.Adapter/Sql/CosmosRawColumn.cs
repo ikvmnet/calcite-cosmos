@@ -7,11 +7,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 {
 
     /// <summary>
-    /// A reading of one of the three columns the IR's raw value is read through — a promoted path's <c>VARIANT</c>, an
-    /// <c>ANY</c>, a field typed <c>VARCHAR</c> — the raw value or its cast to text, as a <c>Calcite</c> row measured it in
-    /// process: what it reads a stored value of each class as, a stored null and an absent path among them; the literal
-    /// classes it is compared beside; which comparisons compile over it; whether it compares a value as its type or as the
-    /// text it renders; and what a comparison it compiles answers of a value beside a literal of another type.
+    /// A reading of one of the columns the IR's raw value is read through — a promoted path's <c>VARIANT</c>, an
+    /// <c>ANY</c>, a field typed <c>VARCHAR</c> or <c>CHAR</c> — the raw value or its cast to text, as a <c>Calcite</c> row
+    /// measured it in process: what it reads a stored value of each class as, a stored null and an absent path among them;
+    /// the literal classes it is compared beside; which comparisons compile over it; whether it compares a value as its type
+    /// or as the text it renders; and what a comparison it compiles answers of a value beside a literal of another type.
     /// <see cref="CosmosAxiomRows.ReadColumns"/> reads it into S one fact a field, and S's rules say what each key answers (G5).
     /// </summary>
     /// <param name="Name">The column, by its SQL type.</param>

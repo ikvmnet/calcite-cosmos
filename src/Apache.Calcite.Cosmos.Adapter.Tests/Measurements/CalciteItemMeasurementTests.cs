@@ -163,10 +163,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             [(SqlTypeName.VARCHAR, ""), (SqlTypeName.VARCHAR, " RETURNING VARCHAR(3)"), (SqlTypeName.CHAR, " RETURNING CHAR(8)")];
 
         /// <summary>
-        /// Each type the loader reads a <c>RETURNING</c> of, all keyed by the one name <c>typed</c>
+        /// Each type the loader reads a <c>RETURNING</c> of, all keyed by the one name <c>typed</c>, the <c>ANY</c> a
+        /// statement writes among them
         /// (<c>CosmosPredicateLoaderTests.EachAccessorTheLoaderReadsIsOneAnIndexIsMeasuredUnder</c>).
         /// </summary>
-        internal static readonly string[] Returnings = ["TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "DECIMAL", "BOOLEAN", "VARIANT"];
+        internal static readonly string[] Returnings = ["TINYINT", "SMALLINT", "INTEGER", "BIGINT", "FLOAT", "REAL", "DOUBLE", "DECIMAL", "BOOLEAN", "VARIANT", "ANY"];
 
         /// <summary>
         /// Each type of the accessor the loader reads as the raw value, keyed by the one name <c>raw</c> and compiled by

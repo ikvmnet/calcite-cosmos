@@ -109,7 +109,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     {
                         SqlValue.Call { Spelled: { } inner } nested when computed.ContainsKey(inner) => CosmosFunctionSpellings.Spell(nested, Operand),
                         SqlValue.Literal literal => Bind(literal.Value),
-                        _ when operand.PathRead is JsonDocumentPath read => Written(read),
+                        _ when operand.PathSpelled is JsonDocumentPath read => Written(read),
                         _ => null,
                     };
                     string Bind(string literal)

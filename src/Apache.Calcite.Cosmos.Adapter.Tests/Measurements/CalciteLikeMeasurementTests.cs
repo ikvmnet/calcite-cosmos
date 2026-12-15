@@ -1,6 +1,11 @@
+using System;
+using System.Linq;
+
 using Apache.Calcite.Cosmos.Adapter.Tests.Sql;
 
 using FluentAssertions;
+
+using org.apache.calcite.sql.type;
 
 using Xunit;
 
@@ -11,7 +16,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
     /// What Calcite's <c>LIKE</c> reads each unit of its pattern as, which a cell and the facts graph decide a match by (G7):
     /// <c>%</c> any run of characters, line terminators among them; <c>_</c> one code point, a surrogate pair one, that is no
     /// Java line terminator; and every other unit the character itself, a backslash, a bracket and a dot among them, there
-    /// being no escape unless one is written.
+    /// being no escape unless one is written. A value that is no string it casts to one, and raises.
     /// </summary>
     /// <remarks>
     /// Over documents in a scanned table, so that nothing is folded at planning: the accessor's text of each, matched
@@ -22,7 +27,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
     {
 
         /// <summary>
-        /// <c>%</c> is any run, <c>_</c> one code point that is no line terminator, and any other unit itself.
+        /// <c>%</c> is any run, <c>_</c> one code point that is no line terminator, and any other unit itself. A value that is
+        /// no string, which an <c>ANY</c> column and the accessor <c>RETURNING ANY</c> carry to <c>LIKE</c> uncast, is cast to
+        /// a string, which raises, but where the pattern is <c>%</c> alone, which is a null test; a <c>VARIANT</c> column is
+        /// cast to text by the validator first, and answers as that cast.
         /// </summary>
         [Fact, CosmosPins("Calcite.LikeReadsItsPatternsUnits")]
         public void LikeReadsItsPatternsUnits()
@@ -41,6 +49,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             documents.Ask(connection, $"{v} LIKE 'a\\b'", $"{v} LIKE 'a\\%'", $"{v} LIKE '[a]'", $"{v} LIKE 'a.c'").Should().Equal(
                 ["FFFFFFFTFFFF", "FFFFFFFTFFFF", "FFFFFFFFFTFF", "FFFFFFFFFFTF"],
                 "a backslash is itself, escaping nothing, a bracket no range and a dot no wildcard");
+
+            string?[] stored = ["\"x\"", "5", "2.5", "9007199254740993", "true", "false", "{\"a\":1}", "[]", "[1]", "null", null];
+            static string Answer(object? value) => value switch
+            {
+                null => "U",
+                bool b => b ? "T" : "F",
+                java.lang.Boolean b => b.booleanValue() ? "T" : "F",
+                Exception => "R",
+                var other => throw new InvalidOperationException(other.GetType().Name),
+            };
+            string Over(MaterialisedTable table, string expression) => string.Concat(table.Values(connection, expression).Select(Answer));
+
+            var any = MaterialisedTable.Of(SqlTypeName.ANY, stored);
+            var accessed = MaterialisedTable.Of(stored.Select(value => value is null ? "{}" : "{\"a\":" + value + "}"));
+            const string returning = "JSON_VALUE(\"d\", '$.a' RETURNING ANY)";
+            foreach (var (pattern, matched) in new[] { ("x%", 'T'), ("_%", 'T'), ("x", 'T'), ("", 'F'), ("%x%", 'T'), ("\\%' ESCAPE '\\", 'F') })
+            {
+                Over(any, $"\"v\" LIKE '{pattern}'").Should().Be(matched + "RRRRRRRRUU", $"LIKE '{pattern}' raises over an ANY that is no string");
+                Over(accessed, $"{returning} LIKE '{pattern}'").Should().Be(matched + "RRRRRUUUUU", $"and over a scalar RETURNING ANY that is no string, null over a structure");
+            }
+
+            foreach (var pattern in new[] { "%", "%%", "%%%", "%' ESCAPE '\\" })
+            {
+                Over(any, $"\"v\" LIKE '{pattern}'").Should().Be("TTTTTTTTTUU", $"LIKE '{pattern}' is a null test");
+                Over(accessed, $"{returning} LIKE '{pattern}'").Should().Be("TTTTTTUUUUU", $"LIKE '{pattern}' is a null test");
+            }
+
+            var variant = MaterialisedTable.Of(SqlTypeName.VARIANT, stored);
+            Over(variant, "\"v\" LIKE 'x%'").Should().Be(Over(variant, "CAST(\"v\" AS VARCHAR) LIKE 'x%'"), "a VARIANT is cast to text first")
+                .And.Be("TUUUUURRRUU");
         }
 
         /// <summary>

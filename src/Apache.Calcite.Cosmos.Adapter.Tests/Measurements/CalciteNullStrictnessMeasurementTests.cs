@@ -5,6 +5,7 @@ using System.Linq;
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Sql;
 using Apache.Calcite.Cosmos.Adapter.Tests.Sql;
+using Apache.Calcite.Cosmos.Facts.Saturation;
 using Apache.Calcite.Data;
 
 using FluentAssertions;
@@ -105,8 +106,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             var readers = CosmosAxioms.Get(CosmosStrictness.Readings).Subjects!;
             static Func<string?, MaterialisedTable> Document() => value => MaterialisedTable.Of([value is null ? "{}" : "{\"p\":" + value + "}"]);
             static Func<string?, MaterialisedTable> Column(SqlTypeName type) => value => MaterialisedTable.Of(type, [value]);
-            var raw = new[] { SqlTypeName.VARIANT, SqlTypeName.ANY, SqlTypeName.VARCHAR };
-            static string Holding(SqlTypeName type, string value) => type == SqlTypeName.VARCHAR ? "\"" + value + "\"" : value;
+            // Each column CosmosStrictness reads a raw reading through, a CHAR's of length 1.
+            var raw = PredicateAtom.RawColumns.Select(column => SqlTypeName.valueOf(column)).ToArray();
+            static string Holding(SqlTypeName type, string value) => type == SqlTypeName.VARCHAR || type == SqlTypeName.CHAR ? "\"" + value + "\"" : value;
 
             IEnumerable<(Func<string?, MaterialisedTable> Table, string Value, string Expression)> Witnesses(string reader) => reader.Split(':') switch
             {
@@ -126,7 +128,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             asked.Where(a => a.Table(null).Ask(connection, a.Expression)[0] != "T").Select(a => $"{a.reader}: {a.Expression}").Should().BeEmpty("null over an absent path");
             asked.Where(a => a.Table(a.Value).Failure(connection, a.Expression) is null && a.Table(a.Value).Ask(connection, a.Expression)[0] != "F")
                 .Select(a => $"{a.reader}: {a.Expression}").Should().BeEmpty("present, it answers or raises");
-            asked.Should().HaveCount(37, "the accessor, three raw columns, each type twice, three casts of the accessor and twelve of the raw value");
+            asked.Should().HaveCount(42, "the accessor, four raw columns, each type twice, three casts of the accessor and sixteen of the raw value");
         }
 
     }

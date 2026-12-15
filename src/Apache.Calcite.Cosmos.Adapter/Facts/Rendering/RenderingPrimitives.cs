@@ -179,14 +179,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             JsonValues.TryNumberOf(c, out var x) && Places(x) > s);
 
         /// <summary>
-        /// A reading of the raw value through every column, its innermost <c>raw</c> naming none (<c>cast:VARCHAR:raw</c>,
-        /// not <c>cast:VARCHAR:raw:ANY</c>): what a reading's own name says of its shape, as <see cref="FormIsLeaf"/> says
-        /// of a form's.
-        /// </summary>
-        public static Primitive<string, bool> ReadsEveryColumn { get; } = Primitive.Create<string, bool>("reads-every-column", reader =>
-            PredicateAtom.ColumnOf(reader) is null && (reader == PredicateAtom.RawReader || reader.EndsWith(":" + PredicateAtom.RawReader, System.StringComparison.Ordinal)));
-
-        /// <summary>
         /// The digits a number has before its point, as a <c>BigDecimal</c>'s precision less its scale counts them: the
         /// whole part's, and below one less a digit for each zero after the point, so <c>0.05</c> has -1. Zero has none.
         /// </summary>

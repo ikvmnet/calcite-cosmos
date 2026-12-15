@@ -130,6 +130,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             Alike(Columns(SqlTypeName.VARIANT, "\"bikes\"", "\"\"", "\"NaN\""), 3, p => $"CAST(\"{p}\" AS VARCHAR)");
             Alike(Columns(SqlTypeName.ANY, "\"bikes\"", "\"\"", "42", "42.0", "true", "{\"a\":1}", "[1]"), 7, p => $"CAST(\"{p}\" AS VARCHAR)");
             Alike(Columns(SqlTypeName.VARCHAR, "\"bikes\"", "\"\"", "\"NaN\""), 3, p => $"CAST(\"{p}\" AS VARCHAR)");
+            Alike(Columns(SqlTypeName.CHAR, "\"bikes\"", "\"\"", "\"b\"", "\"b \""), 4, p => $"CAST(\"{p}\" AS VARCHAR)");
         }
 
         /// <summary>A row a pair, its two values in columns <c>a</c> and <c>b</c> of a type.</summary>

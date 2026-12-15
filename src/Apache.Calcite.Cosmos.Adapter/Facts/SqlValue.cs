@@ -37,7 +37,7 @@ namespace Apache.Calcite.Cosmos.Facts
 
             /// <summary>
             /// The column the value is read through, where the loader knows it (<c>PredicateAtom.RawColumns</c>): a field
-            /// declared <c>VARIANT</c>, <c>ANY</c> or <c>VARCHAR</c>. <c>null</c> reads every column's union (h12).
+            /// declared <c>VARIANT</c>, <c>ANY</c>, <c>VARCHAR</c> or <c>CHAR</c>. <c>null</c> reads every column's union (h12).
             /// </summary>
             public string? Column { get; init; }
 
@@ -233,6 +233,22 @@ namespace Apache.Calcite.Cosmos.Facts
             Cast c => c.Value.PathRead,
             Box b => b.Value.PathRead,
             _ => null,
+        };
+
+        /// <summary>
+        /// Gets the document path a computed place's spelling names for the value as its operand: a reading's, and a box's
+        /// what it holds, the service holding no box; <c>null</c> for a cast and for anything that is no reading.
+        /// </summary>
+        /// <remarks>
+        /// Every cast read is a conversion of the text or of the raw value, a cast from text to text being read as the text
+        /// itself or as a call (<c>CosmosPredicateLoader</c>), so a spelling through one as its path would name the value the
+        /// service holds where Calcite reads the conversion: the substring of the raw value, not of its bytes.
+        /// </remarks>
+        public JsonDocumentPath? PathSpelled => this switch
+        {
+            Cast => null,
+            Box b => b.Value.PathSpelled,
+            _ => PathRead,
         };
 
         /// <summary>
