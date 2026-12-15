@@ -39,17 +39,6 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
     internal static class Renderings
     {
 
-        /// <summary>
-        /// The magnitude from which a double's unit in the last place is whole: 2^52.
-        /// </summary>
-        /// <remarks>
-        /// A cast to <c>DOUBLE</c> rounds a stored integer and the literal it is compared with by up to half of that unit
-        /// each, so from here two whole numbers a unit apart may compare equal — measured, <c>= 2^60</c> keeps a stored
-        /// 2^60 + 1 — and no window a unit wide holds around a bound. The cast's reading reads it as where the conversion
-        /// rounds from; this is the one place it is written.
-        /// </remarks>
-        public const long DoubleUnitFrom = 1L << 52;
-
         /// <summary>Whether a unit may be in a stored number's rendering: a digit, a point, an exponent's letter, a sign (<see cref="MayBeNumberText"/>).</summary>
         public static bool MayBeNumberUnit(char unit) => unit is (>= '0' and <= '9') or '.' or 'e' or 'E' or '+' or '-';
 
@@ -219,12 +208,13 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
         /// <summary>
         /// The side of a literal an integer lies on as the emulator may return it, which holds one written with a point as its
-        /// double from 2^53 on (<c>Service.IntegralNumbersReadBackAsHeld</c>, 9007199254740993.0 as 9007199254740992): the
-        /// double's side of the literal's, <c>null</c> where the two are one double, since digits whose double that is lie on
-        /// either side; none for a number no double moves.
+        /// double (<c>Service.IntegralNumbersReadBackAsHeld</c>, 9007199254740993.0 as 9007199254740992), from the magnitude
+        /// the reading's rows say a double's unit is whole from (<c>RoundsFrom</c>): the double's side of the literal's,
+        /// <c>null</c> where the two are one double, since digits whose double that is lie on either side; none for a number
+        /// no double moves.
         /// </summary>
-        public static int?[] PointedSide(string value, decimal c) =>
-            TypeOf(value) == IntegerType && TryNumberOf(value, out var x) && Math.Abs(x) >= DoubleUnitFrom
+        public static int?[] PointedSide(string value, decimal c, decimal from) =>
+            TypeOf(value) == IntegerType && TryNumberOf(value, out var x) && Math.Abs(x) >= from
                 ? [DoubleBound.Of(x).CompareTo(DoubleBound.Of(c)) is var side && side != 0 ? Math.Sign(side) : null] : [];
 
         /// <summary>
