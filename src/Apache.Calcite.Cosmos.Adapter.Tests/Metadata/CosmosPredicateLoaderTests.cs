@@ -197,7 +197,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// <summary>
         /// <c>StringToArray</c> resolves to a path only over a <c>JSON_QUERY</c> read as text, whose text is the fragment's.
         /// There a test of its value is read as the path's: over a scalar and an object, where the composition is null, its
-        /// <c>IS NOT NULL</c> keeps them and its <c>IS NULL</c> drops them, as <c>TODO.md</c> records. Over a
+        /// <c>IS NOT NULL</c> keeps them and its <c>IS NULL</c> drops them, and a member of it is the object's, as
+        /// <c>TODO.md</c> records. Over a
         /// <c>JSON_VALUE</c>, read as text or as the raw value, it is the service's function, which parses a string the path
         /// holds and is <c>undefined</c> over an array, where <c>JSON_VALUE</c> is null; and so it is over a
         /// <c>JSON_QUERY</c> returning an array type, which is the array itself, over which the function is
@@ -223,6 +224,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             One(Call(SqlStdOperatorTable.IS_NULL, Call(CosmosOperators.StringToArray, query)))
                 .Should().Be(new SqlPredicate.IsNull(new SqlValue.Raw(P("tags")) { Form = PredicateAtom.ItemForm }),
                     "over a JSON_QUERY a test of it is read as the path's, whose absence or null drops a scalar and an object, where the composition is null");
+            paths.TryResolvePath(Call(SqlStdOperatorTable.ITEM, Call(CosmosOperators.StringToArray, query), Str("k")), out var member).Should().BeTrue("a member of it is read as the path's too, which an object holds");
+            member.Should().Be(tags.Property("k"));
 
             foreach (var text in new[] { JsonValue("tags"), raw })
             {

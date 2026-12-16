@@ -8127,8 +8127,8 @@ request whose facts prove a base an array and an index within it. `StringToArray
 only where it is the adapter's operator, however a schema declared it, over a plain `JSON_QUERY` read as text
 (`CosmosRexShapes.IsArrayFromJson`): where the path holds an array the fragment's text is that array, and the service's
 `StringToArray` is undefined over one. Over a scalar or an object the composition is null and the path is not, so its
-`IS NOT NULL`, read as the path's presence, keeps those documents and its `IS NULL` drops them (`TODO.md`, *A test of
-`StringToArray` over `JSON_QUERY` is read as the path's*). Over a `JSON_VALUE`, null over an array, it is the service's
+`IS NOT NULL`, read as the path's presence, keeps those documents and its `IS NULL` drops them, and a member of it is
+the object's (`TODO.md`, *`StringToArray` over `JSON_QUERY` is read as the path wherever it stands*). Over a `JSON_VALUE`, null over an array, it is the service's
 function, which parses the string the path holds, and so it is over a `JSON_QUERY` returning an array type, the array
 itself rather than its text, over which the function is undefined. It is no address over either, so an `UNNEST` of it
 traverses nothing at the service. Over a `JSON_VALUE` read as text, the translator holds it to what any function over a
