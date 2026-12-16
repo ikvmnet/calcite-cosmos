@@ -165,6 +165,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Distance, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
 
             yield return new(Distance, null, null, $"SELECT c.\"id\", CASE WHEN NOT {Near} THEN 1 ELSE 0 END AS v{From}");
+
+            const string Text = "an accessor over a stored string parses it";
+            yield return new(Text, null, null, $"SELECT c.\"id\"{From} WHERE JSON_VALUE(c.\"id\", '$.x') = '1'");
+            yield return new(Text, null, null, $"SELECT c.\"id\", JSON_QUERY(c.\"id\", '$') AS v{From} WHERE c.\"id\" = '{{\"x\":1}}'");
         }
 
         /// <summary>

@@ -2076,6 +2076,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// An accessor over a column that holds a string, as <c>id</c> does, parses the string: it reads no member of the
+        /// document, and is computed in process.
+        /// </summary>
+        [Fact]
+        public void AnAccessorOverAStoredStringReadsNoPath()
+        {
+            Render(FindCosmos(PlanToAsync("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"id\", '$.x') = '1'"))).Should().NotContain("WHERE");
+            Render(FindCosmos(PlanToAsync("SELECT JSON_VALUE(c.\"id\", '$.x') AS \"x\" FROM products AS c"))).Should().NotContain("c.id.x");
+        }
+
+        /// <summary>
         /// The same sub-expression written twice is one column.
         /// </summary>
         /// <remarks>

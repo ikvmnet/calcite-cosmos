@@ -355,10 +355,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (CosmosRexShapes.IsTextJsonValue(text) == false)
                 return null;
 
-            if (CosmosImplementor.TryBindOutput(project.getInput(), out var fields, out _) == false)
+            if (CosmosImplementor.TryBindOutput(project.getInput(), out var fields, out var readings, out _) == false)
                 return null;
 
-            if (new CosmosRexPaths(fields, spelled).TryResolvePath(text, out var path) == false || path is null)
+            if (new CosmosRexPaths(fields, spelled, readings).TryResolvePath(text, out var path) == false || path is null)
                 return null;
 
             if (CosmosDocumentPaths.From(path, CosmosImplementor.DefaultRootAlias) is not JsonDocumentPath stored)
