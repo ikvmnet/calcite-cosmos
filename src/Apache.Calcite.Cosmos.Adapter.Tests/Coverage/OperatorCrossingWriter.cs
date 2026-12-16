@@ -425,9 +425,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             name.StartsWith('@') ? CosmosOperatorKey.DeclaringFieldOf(op) == name[1..] : name.Contains(CosmosOperatorKey.FieldSeparator) ? CosmosOperatorKey.Of(op) == name : op.getName() == name;
 
         /// <summary>
-        /// The operators whose name is a published form of another meaning, by the field that declares each or, where no
-        /// field does, by its key, and what differs: the review gives them no rename to it, and the form they compute where
-        /// the service has one, or none.
+        /// The operators whose name is a published form of another meaning, or that share a method with one whose name is, by
+        /// the field that declares each or, where no field does, by its key, and what differs: the review gives them no
+        /// rename to it and adopts them no meaning, and gives the form they compute where the service has one, or none.
         /// </summary>
         internal static readonly (string Operator, string Differs)[] OtherMeanings =
         [
@@ -436,6 +436,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR", "the service's ARRAY is the subquery keyword; this constructs an array of its operands"),
             ("SqlLibraryOperators.ARRAY", "the service's ARRAY is the subquery keyword; Spark's constructs an array of its operands"),
             ("SqlLibraryOperators.EXISTS", "the service's EXISTS is the subquery keyword; Spark's applies a function to an array's elements"),
+            ("SqlLibraryOperators.ARRAY_REVERSE", "the service's REVERSE takes a string and Calcite's ARRAY_REVERSE an array"),
             ("SqlStdOperatorTable.SUBSTRING", "Calcite counts a string's characters from 1, the service from 0"),
             ("SqlStdOperatorTable.MINUS_DATE", "the service's - takes numbers, and a datetime is stored as a string"),
             ("SqlInternalOperators.MINUS_DATE2", "the service's - takes numbers, and a datetime is stored as a string"),

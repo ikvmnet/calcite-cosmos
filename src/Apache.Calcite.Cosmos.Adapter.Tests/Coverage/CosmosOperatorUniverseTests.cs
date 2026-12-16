@@ -767,6 +767,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 CosmosFunctionCrossing.CandidatesOf(key).Should().ContainSingle("{0} has a form", key).Which.Template.Should().Be(template);
         }
 
+        /// <summary>
+        /// <c>ARRAY_REVERSE</c> has no form: Calcite binds it and Spark's <c>REVERSE</c> to one method, but it takes an array
+        /// alone and the service's <c>REVERSE</c> a string alone.
+        /// </summary>
+        [Fact]
+        public void AnArraysReverseHasNoForm()
+        {
+            var row = CosmosFunctionCrossing.CandidatesOf("ARRAY_REVERSE").Should().ContainSingle().Which;
+
+            row.Candidate.Should().Be(CosmosFunctionCrossing.None);
+            row.Reason.Should().Be("the service's REVERSE takes a string and Calcite's ARRAY_REVERSE an array");
+        }
+
         /// <summary>The crossing names every operator key Calcite can compute in process, and names no key the universe does not hold.</summary>
         [Fact]
         public void EveryOperatorWithABodyHasACrossingRow()
@@ -954,8 +967,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var (named, differs) in OperatorCrossingWriter.OtherMeanings)
             {
                 var key = KeyOf(named);
-                published.Should().Contain(CosmosOperatorKey.NameOf(key));
-                OperatorCrossingWriter.OtherMeaningOf(CosmosOperatorKey.OperatorOf(key)!).Should().Be(differs);
+                var op = CosmosOperatorKey.OperatorOf(key)!;
+                if (published.Contains(op.getName()) == false)
+                    CosmosOperatorUniverse.All.Where(o => published.Contains(o.getName()) && OperatorImplementors.MethodsOf(o).Intersect(OperatorImplementors.MethodsOf(op)).Any()).Should().NotBeEmpty($"{key} could only adopt the form of an operator of a published name it shares a method with");
+                OperatorCrossingWriter.OtherMeaningOf(op).Should().Be(differs);
                 CosmosFunctionCrossing.CandidatesOf(key).Should().NotContain(row => row.Candidate == CosmosFunctionCrossing.Rename && row.Functions.Contains(CosmosOperatorKey.NameOf(key), StringComparer.OrdinalIgnoreCase), "{0} computes another function under its name", named);
             }
 

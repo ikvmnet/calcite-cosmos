@@ -76,7 +76,7 @@ ARRAY_POSITION	none	Calcite's alone: no Cosmos form
 ARRAY_PREPEND	none	Calcite's alone: no Cosmos form	
 ARRAY_REMOVE	none	Calcite's alone: no Cosmos form	
 ARRAY_REPEAT	none	Calcite's alone: no Cosmos form	
-ARRAY_REVERSE	shape	Calcite's, the emulator's and the probe account's rows of REVERSE	PR 7
+ARRAY_REVERSE	none	Calcite's alone: no Cosmos form	
 ARRAY_SIZE	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
 ARRAY_SLICE	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_SLICE	PR 6
 ARRAY_TO_STRING	shape	Calcite's, the emulator's and the probe account's rows of STRINGJOIN	PR 7
