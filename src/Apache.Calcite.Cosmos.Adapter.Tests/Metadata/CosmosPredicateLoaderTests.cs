@@ -88,8 +88,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// Checked arithmetic is no plain operator: Calcite raises where a checked sum leaves its type and wraps where a plain
         /// one does. Each call is read by its operator's key, so the plain sum is the place its typed rows answer for and the
         /// service spells, and the checked one is a call no row names and no spelling writes, compared, an opaque term.
-        /// While the loader read a call by its name, both were <c>+</c>, and the checked sum took the plain one's rows and
-        /// spelling.
         /// </summary>
         [Fact]
         public void CheckedArithmeticIsNotThePlainOperator()
@@ -159,8 +157,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// whatever its flag says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>). So none is
         /// read as a path at any index: each is a call keyed by its own operator, which no spelling writes, a type test over
         /// it a test of that call, and its <c>IS NOT NULL</c> an opaque term.
-        /// While every item call was read from one, <c>OFFSET(tags, 1)</c> was the first element, which <c>OFFSET</c> names
-        /// <c>0</c>.
         /// </summary>
         [Fact]
         public void AnItemIsReadAtItsOwnBase()

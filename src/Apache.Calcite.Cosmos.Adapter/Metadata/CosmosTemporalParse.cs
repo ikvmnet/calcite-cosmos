@@ -63,8 +63,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>By name, and the operands by position.</b> A library function carries the operator
-        /// Calcite registered for the name the query wrote, so the name is what identifies it — the
+        /// <b>By key, and the operands by position.</b> A library function carries the operator
+        /// Calcite registered for the name the query wrote, so its key is what identifies it — the
         /// same dispatch the translator makes everywhere else. The format is the first operand in this
         /// family, which is BigQuery's order and not Postgres's; <c>TO_DATE</c>'s opposite order is
         /// the other reason it is absent. A cast is identified by its kind instead, being a core

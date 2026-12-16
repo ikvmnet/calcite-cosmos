@@ -1773,10 +1773,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// refused and Calcite has no body for it; declared, it is written into the pushed projection, and Calcite fails to
         /// traverse what it answers, typed <c>ANY</c>, as it fails an <c>UNNEST</c> of any value so typed.
         /// </summary>
-        /// <remarks>
-        /// While any accessor beneath the function was elided, the statement sent <c>JOIN t0 IN c.s</c>, which yields no
-        /// element of the string the function parses.
-        /// </remarks>
         [Theory]
         [InlineData(false, "StringToArray is evaluated by the service and has no in-process body")]
         [InlineData(true, "componentType is null for ANY")]

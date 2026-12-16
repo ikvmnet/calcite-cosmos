@@ -47,9 +47,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// The IR names a call by its operator's key, so an operator is strict by its own row, whatever another of its name
         /// declares: Calcite's <c>EXTRACT</c> of a date is strict, as Calcite declares it, beside a library's
         /// <c>EXTRACT</c> of a path from XML, which is not; MSSQL's <c>CONVERT</c>, a cast, beside the standard one; and
-        /// BigQuery's and Oracle's <c>GREATEST</c> beside PostgreSQL's, which skips a null. While the IR named a call by its
-        /// name alone, the rows of a name met and none of these was strict. No row is read by a name several operators
-        /// share.
+        /// BigQuery's and Oracle's <c>GREATEST</c> beside PostgreSQL's, which skips a null. No row is read by a name several
+        /// operators share.
         /// </summary>
         [Fact]
         public void AnOperatorIsStrictByItsOwnRowWhateverItsNameIsAnothers()
