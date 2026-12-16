@@ -96,8 +96,9 @@ A SQL array subscript, which counts from **one**, over a typed array is computed
 Calcite converts the element to the array's element type, a stored 5 to '5' for a `VARCHAR ARRAY`, which
 need not be what the path holds: nothing of `(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY))[1]`
 is sent, and Calcite takes it over the document or over the array read as a column, whose elements
-are read as 11.1 says. Compare an element at the service through its JSON path. `ARRAY_SLICE` and
-`SUBSTRING`, which count from one, are adjusted for Cosmos's origin of zero.
+are read as 11.1 says. Compare an element at the service through its JSON path. `ARRAY_SLICE`, which
+counts from zero in Calcite as at the service, is computed in process too: where the window does not lie
+within the array, Calcite answers an empty array and the service the part of the window that does.
 
 BigQuery's subscripts, `a[OFFSET(n)]`, `a[ORDINAL(n)]`, `a[SAFE_OFFSET(n)]` and `a[SAFE_ORDINAL(n)]`,
 are computed in process wherever they appear. Each fails the statement where the service's path
@@ -135,7 +136,6 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT(a, b, …)` |
 | `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
-| `ARRAY_SLICE(a, start, length)` | `ARRAY_SLICE(a, start - 1, length)` |
 | `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY`. Over `JSON_VALUE` read as text, only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it. Over a `RETURNING` of another type, wherever that accessor is sent; the function is undefined over a number or a boolean |
 
 ```sql

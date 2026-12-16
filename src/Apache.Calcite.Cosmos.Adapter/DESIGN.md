@@ -12750,7 +12750,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   What the repaired oracle found on its first run was five defects, none of them new and none of them
   observable before: `NOT` over a null-valued property, `GROUP BY` and `DISTINCT` over a path that is
   null in one document and absent in another, and an `ARRAY_SLICE` origin adjustment the corpus was
-  written to catch and could not. All five are fixed and their statements are in the corpus.
+  written to catch and could not. All five are fixed, `ARRAY_SLICE` now computed in process, since Calcite
+  answers an empty array where its window does not lie within the array and the service clips the window.
   `Divergences` is empty, which is the state it should be found in.
 
   Widening the corpus afterwards found a sixth the same way: an **array subscript** was passed to the

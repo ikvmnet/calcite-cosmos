@@ -144,6 +144,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Parsing, null, null, $"SELECT c.\"id\"{From} WHERE {Parsed} IS NULL", Stated: ["(\"o3\")", "(\"o4\")", "(\"o5\")"]);
             yield return new(Parsing, null, null, $"SELECT c.\"id\", {Parsed} AS v{From}", Stated: ["(\"o1\", (\"x\", \"y\"))", "(\"o2\", ())", "(\"o3\", null)", "(\"o4\", null)", "(\"o5\", null)"]);
 
+            const string Windows = "ARRAY_SLICE answers an empty array over a window that does not lie within the array";
+            foreach (var window in new[] { "0, 1", "0, 2", "1, 2", "2, 2" })
+                yield return new(Windows, "hive", null, $"SELECT c.\"id\", ARRAY_SLICE({Tags}, {window}) AS v{From}");
+
             const string Aggregates = "the boolean aggregates are of MIN's and MAX's kinds";
             foreach (var (fun, name) in new[] { (null, "EVERY"), (null, "SOME"), ("postgresql", "BOOL_AND"), ("postgresql", "BOOL_OR"), ("bigquery", "LOGICAL_AND"), ("bigquery", "LOGICAL_OR"), ("snowflake", "BOOLAND_AGG"), ((string?)"snowflake", "BOOLOR_AGG") })
             {

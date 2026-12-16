@@ -4253,9 +4253,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 case "SUBSTRING":
                     WriteSubstring(builder, call);
                     return;
-                case "ARRAY_SLICE":
-                    WriteArraySlice(builder, call);
-                    return;
                 case "POSITION":
                     WritePosition(builder, call);
                     return;
@@ -4527,47 +4524,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var text = new StringBuilder();
             Write(text, node);
             return text.ToString();
-        }
-
-        /// <summary>
-        /// Writes <c>ARRAY_SLICE</c>, which needs no adjustment.
-        /// </summary>
-        /// <remarks>
-        /// Both take <c>(array, start, length)</c> and both count from zero, so the operands are
-        /// written through unchanged. This was emitted as <c>start - 1</c> on the premise that
-        /// Calcite's origin is one, the way SQL's <c>SUBSTRING</c> is — measured, it is not, and the
-        /// adjustment moved the window one element to the left. Over <c>["outdoor", "steel"]</c>,
-        /// <c>ARRAY_SLICE(tags, 1, 1)</c> is <c>["steel"]</c> and the shifted form returned
-        /// <c>["outdoor"]</c>, and <c>ARRAY_SLICE(tags, 2, 1)</c> is empty where the shifted form
-        /// returned an element.
-        /// <para>
-        /// The differential corpus carries both of those, which is what said so. It carried them
-        /// before this was written, and could not observe them while its oracle was inert.
-        /// </para>
-        /// <para>
-        /// The two-argument form is accepted because Cosmos accepts it — the rest of the array —
-        /// though the library's counterpart takes exactly three, so no SQL statement produces it
-        /// today.
-        /// </para>
-        /// </remarks>
-        void WriteArraySlice(StringBuilder builder, RexCall call)
-        {
-            var operands = call.getOperands();
-            if (operands.size() is not (2 or 3))
-                throw new CosmosTranslationException("ARRAY_SLICE takes an array, a start, and an optional length.");
-
-            builder.Append("ARRAY_SLICE(");
-            Write(builder, Operand(call, 0));
-            builder.Append(", ");
-            Write(builder, Operand(call, 1));
-
-            if (operands.size() == 3)
-            {
-                builder.Append(", ");
-                Write(builder, Operand(call, 2));
-            }
-
-            builder.Append(')');
         }
 
         /// <summary>

@@ -873,15 +873,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
-        /// Both count from zero, so nothing is shifted. This was emitted as <c>start - 1</c> on the
-        /// premise that Calcite's origin is one, the way SQL's <c>SUBSTRING</c> is — measured against
-        /// the differential corpus, it is not, and the adjustment returned the wrong element.
+        /// Over a window that does not lie within the array Calcite's answers an empty array, where the service's clips
+        /// the window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.
         /// </remarks>
         [Fact]
-        public void ArraySliceSharesCosmosOriginAndIsNotShifted()
+        public void ArraySliceIsComputedInProcess()
         {
-            Translate(Call(SqlLibraryOperators.ARRAY_SLICE, Ref(2, SqlTypeName.ANY), Num(1), Num(2)))
-                .Should().Be("ARRAY_SLICE(c, @p0, @p1)");
+            CanTranslate(Translator(), Call(SqlLibraryOperators.ARRAY_SLICE, Ref(2, SqlTypeName.ANY), Num(1), Num(2))).Should().BeFalse();
         }
 
         /// <remarks>

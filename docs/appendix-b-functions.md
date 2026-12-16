@@ -116,7 +116,6 @@ These are the service's own, with nothing of Calcite's to agree with, and are wr
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT` | not against an array literal |
 | `ARRAY_INTERSECT(a, b)` | `SETINTERSECT` | not against an array literal |
 | `ARRAY_UNION(a, b)` | `SETUNION` | not against an array literal |
-| `ARRAY_SLICE(a, start, n)` | `ARRAY_SLICE(a, start - 1, n)` | |
 | `UNNEST(arr)` | `JOIN t IN arr` | Chapter 11 |
 
 ## B.5 Type tests (Cosmos functions)

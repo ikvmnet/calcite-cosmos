@@ -545,7 +545,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// A regeneration at the running build writes the crossing as committed. Its frozen column keeps what the older
         /// translator answered for each key the crossing holds, which the translator of a later commit does not answer for
-        /// every key: it refuses BigQuery's item operators, Spark's <c>REVERSE</c>, PostgreSQL's <c>POWER</c>, and
+        /// every key: it refuses BigQuery's item operators, <c>ARRAY_SLICE</c>, Spark's <c>REVERSE</c>, PostgreSQL's <c>POWER</c>, and
         /// <c>ILIKE</c>, <c>NOT ILIKE</c> and <c>NOT LIKE</c>, and the aggregate rule sends no boolean aggregate as
         /// <c>MIN</c> or <c>MAX</c>, whose writes the column records.
         /// </summary>
