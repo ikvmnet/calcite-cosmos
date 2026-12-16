@@ -199,8 +199,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlLibraryOperators.EXISTS"], Shape, "EXISTS, FROM ... IN", "EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))", "PR 17", Review),
             new(["@SqlStdOperatorTable.LIKE"], Shape, "STARTSWITH", "LIKE($0, 'p%') -> STARTSWITH($0, 'p')", "PR 6", Review, Prefix),
             new(["@SqlStdOperatorTable.NOT_LIKE"], Shape, "NOT, STARTSWITH", "NOT LIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p'))", "PR 7", Review, Prefix),
-            new(["@SqlLibraryOperators.ILIKE"], Shape, "STARTSWITH", "ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
-            new(["@SqlLibraryOperators.NOT_ILIKE"], Shape, "NOT, STARTSWITH", "NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))", "PR 7", Review, Prefix + "; and where the service's case folding agrees with Calcite's, which the run measures"),
+            new(["@SqlLibraryOperators.ILIKE"], Shape, "STARTSWITH", "ILIKE($0, 'p%') -> STARTSWITH($0, 'p', true)", "PR 7", Review, Prefix + "; " + AsciiCase),
+            new(["@SqlLibraryOperators.NOT_ILIKE"], Shape, "NOT, STARTSWITH", "NOT ILIKE($0, 'p%') -> NOT(STARTSWITH($0, 'p', true))", "PR 7", Review, Prefix + "; " + AsciiCase),
 
             // A published form of the operator's name that holds over part of what the operator takes, by the review.
             new(["@SqlStdOperatorTable.PLUS"], Rename, "+", "", "PR 6", Review, Wraps),
@@ -253,6 +253,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The caveat of a pattern match written as a prefix test.</summary>
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
+
+        /// <summary>The caveat of a match regardless of case, which Calcite makes over ASCII's letters alone.</summary>
+        const string AsciiCase = "only over strings whose cased letters are ASCII: there the service ignores case as Calcite does (Service.CaseMappingIsSimple), and beyond it Calcite's match regards case and the service's is unmeasured";
 
         /// <summary>
         /// Where a published form holds over part of what an operator takes, as the registry's rows and the published pages
@@ -372,7 +375,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("REPLICATE", null, "only where the count is not negative and the result holds at most 10,000 code points: the service's is undefined past either (Service.ReplicateStopsAtTenThousandCodePoints), where Calcite's REPEAT is the empty string at a negative count and unbounded (Calcite.RepeatOfANegativeCountIsEmpty); on the emulator, also only over a string with no U+0000 or U+FDD0, over which it is read as parting (Service.StringFunctionAnswersByBand)"),
             new("REVERSE", null, "only where no WHERE compares it with a value holding a character beyond the basic plane: Azure keeps nothing there (Service.ReverseComparedWithASupplementaryValueKeepsNothing); on the emulator, only over a string with no U+0000 or U+FDD0: it reverses what it stores, U+0000 and U+FDD0 two code points each (Service.EmulatorCountsTheStringItStores)"),
             new("LIKE", ["@SqlStdOperatorTable.LIKE"], "only where no _ meets a line terminator, and a pattern of one run of text between two % meets no U+0000: the service's _ matches a line terminator, Calcite's none (Service.LikeOneOverEachClass), and it reads such a pattern as a CONTAINS (Service.NulEndsWhatReplaceAndContainsRead); on the emulator, also only over a string with no U+0000 or U+FDD0: it matches what it stores, each two code points, the second 0 or 1 (Service.LikeOneOverEachClass)"),
-            new("CONTAINS", ["CONTAINS_SUBSTR"], "only over letters of ASCII alone: Calcite's ignores case, the service's true third operand folds ASCII case alone (Service.AffixesMatchByCodePoint)"),
+            new("CONTAINS", ["CONTAINS_SUBSTR"], "only over strings whose cased letters are ASCII: the service maps case by a simple mapping, which agrees with Calcite's over ASCII (Service.CaseMappingIsSimple)"),
             new("CONTAINS", null, "only over a string with no U+0000: the service's CONTAINS reads a string only up to its first U+0000 (Service.NulEndsWhatReplaceAndContainsRead); on the emulator, also only where the string holds no U+FDD0 or the needle does not begin with 1: it matches what it stores, U+FDD0 as U+FDD0 followed by 1 (Service.EmulatorComparesTheSpellingItIsSent)"),
             new("ENDSWITH", null, "on the emulator, only where the string holds neither U+0000 nor U+FDD0 or the suffix begins with neither 0 nor 1: it matches what it stores, U+0000 as U+FDD0 followed by 0 and U+FDD0 as U+FDD0 followed by 1 (Service.EmulatorComparesTheSpellingItIsSent)"),
             new("=", ["@SqlStdOperatorTable.EQUALS", "@SqlStdOperatorTable.SEARCH"], "only where neither operand is null: the service's = is true of two nulls and false of a null and anything else (Service.EqualityAcrossTypesIsFalse), where Calcite's is unknown"),

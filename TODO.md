@@ -782,8 +782,9 @@ is not offered, and one thing that cannot be fixed here at all.
 - **`ILIKE` and `NOT ILIKE` are computed in process** — *small, a measurement.* Each matches an ASCII letter without
   regard to case and every other character exactly, and the translator's `LIKE` writer is reached for `LIKE` alone
   (`DESIGN.md`, *A pattern and an aggregate are known by their operators*). The service's case-insensitive
-  `STARTSWITH`, `ENDSWITH` and `CONTAINS` would stand for a pattern of one affix where the service's case folding
-  agrees with Calcite's, which is not measured. In process at the running build, Calcite's `ILIKE 'é'` does not keep
+  `STARTSWITH`, `ENDSWITH` and `CONTAINS` would stand for a pattern of one affix over strings whose letters are ASCII,
+  where the two ignore case alike (`Service.CaseMappingIsSimple`); beyond ASCII the service's is not measured, and
+  Calcite's regards case. In process at the running build, Calcite's `ILIKE 'é'` does not keep
   `É`, `'i%'` keeps `I` and not `İ` (U+0130), and `'k%'` does not keep the Kelvin sign (U+212A). The crossing records
   the prefix's shape alone, `STARTSWITH(x, 'p', true)`, as a candidate under that caveat.
 - **Temporal is what is left**, and its blocker is a declared representation rather than a
