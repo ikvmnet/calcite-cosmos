@@ -559,7 +559,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A remainder compared is computed in process under both targets, against a literal or a parameter, by a zero
-        /// divisor and over a <c>BIGINT</c>, as the rows measured for the service's <c>%</c> say: they part from Calcite over
+        /// divisor and over a <c>BIGINT</c> divisor, whose type the remainder takes, as the rows measured for the service's <c>%</c> say: they part from Calcite over
         /// a number, and no key of a number has a magnitude yet, so the plan proves no form of one and sends only the path's
         /// presence, which Calcite's null over an absent path implies. Selected, a remainder is still written as the
         /// service's <c>%</c>, as every arithmetic operator in a column is until the column's own reading decides it
@@ -572,7 +572,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
                 var container = Kinds(target);
-                foreach (var predicate in new[] { $"MOD({N}, 3) = 1", $"MOD({N}, 3) = ?", $"MOD({N}, CAST(? AS INTEGER)) = 1", $"MOD({N}, 0) = 0", $"MOD({B}, 2) = 0" })
+                foreach (var predicate in new[] { $"MOD({N}, 3) = 1", $"MOD({N}, 3) = ?", $"MOD({N}, CAST(? AS INTEGER)) = 1", $"MOD({N}, 0) = 0", $"MOD({B}, CAST(2 AS BIGINT)) = 0" })
                 {
                     var (plan, queries) = Plan($"SELECT c.\"id\" FROM kinds AS c WHERE {predicate}", container);
                     plan.Should().Contain("ClrCursorCalc", $"{target}: {predicate} is Calcite's: {plan}");

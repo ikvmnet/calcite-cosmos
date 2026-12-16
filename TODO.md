@@ -4083,7 +4083,9 @@ across documents* and *A join of a container to itself* is the record.
   (`reports/stage3-3A/h10/listing.tsv`). A magnitude class (within 2^31, within 2^53, within int64), its rows measured,
   and `RenderingImage` cutting a range at the turning points those rows carry (0, ±1, 2^31, 2^53) would license the
   ranges where they agree. `MOD`'s rows measure no zero divisor, at which Calcite raises (the crossing's caveat on
-  `MOD`), so a class that licenses a remainder needs one measured.
+  `MOD`), so a class that licenses a remainder needs one measured; and a remainder is keyed at its divisor's type, so
+  the rows `MOD:BIGINT` holds answer only for a `BIGINT` divisor. Selected, a remainder is still sent as the service's
+  `%`, as every arithmetic operator in a column is until the columns are the graph's to decide.
 - ~~**`POSITION` under the emulator counts a surrogate apart**~~ — *closed at h10.* The rows are the rule, so the
   emulator refuses `POSITION` over a subject that may hold a surrogate
   (`CosmosFunctionRowsGateTests.EveryBandTheEmulatorPartsOverIsRefusedThere`); no digest statement moved.
@@ -4238,7 +4240,8 @@ across documents* and *A join of a container to itself* is the record.
   template: `LIKE` over the reading the atom was judged over, or a call of `CosmosOperators`, whichever the loader reads
   back, which the printer's round trip then holds.
 - **No function row names `ABS`, `CEIL`, `FLOOR` or `SIGN`** — *small, a measurement; run 1 measured the rows as they
-  stood.* Each is opaque to S, so their generated pushes are Unproven under both sets. Each is a function row, Calcite's
+  stood.* `CEIL` and `FLOOR` are opaque to S, and a conjunct holding one is the translator's whole; `ABS` and `SIGN` are
+  places S reads and declines, no row naming them. Each is a function row, Calcite's
   measured here and the service's on each target.
 - **A raw column against a text is overridden by name under the emulator rule** — *small.* The owner overrode 3 real
   pushes under `Emulator` of a raw column against a text by name under the emulator rule (2026-11-03): a *stopgap*. The
