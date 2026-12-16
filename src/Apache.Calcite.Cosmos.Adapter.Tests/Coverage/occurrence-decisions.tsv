@@ -171,13 +171,13 @@ a	differential	filter	<>	2	2	rechecked		9
 a	differential	filter	<>	2	2	sent		2
 a	differential	filter	<>	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
 a	differential	filter	<>	2	3	rechecked		3
-a	differential	filter	=	2	0	computed in Calcite	the graph: unproven	4
+a	differential	filter	=	2	0	computed in Calcite	the graph: unproven	3
 a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	8
 a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	1
 a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
 a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
 a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
-a	differential	filter	=	2	0	rechecked		53
+a	differential	filter	=	2	0	rechecked		54
 a	differential	filter	=	2	0	sent		122
 a	differential	filter	=	2	0	written by the translator		1
 a	differential	filter	=	2	1	computed in Calcite	the graph: unproven	1
@@ -206,8 +206,7 @@ a	differential	filter	>	2	2	computed in Calcite	the translator's refusal: A comp
 a	differential	filter	>	2	2	rechecked		2
 a	differential	filter	>	2	2	sent		1
 a	differential	filter	>	2	3	rechecked		5
-a	differential	filter	>=	2	0	computed in Calcite	the graph: unproven, refuted: (IS_DEFINED($["label"]) AND ((NOT IS_STRING($["label"])) OR ($["label"] >= "string|30"))) at $["label"]=array	1
-a	differential	filter	>=	2	0	rechecked		9
+a	differential	filter	>=	2	0	rechecked		10
 a	differential	filter	>=	2	2	rechecked		1
 a	differential	filter	AND	2	1	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	1
 a	differential	filter	AND	2	1	rechecked		8
@@ -269,7 +268,7 @@ a	differential	filter	INITCAP	1	4	rechecked		12
 a	differential	filter	INITCAP	1	5	rechecked		1
 a	differential	filter	IS NOT NULL	1	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
 a	differential	filter	IS NOT NULL	1	0	sent		24
-a	differential	filter	IS NOT NULL	1	1	computed in Calcite	not asked	4
+a	differential	filter	IS NOT NULL	1	1	rechecked		4
 a	differential	filter	IS NOT NULL	1	1	sent		1
 a	differential	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	1
 a	differential	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
@@ -284,12 +283,11 @@ a	differential	filter	JSON_VALUE	2	1	computed in Calcite	the graph: unproven	3
 a	differential	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	2
 a	differential	filter	JSON_VALUE	2	1	rechecked		51
 a	differential	filter	JSON_VALUE	2	1	sent		102
-a	differential	filter	JSON_VALUE	2	2	computed in Calcite	not asked	4
 a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	2
 a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	3
 a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	6
 a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	2
-a	differential	filter	JSON_VALUE	2	2	rechecked		63
+a	differential	filter	JSON_VALUE	2	2	rechecked		67
 a	differential	filter	JSON_VALUE	2	2	sent		41
 a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	7
 a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
@@ -321,9 +319,8 @@ a	differential	filter	NOT	1	0	sent		17
 a	differential	filter	NOT	1	1	rechecked		10
 a	differential	filter	NOT	1	1	sent		1
 a	differential	filter	NOT	1	2	rechecked		3
-a	differential	filter	OR	2	0	computed in Calcite	not asked	4
 a	differential	filter	OR	2	0	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
-a	differential	filter	OR	2	0	rechecked		16
+a	differential	filter	OR	2	0	rechecked		20
 a	differential	filter	OR	2	0	sent		18
 a	differential	filter	OR	2	1	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	1
 a	differential	filter	OR	2	1	rechecked		2
@@ -371,10 +368,11 @@ a	differential	projection	CAST	1	0	computed in Calcite	its input is computed in 
 a	differential	projection	CAST	1	0	computed in Calcite	no site refused it	1
 a	differential	projection	CAST	1	0	computed in Calcite	not asked	8
 a	differential	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-a	differential	projection	CAST	1	0	written by the translator		30
+a	differential	projection	CAST	1	0	written by the translator		28
 a	differential	projection	CAST	1	1	computed in Calcite	no site refused it	1
-a	differential	projection	CAST	1	1	computed in Calcite	not asked	3
+a	differential	projection	CAST	1	1	computed in Calcite	not asked	4
 a	differential	projection	CAST	1	1	written by the translator		1
+a	differential	projection	CAST	1	2	computed in Calcite	not asked	1
 a	differential	projection	CAST	1	2	written by the translator		2
 a	differential	projection	CHAR_LENGTH	1	0	computed in Calcite	not asked	5
 a	differential	projection	CHAR_LENGTH	1	0	written by the translator		1
@@ -387,9 +385,9 @@ a	differential	projection	JSON_VALUE	2	0	computed in Calcite	beside =, the graph
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	no site refused it	2
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	not asked	1
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	4
-a	differential	projection	JSON_VALUE	2	0	written by the translator		125
+a	differential	projection	JSON_VALUE	2	0	written by the translator		126
 a	differential	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-a	differential	projection	JSON_VALUE	2	1	written by the translator		45
+a	differential	projection	JSON_VALUE	2	1	written by the translator		44
 a	differential	projection	JSON_VALUE	2	2	written by the translator		4
 a	differential	projection	LEFT	2	0	computed in Calcite	not asked	3
 a	differential	projection	LEFT	2	0	written by the translator		1
@@ -1088,13 +1086,13 @@ q	provider, the document	filter	CAST	1	3	computed in Calcite	the translator's re
 q	provider, the document	filter	CAST	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
 q	provider, the document	filter	CAST	1	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
 q	provider, the document	filter	CLR_ST_GEOG_DISTANCE	2	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
-q	provider, the document	filter	CLR_ST_GEOG_DWITHIN	3	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
-q	provider, the document	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
+q	provider, the document	filter	CLR_ST_GEOG_DWITHIN	3	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
 q	provider, the document	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
 q	provider, the document	filter	EXTRACT#EXTRACT	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
 q	provider, the document	filter	FLOOR#FLOOR	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
 q	provider, the document	filter	IS NULL	1	1	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	1
-q	provider, the document	filter	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
+q	provider, the document	filter	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
 q	provider, the document	filter	JSON_QUERY	5	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
 q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	18
 q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	8
@@ -1134,9 +1132,9 @@ q	provider, the document	filter	||	2	1	computed in Calcite	the translator's refu
 q	provider, the document	filter	||	2	2	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
 q	provider, the document	projection	CAST	1	0	computed in Calcite	not asked	2
 q	provider, the document	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-q	provider, the document	projection	CLR_ST_GEOG_DISTANCE	2	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
-q	provider, the document	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
+q	provider, the document	projection	CLR_ST_GEOG_DISTANCE	2	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
 q	provider, the document	projection	JSON_QUERY	5	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_QUERY'.	1
-q	provider, the document	projection	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or resolves to a document path.	1
+q	provider, the document	projection	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
 q	provider, the document	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
 q	provider, the document	statement		0	0	fails to plan	CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].	1

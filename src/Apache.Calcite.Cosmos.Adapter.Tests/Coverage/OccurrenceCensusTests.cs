@@ -86,6 +86,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// A conjunct whose weakening the split sent is read as rechecked however planning left its residual: a path equal to
+        /// itself, which the simplifier writes as a test that it is not null; and a condition over a view's column, whose
+        /// residual stands above the projection the split was asked beneath.
+        /// </summary>
+        [Fact]
+        public void AResidualPlanningRewroteIsReadAsRechecked()
+        {
+            var containers = RenderingInputs.Built([.. Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.CosmosDifferentialTests.Containers.Select(c => c.WithReasoning(TestReasoning.Own()))]);
+            foreach (var (sql, key) in new[]
+            {
+                ("SELECT c.\"id\" FROM ordering AS c WHERE JSON_VALUE(c.\"DOC\", '$.t') = JSON_VALUE(c.\"DOC\", '$.t')", "IS NOT NULL"),
+                ("SELECT p.\"id\" FROM (SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.label') AS \"Label\" FROM typed AS c) AS p WHERE p.\"Label\" >= '30'", ">="),
+            })
+            {
+                var occurrences = OccurrenceCensus.Planned("a", "differential", RenderingInputs.Differential("differential", [sql], containers).Single().Plan);
+                occurrences.Where(o => o.Position == OccurrenceCensus.Conjunct && o.Decision != OccurrenceCensus.Rechecked).Should().BeEmpty(sql);
+                occurrences.Should().Contain(o => o.Position == OccurrenceCensus.Conjunct && o.Key == key, sql);
+            }
+        }
+
+        /// <summary>
         /// A site's acceptance is no reason an expression is computed in Calcite: where every site that asked accepted it, the
         /// reason is its node's. The corpus's scalar subquery counts over a filter Calcite computes; its deep paths are written
         /// by the translator beside a key known only once the row is read, which it refuses; and the join by key projects the

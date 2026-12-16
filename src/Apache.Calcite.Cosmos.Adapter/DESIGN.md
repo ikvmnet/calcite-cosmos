@@ -13064,9 +13064,11 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   restriction is sent with each batch's keys and the equality
   compared again as the join pairs each row, as the lookup join rule tells it of the join it converts; a join the rule
   declined is computed in Calcite with the reason its key had no restriction. The sites tell a capture
-  (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a test arms it for its flow, so planning is unchanged. A
-  residual whose expressions Calcite's simplifier merged can hold a conjunct with fewer casts than the one a site was
-  asked of, and is matched to it with every cast left out. On every run the census rides the rendering check's one pass
+  (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a test arms it for its flow, so planning is unchanged.
+  Planning rewrites a residual after the split left it: the simplifier drops casts and writes a path equal to itself as
+  a test that it is not null, and a rule moves it above a projection. So a conjunct in process is matched to the ones
+  the split weakened after both are simplified, every cast left out, over its own input and over the input of each
+  projection beneath it; and to what a site was asked of with every cast left out. On every run the census rides the rendering check's one pass
   over the digests' statements and the partition run's first 200, beside A2's count of the expressions each corpus
   statement registers, and line 12's pass over the differential's statements with parameters; it plans the digests' date
   casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways it reads an

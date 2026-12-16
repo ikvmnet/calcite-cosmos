@@ -180,11 +180,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The conjuncts whose weakening the split sent, which the plan keeps in process as their recheck, each by its digest and
-        /// by its digest with every cast left out (<see cref="Said"/>).
+        /// The conjuncts whose weakening the split sent, which the plan keeps in process as their recheck, each as a residual
+        /// can hold it (<see cref="Simplified"/>).
         /// </summary>
         public static IReadOnlySet<string> WeakenedOf(RenderingRecorder rendering) =>
-            rendering.Records.Where(r => r.Site == 3).Select(r => (RexNode)r.Statement.Conjuncts[r.Conjunct]).SelectMany(c => new[] { c.toString(), UncastKey + Uncast(c) }).ToHashSet(StringComparer.Ordinal);
+            rendering.Records.Where(r => r.Site == 3).Select(r => Simplified(r.Statement.RexBuilderForCheck, r.Statement.Conjuncts[r.Conjunct])).ToHashSet(StringComparer.Ordinal);
+
+        /// <summary>
+        /// A condition's digest as a residual can hold it: simplified as Calcite simplifies a filter's condition, which keeps
+        /// a row only where it is true, with every cast left out. Planning simplifies the residual the split leaves, so a
+        /// path's equality with itself is a test that it is not null there.
+        /// </summary>
+        static string Simplified(RexBuilder rexBuilder, RexNode condition) =>
+            Uncast(new RexSimplify(rexBuilder, org.apache.calcite.plan.RelOptPredicateList.EMPTY, RexUtil.EXECUTOR).simplifyUnknownAsFalse(condition));
+
+        /// <summary>
+        /// A condition over a node's input, and the same over the input of each projection beneath it, as the split was asked
+        /// of it where the plan moved its residual above a projection.
+        /// </summary>
+        static IEnumerable<RexNode> PushedPast(RexNode condition, RelNode input)
+        {
+            yield return condition;
+            while (true)
+                switch (input is org.apache.calcite.plan.volcano.RelSubset subset ? subset.getBest() ?? subset.getOriginal() : input)
+                {
+                    case Project project:
+                        condition = org.apache.calcite.plan.RelOptUtil.pushPastProject(condition, project);
+                        yield return condition;
+                        input = project.getInput();
+                        break;
+                    case Filter filter:
+                        input = filter.getInput();
+                        break;
+                    case org.apache.calcite.rel.convert.Converter converter:
+                        input = converter.getInput(0);
+                        break;
+                    default:
+                        yield break;
+                }
+        }
 
         /// <summary>The occurrence of a statement that did not plan.</summary>
         public static Occurrence Failed(string source, string input, Exception e) => new(source, input, "statement", "", 0, 0, FailsToPlan, PlanDigests.Failure(e));
@@ -213,7 +247,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             IEnumerable<Occurrence> Of(RexNode top, string position, string decision, string reason) => Expand(source, input, top, position, decision, reason);
             IEnumerable<Occurrence> InProcess(RexNode condition, string position) => CosmosFilterStatement.ConjunctsOf(condition).SelectMany(c =>
-                weakened.Contains(c.toString()) || weakened.Contains(UncastKey + Uncast(c)) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(c)));
+                PushedPast(c, node.getInput(0)).Any(pushed => weakened.Contains(Simplified(node.getCluster().getRexBuilder(), pushed))) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(c)));
 
             // Why the node computes an expression in Calcite: a site's refusal of it, or none heard; and where every site that
             // asked accepted it, the node's own reason, asked once.
