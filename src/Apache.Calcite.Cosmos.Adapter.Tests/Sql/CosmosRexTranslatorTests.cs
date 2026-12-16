@@ -872,6 +872,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 .Should().BeFalse("nothing bounds the string's length, so its result may be past the bound");
         }
 
+        /// <summary>
+        /// A cast to text is an identity over an accessor read as text alone: over a <c>RETURNING INTEGER</c> it converts a
+        /// number, which no path reads as a string.
+        /// </summary>
+        [Fact]
+        public void ACastToTextOverATypedAccessorIsNoIdentity()
+        {
+            RexNode Cast(SqlTypeName type) => _rex.makeAbstractCast(_types.createSqlType(SqlTypeName.VARCHAR),
+                _rex.makeCall(_types.createSqlType(type), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str("$.n"))), false);
+
+            CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripRedundantTextCast(Cast(SqlTypeName.VARCHAR))).Should().BeTrue();
+            CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripRedundantTextCast(Cast(SqlTypeName.INTEGER))).Should().BeFalse();
+        }
+
         /// <remarks>
         /// Over a window that does not lie within the array Calcite's answers an empty array, where the service's clips
         /// the window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.

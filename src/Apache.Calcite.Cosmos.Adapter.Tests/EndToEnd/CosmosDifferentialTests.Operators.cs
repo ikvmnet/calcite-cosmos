@@ -148,6 +148,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             foreach (var window in new[] { "0, 1", "0, 2", "1, 2", "2, 2" })
                 yield return new(Windows, "hive", null, $"SELECT c.\"id\", ARRAY_SLICE({Tags}, {window}) AS v{From}");
 
+            const string Rendered = "a cast of a number to text converts it";
+            yield return new(Rendered, null, null, $"SELECT c.\"id\", CAST({N} AS VARCHAR) AS v{From}");
+            yield return new(Rendered, null, null, $"SELECT DISTINCT CAST({M} AS VARCHAR) AS v{From}");
+            yield return new(Rendered, null, null, $"SELECT MAX(CAST({N} AS VARCHAR)) AS v{From}");
+            yield return new(Rendered, null, null, $"SELECT c.\"id\"{From} ORDER BY CAST({N} AS VARCHAR) FETCH FIRST 2 ROWS ONLY");
+
             const string Aggregates = "the boolean aggregates are of MIN's and MAX's kinds";
             foreach (var (fun, name) in new[] { (null, "EVERY"), (null, "SOME"), ("postgresql", "BOOL_AND"), ("postgresql", "BOOL_OR"), ("bigquery", "LOGICAL_AND"), ("bigquery", "LOGICAL_OR"), ("snowflake", "BOOLAND_AGG"), ((string?)"snowflake", "BOOLOR_AGG") })
             {
@@ -272,7 +278,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// not; BigQuery's items count from the base each names; arithmetic under a conformance that checks it raises where
         /// the plain operator wraps; a remainder raises at a zero divisor, where the service's <c>%</c> answers; and a
         /// boolean aggregate leaves out a null, where the service's <c>MIN</c> takes it for the least value. <c>StringToArray</c> has no
-        /// body in Calcite, so its rows are stated: the array of a text that holds one, and null over any other.
+        /// body in Calcite, so its rows are stated: the array of a text that holds one, and null over any other. An array's
+        /// window that does not lie within it is empty, and a number read as one is converted to the text a cast asks.
         /// </summary>
         /// <remarks>
         /// These are outside the corpus, which plans through no connection, and a Calcite error refines to anything in

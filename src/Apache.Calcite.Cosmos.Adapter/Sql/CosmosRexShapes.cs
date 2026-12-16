@@ -258,8 +258,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Drops a cast to <c>VARCHAR</c> that converts nothing.
         /// </summary>
         /// <remarks>
-        /// <c>JSON_VALUE</c> is already <c>VARCHAR</c>, so an undecorated cast over an accessor is an identity, and dropping it
-        /// lets the accessor underneath be rendered as itself.
+        /// An accessor read as text is already <c>VARCHAR</c>, so an undecorated cast over one is an identity, and dropping it
+        /// lets the accessor underneath be rendered as itself. Over a <c>RETURNING</c> of another type the cast converts.
         /// </remarks>
         /// <param name="node">The expression.</param>
         /// <returns>The expression, or the value underneath a redundant cast.</returns>
@@ -277,7 +277,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return node;
 
             var operand = (RexNode)call.getOperands().get(0);
-            return operand is RexCall inner && IsJsonAccessor(inner) ? operand : node;
+            return operand is RexCall inner && IsJsonAccessor(inner) && IsCharacter(inner) ? operand : node;
         }
 
         /// <summary>
