@@ -895,6 +895,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosAxioms.Get("Service.TernaryTakesThenOnTrueAlone").Statement.Should().Contain("IIF(c, a, b)");
             CosmosFunctionCrossing.NamedBy("=").Should().NotContain(row => row.Key == key);
             CosmosFunctionCrossing.CandidatesOf("CLR_ST_GEOG_GEOMETRYTYPE").Should().ContainSingle().Which.Template.Should().Be("UPPER($0.type)");
+            foreach (var conversion in new[] { "CLR_ST_GEOG_GEOMFROMGEOJSON", "CLR_ST_GEOG_ASGEOJSON", "CLR_ST_GEOG_GEOMETRYTYPE" })
+                CosmosFunctionCrossing.CandidatesOf(conversion).Should().ContainSingle().Which.Closer.Should().Be("PR 7", "{0} is a shape of the property that holds GeoJSON", conversion);
         }
 
         /// <summary>

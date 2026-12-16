@@ -708,7 +708,7 @@ StringToObject	rename	STRINGTOOBJECT			writes (value): StringToObject(c.t0)	itse
 StringToArray	rename	STRINGTOARRAY			writes (value): StringToArray(c.t0)	itself	PR 6	name; today's spelling
 StringToBoolean	rename	STRINGTOBOOLEAN			writes (value): StringToBoolean(c.t0)	itself	PR 6	name; today's spelling
 ObjectToArray	rename	OBJECTTOARRAY			writes (value): ObjectToArray(c.t0)	itself	PR 6	name; today's spelling
-CLR_ST_GEOG_GEOMFROMGEOJSON	value itself		$0	only where $0 is JSON_QUERY of a stored GeoJSON object: over a string Calcite parses a shape where the service reads none (Service.DistanceOverANonShapeIsUndefined), and over a scalar Calcite answers null (Calcite.GeographyOverAScalarIsNull)	writes (value): c.t0	itself	PR 6	today's spelling
+CLR_ST_GEOG_GEOMFROMGEOJSON	value itself		$0	only where $0 is JSON_QUERY of a stored GeoJSON object: over a string Calcite parses a shape where the service reads none (Service.DistanceOverANonShapeIsUndefined), and over a scalar Calcite answers null (Calcite.GeographyOverAScalarIsNull)	writes (value): c.t0	itself	PR 7	today's spelling
 CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.	itself		generated
 CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromTextWithSrid	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMTEXT'.	itself		generated
 CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMFROMWKT'.	itself		generated
@@ -784,7 +784,7 @@ CLR_ST_GEOG_SRID	none			not in the published list, 2026-04-16	refuses: Unsupport
 CLR_ST_GEOG_ASTEXT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASTEXT'.	itself		generated
 CLR_ST_GEOG_ASWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKT'.	itself		generated
 CLR_ST_GEOG_ASEWKT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASEWKT'.	itself		generated
-CLR_ST_GEOG_ASGEOJSON	value itself		$0	only where its value is read as an object, not as text: the package's text holds a crs member and its own spelling of each number, where the service answers the object stored	writes (projection): c.g0	itself	PR 6	today's spelling
+CLR_ST_GEOG_ASGEOJSON	value itself		$0	only where its value is read as an object, not as text: the package's text holds a crs member and its own spelling of each number, where the service answers the object stored	writes (projection): c.g0	itself	PR 7	today's spelling
 CLR_ST_GEOG_ASGML	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASGML'.	itself		generated
 CLR_ST_GEOG_ASBINARY	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASBINARY'.	itself		generated
 CLR_ST_GEOG_ASWKB	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ASWKB'.	itself		generated

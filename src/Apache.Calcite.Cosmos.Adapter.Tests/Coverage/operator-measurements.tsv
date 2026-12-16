@@ -135,7 +135,7 @@ CLR_ST_GEOG_AREA	none	Calcite's alone: no Cosmos form
 CLR_ST_GEOG_ASBINARY	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASEWKB	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASEWKT	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_ASGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
+CLR_ST_GEOG_ASGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 7
 CLR_ST_GEOG_ASGEOM	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASGML	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASTEXT	none	Calcite's alone: no Cosmos form	
@@ -170,11 +170,11 @@ CLR_ST_GEOG_FORCE2D	none	Calcite's alone: no Cosmos form
 CLR_ST_GEOG_FORCE3D	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_FURTHESTCOORDINATE	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMETRYN	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_GEOMETRYTYPE	shape	Calcite's, the emulator's and the probe account's rows of .property	PR 6
+CLR_ST_GEOG_GEOMETRYTYPE	shape	Calcite's, the emulator's and the probe account's rows of .property, UPPER	PR 7
 CLR_ST_GEOG_GEOMETRYTYPECODE	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMEWKB	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMEWKT	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_GEOMFROMGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
+CLR_ST_GEOG_GEOMFROMGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 7
 CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none	Calcite's alone: no Cosmos form	

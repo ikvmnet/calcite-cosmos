@@ -700,10 +700,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             return crossing;
         }
 
-        /// <summary>The pull request that measures a candidate today's spelling gives: an aggregate's PR 12's, a choice's PR 10's, and the rest PR 6's.</summary>
+        /// <summary>The pull request that measures a candidate today's spelling gives: an aggregate's PR 12's, a choice's PR 10's, a GeoJSON conversion's, a shape, PR 7's, and the rest PR 6's.</summary>
         static string TodayCloser(SqlOperator op) => op switch
         {
             SqlAggFunction => "PR 12",
+            _ when op.getName() is "CLR_ST_GEOG_GEOMFROMGEOJSON" or "CLR_ST_GEOG_ASGEOJSON" => "PR 7",
             _ when op.getKind().name() is nameof(SqlKind.__Enum.CASE) or nameof(SqlKind.__Enum.COALESCE) => "PR 10",
             _ => "PR 6",
         };
