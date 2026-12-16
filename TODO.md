@@ -3585,6 +3585,19 @@ across documents* and *A join of a container to itself* is the record.
   the key in Calcite or calcite-dotnet, which that test then shows; for the `DISTINCT` of the merged form alone, also
   the adapter binding that form (the entry above). Binding would answer where Calcite's merged plan fails, so whether
   "fail like Calcite" holds the adapter to this failure is decided with the binding, not assumed.
+- **Selecting a sub-select's array and then its element fails** — *a failure as Calcite's own plan fails; new at build
+  427.* Through the README's connection on an EN20261123 emulator, `SELECT * FROM (SELECT c."id", JSON_QUERY(c."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY) AS a FROM items AS c) AS v, UNNEST(v.a) AS u(t)` raises `InvalidCastException`,
+  `Flat3List` to `System.Object[]`, in the adapter's plan and in Calcite's own, whatever the elements. The uncollect
+  Calcite's decorrelation merges the traversal into then yields just the columns the statement selects, so it is the
+  plan's root, with no projection above it, and calcite-dotnet reads a root's row as an array where an uncollect's is a
+  list. The same columns named in that order, the `WITH` form, `LEFT JOIN … ON TRUE`, `WITH ORDINALITY`, two arrays, an
+  `ORDER BY` and a `FETCH FIRST` raise alike, and a `UNION ALL` of two raises `IllegalStateException`. Over strings,
+  selecting the element first or leaving the array out answers, as do a condition on the element alone, which keeps the
+  correlate, and every form with decorrelation skipped.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it with
+  no adapter. What closes it: calcite-dotnet reading the root's row as the root yields it, or the adapter binding the
+  merged form (*A traversal Calcite's decorrelation merges is computed in process*).
 - **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
   where Calcite answers, and an answer where Calcite raises; new at build 427 for a merged traversal beneath a
   sub-select, a view or a CTE that only narrows the container's columns, expected older for a correlate of two fields,

@@ -216,8 +216,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// and as many with two columns; a condition on the element alone keeps the correlate. <c>SELECT DISTINCT *</c>
         /// written <c>WITH ORDINALITY</c> groups every field but the array, seven, so it raises <c>InvalidCastException</c>
         /// where the column holds a value, merged or over the correlate such a condition keeps, and with decorrelation
-        /// skipped the correlate answers; with two columns it groups six and answers. No row names this form and nothing
-        /// binds it: the binding sees through a correlate alone.
+        /// skipped the correlate answers; with two columns it groups six and answers. Where the statement selects just what
+        /// the form yields, a sub-select's array and then the element, the uncollect is the plan's root, and reading its row
+        /// raises <c>InvalidCastException</c>, where the element selected first answers, and the correlate answers both. No
+        /// row names this form and nothing binds it: the binding sees through a correlate alone.
         /// </summary>
         [Fact]
         public void ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement()
@@ -313,6 +315,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                     Rows(connection, string.Format(CultureInfo.InvariantCulture, sql, Variant(value, 1).AddTo(connection))).Should().HaveCount(rows.Length, $"{what} and one column");
                 }
             }
+
+            // The uncollect the plan's root: a sub-select's columns, its array the last, and then the element.
+            const string Narrowed = " FROM (SELECT \"k\", JSON_QUERY(\"d\", '$.tags' RETURNING VARCHAR ARRAY) AS \"a\" FROM \"{0}\") AS \"x\", UNNEST(\"x\".\"a\") AS \"u\"(\"t\")";
+            foreach (var (selected, rows) in new[] { ("*", new[] { "0, [x, y], x", "0, [x, y], y" }), ("\"u\".\"t\", \"x\".*", ["x, 0, [x, y]", "y, 0, [x, y]"]) })
+            {
+                var what = $"SELECT {selected} over a sub-select's array";
+                var merged = string.Format(CultureInfo.InvariantCulture, $"SELECT {selected}{Narrowed}", Document("{\"tags\":[\"x\",\"y\"]}").AddTo(connection));
+                ShouldBeMerged(MaterialisedTable.Explain(connection, merged), what, passing: 2);
+                if (selected == "*")
+                    Raised(() => Rows(connection, merged)).Should().BeOfType<InvalidCastException>(what).Which.Message.Should().Contain("Object[]", what);
+                else
+                    Rows(connection, merged).Should().Equal(rows, what);
+
+                var correlated = string.Format(CultureInfo.InvariantCulture, $"SELECT {selected}{Narrowed}", Document("{\"tags\":[\"x\",\"y\"]}").AddTo(skipping));
+                ShouldBeTheCorrelate(MaterialisedTable.Explain(skipping, correlated), $"{what}, not decorrelated");
+                Rows(skipping, correlated).Should().Equal(rows, $"{what}, not decorrelated");
+            }
         }
 
         /// <summary>
@@ -369,8 +388,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         }
 
         /// <summary>
-        /// The rows a statement answers, each its values as text in column order, <c>null</c> for SQL null, in ordinal order;
-        /// a statement that fails throws.
+        /// The rows a statement answers, each its values as text in column order, <c>null</c> for SQL null and an array its
+        /// elements in brackets, in ordinal order; a statement that fails throws.
         /// </summary>
         static List<string> Rows(DbConnection connection, string sql)
         {
@@ -379,9 +398,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             var rows = new List<string>();
             using var reader = command.ExecuteReader();
             while (reader.Read())
-                rows.Add(string.Join(", ", Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? "null" : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture))));
+                rows.Add(string.Join(", ", Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? "null" : Text(reader.GetValue(i)))));
 
             return [.. rows.Order(StringComparer.Ordinal)];
+
+            static string? Text(object value) => value is object?[] elements ? $"[{string.Join(", ", elements)}]" : Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 
         /// <summary>
