@@ -205,9 +205,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// u(t)</c> or <c>WITH ORDINALITY</c> with no condition on its element alone into one uncollect with pass-through
         /// fields, over a projection holding the array, and plans no correlate. That form yields every element: a string or
         /// a null itself, and a number, a boolean, an object or an array the text of its Java rendering, <c>30</c> as
-        /// <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where the correlate raises;
-        /// <c>COUNT(*)</c> counts them, and only an object where the array is raises. It yields the same in a row of seven
-        /// fields or more, here the key, the document, three columns, the array and the element, or written <c>WITH
+        /// <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where the correlate raises.
+        /// A <c>DISTINCT</c> on the element reads the value itself and raises on one that is no string; <c>COUNT(*)</c>
+        /// counts them all; each raises over an object where the array is. It yields the same in a row of seven fields or
+        /// more, here the key, the document, three columns, the array and the element, or written <c>WITH
         /// ORDINALITY</c> two columns, the ordinal the seventh, each plan checked to pass that many fields through. Such a
         /// row is a comparable list, which casts no field it reads (CALCITE-8026), but a key of seven fields or more, which
         /// a grouping builds, casts each to <c>Comparable</c>. With the third column a <c>VARIANT</c>, as a container's
@@ -227,7 +228,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             using var connection = MaterialisedTable.Open();
             using var skipping = MaterialisedTable.Open(decorrelate: false);
             foreach (var type in Types)
-                foreach (var projection in new[] { Element, "COUNT(*)" })
+                foreach (var projection in new[] { Element, "COUNT(*)", "DISTINCT " + Element })
                     ShouldBeMerged(Planned(connection, projection, type), $"{projection} over RETURNING {type} ARRAY");
 
             foreach (var type in Types)
@@ -237,6 +238,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                     var table = Document($"{{\"tags\":[{element}]}}");
                     Run(connection, table, Element, type).Should().Equal([yielded], $"u.t over [{element}] as {type}");
                     Run(connection, table, "COUNT(*)", type).Should().Equal([1L], $"COUNT(*) over [{element}] as {type}");
+                    if (element == "null" || element.StartsWith('"'))
+                        Run(connection, table, "DISTINCT " + Element, type).Should().Equal([yielded], $"DISTINCT u.t over [{element}] as {type}");
+                    else
+                        Raised(() => Run(connection, table, "DISTINCT " + Element, type)).Should().BeOfType<InvalidCastException>($"DISTINCT u.t over [{element}] as {type}").Which.Message.Should().Contain("System.String", $"DISTINCT u.t over [{element}] as {type}");
                 }
 
                 var three = Document("{\"tags\":[\"1\",30,null]}");

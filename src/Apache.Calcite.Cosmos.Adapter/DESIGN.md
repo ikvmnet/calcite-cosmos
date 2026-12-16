@@ -11648,10 +11648,12 @@ it is. So the question is given the element, as a path of its own.
   a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries. The merged form reads each
   element as the row's value converted to the element type: a string or a null as itself, anything else as the text of
   its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`, `{"a":1}` as `'{a=1}'`; over an object where the array is
-  it raises. `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement`
-  measures it, and no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the
-  binding walk sees through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's
-  uncollect of one field, or two written `WITH ORDINALITY`, over a plain `JSON_QUERY` of the correlation variable
+  it raises. A grouping or a `DISTINCT` on the element reads the value itself and raises on one that is no string, and
+  so may a sort, a window or a join keyed on it.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
+  no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
+  through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or
+  two written `WITH ORDINALITY`, over a plain `JSON_QUERY` of the correlation variable
   (`CosmosTraversalColumns.Element`), and the correlate rule matches only a filter over a correlate; so the traversal
   and everything above it run in process with Calcite's own operators. Where the array is computed in process from
   `DOC`, as over the container, that is sound, apart from Chapter 14.2's reading of only the documents the request
