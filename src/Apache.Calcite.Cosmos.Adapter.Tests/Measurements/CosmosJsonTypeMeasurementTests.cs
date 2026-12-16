@@ -540,7 +540,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// The service adds, subtracts and multiplies integers exactly while the result fits int64, past 2^31 and 2^53,
         /// and in doubles past it, where Calcite's INTEGER and BIGINT wrap; it divides in doubles; a result JSON cannot
-        /// hold, an infinity, fails the statement; and over anything but a number each is undefined. Then each typed
+        /// hold, an infinity, fails the statement projected and is a number in a <c>WHERE</c>; and over anything but a number each is undefined. Then each typed
         /// operator against Calcite's, as the row records or better.
         /// </summary>
         [Fact, CosmosPins("Service.IntegerArithmeticIsExactWithinLong")]
@@ -556,6 +556,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 "false/F true/T false/F false/F false/F undefined/U undefined/U undefined/U undefined/U",
                 "false/F false/F true/T true/T false/F undefined/U undefined/U undefined/U undefined/U",
                 "!/U !/U !/U !/U !/U undefined/U undefined/U undefined/U undefined/U");
+
+            // In a WHERE the infinity is a number, which is defined and compares, its negation among them. Azure is not measured
+            // here, and the lines are logged under a name of their own, since the row's record was run on an earlier release.
+            if (Answering == CosmosAxiomTarget.Emulator)
+                (await Probe("an infinity in a WHERE", ["7", "1e308", "\"1\"", "true", "null", null], "IS_DEFINED(c.v / 0)", "IS_NUMBER(c.v / 0)", "c.v / 0 > 1", "NOT (c.v / 0 > 1)", "NOT (c.v / 0 < 1)")).Should().Equal(
+                    "true/T true/T false/F false/F false/F false/F",
+                    "true/T true/T false/F false/F false/F false/F",
+                    "true/T true/T undefined/U undefined/U undefined/U undefined/U",
+                    "false/F false/F undefined/U undefined/U undefined/U undefined/U",
+                    "true/T true/T undefined/U undefined/U undefined/U undefined/U");
 
             var measured = await CosmosFunctionComparison.Measure(_container!, _unavailable, row, Arithmetic, ArithmeticWitnesses);
             CosmosFunctionComparison.Unsound(measured, CosmosAxioms.Get(row).FunctionOutcomes!, Answering).Should().BeEmpty();

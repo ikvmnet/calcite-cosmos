@@ -1076,6 +1076,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 Over(null, real, ["1"], expression).Single().Should().Be(double.NaN);
             foreach (var (fun, expression) in new (string?, string)[] { (null, "LN(\"v\")"), (null, "LOG10(\"v\")"), ("bigquery", "LOG(\"v\")"), ("bigquery", "LOG(\"v\", 10)") })
                 Over(fun, real, ["0"], expression).Should().AllBeAssignableTo<Exception>();
+            Over("mysql", real, ["0", "-1", "8"], "LOG(\"v\")").Should().SatisfyRespectively(zero => zero.Should().BeNull(), negative => negative.Should().BeNull(), eight => eight.Should().BeOfType<double>());
+            Over("mysql", real, ["8"], "LOG(-2, \"v\")").Should().AllBeAssignableTo<Exception>();
             Over(null, integer, ["-2147483648"], "ABS(\"v\")").Should().Equal(int.MinValue);
             Over(null, real, ["2.75"], "TRUNCATE(\"v\", 1)").Should().Equal(2.7);
             Over(null, text, ["\"\\tab\\t\"", "\"\\u00a0ab\\u00a0\"", "\"  ab  \""], "CHAR_LENGTH(TRIM(\"v\"))").Should().Equal(4, 4, 2);

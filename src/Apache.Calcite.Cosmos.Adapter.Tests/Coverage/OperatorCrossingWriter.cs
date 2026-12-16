@@ -261,10 +261,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         const string Shift32 = "only where the value and the result lie within 32-bit signed integers and the count from 0 to 31: the service shifts a 32-bit signed integer as JavaScript does (query/operators, 2025-11-21), where Calcite shifts a BIGINT in 64 bits and shifts the other way by a negative count";
 
         /// <summary>The caveat of a form of Calcite's arithmetic over doubles and decimals, which the service computes in doubles.</summary>
-        const string InDoubles = "over doubles, only where the result is finite: the service fails the statement over an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)";
+        const string InDoubles = "over doubles, only where the result is finite: the service fails a statement that projects an infinite one (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)";
 
         /// <summary>The caveat of a function whose result can be no number JSON holds.</summary>
-        const string Finite = "only where the result is finite: the service fails the statement over a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)";
+        const string Finite = "only where the result is finite: the service fails a statement that projects a result JSON cannot hold, where Calcite answers an infinity or NaN (Service.IntegerArithmeticIsExactWithinLong)";
+
+        /// <summary>The caveat of a logarithm, which the service fails at 0, up to what Calcite does there.</summary>
+        const string Positive = "only over a positive operand: the service fails a statement that projects it at 0 (Service.OutOfDomainArithmeticFailsTheStatement)";
 
         /// <summary>The caveat of a function out of whose domain Calcite answers NaN.</summary>
         static string Domain(string domain) => $"only {domain}: the service fails the statement outside it, where Calcite answers NaN (Service.OutOfDomainArithmeticFailsTheStatement)";
@@ -329,12 +332,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("+", ["@SqlStdOperatorTable.PLUS", "@SqlStdOperatorTable.CHECKED_PLUS"], InDoubles),
             new("-", ["@SqlStdOperatorTable.MINUS", "@SqlStdOperatorTable.CHECKED_MINUS"], InDoubles),
             new("*", ["@SqlStdOperatorTable.MULTIPLY", "@SqlStdOperatorTable.CHECKED_MULTIPLY"], InDoubles),
-            new("/", ["@SqlStdOperatorTable.DIVIDE"], "only where the divisor is not zero and the result finite: the service fails the statement over any number / 0 and over an infinite result (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the quotient exactly: Calcite divides a DECIMAL in decimal"),
+            new("/", ["@SqlStdOperatorTable.DIVIDE"], "only where the divisor is not zero and the result finite: the service fails a statement that projects any number / 0 or an infinite result (Service.IntegerArithmeticIsExactWithinLong); over decimals, only where a double holds each operand and the quotient exactly: Calcite divides a DECIMAL in decimal"),
             new("ASIN", null, Domain("from -1 to 1")),
             new("ACOS", null, Domain("from -1 to 1")),
             new("SQRT", null, Domain("over a number not negative")),
-            new("LOG", null, "only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises"),
-            new("LOG10", null, "only over a positive operand: the service fails the statement at 0 (Service.OutOfDomainArithmeticFailsTheStatement) and answers undefined in a WHERE over a result JSON cannot hold (Service.IntegerArithmeticIsExactWithinLong), where Calcite raises"),
+            new("LOG", ["@SqlStdOperatorTable.LN", "@SqlLibraryOperators.LOG", "@SqlLibraryOperators.LOG_POSTGRES"], Positive + ", where Calcite raises"),
+            new("LOG10", null, Positive + ", where Calcite raises"),
+            new("LOG", ["@SqlLibraryOperators.LOG_MYSQL"], Positive + ", where Calcite answers null over a non-positive operand and raises at a non-positive base"),
             new("EXP", null, Finite),
             new("POWER", null, Finite),
             new("COT", null, Finite),
@@ -372,7 +376,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("IN", ["@SqlStdOperatorTable.IN"], "only where neither the value nor a member is null: the service's IN is true of null IN (null) and false where no member equals the value (Service.InIsMembership), where Calcite's is unknown over a null"),
             new("MIN", ["@SqlStdOperatorTable.MIN"], StringOrder),
             new("MAX", ["@SqlStdOperatorTable.MAX"], StringOrder),
-            new("SUM", ["@SqlStdOperatorTable.SUM", "@SqlStdOperatorTable.SUM0"], "over integers, only where the exact sum lies within their type: Calcite wraps on overflow (Calcite.IntegerArithmeticWraps); " + InDoubles),
+            new("SUM", ["@SqlStdOperatorTable.SUM", "@SqlStdOperatorTable.SUM0"], "over integers, only where the exact sum lies within their type: Calcite wraps on overflow (Calcite.IntegerArithmeticWraps); over doubles, only where the result is finite, where Calcite's is an infinity; over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)"),
             new("AVG", ["@SqlStdOperatorTable.AVG"], "only over a type that is no integer: Calcite's average of integers truncates to their type"),
             new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)"),
             new("ARRAY_CONTAINS", null, "only where the value is not null: Spark's answers null there"),

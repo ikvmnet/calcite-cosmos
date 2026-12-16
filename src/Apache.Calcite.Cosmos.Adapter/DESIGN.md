@@ -2272,8 +2272,8 @@ It looked like a defect of partial pushdown through a connection, and was not: e
 was taken on the emulator.
 
 **Out-of-domain arithmetic fails the whole query.** `ASIN(2)`, `ACOS(2)`, `SQRT(-1)` and `LOG(0)`
-each return a 400 rather than yielding undefined for the offending row. Calcite evaluates all four
-as NaN, so pushing any of them down trades a row of NaN for a failed statement — over data no schema
+each return a 400 rather than yielding undefined for the offending row. Calcite evaluates the first three
+as NaN and raises at the last, so pushing one of those three down trades a row of NaN for a failed statement — over data no schema
 lets the adapter check first. They were pushed anyway, `SQRT` and `LOG` always having been, a recorded
 exception the owner reversed (Q3): S declines such a call unless it proves the operand within the
 domain. In a `WHERE` that holds since the switch (h15), where a call the service spells is a place of
@@ -9287,7 +9287,7 @@ both, or the raise is lost.
 **M3 is not what the spec named.** The spec expected `Service.IntegerArithmeticIsInDoubles`; the emulator adds,
 subtracts and multiplies integers exactly while the result fits int64, 2^53 + 1 being 9007199254740993, and in doubles
 past it, never wrapping; `/` is a double; and a result JSON cannot hold, an infinity, fails the statement projected and
-is undefined in a `WHERE`. The row is named for what holds, `Service.IntegerArithmeticIsExactWithinLong`. The two
+in a `WHERE` is a number, which compares as one. The row is named for what holds, `Service.IntegerArithmeticIsExactWithinLong`. The two
 releases part at 2^63 - 1: EN20260907 takes `%` of the double, EN20261019 of the integer, and each prints a double
 otherwise, which the run record keeps.
 
