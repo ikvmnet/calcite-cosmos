@@ -747,6 +747,12 @@ is not offered, and one thing that cannot be fixed here at all.
 
 ### Scalar functions still to map
 
+- **The trigonometric functions, `RADIANS`, `LOG10` and `POWER` part from Calcite's in the last digit** — *small;
+  decided by the run that measures the renames, the crossing's `PR 6`.* On the emulator `TAN(7)` is 0.8714479827243188
+  where Calcite's is 0.8714479827243187, and `LOG10(0.1)` is -1 where Calcite's is -0.9999999999999998; `SIN`, `COS`,
+  `COT`, `ATAN2`, `RADIANS` and `POWER` part so over some values too, and Azure's are not measured. Each is sent where it
+  is selected, and in a comparison with a double the graph does not read, so `TAN(n) = 0.8714479827243187E0` loses the
+  row Calcite keeps and `<>` keeps the one it drops. The run says which of them a comparison may name.
 - **BigQuery's subscripts are computed in process** — *small, and it waits on facts about array elements.*
   `OFFSET`, `ORDINAL`, `SAFE_OFFSET` and `SAFE_ORDINAL` each raise where the service's path reads undefined: over a
   value that is not an array, `OFFSET` and `ORDINAL` past either end, and `SAFE_OFFSET` at the array's length and one

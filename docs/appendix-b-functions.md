@@ -106,6 +106,7 @@ These are the service's own, with nothing of Calcite's to agree with, and are wr
 | `SIN`, `COS`, `TAN`, `COT`, `ASIN`, `ACOS`, `ATAN` | the same | `ASIN`/`ACOS` out of domain fail the whole statement |
 | `ATAN2` | `ATN2` | |
 | `DEGREES`, `RADIANS`, `PI()` | the same | |
+| the trigonometric functions, `RADIANS`, `LOG10`, `POWER` | | may part from Calcite's in the last digit, so compare them with a range and not with `=` |
 | `GREATEST`, `LEAST` (*library*) | via `CASE` | |
 
 ## B.4 Array functions
