@@ -2503,7 +2503,7 @@ TIME	0		a connection's planning				=(TIME($), lit); TIME($)
 TIMESTAMP	1	TIMESTAMP($0)	comparand, a literal	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite
 TIMESTAMP	1	TIMESTAMP($0)	IS NULL	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite
 TIMESTAMP	0		a connection's conversion				TIMESTAMP($)
-TIMESTAMP	0		a connection's planning				TIMESTAMP($)
+TIMESTAMP	0		a connection's planning				=(TIMESTAMP($), lit); TIMESTAMP($)
 CURRENT_DATETIME	0	CURRENT_DATETIME	comparand, a literal	opaque	not owned	refused: Unsupported function 'CURRENT_DATETIME'.	computed in Calcite
 CURRENT_DATETIME	0	CURRENT_DATETIME	IS NULL	opaque	not owned	refused: Unsupported function 'CURRENT_DATETIME'.	computed in Calcite
 CURRENT_DATETIME	0		a connection's conversion				CURRENT_DATETIME()
@@ -2842,7 +2842,7 @@ PARSE_DATE	0		a connection's planning				=(PARSE_DATE($, lit), lit); PARSE_DATE(
 PARSE_TIMESTAMP	2	PARSE_TIMESTAMP($0, 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite
 PARSE_TIMESTAMP	2	PARSE_TIMESTAMP($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite
 PARSE_TIMESTAMP	0		a connection's conversion				PARSE_TIMESTAMP($, lit)
-PARSE_TIMESTAMP	0		a connection's planning				PARSE_TIMESTAMP($, lit)
+PARSE_TIMESTAMP	0		a connection's planning				=(PARSE_TIMESTAMP($, lit), lit); PARSE_TIMESTAMP($, lit)
 PARSE_DATETIME	2	PARSE_DATETIME($0, 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'PARSE_DATETIME'.	computed in Calcite
 PARSE_DATETIME	2	PARSE_DATETIME($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'PARSE_DATETIME'.	computed in Calcite
 PARSE_DATETIME	0		a connection's conversion				PARSE_DATETIME($, lit)

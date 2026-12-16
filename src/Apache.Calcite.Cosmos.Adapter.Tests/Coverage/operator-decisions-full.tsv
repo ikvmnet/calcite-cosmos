@@ -22032,75 +22032,69 @@ PARSE_TIME	comparand, a parameter	opaque	not owned	refused: Unsupported function
 PARSE_TIME	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: Unsupported function 'PARSE_TIME'.	computed in Calcite	10
 PARSE_TIME	nested past the narrow depth	opaque	not owned	refused: Unsupported function 'PARSE_TIME'.	computed in Calcite	1
 PARSE_TIMESTAMP	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-PARSE_TIMESTAMP	IS NULL	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	70
-PARSE_TIMESTAMP	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, $)	9
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, $, $)	10
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, CAST($))	3
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, CAST($), CAST($))	3
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, lit)	4
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, lit, lit)	3
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), $)	3
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), $, CAST($))	3
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), CAST($))	1
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), CAST($), $)	2
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), CAST($), CAST($))	1
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), lit)	1
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST($), lit, lit)	1
+PARSE_TIMESTAMP	IS NULL	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	75
+PARSE_TIMESTAMP	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, $)	8
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, $, $)	9
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, lit)	2
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP($, lit, lit)	2
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(?), CAST(?))	8
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(?), CAST(?), CAST(?))	10
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(?), lit)	2
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(?), lit, lit)	2
-PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(JSON_VALUE($, lit), lit)	1
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(JSON_VALUE($, lit)), CAST(JSON_VALUE($, lit)))	8
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(JSON_VALUE($, lit)), CAST(JSON_VALUE($, lit)), CAST(JSON_VALUE($, lit)))	10
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(JSON_VALUE($, lit)), lit)	2
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(CAST(JSON_VALUE($, lit)), lit, lit)	2
+PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(JSON_VALUE($, lit), lit)	2
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(JSON_VALUE($, lit), lit, lit)	1
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(lit, lit)	4
 PARSE_TIMESTAMP	a connection's conversion				PARSE_TIMESTAMP(lit, lit, lit)	5
-PARSE_TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1619.	8
-PARSE_TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1623.	1
-PARSE_TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1625.	10
-PARSE_TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1627.	1
-PARSE_TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1633.	1
-PARSE_TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1641.	1
+PARSE_TIMESTAMP	a connection's conversion				fails to convert: SqlValidatorException: Cannot apply 'PARSE_TIMESTAMP' to arguments of type 'PARSE_TIMESTAMP(<UNKNOWN>, <BINARY(1)>)'. Supported form(s): 'PARSE_TIMESTAMP(<STRING>, <STRING>)'	1
+PARSE_TIMESTAMP	a connection's conversion				fails to convert: SqlValidatorException: Cannot apply 'PARSE_TIMESTAMP' to arguments of type 'PARSE_TIMESTAMP(<UNKNOWN>, <BINARY(1)>, <BINARY(1)>)'. Supported form(s): 'PARSE_TIMESTAMP(<STRING>, <STRING>)'	1
+PARSE_TIMESTAMP	a connection's conversion				fails to convert: SqlValidatorException: Cannot apply 'PARSE_TIMESTAMP' to arguments of type 'PARSE_TIMESTAMP(<UNKNOWN>, <CHAR(1)>)'. Supported form(s): 'PARSE_TIMESTAMP(<STRING>, <STRING>)'	1
+PARSE_TIMESTAMP	a connection's conversion				fails to convert: SqlValidatorException: Cannot apply 'PARSE_TIMESTAMP' to arguments of type 'PARSE_TIMESTAMP(<UNKNOWN>, <CHAR(1)>, <CHAR(1)>)'. Supported form(s): 'PARSE_TIMESTAMP(<STRING>, <STRING>)'	1
+PARSE_TIMESTAMP	a connection's conversion				fails to convert: SqlValidatorException: Cannot apply 'PARSE_TIMESTAMP' to arguments of type 'PARSE_TIMESTAMP(<UNKNOWN>, <UNKNOWN>)'. Supported form(s): 'PARSE_TIMESTAMP(<STRING>, <STRING>)'	8
+PARSE_TIMESTAMP	a connection's conversion				fails to convert: SqlValidatorException: Cannot apply 'PARSE_TIMESTAMP' to arguments of type 'PARSE_TIMESTAMP(<UNKNOWN>, <UNKNOWN>, <UNKNOWN>)'. Supported form(s): 'PARSE_TIMESTAMP(<STRING>, <STRING>)'	10
 PARSE_TIMESTAMP	a connection's planning					22
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, $)	1
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, $, $)	1
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, $, CAST($))	2
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, CAST($))	3
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, CAST($), $)	3
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, lit)	1
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP($, lit, lit)	1
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP(CAST($), $)	3
-PARSE_TIMESTAMP	a connection's planning				CAST($); PARSE_TIMESTAMP(CAST($), $, $)	3
-PARSE_TIMESTAMP	a connection's planning				JSON_VALUE($, lit); PARSE_TIMESTAMP($, lit)	1
-PARSE_TIMESTAMP	a connection's planning				JSON_VALUE($, lit); PARSE_TIMESTAMP($, lit, lit)	1
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, $)	1
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, $, $)	1
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, $, CAST($))	1
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, CAST($))	3
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, CAST($), $)	3
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, lit)	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP($, lit, lit)	1
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST($), $)	3
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST($), $, $)	3
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST($), CAST($))	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST($), CAST($), CAST($))	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST($), lit)	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST($), lit, lit)	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST(?), CAST(?))	8
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST(?), CAST(?), CAST(?))	10
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST(?), lit)	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(CAST(?), lit, lit)	2
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(lit, lit)	4
-PARSE_TIMESTAMP	a connection's planning				PARSE_TIMESTAMP(lit, lit, lit)	5
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, $), lit); PARSE_TIMESTAMP($, $)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, $, $), lit); PARSE_TIMESTAMP($, $, $)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, $, CAST($)), lit); PARSE_TIMESTAMP($, $, CAST($))	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, CAST($)), lit); PARSE_TIMESTAMP($, CAST($))	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, CAST($), $), lit); PARSE_TIMESTAMP($, CAST($), $)	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, lit), lit); JSON_VALUE($, lit); PARSE_TIMESTAMP($, lit)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, lit), lit); PARSE_TIMESTAMP($, lit)	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, lit, lit), lit); JSON_VALUE($, lit); PARSE_TIMESTAMP($, lit, lit)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP($, lit, lit), lit); PARSE_TIMESTAMP($, lit, lit)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), $), lit); PARSE_TIMESTAMP(CAST($), $)	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), $, $), lit); PARSE_TIMESTAMP(CAST($), $, $)	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($)), lit); CAST($); PARSE_TIMESTAMP($, $)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($)), lit); CAST($); PARSE_TIMESTAMP($, CAST($))	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($)), lit); CAST($); PARSE_TIMESTAMP(CAST($), $)	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($)), lit); PARSE_TIMESTAMP(CAST($), CAST($))	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($), CAST($)), lit); CAST($); PARSE_TIMESTAMP($, $, CAST($))	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($), CAST($)), lit); CAST($); PARSE_TIMESTAMP($, CAST($), $)	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($), CAST($)), lit); CAST($); PARSE_TIMESTAMP(CAST($), $, $)	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), CAST($), CAST($)), lit); PARSE_TIMESTAMP(CAST($), CAST($), CAST($))	3
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), lit), lit); CAST($); PARSE_TIMESTAMP($, lit)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), lit), lit); PARSE_TIMESTAMP(CAST($), lit)	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), lit, lit), lit); CAST($); PARSE_TIMESTAMP($, lit, lit)	1
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST($), lit, lit), lit); PARSE_TIMESTAMP(CAST($), lit, lit)	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST(?), CAST(?)), lit); PARSE_TIMESTAMP(CAST(?), CAST(?))	8
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST(?), CAST(?), CAST(?)), lit); PARSE_TIMESTAMP(CAST(?), CAST(?), CAST(?))	10
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST(?), lit), lit); PARSE_TIMESTAMP(CAST(?), lit)	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(CAST(?), lit, lit), lit); PARSE_TIMESTAMP(CAST(?), lit, lit)	2
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(lit, lit), lit); PARSE_TIMESTAMP(lit, lit)	4
+PARSE_TIMESTAMP	a connection's planning				=(PARSE_TIMESTAMP(lit, lit, lit), lit); PARSE_TIMESTAMP(lit, lit, lit)	5
 PARSE_TIMESTAMP	beneath an OR	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-PARSE_TIMESTAMP	beneath an OR	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	70
-PARSE_TIMESTAMP	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
+PARSE_TIMESTAMP	beneath an OR	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	75
+PARSE_TIMESTAMP	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
 PARSE_TIMESTAMP	comparand, a literal	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-PARSE_TIMESTAMP	comparand, a literal	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	70
-PARSE_TIMESTAMP	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
+PARSE_TIMESTAMP	comparand, a literal	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	75
+PARSE_TIMESTAMP	comparand, a literal, a call no connection delivers	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
 PARSE_TIMESTAMP	comparand, a parameter	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-PARSE_TIMESTAMP	comparand, a parameter	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	70
-PARSE_TIMESTAMP	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
+PARSE_TIMESTAMP	comparand, a parameter	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	75
+PARSE_TIMESTAMP	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	22
 PARSE_TIMESTAMP	nested past the narrow depth	opaque	not owned	refused: Unsupported function 'PARSE_TIMESTAMP'.	computed in Calcite	1
 PARSE_URL	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
 PARSE_URL	IS NULL	opaque	not owned	refused: Unsupported function 'PARSE_URL'.	computed in Calcite	75
@@ -31879,59 +31873,60 @@ TIME	comparand, a parameter	opaque	not owned	refused: Unsupported function 'TIME
 TIME	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: Unsupported function 'TIME'.	computed in Calcite	6
 TIME	nested past the narrow depth	opaque	not owned	refused: Unsupported function 'TIME'.	computed in Calcite	1
 TIMESTAMP	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-TIMESTAMP	IS NULL	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	42
-TIMESTAMP	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	13
-TIMESTAMP	a connection's conversion				TIMESTAMP($)	10
-TIMESTAMP	a connection's conversion				TIMESTAMP($, $)	6
-TIMESTAMP	a connection's conversion				TIMESTAMP($, CAST($))	1
-TIMESTAMP	a connection's conversion				TIMESTAMP($, lit)	5
-TIMESTAMP	a connection's conversion				TIMESTAMP(CAST($))	3
-TIMESTAMP	a connection's conversion				TIMESTAMP(CAST($), $)	1
-TIMESTAMP	a connection's conversion				TIMESTAMP(CAST($), CAST($))	2
-TIMESTAMP	a connection's conversion				TIMESTAMP(CAST($), lit)	3
+TIMESTAMP	IS NULL	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	49
+TIMESTAMP	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	12
+TIMESTAMP	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	1
+TIMESTAMP	a connection's conversion				TIMESTAMP($)	5
+TIMESTAMP	a connection's conversion				TIMESTAMP($, $)	4
+TIMESTAMP	a connection's conversion				TIMESTAMP($, lit)	3
 TIMESTAMP	a connection's conversion				TIMESTAMP(CAST(?))	4
 TIMESTAMP	a connection's conversion				TIMESTAMP(CAST(?), CAST(?))	4
 TIMESTAMP	a connection's conversion				TIMESTAMP(CAST(?), lit)	3
-TIMESTAMP	a connection's conversion				TIMESTAMP(JSON_VALUE($, lit))	1
-TIMESTAMP	a connection's conversion				TIMESTAMP(JSON_VALUE($, lit), lit)	1
+TIMESTAMP	a connection's conversion				TIMESTAMP(CAST(JSON_VALUE($, lit)))	4
+TIMESTAMP	a connection's conversion				TIMESTAMP(CAST(JSON_VALUE($, lit)), CAST(JSON_VALUE($, lit)))	4
+TIMESTAMP	a connection's conversion				TIMESTAMP(CAST(JSON_VALUE($, lit)), lit)	3
+TIMESTAMP	a connection's conversion				TIMESTAMP(JSON_VALUE($, lit))	5
+TIMESTAMP	a connection's conversion				TIMESTAMP(JSON_VALUE($, lit), JSON_VALUE($, lit))	2
+TIMESTAMP	a connection's conversion				TIMESTAMP(JSON_VALUE($, lit), lit)	3
 TIMESTAMP	a connection's conversion				TIMESTAMP(lit)	4
 TIMESTAMP	a connection's conversion				TIMESTAMP(lit, lit)	3
+TIMESTAMP	a connection's conversion				fails to convert: UnsupportedOperationException: class org.apache.calcite.sql.SqlDynamicParam: ?	12
 TIMESTAMP	a connection's conversion				no SQL: UnsupportedOperationException: Unsupported type when convertTypeToSpec: ANY	1
-TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1601.	5
-TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1607.	5
-TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1611.	1
-TIMESTAMP	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "\'0001-01-01 00:00:00\'" at line 1, column 1667.	1
 TIMESTAMP	a connection's planning					13
-TIMESTAMP	a connection's planning				CAST($); TIMESTAMP($)	1
-TIMESTAMP	a connection's planning				CAST($); TIMESTAMP($, $)	1
-TIMESTAMP	a connection's planning				CAST($); TIMESTAMP($, CAST($))	1
-TIMESTAMP	a connection's planning				CAST($); TIMESTAMP($, lit)	1
-TIMESTAMP	a connection's planning				CAST($); TIMESTAMP(CAST($), $)	1
-TIMESTAMP	a connection's planning				JSON_VALUE($, lit); TIMESTAMP($)	1
-TIMESTAMP	a connection's planning				JSON_VALUE($, lit); TIMESTAMP($, lit)	1
-TIMESTAMP	a connection's planning				TIMESTAMP($)	7
-TIMESTAMP	a connection's planning				TIMESTAMP($, $)	4
-TIMESTAMP	a connection's planning				TIMESTAMP($, CAST($))	1
-TIMESTAMP	a connection's planning				TIMESTAMP($, lit)	5
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST($))	4
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST($), $)	1
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST($), CAST($))	1
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST($), lit)	2
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST(?))	4
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST(?), CAST(?))	4
-TIMESTAMP	a connection's planning				TIMESTAMP(CAST(?), lit)	3
-TIMESTAMP	a connection's planning				TIMESTAMP(StringToNumber($))	1
-TIMESTAMP	a connection's planning				TIMESTAMP(lit)	4
-TIMESTAMP	a connection's planning				TIMESTAMP(lit, lit)	3
+TIMESTAMP	a connection's planning				=(TIMESTAMP($), lit); JSON_VALUE($, lit); TIMESTAMP($)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP($), lit); TIMESTAMP($)	7
+TIMESTAMP	a connection's planning				=(TIMESTAMP($, $), lit); TIMESTAMP($, $)	4
+TIMESTAMP	a connection's planning				=(TIMESTAMP($, CAST($)), lit); TIMESTAMP($, CAST($))	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP($, lit), lit); JSON_VALUE($, lit); TIMESTAMP($, lit)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP($, lit), lit); TIMESTAMP($, lit)	5
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($)), lit); CAST($); TIMESTAMP($)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($)), lit); TIMESTAMP(CAST($))	4
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), $), lit); TIMESTAMP(CAST($), $)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), CAST($)), lit); CAST($); TIMESTAMP($, $)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), CAST($)), lit); CAST($); TIMESTAMP($, CAST($))	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), CAST($)), lit); CAST($); TIMESTAMP(CAST($), $)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), CAST($)), lit); TIMESTAMP(CAST($), CAST($))	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), lit), lit); CAST($); TIMESTAMP($, lit)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST($), lit), lit); TIMESTAMP(CAST($), lit)	2
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST(?)), lit); TIMESTAMP(CAST(?))	4
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST(?), CAST(?)), lit); TIMESTAMP(CAST(?), CAST(?))	4
+TIMESTAMP	a connection's planning				=(TIMESTAMP(CAST(?), lit), lit); TIMESTAMP(CAST(?), lit)	3
+TIMESTAMP	a connection's planning				=(TIMESTAMP(StringToNumber($)), lit); TIMESTAMP(StringToNumber($))	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(lit), lit); TIMESTAMP(lit)	1
+TIMESTAMP	a connection's planning				=(TIMESTAMP(lit, lit), lit); TIMESTAMP(lit, lit)	3
+TIMESTAMP	a connection's planning				no call	3
 TIMESTAMP	beneath an OR	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-TIMESTAMP	beneath an OR	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	42
-TIMESTAMP	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	13
+TIMESTAMP	beneath an OR	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	49
+TIMESTAMP	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	12
+TIMESTAMP	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	1
 TIMESTAMP	comparand, a literal	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-TIMESTAMP	comparand, a literal	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	42
-TIMESTAMP	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	13
+TIMESTAMP	comparand, a literal	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	49
+TIMESTAMP	comparand, a literal, a call no connection delivers	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	12
+TIMESTAMP	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	1
 TIMESTAMP	comparand, a parameter	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-TIMESTAMP	comparand, a parameter	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	42
-TIMESTAMP	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	13
+TIMESTAMP	comparand, a parameter	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	49
+TIMESTAMP	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	12
+TIMESTAMP	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	1
 TIMESTAMP	nested past the narrow depth	opaque	not owned	refused: Unsupported function 'TIMESTAMP'.	computed in Calcite	1
 TIMESTAMPADD	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'TIMESTAMPADD'.	computed in Calcite	5
 TIMESTAMPADD	a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Incorrect syntax near the keyword 'NULL' at line 1, column 38.	5
