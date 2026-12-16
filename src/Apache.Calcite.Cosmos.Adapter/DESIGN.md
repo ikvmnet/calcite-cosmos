@@ -8234,6 +8234,22 @@ with the pull request that measures them. The probe's row holds a field, a liter
 adapter reads a document's value as (`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over Calcite's own list)
 but a map and a multiset, whose profiles a later pull request brings (`OperatorProbe.Owed`).
 
+**Every place C# decides on an expression is listed, with what becomes of it** (`Tests/Coverage/rex-deciders.tsv`,
+`RexDecidersTests`). What is true is for the graph to prove, and C# reads inputs into facts, decides what is legal,
+writes what was chosen and evaluates on concrete cells. So each read of a Rex node, or of a plan object a push branches
+on, is classed by hand as one of those four, or as a defect: a decision of truth, a refusal or a choice of row that C#
+makes, named with the pull request that removes it. The reads are found, not remembered. `RexDeciderScan` reads the
+adapter assembly's method bodies and flags a member for a call that gives a value of a node, its kind, its operator or
+its type among them; a test of a node's class; an equality of nodes or of types, a collection's and a record's included;
+a visitor's flag read from outside it; a read of an aggregate call's modifiers, an aggregate's grouping, a join's type or
+keys, a traversal's ordinality, a sort key or a type; and being a decision point, a rule's `matches`, a node's
+`CanImplement` or the predicate a converter rule is given. A flagged member another member calls is a reader, whatever
+its result, and so its callers are flagged too. `EveryRexDeciderIsClassed` holds the file to the scan read by read, both
+ways, so a decider a change adds, or a read it adds to a classed one, fails until somebody says what it decides; and
+`EveryDeciderWhoseFateIsSetIsFiledSo` names the deciders whose fate is settled, so none is refiled as legality unseen.
+The scan does not see a reader called only through a method declared outside the assembly, as a virtual Calcite calls or
+an interface, nor two Java collections compared whole.
+
 ### Ownership, the reading precision, and generate mode's run
 
 **Who owns a conjunct is read off the IR, never off S's answer.** `RenderingFamily.Owns` holds a conjunct with no opaque

@@ -326,6 +326,24 @@ every planner of the process appends its chosen plans' occurrences to, and name 
 `RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded` times the provider corpus's statements that compare with
 a cast parameter, as `EachShapeIsWithinItsLine` times the corpus's.
 
+### The decider inventory
+
+`RexDecidersTests.EveryRexDeciderIsClassed` reads the built adapter and finds every member that decides on a Calcite
+expression, or on a plan object a push branches on, and holds `Tests/Coverage/rex-deciders.tsv` to what it finds. When a
+change adds such a member, or a read to one listed, the test fails and names the member and the read. Add it to the file
+by hand, one row for each class its reads fall in, with the reads separated by commas and a sentence on what they decide:
+
+- `a`: it reads an input into facts;
+- `b`: it decides what is legal to send;
+- `c`: it writes the statement;
+- `d`: it evaluates on concrete cells;
+- `defect`: it decides what is true, refuses or chooses in C# what the graph should. Name the pull request that removes it
+  in `goes`.
+
+Mark the member `reader` where another member calls it: its callers are then flagged for the call, and the test names
+each one to list. A change that removes a decider takes its row out. The test prints how many rows each class and each
+pull request holds.
+
 ### Generated soundness checks
 
 Some tests draw their cases at random from a fixed seed, and run a CI-sized number of them with every
