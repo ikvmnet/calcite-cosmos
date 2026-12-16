@@ -3741,6 +3741,12 @@ across documents* and *A join of a container to itself* is the record.
   negative number too small for a float as `-0.0`, is never restricted, so its join is Calcite's own
   (`CosmosLookupJoinTests.ARealKeyIsJoinedAsCalcitesOwnJoinJoinsIt`). Following Calcite's joins would answer by the
   plan Calcite chose rather than by the condition the query wrote.
+- **Calcite's merge join over a computed text key can lose a pair** — *not here to fix: the join is the runtime's that
+  runs Calcite's plan.* `ON REVERSE(JSON_VALUE(a."DOC", '$.name')) = JSON_VALUE(b."DOC", '$.name')` over two containers of
+  names holding `ı` (U+0131), `ſ` (U+017F) and `é` loses the pairs of those three planned in process, and finds them
+  planned as a lookup join; the sort beneath the merge and the merge seem to order them differently. So a difference
+  between a pushed join and the in-process one the tests compare it with is worked by hand before it is read as the
+  adapter's.
 - **A computed `-0.0` comes back as `0`** — *small, the sign of a zero; decided by the runs that measure arithmetic and
   the groupings, the crossing's `PR 6` and `PR 12`.* JSON holds no negative zero the service keeps, so
   `x * 0.0E0` over a negative `x`, or `CEIL` of a number between -1 and 0, is -0.0 in Calcite and `0` where the service
