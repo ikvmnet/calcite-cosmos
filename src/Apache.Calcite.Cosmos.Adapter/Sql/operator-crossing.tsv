@@ -726,7 +726,7 @@ CLR_ST_GEOG_COVEREDBY	none			not in the published list, 2026-04-16	refuses: Unsu
 CLR_ST_GEOG_DISJOINT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DISJOINT'.	itself		generated
 CLR_ST_GEOG_EQUALS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_EQUALS'.	itself		generated
 CLR_ST_GEOG_ENVELOPESINTERSECT	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ENVELOPESINTERSECT'.	itself		generated
-CLR_ST_GEOG_AREA	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_AREA'.	itself		generated
+CLR_ST_GEOG_AREA	rename	ST_AREA			refuses: Unsupported function 'CLR_ST_GEOG_AREA'.	itself	PR 6	review of the published list
 CLR_ST_GEOG_LENGTH	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_LENGTH'.	itself		generated
 CLR_ST_GEOG_PERIMETER	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_PERIMETER'.	itself		generated
 CLR_ST_GEOG_MAXDISTANCE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_MAXDISTANCE'.	itself		generated

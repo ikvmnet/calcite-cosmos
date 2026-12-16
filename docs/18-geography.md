@@ -169,8 +169,8 @@ the same query near a boundary.
 
 ## 18.9 Not offered
 
-`ST_ISVALIDDETAILED` (Cosmos-specific, returns a document), a geodesic `ST_AREA`, and sorting by
-anything spatial other than a distance.
+`ST_ISVALIDDETAILED` (Cosmos-specific, returns a document), and sorting by anything spatial other than a
+distance. `CLR_ST_GEOG_AREA` is computed in process, not sent as the service's `ST_AREA`.
 
 ---
 

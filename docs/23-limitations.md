@@ -100,7 +100,8 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **Vector search over undeclared paths** | Declined. *Cosmos requires a vector policy.* |
 | **No `GEOGRAPHY` type** | Mixed planar/geodesic expressions are not refused. *Calcite's type system.* |
 | **Spatial predicates are never weakened and rechecked** | Ellipsoid vs sphere disagree near boundaries. *Measured.* |
-| **`ST_ISVALIDDETAILED`, geodesic `ST_AREA`** | Not offered. *Not done.* |
+| **`ST_ISVALIDDETAILED`** | Not offered. *Not done.* |
+| **`CLR_ST_GEOG_AREA`** | In process, not sent as the service's `ST_AREA`. *Not done.* |
 
 ## Writing
 

@@ -770,6 +770,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 .Should().BeEmpty("a published form is a candidate, or the list says why none stands for it");
             CosmosFunctionCrossing.Published.Where(f => f.NoCalciteExpression.Length > 0 && CosmosFunctionCrossing.NamedBy(f.Name).Count > 0).Select(f => f.Name)
                 .Should().BeEmpty("a form a row names has a Calcite expression");
+            static string Plain(string name) => name.Replace("CLR_ST_GEOG_", "ST_", StringComparison.Ordinal).Replace("_", "", StringComparison.Ordinal);
+            var held = CosmosOperatorUniverse.All.Select(op => Plain(op.getName())).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            CosmosFunctionCrossing.Published.Where(f => f.NoCalciteExpression.Length > 0 && held.Contains(Plain(f.Name))).Select(f => f.Name)
+                .Should().BeEmpty("no reason says Calcite or the geography package lacks an operator the universe holds");
             CosmosFunctionCrossing.Rows.SelectMany(row => row.Functions).Where(name => published.Contains(name) == false).Distinct()
                 .Should().BeEmpty("a row names forms of the published list");
             CosmosFunctionCrossing.Published.Should().OnlyContain(f => f.Kind == "function" || f.Kind == "operator" || f.Kind == "keyword" || f.Kind == "clause");

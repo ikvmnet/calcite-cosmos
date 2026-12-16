@@ -131,7 +131,7 @@ CLR_FT_SCORE	rename	Calcite's, the emulator's and the probe account's rows of FU
 CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPointAtIndex	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ADDZ	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_AREA	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_AREA	rename	Calcite's, the emulator's and the probe account's rows of ST_AREA	PR 6
 CLR_ST_GEOG_ASBINARY	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASEWKB	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_ASEWKT	none	Calcite's alone: no Cosmos form	

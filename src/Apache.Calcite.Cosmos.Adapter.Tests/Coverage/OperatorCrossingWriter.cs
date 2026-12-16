@@ -213,6 +213,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)", "CLR_ST_GEOG_GEOMETRYTYPE"], Shape, "UPPER, .property", "UPPER($0.type)", "PR 7", Review, "only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point"),
 
             // The geography functions the service computes as GeoJSON.
+            new(["CLR_ST_GEOG_AREA"], Rename, "ST_AREA", "", "PR 6", Review),
             new(["CLR_ST_GEOG_X"], Shape, ".property, [index]", "$0.coordinates[0]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
             new(["CLR_ST_GEOG_Y"], Shape, ".property, [index]", "$0.coordinates[1]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
             new(["CLR_ST_GEOG_Z"], Shape, ".property, [index]", "$0.coordinates[2]", "PR 7", Review, "only where $0 is a point of three ordinates: the package answers NaN for a point of two, and the first coordinate's third for any other shape"),
