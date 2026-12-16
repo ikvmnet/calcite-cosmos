@@ -101,6 +101,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             }
 
             /// <summary>
+            /// A stored geography is null exactly where its <c>JSON_QUERY</c> is; and a constructor over <c>JSON_VALUE</c>,
+            /// which is null over an object and the text of a string, names no path.
+            /// </summary>
+            [Fact]
+            public void AConstructorIsNullWhereItsTextIs()
+            {
+                RexNode Over(SqlOperator accessor) => _rex.makeCall(accessor, Document(), _rex.makeLiteral("$.location", _types.createSqlType(SqlTypeName.VARCHAR, 11)));
+
+                Translate(SqlStdOperatorTable.IS_NULL, Stored()).Should().Be(Translate(SqlStdOperatorTable.IS_NULL, Over(SqlStdOperatorTable.JSON_QUERY)));
+                Translate(SqlStdOperatorTable.IS_NOT_NULL, Stored()).Should().Be(Translate(SqlStdOperatorTable.IS_NOT_NULL, Over(SqlStdOperatorTable.JSON_QUERY)));
+
+                var valid = _rex.makeCall(GeographyOperatorTable.ClrStGeogIsValid, _rex.makeCall(GeographyOperatorTable.ClrStGeogGeomFromGeoJson, Over(SqlStdOperatorTable.JSON_VALUE)));
+                Translator().Invoking(t => t.Translate(valid)).Should().Throw<CosmosTranslationException>();
+            }
+
+            /// <summary>
             /// A geography in a statement is the GeoJSON object; there is no constructor to translate.
             /// </summary>
             /// <remarks>

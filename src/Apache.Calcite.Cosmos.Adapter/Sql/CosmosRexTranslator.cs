@@ -3864,6 +3864,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // the array and the object, which JSON_VALUE answers null for.
             var value = StripVariantCoercion(Operand(call, 0));
 
+            // A geography is null exactly where its text is, and the constructor fails on any other text.
+            if (value is RexCall geography && IsCallOf(geography, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson) && geography.getOperands().size() == 1)
+            {
+                RequireGeographyReading(geography.getOperator().getName());
+                value = Operand(geography, 0);
+            }
+
             if (_paths.TryResolvePath(value, out var path) && path is not null)
             {
                 if (value is RexCall accessor && IsJsonAccessor(accessor))
@@ -4421,7 +4428,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // A stored geography. The constructor disappears and the path is written where the call stood:
             // Cosmos reads the property itself as the shape, so parsing it out and handing back text is a
             // step the service never needed. This is what JSON_QUERY(c."DOC", '$.location') collapses to.
-            if (_paths.TryResolvePath(argument, out var path) && path is not null)
+            if (_paths.TryResolveGeography(call, out var path) && path is not null)
             {
                 builder.Append(path.ToString());
                 return;
@@ -4436,7 +4443,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             }
 
             throw new CosmosTranslationException(
-                "A geography translates where its GeoJSON is a literal or resolves to a document path.");
+                "A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.");
         }
 
         /// <summary>

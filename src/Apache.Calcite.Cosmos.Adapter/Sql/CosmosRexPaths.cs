@@ -322,6 +322,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
+        /// Determines whether an expression is the JSON text of the value at a path: a plain <c>JSON_QUERY</c> read as text,
+        /// or a field bound to one or to the document.
+        /// </summary>
+        bool IsJsonText(RexNode node)
+        {
+            return IsCharacter(node) && (IsPlainJsonQuery(node) || FieldOf(node) is int field && ReadingOf(field) is CosmosReading.Json or CosmosReading.JsonText);
+        }
+
+        /// <summary>
         /// The input field an expression is: a field reference, or a field of the correlation variable standing for this
         /// input's own row, which is how the array expression of a lateral unnest arrives; <c>null</c> for any other.
         /// </summary>
@@ -355,8 +364,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Resolves the document path a geography was read from, seeing through the constructor.
         /// </summary>
         /// <remarks>
-        /// A stored geography is written as <c>CLR_ST_GEOG_GEOMFROMGEOJSON</c> over the text a document path yields, so the
-        /// path is one level down. See DESIGN.md, <i>Spatial is reachable, and nothing but the operator's name says which
+        /// A stored geography is written as <c>CLR_ST_GEOG_GEOMFROMGEOJSON</c> over the JSON text of the value at a document
+        /// path, so the path is one level down. Over any other text — a <c>JSON_VALUE</c>, null over an object, or a stored
+        /// string, which Calcite parses — it reads no path. See DESIGN.md, <i>Spatial is reachable, and nothing but the operator's name says which
         /// reading is meant</i>.
         /// </remarks>
         internal bool TryResolveGeography(RexNode node, out CosmosPath? path)
@@ -364,7 +374,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is RexCall call
                 && IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson)
                 && call.getOperands().size() == 1)
+            {
                 node = Operand(call, 0);
+                if (IsJsonText(node) == false)
+                {
+                    path = null;
+                    return false;
+                }
+            }
 
             return TryResolvePath(node, out path) && path is not null;
         }

@@ -157,6 +157,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         {
             const string From = " FROM \"places\" AS c";
             const string Shape = "CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c.\"DOC\", '$.g'))";
+            const string Parsed = "CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_VALUE(c.\"DOC\", '$.t'))";
             const string Point = "CLR_ST_GEOG_GEOMFROMGEOJSON('{\"type\":\"Point\",\"coordinates\":[40,40]}')";
             const string Near = $"CLR_ST_GEOG_DWITHIN({Shape}, {Point}, 1000)";
 
@@ -165,6 +166,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Distance, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
 
             yield return new(Distance, null, null, $"SELECT c.\"id\", CASE WHEN NOT {Near} THEN 1 ELSE 0 END AS v{From}");
+
+            const string Built = "a constructor is null where its text is";
+            foreach (var shape in new[] { Shape, Parsed })
+            {
+                yield return new(Built, null, null, $"SELECT c.\"id\"{From} WHERE {shape} IS NULL");
+                yield return new(Built, null, null, $"SELECT c.\"id\"{From} WHERE {shape} IS NOT NULL");
+            }
+
+            yield return new(Built, null, null, $"SELECT c.\"id\"{From} WHERE CLR_ST_GEOG_DISTANCE({Parsed}, {Point}) > 1");
+            yield return new(Built, null, null, $"SELECT c.\"id\"{From} WHERE CLR_ST_GEOG_ISVALID({Parsed})");
 
             const string Text = "an accessor over a stored string parses it";
             yield return new(Text, null, null, $"SELECT c.\"id\"{From} WHERE JSON_VALUE(c.\"id\", '$.x') = '1'");
