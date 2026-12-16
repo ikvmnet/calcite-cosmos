@@ -78,7 +78,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     ?? Raw ?? Readers.OrderBy(r => r.Key, System.StringComparer.Ordinal).Select(r => r.Value).FirstOrDefault();
 
             /// <summary>Whether the in-process body takes a node apart into the document and a path: an accessor, which the loader reads back as the path's.</summary>
-            static bool TakenApart(RexNode? node) => node is RexCall call && call.getOperator().getName() is "JSON_VALUE" or "JSON_QUERY";
+            static bool TakenApart(RexNode? node) => CosmosRexShapes.IsJsonValue(node) || CosmosRexShapes.IsJsonQuery(node);
 
         }
 

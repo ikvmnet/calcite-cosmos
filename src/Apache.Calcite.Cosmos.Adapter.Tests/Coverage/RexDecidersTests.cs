@@ -120,7 +120,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 ("Metadata.CosmosPredicateLoader+Loading::Comparand", "is RexDynamicParam", "defect", "PR 3"),
                 ("Metadata.CosmosPredicateLoader+Loading::Cast", "is RexDynamicParam", "defect", "PR 4"),
                 ("Metadata.CosmosPredicateLoader+Loading::Field", "RexSlot.getIndex", "defect", "PR 4"),
-                ("Metadata.CosmosPredicateLoader+Loading::Like", "RexCall.getOperator", "defect", "PR 4"),
+                ("Metadata.CosmosPredicateLoader+Loading::Like", "reader: Adapter.Sql.CosmosRexShapes::IsCallOf", "defect", "PR 4"),
                 ("Metadata.CosmosPredicateLoader+Loading::Literal", "reader: Adapter.Sql.CosmosRexLiterals::GetLiteralValue", "defect", "PR 4"),
                 ("Metadata.CosmosPredicateLoader+Loading::Computed", "reader: Adapter.Sql.CosmosOperators::ReferencesServiceOnlyFunction", "defect", "PR 4"),
                 ("Sql.CosmosRexTranslator::WriteNamedFunction", "RexCall.getOperator", "defect", "PR 6"),

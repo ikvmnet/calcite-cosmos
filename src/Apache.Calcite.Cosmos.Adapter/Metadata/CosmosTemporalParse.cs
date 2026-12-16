@@ -112,14 +112,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
             else
             {
-                var name = call.getOperator()?.getName();
-                if (name is null)
-                    return false;
-
-                if (string.Equals(name, "PARSE_DATE", StringComparison.Ordinal) == false
-                    && string.Equals(name, "PARSE_DATETIME", StringComparison.Ordinal) == false
-                    && string.Equals(name, "PARSE_TIME", StringComparison.Ordinal) == false
-                    && string.Equals(name, "PARSE_TIMESTAMP", StringComparison.Ordinal) == false)
+                if (call.getOperator() is not { } op || CosmosOperatorKey.Of(op) is not ("PARSE_DATE" or "PARSE_DATETIME" or "PARSE_TIME" or "PARSE_TIMESTAMP"))
                     return false;
 
                 (textAt, formatAt) = (1, 0);

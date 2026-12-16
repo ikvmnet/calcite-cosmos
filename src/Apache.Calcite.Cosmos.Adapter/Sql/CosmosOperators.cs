@@ -309,22 +309,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <c>CosmosJsonTypeMeasurementTests</c>, on the emulator, with Azure owed.
         /// </para>
         /// <para>
-        /// By name, not by instance. A call resolved through a schema rather than through
-        /// <see cref="Instance"/> carries an operator Calcite built around the declaration — same
-        /// name, different object — and an identity test would have quietly stopped recognising it
-        /// there. What it guards is soundness, so failing to recognise one is not a missed
-        /// optimisation: it is a weakening that keeps rows the predicate excludes.
+        /// By the operator the call presents. A call resolved through a schema rather than through
+        /// <see cref="Instance"/> carries an operator Calcite built around the declaration, which is read
+        /// as the operator declared. What it guards is soundness, so failing to recognise one is not a
+        /// missed optimisation: it is a weakening that keeps rows the predicate excludes.
         /// </para>
         /// </remarks>
         /// <param name="op">The operator to classify.</param>
         /// <returns><c>true</c> where the operator observes absence.</returns>
         public static bool IsAbsenceObserving(SqlOperator? op)
         {
-            return op?.getName() switch
-            {
-                "IS_DEFINED" or "IS_ARRAY" or "IS_BOOL" or "IS_NULL" or "IS_NUMBER" or "IS_OBJECT" or "IS_PRIMITIVE" or "IS_STRING" => true,
-                _ => false,
-            };
+            var presented = CosmosSchemaFunctions.Presented(op);
+
+            return ReferenceEquals(presented, IsDefined) || ReferenceEquals(presented, IsArray) || ReferenceEquals(presented, IsBool) || ReferenceEquals(presented, IsNull)
+                || ReferenceEquals(presented, IsNumber) || ReferenceEquals(presented, IsObject) || ReferenceEquals(presented, IsPrimitive) || ReferenceEquals(presented, IsString);
         }
 
         /// <summary>

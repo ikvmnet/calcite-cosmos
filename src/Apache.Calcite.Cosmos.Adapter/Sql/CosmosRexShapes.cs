@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
@@ -22,17 +23,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     {
 
         /// <summary>
+        /// Determines whether an expression is a call of an operator: its own, or a schema's wrapping of the function the
+        /// operator is. A host's function of the operator's name is the host's, and is no call of it. See DESIGN.md, <i>An
+        /// operator is known by what it is, and what Cosmos offers for it</i>.
+        /// </summary>
+        internal static bool IsCallOf(RexNode? node, SqlOperator op) =>
+            node is RexCall call && (ReferenceEquals(call.getOperator(), op) || ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), op));
+
+        /// <summary>
+        /// Determines whether an expression is a call of Calcite's <c>JSON_VALUE</c>, whatever its clauses.
+        /// </summary>
+        internal static bool IsJsonValue([NotNullWhen(true)] RexNode? node) =>
+            node is RexCall call && ReferenceEquals(call.getOperator(), SqlStdOperatorTable.JSON_VALUE);
+
+        /// <summary>
+        /// Determines whether an expression is a call of Calcite's <c>JSON_QUERY</c>, whatever its clauses.
+        /// </summary>
+        internal static bool IsJsonQuery([NotNullWhen(true)] RexNode? node) =>
+            node is RexCall call && ReferenceEquals(call.getOperator(), SqlStdOperatorTable.JSON_QUERY);
+
+        /// <summary>
         /// Determines whether a call is one of the SQL/JSON accessors this can render as a path.
         /// </summary>
         /// <remarks>
         /// A plain <c>JSON_VALUE</c> that neither parses nor returns an array or a <c>VARIANT</c>, or a plain
-        /// <c>JSON_QUERY</c>; by name, since a call resolved through a schema carries an operator Calcite built around the
-        /// declaration. The single gate every consumer of a path goes through, so refusing a spelling here refuses it
+        /// <c>JSON_QUERY</c>. The single gate every consumer of a path goes through, so refusing a spelling here refuses it
         /// everywhere. See DESIGN.md, <i>Casts over document values</i> and <i>The document column</i>.
         /// </remarks>
         internal static bool IsJsonAccessor(RexCall call)
         {
-            if (call.getOperator().getName() == "JSON_VALUE")
+            if (IsJsonValue(call))
             {
                 if (IsPlainJsonValue(call) == false)
                     return false;
@@ -58,9 +78,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal static bool IsPlainJsonValue(RexNode node)
         {
-            if (node is not RexCall call || call.getOperator().getName() != "JSON_VALUE")
+            if (IsJsonValue(node) == false)
                 return false;
 
+            var call = (RexCall)node;
             var count = call.getOperands().size();
             if (count < 2 || count % 2 != 0)
                 return false;
@@ -82,8 +103,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal static bool IsPlainJsonQuery(RexNode node)
         {
-            if (node is not RexCall call || call.getOperator().getName() != "JSON_QUERY")
+            if (IsJsonQuery(node) == false)
                 return false;
+
+            var call = (RexCall)node;
 
             if (call.getOperands().size() == 2)
                 return true;
@@ -119,10 +142,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal static bool IsArrayReturningJsonValue(RexNode node)
         {
-            if (node is not RexCall call || call.getOperator().getName() != "JSON_VALUE")
+            if (IsJsonValue(node) == false)
                 return false;
 
-            var name = call.getType()?.getSqlTypeName();
+            var name = node.getType()?.getSqlTypeName();
             return name == SqlTypeName.ARRAY || name == SqlTypeName.MULTISET;
         }
 
@@ -138,10 +161,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal static bool IsParsingJsonValue(RexNode node)
         {
-            if (node is not RexCall call || call.getOperator().getName() != "JSON_VALUE")
-                return false;
-
-            return call.getType()?.getSqlTypeName() == SqlTypeName.DECIMAL;
+            return IsJsonValue(node) && node.getType()?.getSqlTypeName() == SqlTypeName.DECIMAL;
         }
 
         /// <summary>
@@ -157,10 +177,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal static bool IsVariantReturningJsonValue(RexNode node)
         {
-            if (node is not RexCall call || call.getOperator().getName() != "JSON_VALUE")
-                return false;
-
-            return call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT;
+            return IsJsonValue(node) && node.getType()?.getSqlTypeName() == SqlTypeName.VARIANT;
         }
 
         /// <summary>
@@ -219,11 +236,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         internal static bool IsArrayFromJson(RexCall call)
         {
             return call.getOperands().size() == 1
-                && ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), CosmosOperators.StringToArray)
-                && Operand(call, 0) is RexCall query
-                && ReferenceEquals(query.getOperator(), SqlStdOperatorTable.JSON_QUERY)
-                && IsPlainJsonQuery(query)
-                && IsCharacter(query);
+                && IsCallOf(call, CosmosOperators.StringToArray)
+                && IsPlainJsonQuery(Operand(call, 0))
+                && IsCharacter(Operand(call, 0));
         }
 
         /// <summary>
@@ -236,11 +251,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal static bool IsTextJsonValue(RexNode node)
         {
-            if (node is not RexCall call || call.getOperator().getName() != "JSON_VALUE")
-                return false;
-
-            var name = call.getType()?.getSqlTypeName();
-            return name == SqlTypeName.VARCHAR || name == SqlTypeName.CHAR;
+            return IsJsonValue(node) && IsCharacter(node);
         }
 
         /// <summary>

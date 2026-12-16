@@ -613,13 +613,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     return permitted;
             }
 
-            var name = call.getOperator().getName();
-
-            return GeographyFunctions.Contains(name)
+            return IsGeographyFunction(call)
                 || CosmosOperators.IsAbsenceObserving(call.getOperator())
-                || name is "VECTORDISTANCE"
-                    or "FULLTEXTCONTAINS" or "FULLTEXTCONTAINSALL" or "FULLTEXTCONTAINSANY" or "FULLTEXTSCORE"
-                    or "CLR_FT_CONTAINS" or "CLR_FT_CONTAINS_ALL" or "CLR_FT_CONTAINS_ANY" or "CLR_FT_SCORE";
+                || IsCallOf(call, CosmosOperators.VectorDistance)
+                || CosmosSearchFunctions.IsFullTextFunction(call);
         }
 
         void Write(StringBuilder builder, RexNode node)
@@ -911,14 +908,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (IsTextJsonValue(node))
                 return ScalarReading;
 
-            if (node is RexCall call && call.getOperator().getName() == "JSON_VALUE")
+            if (IsJsonValue(node))
             {
                 // Typed ANY by S's Rex builder to name the raw value at the path rather than the
                 // reading -- see IsDocumentValueType -- and the raw value is what that comparison is.
-                if (IsDocumentValueType(call.getType()?.getSqlTypeName()))
+                if (IsDocumentValueType(node.getType()?.getSqlTypeName()))
                     return null;
 
-                return TypeTestOf(call.getType()) is SqlFunction test ? new[] { test } : ScalarReading;
+                return TypeTestOf(node.getType()) is SqlFunction test ? new[] { test } : ScalarReading;
             }
 
             if (node is RexInputRef reference && reference.getIndex() >= 0 && reference.getIndex() < _readings.Count)
@@ -1111,7 +1108,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void WriteCall(StringBuilder builder, RexCall call)
         {
-            if (_guardNestedAccessors && GeographyFunctions.Contains(call.getOperator().getName()))
+            if (_guardNestedAccessors && IsGeographyFunction(call))
             {
                 _guardNestedAccessors = false;
 
@@ -1504,8 +1501,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     break;
                 default:
                     // Most scalar functions are OTHER_FUNCTION, but several carry a dedicated kind
-                    // — CHAR_LENGTH and POSITION among them — so dispatch on the name for anything
-                    // whose structure does not need special handling.
+                    // — CHAR_LENGTH and POSITION among them — so dispatch on the operator's key for
+                    // anything whose structure does not need special handling.
                     WriteNamedFunction(builder, call);
                     break;
             }
@@ -1870,9 +1867,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Recognises a case fold — <c>UPPER</c> or <c>LOWER</c> of one argument — and returns what it
         /// folds.
         /// </summary>
-        /// <remarks>
-        /// By name, for the reason the named functions are dispatched by name.
-        /// </remarks>
         /// <param name="node">The expression to inspect.</param>
         /// <param name="upper">On success, whether the fold is to upper case.</param>
         /// <returns>The folded expression, or <c>null</c> where this is not a fold.</returns>
@@ -1883,16 +1877,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is not RexCall call || call.getOperands().size() != 1)
                 return null;
 
-            switch (call.getOperator().getName())
-            {
-                case "UPPER":
-                    upper = true;
-                    return (RexNode)call.getOperands().get(0);
-                case "LOWER":
-                    return (RexNode)call.getOperands().get(0);
-                default:
-                    return null;
-            }
+            upper = IsCallOf(call, SqlStdOperatorTable.UPPER);
+
+            return upper || IsCallOf(call, SqlStdOperatorTable.LOWER) ? Operand(call, 0) : null;
         }
 
         /// <summary>
@@ -2562,7 +2549,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             path = null;
 
             return node is RexCall call
-                && call.getOperator().getName() == Geography.Sql.GeographyOperatorTable.ClrStGeogAsGeoJson.getName()
+                && IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogAsGeoJson)
                 && call.getOperands().size() == 1
                 && _paths.TryResolveGeography(Operand(call, 0), out path);
         }
@@ -2605,7 +2592,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             expression = null;
 
             if (node is not RexCall call
-                || call.getOperator().getName() != Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName()
+                || IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson) == false
                 || call.getOperands().size() != 1)
                 return false;
 
@@ -4176,27 +4163,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Every name the geography package declares, whether or not this adapter translates it.
+        /// Every operator the geography package declares, whether or not this adapter translates it.
         /// </summary>
         /// <remarks>
         /// Taken from the operator table rather than matched on the <c>CLR_ST_GEOG_</c> prefix, so that the
         /// refusal over a planar container covers the whole surface the package offers — including the
-        /// names translated in process, which would otherwise be pushed past the check by not being here.
-        /// The operators cannot be compared by instance: a schema-registered function is rebuilt by
-        /// <c>CalciteCatalogReader</c> on every lookup, so only the name survives into the plan.
+        /// operators translated in process, which would otherwise be pushed past the check by not being here.
         /// </remarks>
-        static readonly HashSet<string> GeographyFunctions = BuildGeographyFunctions();
+        static readonly HashSet<SqlOperator> GeographyFunctions = BuildGeographyFunctions();
 
-        static HashSet<string> BuildGeographyFunctions()
+        static HashSet<SqlOperator> BuildGeographyFunctions()
         {
-            var names = new HashSet<string>(StringComparer.Ordinal);
+            var held = new HashSet<SqlOperator>(ReferenceEqualityComparer.Instance);
 
             var operators = Geography.Sql.GeographyOperatorTable.Instance().getOperatorList();
             for (var i = 0; i < operators.size(); i++)
-                names.Add(((org.apache.calcite.sql.SqlOperator)operators.get(i)).getName());
+                held.Add((SqlOperator)operators.get(i));
 
-            return names;
+            return held;
         }
+
+        /// <summary>
+        /// Determines whether a call is one of the geography package's, as the operator its table holds or as a schema's
+        /// wrapping of that operator's function, which <c>CalciteCatalogReader</c> makes anew on every lookup.
+        /// </summary>
+        static bool IsGeographyFunction(RexCall call) =>
+            CosmosSchemaFunctions.Presented(call.getOperator()) is { } op && GeographyFunctions.Contains(op);
 
         /// <summary>
         /// Writes a function whose Cosmos form differs from SQL's only in name.
@@ -4211,7 +4203,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var name = call.getOperator().getName();
             var key = Metadata.CosmosPredicateLoader.NameOf(call.getOperator());
 
-            if (GeographyFunctions.Contains(name))
+            if (IsGeographyFunction(call))
             {
                 RequireGeographyReading(name);
 

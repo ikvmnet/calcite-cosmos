@@ -349,7 +349,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         internal bool TryResolveGeography(RexNode node, out CosmosPath? path)
         {
             if (node is RexCall call
-                && call.getOperator().getName() == Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName()
+                && IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson)
                 && call.getOperands().size() == 1)
                 node = Operand(call, 0);
 

@@ -178,8 +178,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// A schema function of the host's own named <c>REVERSE</c> is keyed apart from the built-in, the universe does not
         /// hold it, no crossing row names its key, and the key is computed from the operator each time, held nowhere. The
         /// spellings are named by key, so the translator refuses it, and a connection computes one that upper-cases with the
-        /// host's body, in a filter and in a projection, sending the service neither: before the key, it wrote the host's
-        /// function by its name, and a connection sent it as the service's <c>REVERSE</c>.
+        /// host's body, in a filter and in a projection, sending the service neither.
         /// </summary>
         [Fact]
         public void AHostFunctionNamedLikeABuiltInIsNeverSent()
@@ -210,10 +209,42 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             OperatorCrossingWriter.Ask(probe, translator => translator.TranslateValue(builtIn)).Text.Should().Be("REVERSE(c.t0)", "the built-in is the service's");
 
             var upper = ScalarFunctionImpl.create(java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions").getMethod("upper", java.lang.Class.forName("java.lang.String")));
-            Sent(upper, """SELECT c."id" FROM "items" AS c WHERE REVERSE(c."id") = 'ABC'""")
+            Sent("REVERSE", upper, """SELECT c."id" FROM "items" AS c WHERE REVERSE(c."id") = 'ABC'""")
                 .Should().Be("""SELECT VALUE { "id": c.id } FROM items c""", "a filter computes the host's function in process");
-            Sent(upper, """SELECT REVERSE(c."id") AS r FROM "items" AS c""")
+            Sent("REVERSE", upper, """SELECT REVERSE(c."id") AS r FROM "items" AS c""")
                 .Should().Be("""SELECT VALUE { "$f0": c.id } FROM items c""", "a projection computes the host's function in process");
+        }
+
+        /// <summary>
+        /// A host's function named like a call the adapter reads for its shape is the host's too: one named
+        /// <c>JSON_VALUE</c> or <c>JSON_QUERY</c> addresses no path, one named like the geography package's GeoJSON
+        /// conversions is neither written nor elided, one named <c>StringToArray</c> or <c>IS_DEFINED</c> is none of the
+        /// adapter's own, and one named <c>UPPER</c> folds nothing. A connection computes each with the host's body, in a
+        /// filter and in a column, from what it reads whole.
+        /// </summary>
+        [Fact]
+        public void AHostFunctionNamedLikeAReaderIsTheHosts()
+        {
+            var functions = java.lang.Class.forName("org.apache.calcite.runtime.SqlFunctions");
+            var text = java.lang.Class.forName("java.lang.String");
+            var upper = ScalarFunctionImpl.create(functions.getMethod("upper", text));
+            var concat = ScalarFunctionImpl.create(functions.getMethod("concat", text, text));
+
+            foreach (var name in new[] { "JSON_VALUE", "JSON_QUERY" })
+            {
+                Sent(name, concat, $"""SELECT c."id" FROM "items" AS c WHERE "{name}"(c."DOC", '$.x') = 'ABC'""")
+                    .Should().Be("SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c", "a host's {0} reads no path", name);
+                Sent(name, concat, $"""SELECT "{name}"(c."DOC", '$.x') AS v FROM "items" AS c""")
+                    .Should().Be("SELECT VALUE { \"DOC\": c, \"id\": c.id, \"_ts\": c._ts, \"_etag\": c._etag, \"$.category\": c.category } FROM items c", "a host's {0} reads no path", name);
+            }
+
+            foreach (var name in new[] { "CLR_ST_GEOG_GEOMFROMGEOJSON", "CLR_ST_GEOG_ASGEOJSON", "StringToArray", "IS_DEFINED", "UPPER" })
+            {
+                Sent(name, upper, $"""SELECT c."id" FROM "items" AS c WHERE "{name}"(JSON_QUERY(c."DOC", '$.x')) = 'ABC'""")
+                    .Should().Be("SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c", "a host's {0} is computed in process", name);
+                Sent(name, upper, $"""SELECT "{name}"(JSON_QUERY(c."DOC", '$.x')) AS v FROM "items" AS c""")
+                    .Should().Be("SELECT VALUE { \"$f0\": (IS_OBJECT(c.x) OR IS_ARRAY(c.x) ? c.x : null) } FROM items c", "a host's {0} is computed in process", name);
+            }
         }
 
         /// <summary>
@@ -324,10 +355,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// Runs a statement through a connection whose root declares a host's <c>REVERSE</c> beside the container
-        /// <c>items</c>, which answers no document: each request sent, with its parameters, or <c>nothing</c>.
+        /// Runs a statement through a connection whose root declares a host's function beside the container <c>items</c>,
+        /// which answers no document: each request sent, with its parameters, or <c>nothing</c>.
         /// </summary>
-        static string Sent(org.apache.calcite.schema.Function reverse, string sql)
+        static string Sent(string name, org.apache.calcite.schema.Function function, string sql)
         {
             var sent = new List<string>();
             var table = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])), new RecordingExecutor(sent));
@@ -340,7 +371,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 .ConfigureRootSchema(root =>
                 {
                     root.add("items", table);
-                    root.add("REVERSE", reverse);
+                    root.add(name, function);
                 })
                 .Build();
             using var connection = source.CreateConnection();

@@ -9,6 +9,7 @@ using Eggnog;
 
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
 using org.apache.calcite.sql.type;
 
 namespace Apache.Calcite.Cosmos.Adapter.Metadata
@@ -358,7 +359,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// </summary>
             SqlPredicate? Like(RexCall call)
             {
-                if (call.getOperands().size() != 2 || call.getOperator().getName() is not ("LIKE" or "NOT LIKE"))
+                var negated = CosmosRexShapes.IsCallOf(call, SqlStdOperatorTable.NOT_LIKE);
+                if (call.getOperands().size() != 2 || (negated || CosmosRexShapes.IsCallOf(call, SqlStdOperatorTable.LIKE)) == false)
                     return null;
 
                 var operand = (RexNode)call.getOperands().get(0);
@@ -370,7 +372,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 var text = Cosmos.Facts.Saturation.JsonValues.StringOf(pattern.Value);
                 SqlPredicate like = new SqlPredicate.Affix(Cosmos.Facts.Saturation.PredicateAtom.LikeTest, subject, text);
-                return call.getOperator().getName() == "NOT LIKE" ? new SqlPredicate.Not(like) : like;
+                return negated ? new SqlPredicate.Not(like) : like;
             }
 
             /// <summary>
@@ -537,7 +539,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     case RexInputRef reference:
                         return Field(reference);
 
-                    case RexCall call when call.getOperator().getName() == "JSON_VALUE":
+                    case RexCall call when CosmosRexShapes.IsJsonValue(call):
                         return Accessor(call);
 
                     // A JSON_QUERY with no clause is its own reading of the path (G8): what it answers
@@ -604,7 +606,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 {
                     node = CosmosRexShapes.StripRedundantTextCast(node);
                     var value = Value(node);
-                    if (document is null && node is RexCall { } accessor && accessor.getOperator().getName() is "JSON_VALUE" or "JSON_QUERY" && accessor.getOperands().size() > 0
+                    if (document is null && node is RexCall { } accessor && (CosmosRexShapes.IsJsonValue(accessor) || CosmosRexShapes.IsJsonQuery(accessor)) && accessor.getOperands().size() > 0
                         && accessor.getOperands().get(0) is RexInputRef { } column && column.getIndex() == _document)
                         document = column;
 
