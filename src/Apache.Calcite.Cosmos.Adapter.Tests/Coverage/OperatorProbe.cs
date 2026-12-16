@@ -31,8 +31,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// value as (<see cref="CosmosReadableTypes"/>) but a map and a multiset (<see cref="Owed"/>): text read as text, the
     /// numbers, the boolean and the datetimes typed, an array of strings, a geometry, the binaries, a UUID, a variant, an
     /// untyped value, an opaque one and the null type, and the document itself. The first operand of each family is the
-    /// family's first field and the later ones literals of the family, so that a call reads a row; a second profile reads a
-    /// field for every operand; and where the checker states no families, profiles of one type each are tried in a fixed
+    /// family's first field and the later ones literals of the family, each place's its own, so that a call reads a row; a
+    /// second profile reads a field for every operand; and where the checker states no families, profiles of one type each are tried in a fixed
     /// order, each read both ways. The first profile <c>makeCall</c> accepts and the checker admits is the arity's sample.
     /// <see cref="Calls"/> builds each profile over other readings of a field too: its accessor, the accessor's text cast to
     /// its type as a provider writes it, and with no row, a literal and a parameter, bare or cast; it varies each operand
@@ -444,25 +444,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// object's, and a typed null where no literal spells one, a geometry's, a variant's, an untyped value's and the
         /// null type's own.
         /// </summary>
-        public RexNode Literal(int ordinal) => Row[ordinal].Type.getName() switch
+        public RexNode Literal(int ordinal) => Literal(ordinal, 1);
+
+        /// <summary>
+        /// A literal of a field's type in an operand's place, each place's its own and in order, a boolean's in turn: two
+        /// bounds of one value make a range planning folds to an equality.
+        /// </summary>
+        RexNode Literal(int ordinal, int index) => Row[ordinal].Type.getName() switch
         {
-            "INTEGER" => Number(1),
-            "TINYINT" or "SMALLINT" or "BIGINT" => _rex.makeExactLiteral(new java.math.BigDecimal(1), TypeOf(ordinal)),
-            "DECIMAL" => _rex.makeExactLiteral(new java.math.BigDecimal("2.5"), TypeOf(ordinal)),
-            "DOUBLE" => _rex.makeApproxLiteral(new java.math.BigDecimal("2.5")),
-            "FLOAT" or "REAL" => _rex.makeApproxLiteral(new java.math.BigDecimal("2.5"), TypeOf(ordinal)),
-            "BOOLEAN" => _rex.makeLiteral(true),
-            "DATE" => _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, 2)),
-            "TIME" => _rex.makeTimeLiteral(new org.apache.calcite.util.TimeString(3, 4, 5), 0),
-            "TIMESTAMP" => _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, 2, 3, 4, 5), 0),
-            "TIMESTAMP_TZ" => _rex.makeTimestampTzLiteral(new org.apache.calcite.util.TimestampWithTimeZoneString(2020, 1, 2, 3, 4, 5, "GMT+00:00"), 0),
-            "BINARY" => _rex.makeBinaryLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { 1 })),
-            "VARBINARY" => _rex.makeLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { 1 }), _types.createSqlType(SqlTypeName.VARBINARY)),
-            "UUID" => _rex.makeUuidLiteral(java.util.UUID.fromString("00000000-0000-0000-0000-000000000001")),
-            "ARRAY" => _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text("x")),
+            "INTEGER" => Number(index),
+            "TINYINT" or "SMALLINT" or "BIGINT" => _rex.makeExactLiteral(new java.math.BigDecimal(index), TypeOf(ordinal)),
+            "DECIMAL" => _rex.makeExactLiteral(new java.math.BigDecimal(index + 1.5), TypeOf(ordinal)),
+            "DOUBLE" => _rex.makeApproxLiteral(new java.math.BigDecimal(index + 1.5)),
+            "FLOAT" or "REAL" => _rex.makeApproxLiteral(new java.math.BigDecimal(index + 1.5), TypeOf(ordinal)),
+            "BOOLEAN" => _rex.makeLiteral(index % 2 == 1),
+            "DATE" => _rex.makeDateLiteral(new org.apache.calcite.util.DateString(2020, 1, index + 1)),
+            "TIME" => _rex.makeTimeLiteral(new org.apache.calcite.util.TimeString(3, 4, index + 4), 0),
+            "TIMESTAMP" => _rex.makeTimestampLiteral(new org.apache.calcite.util.TimestampString(2020, 1, index + 1, 3, 4, 5), 0),
+            "TIMESTAMP_TZ" => _rex.makeTimestampTzLiteral(new org.apache.calcite.util.TimestampWithTimeZoneString(2020, 1, index + 1, 3, 4, 5, "GMT+00:00"), 0),
+            "BINARY" => _rex.makeBinaryLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { (byte)index })),
+            "VARBINARY" => _rex.makeLiteral(new org.apache.calcite.avatica.util.ByteString(new byte[] { (byte)index }), _types.createSqlType(SqlTypeName.VARBINARY)),
+            "UUID" => _rex.makeUuidLiteral(new java.util.UUID(0, index)),
+            "ARRAY" => _rex.makeCall(SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, Text(Word(index))),
             "GEOMETRY" or "VARIANT" or "ANY" or "OTHER" or "NULL" => _rex.makeNullLiteral(TypeOf(ordinal)),
-            _ => Text(ordinal == Document ? "{}" : "x"),
+            _ => Text(ordinal == Document ? "{}" : Word(index)),
         };
+
+        /// <summary>The text an operand's place holds where it holds a literal: <c>x</c> for the second, <c>y</c> and <c>z</c> for the next two, and <c>z4</c> and on, in order.</summary>
+        static string Word(int index) => index < 4 ? ((char)('w' + index)).ToString() : "z" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         /// <summary>
         /// The literals the loader reads apart, each a class of its own (<c>DESIGN.md</c>, <i>An operator is known by what it
@@ -700,7 +709,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             foreach (var ordinal in Kinds)
                 yield return [read(ordinal), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
-            yield return [Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(_ => Text("k"))];
+            yield return [Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(i => Text(i == 0 ? "k" : "k" + (i + 1)))];
         }
 
         /// <summary>The families tried, one type a profile, where the checker states none.</summary>
@@ -847,12 +856,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>An operand of a family: a field where asked and the row holds one, else a literal; none where the row holds no value of it.</summary>
         RexNode? Operand(SqlTypeFamily? family, int index, bool field, Func<int, RexNode> read) => (family?.name() ?? "ANY") switch
         {
-            "CHARACTER" or "STRING" or "ANY" or "IGNORE" => field ? read(Math.Min(index, 2)) : Text("x"),
+            "CHARACTER" or "STRING" or "ANY" or "IGNORE" => field ? read(Math.Min(index, 2)) : Text(Word(index)),
             "NUMERIC" or "INTEGER" or "EXACT_NUMERIC" => field ? read(Integer + Math.Min(index, 1)) : Number(index + 1),
-            "TIMESTAMP" or "DATETIME" => field ? read(Timestamp) : Literal(Timestamp),
-            "BOOLEAN" => field ? read(index == 0 ? Boolean : SecondBoolean) : Literal(Boolean),
+            "TIMESTAMP" or "DATETIME" => field ? read(Timestamp) : Literal(Timestamp, index),
+            "BOOLEAN" => field ? read(index == 0 ? Boolean : SecondBoolean) : Literal(Boolean, index),
             "GEO" => read(Geometry),
-            _ => Of(family) is [var first, ..] ? field ? read(first) : Literal(first) : null,
+            _ => Of(family) is [var first, ..] ? field ? read(first) : Literal(first, index) : null,
         };
 
         /// <summary>The row's fields a family accepts (<see cref="FieldsOf"/>); none where Calcite gives the family no type names.</summary>

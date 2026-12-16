@@ -888,16 +888,16 @@ JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	1	JSON_STORAGE_SIZE($0)	
 JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	1	JSON_STORAGE_SIZE($0)	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_STORAGE_SIZE'.	computed in Calcite
 JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	0		a connection's conversion				JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE($)
 JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	0		a connection's planning				=(JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE($), lit); JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE($)
-JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	3	JSON_INSERT($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
-JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	3	JSON_INSERT($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
+JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	3	JSON_INSERT($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
+JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	3	JSON_INSERT($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
 JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	0		a connection's conversion				JSON_INSERT#SqlStdOperatorTable.JSON_INSERT($, lit, lit)
 JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	0		a connection's planning				=(JSON_INSERT#SqlStdOperatorTable.JSON_INSERT($, lit, lit), lit); JSON_INSERT#SqlStdOperatorTable.JSON_INSERT($, lit, lit)
-JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
-JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
+JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
+JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
 JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	0		a connection's conversion				JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE($, lit, lit)
 JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	0		a connection's planning				=(JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE($, lit, lit), lit); JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE($, lit, lit)
-JSON_SET#SqlStdOperatorTable.JSON_SET	3	JSON_SET($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
-JSON_SET#SqlStdOperatorTable.JSON_SET	3	JSON_SET($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
+JSON_SET#SqlStdOperatorTable.JSON_SET	3	JSON_SET($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
+JSON_SET#SqlStdOperatorTable.JSON_SET	3	JSON_SET($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
 JSON_SET#SqlStdOperatorTable.JSON_SET	0		a connection's conversion				JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit)
 JSON_SET#SqlStdOperatorTable.JSON_SET	0		a connection's planning				=(JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit), lit); JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit)
 JSON_ARRAYAGG_ABSENT_ON_NULL	1	JSON_ARRAYAGG_ABSENT_ON_NULL($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
@@ -906,30 +906,30 @@ JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's planning, aggregate, grouped				J
 JSON_ARRAYAGG_ABSENT_ON_NULL	1	JSON_ARRAYAGG_ABSENT_ON_NULL($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
 JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's conversion, aggregate, ungrouped				JSON_ARRAYAGG_ABSENT_ON_NULL($); JSON_TYPE#JSON_TYPE_OPERATOR($)
 JSON_ARRAYAGG_ABSENT_ON_NULL	0		a connection's planning, aggregate, ungrouped				JSON_ARRAYAGG_ABSENT_ON_NULL($); JSON_TYPE#JSON_TYPE_OPERATOR($)
-BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'x'))	conjunct	read | read	proved | proved	not asked | not asked	sent | sent
-BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'x'))	NOT	read	proved	not asked	sent
-BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'x'))	comparand, a literal	read	proved	not asked	sent
-BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'x'))	IS NULL	read	proved	not asked	sent
+BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'y'))	conjunct	read | read	proved | proved	not asked | not asked	sent | sent
+BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'y'))	NOT	read	proved	not asked	sent
+BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'y'))	comparand, a literal	read	proved	not asked	sent
+BETWEEN ASYMMETRIC	3	AND(>=($0, 'x'), <=($0, 'y'))	IS NULL	read	proved	not asked	sent
 BETWEEN ASYMMETRIC	0		a connection's conversion				AND(>=($, lit), <=($, lit))
-BETWEEN ASYMMETRIC	0		a connection's planning				=($, lit)
-BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	conjunct	read	proved	not asked	sent
-BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	NOT	read	proved	not asked	sent
-BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	comparand, a literal	read	proved	not asked	sent
-BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	IS NULL	read	proved	not asked	sent
+BETWEEN ASYMMETRIC	0		a connection's planning				SEARCH($, lit)
+BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	conjunct	read	proved	not asked	sent
+BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	NOT	read	proved	not asked	sent
+BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	comparand, a literal	read	proved	not asked	sent
+BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	IS NULL	read	proved	not asked	sent
 BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	0		a connection's conversion				OR(AND(>=($, lit), <=($, lit)), AND(>=($, lit), <=($, lit)))
-BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	0		a connection's planning				=($, lit)
-NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'x')))	conjunct	read	proved	not asked	sent
-NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'x')))	NOT	read	proved	not asked	sent
-NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'x')))	comparand, a literal	read	proved	not asked	sent
-NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'x')))	IS NULL	read	proved	not asked	sent
+BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	0		a connection's planning				SEARCH($, lit)
+NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'y')))	conjunct	read	proved	not asked	sent
+NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'y')))	NOT	read	proved	not asked	sent
+NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'y')))	comparand, a literal	read	proved	not asked	sent
+NOT BETWEEN ASYMMETRIC	3	NOT(AND(>=($0, 'x'), <=($0, 'y')))	IS NULL	read	proved	not asked	sent
 NOT BETWEEN ASYMMETRIC	0		a connection's conversion				NOT(AND(>=($, lit), <=($, lit)))
-NOT BETWEEN ASYMMETRIC	0		a connection's planning				<>($, lit)
-NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x'))))	conjunct	read	proved	not asked	sent
-NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x'))))	NOT	read	proved	not asked	sent
-NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x'))))	comparand, a literal	read	proved	not asked	sent
-NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x'))))	IS NULL	read	proved	not asked	sent
+NOT BETWEEN ASYMMETRIC	0		a connection's planning				SEARCH($, lit)
+NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x'))))	conjunct	read	proved	not asked	sent
+NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x'))))	NOT	read	proved	not asked	sent
+NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x'))))	comparand, a literal	read	proved	not asked	sent
+NOT BETWEEN SYMMETRIC	3	NOT(OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x'))))	IS NULL	read	proved	not asked	sent
 NOT BETWEEN SYMMETRIC	0		a connection's conversion				NOT(OR(AND(>=($, lit), <=($, lit)), AND(>=($, lit), <=($, lit))))
-NOT BETWEEN SYMMETRIC	0		a connection's planning				<>($, lit)
+NOT BETWEEN SYMMETRIC	0		a connection's planning				SEARCH($, lit)
 NOT LIKE	2	NOT(LIKE($0, 'a%'))	conjunct	read	proved	not asked	sent
 NOT LIKE	2	NOT(LIKE($0, 'a%'))	NOT	read	proved	not asked	sent
 NOT LIKE	2	NOT(LIKE($0, 'a%'))	comparand, a literal	read	proved	not asked	sent
@@ -1002,8 +1002,8 @@ SUBSTRING	2	SUBSTRING($0, 1)	comparand, a literal	opaque	not owned	refused: SUBS
 SUBSTRING	2	SUBSTRING($0, 1)	IS NULL	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
 SUBSTRING	0		a connection's conversion				SUBSTRING($, lit)
 SUBSTRING	0		a connection's planning				=(SUBSTRING($, lit), lit); SUBSTRING($, lit)
-REPLACE	3	REPLACE($0, 'x', 'x')	comparand, a literal	read	proved	not asked	sent
-REPLACE	3	REPLACE($0, 'x', 'x')	IS NULL	read	proved	not asked	sent
+REPLACE	3	REPLACE($0, 'x', 'y')	comparand, a literal	read	proved	not asked	sent
+REPLACE	3	REPLACE($0, 'x', 'y')	IS NULL	read	proved	not asked	sent
 REPLACE	0		a connection's conversion				REPLACE($, lit, lit)
 REPLACE	0		a connection's planning				=(REPLACE($, lit, lit), lit); REPLACE($, lit, lit)
 CONVERT#CONVERT	3	CONVERT($27, 1, 2)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'CONVERT'.	computed in Calcite
@@ -1405,8 +1405,8 @@ PATTERN_PERMUTE	0		a connection's planning
 PATTERN_EXCLUDE	0		probe owed				no arity from 0 to 10 its count accepts
 PATTERN_EXCLUDE	0		a connection's conversion				not written: no arity from 0 to 10 its count accepts
 PATTERN_EXCLUDE	0		a connection's planning				
-SET_SEMANTICS_TABLE	3	SET_SEMANTICS_TABLE($0, 'x', 'x')	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'SET_SEMANTICS_TABLE'.	computed in Calcite
-SET_SEMANTICS_TABLE	3	SET_SEMANTICS_TABLE($0, 'x', 'x')	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'SET_SEMANTICS_TABLE'.	computed in Calcite
+SET_SEMANTICS_TABLE	3	SET_SEMANTICS_TABLE($0, 'x', 'y')	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'SET_SEMANTICS_TABLE'.	computed in Calcite
+SET_SEMANTICS_TABLE	3	SET_SEMANTICS_TABLE($0, 'x', 'y')	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'SET_SEMANTICS_TABLE'.	computed in Calcite
 SET_SEMANTICS_TABLE	0		a connection's conversion				no SQL: InvalidCastException: Unable to cast object of type 'org.apache.calcite.sql.SqlCharStringLiteral' to type 'org.apache.calcite.sql.SqlNodeList'.
 SET_SEMANTICS_TABLE	0		a connection's planning				
 HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(org.locationtech.jts.geom.Geometry)	1	HILBERT($10)	comparand, a literal	opaque	not owned	refused: Unsupported function 'HILBERT'.	computed in Calcite
@@ -2133,8 +2133,8 @@ DATEPART	2	DATEPART(FLAG(YEAR), $7)	comparand, a literal, a call the probe wrote
 DATEPART	2	DATEPART(FLAG(YEAR), $7)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DATEPART'.	computed in Calcite
 DATEPART	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Incorrect syntax near the keyword 'YEAR' at line 1, column 34.
 DATEPART	0		a connection's planning				
-DECODE	3	CASE(=($0, 'x'), 'x', null:CHAR(1))	comparand, a literal	read | opaque	proved | not owned	not asked | written	sent | written by the translator
-DECODE	3	CASE(=($0, 'x'), 'x', null:CHAR(1))	IS NULL	opaque	not owned	written	written by the translator
+DECODE	3	CASE(=($0, 'x'), 'y', null:CHAR(1))	comparand, a literal	read | opaque	proved | not owned	not asked | written	sent | written by the translator
+DECODE	3	CASE(=($0, 'x'), 'y', null:CHAR(1))	IS NULL	opaque	not owned	written	written by the translator
 DECODE	0		a connection's conversion				CASE(=($, lit), lit, lit)
 DECODE	0		a connection's planning				no call
 IF	3	CASE($6, $0, 'x')	comparand, a literal	opaque	not owned	written	written by the translator
@@ -2145,10 +2145,10 @@ NVL	2	CASE(IS NOT NULL($0), $0, 'x':VARCHAR(2000))	comparand, a literal	opaque	n
 NVL	2	CASE(IS NOT NULL($0), $0, 'x':VARCHAR(2000))	IS NULL	opaque	not owned	written	written by the translator
 NVL	0		a connection's conversion				CASE(IS NOT NULL($), $, lit)
 NVL	0		a connection's planning				=($, lit); CASE(IS NOT NULL($), $, lit)
-NVL2	3	CASE(IS NOT NULL($0), $1, $2)	comparand, a literal	opaque	not owned	written	written by the translator
-NVL2	3	CASE(IS NOT NULL($0), $1, $2)	IS NULL	opaque	not owned	written	written by the translator
-NVL2	0		a connection's conversion				CASE(IS NOT NULL($), $, $)
-NVL2	0		a connection's planning				CASE(IS NOT NULL($), $, $); OR(AND(=($, lit), IS NOT NULL($)), AND(=($, lit), IS NULL($)))
+NVL2	3	CASE(IS NOT NULL($0), 'x', 'y')	comparand, a literal	opaque	not owned	written	written by the translator
+NVL2	3	CASE(IS NOT NULL($0), 'x', 'y')	IS NULL	opaque	not owned	written	written by the translator
+NVL2	0		a connection's conversion				CASE(IS NOT NULL($), lit, lit)
+NVL2	0		a connection's planning				no call
 IFNULL	2	CASE(IS NOT NULL($0), $0, 'x':VARCHAR(2000))	comparand, a literal	opaque	not owned	written	written by the translator
 IFNULL	2	CASE(IS NOT NULL($0), $0, 'x':VARCHAR(2000))	IS NULL	opaque	not owned	written	written by the translator
 IFNULL	0		a connection's conversion				CASE(IS NOT NULL($), $, lit)
@@ -2267,8 +2267,8 @@ FLOOR#FLOOR_BIG_QUERY	1	FLOOR($3)	comparand, a literal	opaque	not owned	written	
 FLOOR#FLOOR_BIG_QUERY	1	FLOOR($3)	IS NULL	opaque	not owned	written	written by the translator
 FLOOR#FLOOR_BIG_QUERY	0		a connection's conversion				FLOOR#FLOOR($)
 FLOOR#FLOOR_BIG_QUERY	0		a connection's planning				=(CAST(FLOOR#FLOOR($)), lit); FLOOR#FLOOR($)
-TRANSLATE3	3	TRANSLATE3($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'TRANSLATE3'.	computed in Calcite
-TRANSLATE3	3	TRANSLATE3($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'TRANSLATE3'.	computed in Calcite
+TRANSLATE3	3	TRANSLATE3($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'TRANSLATE3'.	computed in Calcite
+TRANSLATE3	3	TRANSLATE3($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'TRANSLATE3'.	computed in Calcite
 TRANSLATE3	0		a connection's conversion				TRANSLATE3($, lit, lit)
 TRANSLATE3	0		a connection's planning				=(TRANSLATE3($, lit, lit), lit); TRANSLATE3($, lit, lit)
 JSON_TYPE#SqlLibraryOperators.JSON_TYPE	1	JSON_TYPE($0)	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_TYPE'.	computed in Calcite
@@ -2299,16 +2299,16 @@ JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	1	JSON_STORAGE_SIZE($0)	
 JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	1	JSON_STORAGE_SIZE($0)	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_STORAGE_SIZE'.	computed in Calcite
 JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	0		a connection's conversion				JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE($)
 JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	0		a connection's planning				=(JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE($), lit); JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE($)
-JSON_INSERT#SqlLibraryOperators.JSON_INSERT	3	JSON_INSERT($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
-JSON_INSERT#SqlLibraryOperators.JSON_INSERT	3	JSON_INSERT($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
+JSON_INSERT#SqlLibraryOperators.JSON_INSERT	3	JSON_INSERT($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
+JSON_INSERT#SqlLibraryOperators.JSON_INSERT	3	JSON_INSERT($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_INSERT'.	computed in Calcite
 JSON_INSERT#SqlLibraryOperators.JSON_INSERT	0		a connection's conversion				JSON_INSERT#SqlStdOperatorTable.JSON_INSERT($, lit, lit)
 JSON_INSERT#SqlLibraryOperators.JSON_INSERT	0		a connection's planning				=(JSON_INSERT#SqlStdOperatorTable.JSON_INSERT($, lit, lit), lit); JSON_INSERT#SqlStdOperatorTable.JSON_INSERT($, lit, lit)
-JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
-JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
+JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
+JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	3	JSON_REPLACE($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_REPLACE'.	computed in Calcite
 JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	0		a connection's conversion				JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE($, lit, lit)
 JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	0		a connection's planning				=(JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE($, lit, lit), lit); JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE($, lit, lit)
-JSON_SET#SqlLibraryOperators.JSON_SET	3	JSON_SET($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
-JSON_SET#SqlLibraryOperators.JSON_SET	3	JSON_SET($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
+JSON_SET#SqlLibraryOperators.JSON_SET	3	JSON_SET($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
+JSON_SET#SqlLibraryOperators.JSON_SET	3	JSON_SET($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_SET'.	computed in Calcite
 JSON_SET#SqlLibraryOperators.JSON_SET	0		a connection's conversion				JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit)
 JSON_SET#SqlLibraryOperators.JSON_SET	0		a connection's planning				=(JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit), lit); JSON_SET#SqlStdOperatorTable.JSON_SET($, lit, lit)
 REGEXP_CONTAINS	2	REGEXP_CONTAINS($0, 'x')	conjunct	opaque	not owned	refused: Unsupported function 'REGEXP_CONTAINS'.	computed in Calcite
@@ -2332,36 +2332,36 @@ REGEXP_REPLACE#REGEXP_REPLACE_2	2	REGEXP_REPLACE($0, 'x')	comparand, a literal	o
 REGEXP_REPLACE#REGEXP_REPLACE_2	2	REGEXP_REPLACE($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_2	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_2($, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_2	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_2($, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_2($, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_3	3	REGEXP_REPLACE($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_3	3	REGEXP_REPLACE($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_3	3	REGEXP_REPLACE($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_3	3	REGEXP_REPLACE($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_3	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_3($, lit, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_3	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_3($, lit, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_3($, lit, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_4	4	REGEXP_REPLACE($0, 'x', 'x', $3)	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_4	4	REGEXP_REPLACE($0, 'x', 'x', $3)	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_4	4	REGEXP_REPLACE($0, 'x', 'y', $3)	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_4	4	REGEXP_REPLACE($0, 'x', 'y', $3)	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_4	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_4($, lit, lit, $)
 REGEXP_REPLACE#REGEXP_REPLACE_4	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_4($, lit, lit, $), lit); REGEXP_REPLACE#REGEXP_REPLACE_4($, lit, lit, $)
-REGEXP_REPLACE#REGEXP_REPLACE_5	5	REGEXP_REPLACE($0, 'x', 'x', $3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_5	5	REGEXP_REPLACE($0, 'x', 'x', $3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_5	5	REGEXP_REPLACE($0, 'x', 'y', $3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_5	5	REGEXP_REPLACE($0, 'x', 'y', $3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_5	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_5($, lit, lit, $, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_5	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_5($, lit, lit, $, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_5($, lit, lit, $, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	5	REGEXP_REPLACE($0, 'x', 'x', $3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	5	REGEXP_REPLACE($0, 'x', 'x', $3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	5	REGEXP_REPLACE($0, 'x', 'y', $3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	5	REGEXP_REPLACE($0, 'x', 'y', $3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE($, lit, lit, $, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE($, lit, lit, $, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE($, lit, lit, $, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_6	6	REGEXP_REPLACE($0, 'x', 'x', $3, 2, 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_6	6	REGEXP_REPLACE($0, 'x', 'x', $3, 2, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_6	6	REGEXP_REPLACE($0, 'x', 'y', $3, 2, 'z')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_6	6	REGEXP_REPLACE($0, 'x', 'y', $3, 2, 'z')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_6	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_6($, lit, lit, $, lit, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_6	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_6($, lit, lit, $, lit, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_6($, lit, lit, $, lit, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	3	REGEXP_REPLACE($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	3	REGEXP_REPLACE($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	3	REGEXP_REPLACE($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	3	REGEXP_REPLACE($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3($, lit, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3($, lit, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3($, lit, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_PG_3	3	REGEXP_REPLACE($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_PG_3	3	REGEXP_REPLACE($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_PG_3	3	REGEXP_REPLACE($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_PG_3	3	REGEXP_REPLACE($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_PG_3	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_PG_3($, lit, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_PG_3	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_PG_3($, lit, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_PG_3($, lit, lit)
-REGEXP_REPLACE#REGEXP_REPLACE_PG_4	4	REGEXP_REPLACE($0, 'x', 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
-REGEXP_REPLACE#REGEXP_REPLACE_PG_4	4	REGEXP_REPLACE($0, 'x', 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_PG_4	4	REGEXP_REPLACE($0, 'x', 'y', 'z')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
+REGEXP_REPLACE#REGEXP_REPLACE_PG_4	4	REGEXP_REPLACE($0, 'x', 'y', 'z')	IS NULL	opaque	not owned	refused: Unsupported function 'REGEXP_REPLACE'.	computed in Calcite
 REGEXP_REPLACE#REGEXP_REPLACE_PG_4	0		a connection's conversion				REGEXP_REPLACE#REGEXP_REPLACE_PG_4($, lit, lit, lit)
 REGEXP_REPLACE#REGEXP_REPLACE_PG_4	0		a connection's planning				=(REGEXP_REPLACE#REGEXP_REPLACE_PG_4($, lit, lit, lit), lit); REGEXP_REPLACE#REGEXP_REPLACE_PG_4($, lit, lit, lit)
 REGEXP_SUBSTR	2	REGEXP_EXTRACT($0, 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'REGEXP_EXTRACT'.	computed in Calcite
@@ -2622,8 +2622,8 @@ CONCAT_WS#CONCAT_WS_POSTGRESQL	2	CONCAT_WS($0, 'x')	comparand, a literal	opaque	
 CONCAT_WS#CONCAT_WS_POSTGRESQL	2	CONCAT_WS($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'CONCAT_WS'.	computed in Calcite
 CONCAT_WS#CONCAT_WS_POSTGRESQL	0		a connection's conversion				CONCAT_WS#CONCAT_WS_POSTGRESQL($, lit)
 CONCAT_WS#CONCAT_WS_POSTGRESQL	0		a connection's planning				=(CONCAT_WS#CONCAT_WS_POSTGRESQL($, lit), lit); CONCAT_WS#CONCAT_WS_POSTGRESQL($, lit)
-CONCAT_WS#CONCAT_WS_MSSQL	3	CONCAT_WS($0, 'x', 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'CONCAT_WS'.	computed in Calcite
-CONCAT_WS#CONCAT_WS_MSSQL	3	CONCAT_WS($0, 'x', 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'CONCAT_WS'.	computed in Calcite
+CONCAT_WS#CONCAT_WS_MSSQL	3	CONCAT_WS($0, 'x', 'y')	comparand, a literal	opaque	not owned	refused: Unsupported function 'CONCAT_WS'.	computed in Calcite
+CONCAT_WS#CONCAT_WS_MSSQL	3	CONCAT_WS($0, 'x', 'y')	IS NULL	opaque	not owned	refused: Unsupported function 'CONCAT_WS'.	computed in Calcite
 CONCAT_WS#CONCAT_WS_MSSQL	0		a connection's conversion				CONCAT_WS#CONCAT_WS_MSSQL($, lit, lit)
 CONCAT_WS#CONCAT_WS_MSSQL	0		a connection's planning				=(CONCAT_WS#CONCAT_WS_MSSQL($, lit, lit), lit); CONCAT_WS#CONCAT_WS_MSSQL($, lit, lit)
 CONCAT_WS#CONCAT_WS_SPARK	1	CONCAT_WS($0)	comparand, a literal	opaque	not owned	refused: Unsupported function 'CONCAT_WS'.	computed in Calcite
@@ -3815,12 +3815,12 @@ $CYCLE_PATH_CONTAINS	2	$CYCLE_PATH_CONTAINS($0, 'x')	comparand, a literal, a cal
 $CYCLE_PATH_CONTAINS	2	$CYCLE_PATH_CONTAINS($0, 'x')	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 $CYCLE_PATH_CONTAINS	0		a connection's conversion				no SQL: UnsupportedOperationException: Internal operator '$CYCLE_PATH_CONTAINS' cannot be un-parsed
 $CYCLE_PATH_CONTAINS	0		a connection's planning				
-BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	conjunct	read	proved	not asked	sent
-BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	NOT	read	proved	not asked	sent
-BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	comparand, a literal	read	proved	not asked	sent
-BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'x')), AND(>=($0, 'x'), <=($0, 'x')))	IS NULL	read	proved	not asked	sent
+BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	conjunct	read	proved	not asked	sent
+BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	NOT	read	proved	not asked	sent
+BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	comparand, a literal	read	proved	not asked	sent
+BETWEEN SYMMETRIC#DRUID_BETWEEN	3	OR(AND(>=($0, 'x'), <=($0, 'y')), AND(>=($0, 'y'), <=($0, 'x')))	IS NULL	read	proved	not asked	sent
 BETWEEN SYMMETRIC#DRUID_BETWEEN	0		a connection's conversion				OR(AND(>=($, lit), <=($, lit)), AND(>=($, lit), <=($, lit)))
-BETWEEN SYMMETRIC#DRUID_BETWEEN	0		a connection's planning				=($, lit)
+BETWEEN SYMMETRIC#DRUID_BETWEEN	0		a connection's planning				SEARCH($, lit)
 DRUID_IN	0		probe owed				no arity from 0 to 10 its count accepts
 DRUID_IN	0		a connection's conversion				not written: no arity from 0 to 10 its count accepts
 DRUID_IN	0		a connection's planning				
