@@ -219,6 +219,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
             bool Renders(RexNode node) => translator.TryTranslateProjection(CosmosProjectRule.Rendered(_convention.Container, node, fields, rexBuilder), out _, out _);
 
+            // What Calcite evaluates for every row whatever a CASE's conditions answer, and a path read as it is stored or
+            // as a type no value of it can refuse: what may be read for a row whose arm is not reached.
+            var evaluated = new HashSet<RexNode>();
+            bool Reads(RexNode node) => evaluated.Contains(node)
+                ? Renders(node)
+                : translator.Paths.TryResolvePath(node, out _)
+                    && translator.TryTranslateProjection(CosmosProjectRule.Rendered(_convention.Container, node, fields, rexBuilder), out _, out var reading)
+                    && (reading != CosmosReading.Typed || Client.CosmosJson.CanRefuse(node.getType()) == false);
+
+            for (var i = 0; i < projects.size(); i++)
+                Evaluated((RexNode)projects.get(i), evaluated);
+
             for (var i = 0; i < projects.size(); i++)
             {
                 var expression = (RexNode)projects.get(i);
@@ -235,7 +247,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 }
 
                 split.Residual.Add(i);
-                Collect(Renders, expression, split);
+                Collect(Renders, Reads, expression, split, conditional: false);
             }
 
             if (split.Residual.Count == 0)
@@ -307,8 +319,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// refusing a projection that carries variables, but the sweep is what makes the walk total
         /// rather than exhaustive over the shapes that happen to exist.
         /// </para>
+        /// <para>
+        /// <b>Only a reading that cannot fail is lifted from beneath a condition.</b> Calcite evaluates a <c>CASE</c>'s arm
+        /// only for the rows its condition admits, where a column is computed and read for every row sent, and one that
+        /// fails fails the statement: <c>MOD(n, m)</c> beneath <c>CASE WHEN m &lt;&gt; 0</c> over a zero. The arm is
+        /// computed above what it reads, its readings lifted where no value refuses them or where Calcite evaluates them
+        /// for every row as well.
+        /// </para>
         /// </remarks>
-        internal static void Collect(System.Func<RexNode, bool> renders, RexNode node, ProjectionSplit split)
+        static void Collect(System.Func<RexNode, bool> renders, System.Func<RexNode, bool> reads, RexNode node, ProjectionSplit split, bool conditional)
         {
             if (node is RexInputRef inputRef)
             {
@@ -321,7 +340,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (node is RexLiteral)
                 return;
 
-            if (renders(node))
+            if (conditional ? reads(node) : renders(node))
             {
                 if (split.Index.TryAdd(node, split.Fragments.Count))
                     split.Fragments.Add(node);
@@ -335,13 +354,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 var operands = call.getOperands();
 
                 for (var i = 0; i < operands.size(); i++)
-                    Collect(renders, (RexNode)operands.get(i), split);
+                    Collect(renders, reads, (RexNode)operands.get(i), split, conditional || i > 0 && call.getKind() == org.apache.calcite.sql.SqlKind.CASE);
 
                 return;
             }
 
             foreach (var index in InputsOf(node))
                 split.Inputs.Add(index);
+        }
+
+        /// <summary>
+        /// Adds every sub-expression Calcite evaluates for each row: all but those beneath a <c>CASE</c>'s arms and its
+        /// conditions past the first.
+        /// </summary>
+        static void Evaluated(RexNode node, HashSet<RexNode> found)
+        {
+            if (node is not RexCall call || found.Add(call) == false)
+                return;
+
+            var operands = call.getOperands();
+            for (var i = 0; i < (call.getKind() == org.apache.calcite.sql.SqlKind.CASE ? 1 : operands.size()); i++)
+                Evaluated((RexNode)operands.get(i), found);
         }
 
         /// <summary>

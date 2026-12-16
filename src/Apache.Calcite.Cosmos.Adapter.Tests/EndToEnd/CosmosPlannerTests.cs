@@ -2087,6 +2087,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// What a <c>CASE</c>'s arm computes is no column: Calcite computes it only for the rows its condition admits, and
+        /// the service for every row, failing the statement over one it cannot compute. Nor is a reading beneath an arm that
+        /// a value can refuse, unless the condition reads it too.
+        /// </summary>
+        [Fact]
+        public void AConditionsArmIsComputedAboveWhatItReads()
+        {
+            const string N = "JSON_VALUE(c.\"DOC\", '$.n' RETURNING DOUBLE)";
+            const string Kind = "JSON_VALUE(c.\"DOC\", '$.kind')";
+            string Sent(string expression) => Render(FindCosmos(PlanToAsync($"SELECT {expression} AS \"x\" FROM products AS c")));
+
+            Sent($"CASE WHEN {Kind} SIMILAR TO 'a|b' THEN SQRT({N}) ELSE 0 END")
+                .Should().Be("SELECT VALUE { \"$f0\": (IS_PRIMITIVE(c.kind) ? c.kind : null), \"$f1\": (IS_NUMBER(c.n) ? c.n : null) } FROM products c");
+            Sent($"CASE WHEN {Kind} SIMILAR TO 'a|b' THEN JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) ELSE 0 END")
+                .Should().Be("SELECT VALUE { \"$f0\": (IS_PRIMITIVE(c.kind) ? c.kind : null), \"$f1\": c } FROM products c", "an INTEGER refuses a number past its range, which Calcite reads only where the arm is reached");
+            Sent($"CASE WHEN {Kind} SIMILAR TO 'a|b' AND JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) > 1 THEN JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) ELSE 0 END")
+                .Should().NotContain(": c }", "the condition reads the integer for every row");
+        }
+
+        /// <summary>
         /// The same sub-expression written twice is one column.
         /// </summary>
         /// <remarks>
