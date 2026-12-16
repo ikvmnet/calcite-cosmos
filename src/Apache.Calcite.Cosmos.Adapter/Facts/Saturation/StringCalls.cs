@@ -49,7 +49,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         /// <summary>The key of PostgreSQL's and SQL Server's <c>CONCAT</c>, which reads a null as the empty string.</summary>
         public const string ConcatFunctionWithNull = "CONCAT#CONCAT_FUNCTION_WITH_NULL";
 
-        /// <summary>The key of Oracle's two-argument <c>CONCAT</c>, which reads a null as the empty string.</summary>
+        /// <summary>The key of Oracle's two-argument <c>CONCAT</c>, which reads one null as the empty string and is null over two.</summary>
         public const string Concat2 = "CONCAT#CONCAT2";
 
         /// <summary>The key of the string <c>REVERSE</c>, apart from Spark's, which reverses an array too.</summary>

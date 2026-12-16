@@ -1135,6 +1135,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 Over("postgresql", text, ["\"\\tab\\t\"", "\"\\u00a0ab\\u00a0\""], $"CHAR_LENGTH({trim}(\"v\"))").Should().Equal(4, 4);
             foreach (var fun in new[] { "postgresql", "mssql", "oracle" })
                 Over(fun, text, ["\"abc\"", null], "CONCAT('x', \"v\")").Should().Equal("xabc", "x");
+            Over("oracle", text, ["\"abc\"", null], "CONCAT(\"v\", \"v\")").Should().Equal(new object?[] { "abcabc", null });
             Over(null, text, ["\"a\\ud83d\\ude00b\""], "CHAR_LENGTH(\"v\")").Should().Equal(4);
             Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 0 FOR 2)").Should().Equal("a");
             Over(null, text, ["\"abc\""], "SUBSTRING(\"v\" FROM 1 FOR -1)").Should().AllBeAssignableTo<Exception>();
