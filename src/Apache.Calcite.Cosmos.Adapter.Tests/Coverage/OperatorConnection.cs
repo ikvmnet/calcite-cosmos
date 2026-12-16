@@ -31,8 +31,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <summary>
     /// The shape a connection delivers each of the probe's calls as (<c>DESIGN.md</c>, <i>An operator is known by what it
     /// is</i>): the call written as SQL over the probe's row, read off a Cosmos table as a model's view reads a document,
-    /// then converted and planned by a real connection, with each function library its operator comes from, Calcite's
-    /// geography functions and the adapter's own; what conversion wrote is read off <c>Hook.CONVERTED</c>, and what planning
+    /// then converted and planned by a real connection, with each function library its operator comes from, a conformance
+    /// that checks arithmetic for a checked operator, Calcite's geography functions and the adapter's own; what conversion wrote is read off <c>Hook.CONVERTED</c>, and what planning
     /// chose off the nodes Volcano chose (<see cref="ChosenNodes"/>). The statement is explained, never run.
     /// </summary>
     /// <remarks>
@@ -77,14 +77,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         readonly Dictionary<string, int> _ordinals;
         readonly org.apache.calcite.rel.type.RelDataType _row;
 
-        OperatorConnection(string? fun, CosmosReasoning reasoning)
+        OperatorConnection(string? fun, string conformance, CosmosReasoning reasoning)
         {
             var builder = new CalciteConnectionStringBuilder
             {
                 Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",
                 Schema = "adhoc",
                 CaseSensitive = true,
-                Conformance = "LENIENT",
+                Conformance = conformance,
             };
             if (fun is not null)
                 builder.Fun = fun;
@@ -132,15 +132,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         internal sealed class Pool(CosmosReasoning reasoning) : IDisposable
         {
 
-            readonly Dictionary<string, OperatorConnection> _connections = new(StringComparer.Ordinal);
+            readonly Dictionary<(string Fun, string Conformance), OperatorConnection> _connections = [];
 
             /// <summary>The probe that writes the statements' literals.</summary>
             public OperatorProbe Probe { get; } = new();
 
+            /// <summary>
+            /// The connection an operator is delivered through: naming the library that holds it, and for an operator of a
+            /// checked kind a conformance that checks arithmetic, since under any other conversion writes the plain one.
+            /// </summary>
             OperatorConnection For(SqlOperator op)
             {
                 var fun = LibraryOf.Value.TryGetValue(op, out var library) ? library : "";
-                return _connections.TryGetValue(fun, out var open) ? open : _connections[fun] = new OperatorConnection(fun.Length == 0 ? null : fun, reasoning);
+                var conformance = op.getKind().name().StartsWith("CHECKED_", StringComparison.Ordinal) ? "BIG_QUERY" : "LENIENT";
+                return _connections.TryGetValue((fun, conformance), out var open) ? open : _connections[(fun, conformance)] = new OperatorConnection(fun.Length == 0 ? null : fun, conformance, reasoning);
             }
 
             /// <summary>Delivers a scalar call through the connection its operator's library opens.</summary>

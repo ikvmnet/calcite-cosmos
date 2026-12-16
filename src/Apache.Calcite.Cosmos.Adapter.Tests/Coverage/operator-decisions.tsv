@@ -105,10 +105,10 @@ EXTEND	0		a connection's planning
 /#DIVIDE	2	/($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 /#DIVIDE	0		a connection's conversion				/#DIVIDE($, lit)
 /#DIVIDE	0		a connection's planning				/#DIVIDE($, lit); =(/#DIVIDE($, lit), lit)
-/#CHECKED_DIVIDE	2	/($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
-/#CHECKED_DIVIDE	2	/($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
-/#CHECKED_DIVIDE	0		a connection's conversion				/#DIVIDE($, lit)
-/#CHECKED_DIVIDE	0		a connection's planning				/#DIVIDE($, lit); =(/#DIVIDE($, lit), lit)
+/#CHECKED_DIVIDE	2	/($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '/'.	computed in Calcite
+/#CHECKED_DIVIDE	2	/($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '/'.	computed in Calcite
+/#CHECKED_DIVIDE	0		a connection's conversion				/#CHECKED_DIVIDE($, lit)
+/#CHECKED_DIVIDE	0		a connection's planning				/#CHECKED_DIVIDE($, lit); =(/#CHECKED_DIVIDE($, lit), lit)
 %	2	MOD($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
 %	2	MOD($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 %	0		a connection's conversion				MOD($, lit)
@@ -232,18 +232,18 @@ SEARCH	0		a connection's planning				SEARCH($, lit)
 -#MINUS	2	-($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 -#MINUS	0		a connection's conversion				-#MINUS($, lit)
 -#MINUS	0		a connection's planning				-#MINUS($, lit); =(-#MINUS($, lit), lit)
--#CHECKED_MINUS	2	-($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
--#CHECKED_MINUS	2	-($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
--#CHECKED_MINUS	0		a connection's conversion				-#MINUS($, lit)
--#CHECKED_MINUS	0		a connection's planning				-#MINUS($, lit); =(-#MINUS($, lit), lit)
+-#CHECKED_MINUS	2	-($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
+-#CHECKED_MINUS	2	-($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
+-#CHECKED_MINUS	0		a connection's conversion				-#CHECKED_MINUS($, lit)
+-#CHECKED_MINUS	0		a connection's planning				-#CHECKED_MINUS($, lit); =(-#CHECKED_MINUS($, lit), lit)
 -#UNARY_MINUS	1	-($3)	comparand, a literal	opaque	not owned	written	written by the translator
 -#UNARY_MINUS	1	-($3)	IS NULL	opaque	not owned	written	written by the translator
 -#UNARY_MINUS	0		a connection's conversion				-#UNARY_MINUS($)
 -#UNARY_MINUS	0		a connection's planning				-#UNARY_MINUS($); =(-#UNARY_MINUS($), lit)
--#CHECKED_UNARY_MINUS	1	-($3)	comparand, a literal	opaque	not owned	written	written by the translator
--#CHECKED_UNARY_MINUS	1	-($3)	IS NULL	opaque	not owned	written	written by the translator
--#CHECKED_UNARY_MINUS	0		a connection's conversion				-#UNARY_MINUS($)
--#CHECKED_UNARY_MINUS	0		a connection's planning				-#UNARY_MINUS($); =(-#UNARY_MINUS($), lit)
+-#CHECKED_UNARY_MINUS	1	-($3)	comparand, a literal	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
+-#CHECKED_UNARY_MINUS	1	-($3)	IS NULL	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
+-#CHECKED_UNARY_MINUS	0		a connection's conversion				-#CHECKED_UNARY_MINUS($)
+-#CHECKED_UNARY_MINUS	0		a connection's planning				-#CHECKED_UNARY_MINUS($); =(-#CHECKED_UNARY_MINUS($), lit)
 -#MINUS_DATE	2	-($8, $8)	IS NULL	opaque	not owned	written	written by the translator
 -#MINUS_DATE	0		a connection's conversion				-#MINUS_DATE($, $)
 -#MINUS_DATE	0		a connection's planning				-#MINUS_DATE($, $)
@@ -251,10 +251,10 @@ SEARCH	0		a connection's planning				SEARCH($, lit)
 *#MULTIPLY	2	*($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 *#MULTIPLY	0		a connection's conversion				*#MULTIPLY($, lit)
 *#MULTIPLY	0		a connection's planning				*#MULTIPLY($, lit); =(*#MULTIPLY($, lit), lit)
-*#CHECKED_MULTIPLY	2	*($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
-*#CHECKED_MULTIPLY	2	*($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
-*#CHECKED_MULTIPLY	0		a connection's conversion				*#MULTIPLY($, lit)
-*#CHECKED_MULTIPLY	0		a connection's planning				*#MULTIPLY($, lit); =(*#MULTIPLY($, lit), lit)
+*#CHECKED_MULTIPLY	2	*($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
+*#CHECKED_MULTIPLY	2	*($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
+*#CHECKED_MULTIPLY	0		a connection's conversion				*#CHECKED_MULTIPLY($, lit)
+*#CHECKED_MULTIPLY	0		a connection's planning				*#CHECKED_MULTIPLY($, lit); =(*#CHECKED_MULTIPLY($, lit), lit)
 <>	2	<>($0, 'x')	conjunct	read	proved	not asked	sent
 <>	2	<>($0, 'x')	NOT	read	proved	not asked	sent
 <>	2	<>($0, 'x')	comparand, a literal	read	proved	not asked	sent
@@ -271,10 +271,10 @@ OR	0		a connection's planning				no call
 +#PLUS	2	+($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 +#PLUS	0		a connection's conversion				+#PLUS($, lit)
 +#PLUS	0		a connection's planning				+#PLUS($, lit); =(+#PLUS($, lit), lit)
-+#CHECKED_PLUS	2	+($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
-+#CHECKED_PLUS	2	+($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
-+#CHECKED_PLUS	0		a connection's conversion				+#PLUS($, lit)
-+#CHECKED_PLUS	0		a connection's planning				+#PLUS($, lit); =(+#PLUS($, lit), lit)
++#CHECKED_PLUS	2	+($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '+'.	computed in Calcite
++#CHECKED_PLUS	2	+($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '+'.	computed in Calcite
++#CHECKED_PLUS	0		a connection's conversion				+#CHECKED_PLUS($, lit)
++#CHECKED_PLUS	0		a connection's planning				+#CHECKED_PLUS($, lit); =(+#CHECKED_PLUS($, lit), lit)
 +#DATETIME_PLUS	0		probe owed				an operand of a family the probe holds no value of: DATETIME_INTERVAL
 +#DATETIME_PLUS	0		a connection's conversion				not written: an operand of a family the probe holds no value of: DATETIME_INTERVAL
 +#DATETIME_PLUS	0		a connection's planning				
@@ -2705,7 +2705,7 @@ ARRAY_SIZE	1	ARRAY_SIZE($9)	comparand, a literal	opaque	not owned	refused: Unsup
 ARRAY_SIZE	1	ARRAY_SIZE($9)	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY_SIZE'.	computed in Calcite
 ARRAY_SIZE	0		a connection's conversion				ARRAY_SIZE($)
 ARRAY_SIZE	0		a connection's planning				=(ARRAY_SIZE($), lit); ARRAY_SIZE($)
-ARRAY_SLICE	3	ARRAY_SLICE($9, $3, 2)	IS NULL	opaque	not owned	written	written by the translator
+ARRAY_SLICE	3	ARRAY_SLICE($9, $3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY_SLICE'.	computed in Calcite
 ARRAY_SLICE	0		a connection's conversion				ARRAY_SLICE($, $, lit)
 ARRAY_SLICE	0		a connection's planning				ARRAY_SLICE($, $, lit)
 ARRAY_UNION	2	ARRAY_UNION($9, ARRAY('x'))	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY'.	computed in Calcite

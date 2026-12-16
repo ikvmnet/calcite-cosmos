@@ -43,8 +43,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// What the probe places is what Calcite's own conversion hands the adapter, read off a connection rather than built
         /// by hand: the convertlet table writes <c>COALESCE</c>, <c>NVL</c> and <c>NULLIF</c> as a <c>CASE</c> and <c>INSTR</c>
         /// as <c>POSITION</c>; the aggregate conversion writes <c>COUNTIF</c> as a <c>COUNT</c> filtered by the <c>IS TRUE</c>
-        /// of its operand; planning writes <c>AVG</c> as a quotient of <c>$SUM0</c> and <c>COUNT</c>; and <c>UPPER</c>
-        /// reaches it as itself, which is the call placed.
+        /// of its operand; planning writes <c>AVG</c> as a quotient of <c>$SUM0</c> and <c>COUNT</c>; <c>UPPER</c>
+        /// reaches it as itself, which is the call placed; and so do the checked operators, each through a conformance that
+        /// checks arithmetic.
         /// </summary>
         [Fact]
         public void AConnectionDeliversWhatCalcitesConversionWrites()
@@ -57,6 +58,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             deliveries["AVG"].Should().OnlyContain(d => d.Converted == "AVG($)" && d.Planned.Contains("$SUM0($)", StringComparison.Ordinal) && d.Planned.Contains("COUNT($)", StringComparison.Ordinal));
             deliveries["UPPER"][0].Cell("UPPER").Should().Be(OperatorDelivery.Itself);
             deliveries["UPPER"][0].Delivered!.ToString().Should().Be("UPPER($0)");
+            foreach (var key in new[] { "+#CHECKED_PLUS", "-#CHECKED_MINUS", "-#CHECKED_UNARY_MINUS", "*#CHECKED_MULTIPLY", "/#CHECKED_DIVIDE" })
+                deliveries[key][0].Cell(key).Should().Be(OperatorDelivery.Itself, key);
         }
 
         /// <summary>

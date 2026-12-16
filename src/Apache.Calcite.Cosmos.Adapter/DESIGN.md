@@ -8192,8 +8192,8 @@ what reaches a rule: conversion rewrites many operators through its convertlet t
 and `INSTR` into `POSITION`; its aggregate conversion reads `COUNTIF` as a `COUNT` filtered by the `IS TRUE` of its
 operand; and the planner rewrites what conversion wrote, `AVG` into a quotient of `$SUM0` and `COUNT` among them. So
 each call the probe places is written as SQL over the probe's row, read off a Cosmos table as a model's view reads a
-document, with the function library its operator comes from, and explained, never run, through a real connection. A call
-that answers a boolean is the statement's condition; any other is projected and compared with a literal of its type that
+document, with the function library its operator comes from and, for a checked operator, a conformance that checks
+arithmetic, and explained, never run, through a real connection. A call that answers a boolean is the statement's condition; any other is projected and compared with a literal of its type that
 none of the probe's own literals is, so that no comparison folds against an operand. What conversion wrote is read off
 `Hook.CONVERTED` and read back over the probe's row, and that is the call the completeness probe places; a call no
 connection delivers, which conversion folds into a field or a literal or refuses, is placed as built and marked so, and
