@@ -829,8 +829,8 @@ is not offered, and one thing that cannot be fixed here at all.
 What is left to map is a data file, not a list kept here. `Sql/cosmos-functions.tsv` is the list of functions and
 operators Cosmos publishes, and `Sql/operator-crossing.tsv` has a row for each Cosmos form that could stand for an
 operator Calcite computes in process, with where a review found it holds over only part of what the operator takes and
-the pull request that measures it, or one row saying the service has none (`DESIGN.md`, *An operator is known by what it
-is, and what Cosmos offers for it*). A function the service has and Calcite has no expression for says so in its own
+the pull request that measures it, or one row saying that neither a rule nor a review found one (`DESIGN.md`, *An
+operator is known by what it is, and what Cosmos offers for it*). A function the service has and Calcite has no expression for says so in its own
 row. No row is a measurement, and nothing is built from one before the service's side is measured: a native spelling
 that looks cheaper often is not, as `IN` and `BETWEEN` show under *Clause-level*. Three things need more than their rows
 say.

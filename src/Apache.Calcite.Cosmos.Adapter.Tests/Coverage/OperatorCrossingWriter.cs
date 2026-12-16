@@ -158,6 +158,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlLibraryOperators.ARRAY"], Shape, "[array]", "[$0, $1]", "PR 7", Review),
 
             // What a review of the published list finds a form for.
+            new(["LOG2"], Shape, "LOG", "LOG($0, 2)", "PR 7", Review),
+            new(["SPACE"], Shape, "REPLICATE", "REPLICATE(' ', $0)", "PR 7", Review),
+            new(["@SqlStdOperatorTable.POSIX_REGEX_CASE_SENSITIVE"], Shape, "REGEXMATCH", "REGEXMATCH($0, $1)", "PR 7", Review, Dialect),
+            new(["@SqlStdOperatorTable.POSIX_REGEX_CASE_INSENSITIVE"], Shape, "REGEXMATCH", "REGEXMATCH($0, $1, 'i')", "PR 7", Review, Dialect),
+            new(["@SqlStdOperatorTable.NEGATED_POSIX_REGEX_CASE_SENSITIVE"], Shape, "NOT, REGEXMATCH", "NOT(REGEXMATCH($0, $1))", "PR 7", Review, Dialect),
+            new(["@SqlStdOperatorTable.NEGATED_POSIX_REGEX_CASE_INSENSITIVE"], Shape, "NOT, REGEXMATCH", "NOT(REGEXMATCH($0, $1, 'i'))", "PR 7", Review, Dialect),
             new(["RLIKE", "REGEXP", "REGEXP_LIKE"], Shape, "REGEXMATCH", "", "PR 7", Review),
             new(["@SqlStdOperatorTable.PLUS"], Shape, "INTADD", "INTADD($0, $1)", "PR 7", Review, Wraps),
             new(["@SqlStdOperatorTable.MINUS"], Shape, "INTSUB", "INTSUB($0, $1)", "PR 7", Review, Wraps),
@@ -214,6 +220,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             // The geography functions the service computes as GeoJSON.
             new(["CLR_ST_GEOG_AREA"], Rename, "ST_AREA", "", "PR 6", Review),
+            new(["CLR_ST_GEOG_CONTAINS"], Shape, "ST_WITHIN", "ST_WITHIN($1, $0)", "PR 7", Review),
+            new(["CLR_ST_GEOG_DISJOINT"], Shape, "NOT, ST_INTERSECTS", "NOT(ST_INTERSECTS($0, $1))", "PR 7", Review),
             new(["CLR_ST_GEOG_X"], Shape, ".property, [index]", "$0.coordinates[0]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
             new(["CLR_ST_GEOG_Y"], Shape, ".property, [index]", "$0.coordinates[1]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
             new(["CLR_ST_GEOG_Z"], Shape, ".property, [index]", "$0.coordinates[2]", "PR 7", Review, "only where $0 is a point of three ordinates: the package answers NaN for a point of two, and the first coordinate's third for any other shape"),
@@ -491,10 +499,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             (Enumeration, new[] { "ARRAY_AGG", "COLLECT", "LISTAGG", "STRING_AGG" }),
             (Enumeration, new[]
             {
-                "LPAD", "RPAD", "INITCAP", "SPACE", "ASCII", "CHR", "TRANSLATE3", "SOUNDEX", "DIFFERENCE", "LEVENSHTEIN", "STRCMP", "FIND_IN_SET",
+                "LPAD", "RPAD", "INITCAP", "ASCII", "CHR", "TRANSLATE3", "SOUNDEX", "DIFFERENCE", "LEVENSHTEIN", "STRCMP", "FIND_IN_SET",
                 "SPLIT_PART", "PARSE_URL", "URL_ENCODE", "URL_DECODE", "FORMAT_NUMBER", "TO_CHAR", "MD5", "SHA1", "SHA256", "SHA512", "CRC32",
                 "COMPRESS", "BASE64", "TO_BASE64", "FROM_BASE64", "TO_BASE32", "FROM_BASE32", "HEX", "TO_HEX", "FROM_HEX", "CODE_POINTS_TO_STRING",
-                "TO_CODE_POINTS", "CBRT", "FACTORIAL", "HYPOT", "LOG2", "LOG1P", "BIT_COUNT", "BIT_GET", "GETBIT", "SINH", "COSH", "TANH", "ASINH",
+                "TO_CODE_POINTS", "CBRT", "FACTORIAL", "HYPOT", "LOG1P", "BIT_COUNT", "BIT_GET", "GETBIT", "SINH", "COSH", "TANH", "ASINH",
                 "ACOSH", "ATANH", "SEC", "CSC", "COTH", "SECH", "CSCH", "SIND", "COSD", "TAND", "ASIND", "ACOSD", "ATAND", "ARRAY_POSITION",
                 "ARRAY_REVERSE", "ARRAY_DISTINCT", "ARRAY_EXCEPT", "ARRAY_MAX", "ARRAY_MIN", "ARRAY_APPEND", "ARRAY_PREPEND", "ARRAY_REMOVE",
                 "ARRAY_REPEAT", "ARRAY_INSERT", "ARRAY_COMPACT", "ARRAYS_ZIP", "SORT_ARRAY", "JSON_SET", "JSON_INSERT", "JSON_REMOVE", "JSON_REPLACE",

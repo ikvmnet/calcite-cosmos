@@ -147,7 +147,7 @@ CLR_ST_GEOG_BUFFER	none	Calcite's alone: no Cosmos form
 CLR_ST_GEOG_CENTROID	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_CLOSESTCOORDINATE	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_CLOSESTPOINT	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_CONTAINS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_CONTAINS	shape	Calcite's, the emulator's and the probe account's rows of ST_WITHIN	PR 7
 CLR_ST_GEOG_CONVEXHULL	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_COORDDIM	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_COVEREDBY	none	Calcite's alone: no Cosmos form	
@@ -155,7 +155,7 @@ CLR_ST_GEOG_COVERS	none	Calcite's alone: no Cosmos form
 CLR_ST_GEOG_DENSIFY	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_DIFFERENCE	none	Calcite's alone: no Cosmos form	
 CLR_ST_GEOG_DIMENSION	none	Calcite's alone: no Cosmos form	
-CLR_ST_GEOG_DISJOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_DISJOINT	shape	Calcite's, the emulator's and the probe account's rows of NOT, ST_INTERSECTS	PR 7
 CLR_ST_GEOG_DISTANCE	rename	Calcite's, the emulator's and the probe account's rows of ST_DISTANCE	PR 6
 CLR_ST_GEOG_DWITHIN	shape	Calcite's, the emulator's and the probe account's rows of <=, ST_DISTANCE	PR 6
 CLR_ST_GEOG_ENDPOINT	none	Calcite's alone: no Cosmos form	
@@ -455,7 +455,7 @@ LOG#LOG_MYSQL	shape	Calcite's, the emulator's and the probe account's rows of LO
 LOG#LOG_POSTGRES	shape	Calcite's, the emulator's and the probe account's rows of LOG	PR 7
 LOG10	rename	Calcite's, the emulator's and the probe account's rows of LOG10	PR 6
 LOG1P	none	Calcite's alone: no Cosmos form	
-LOG2	none	Calcite's alone: no Cosmos form	
+LOG2	shape	Calcite's, the emulator's and the probe account's rows of LOG	PR 7
 LOGICAL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MIN	PR 12
 LOGICAL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MAX	PR 12
 LOWER	rename	Calcite's, the emulator's and the probe account's rows of LOWER	PR 6
@@ -487,8 +487,8 @@ MULTISET INTERSECT ALL	none	Calcite's alone: no Cosmos form
 MULTISET INTERSECT DISTINCT	none	Calcite's alone: no Cosmos form	
 MULTISET UNION ALL	none	Calcite's alone: no Cosmos form	
 MULTISET UNION DISTINCT	none	Calcite's alone: no Cosmos form	
-NEGATED POSIX REGEX CASE INSENSITIVE	none	Calcite's alone: no Cosmos form	
-NEGATED POSIX REGEX CASE SENSITIVE	none	Calcite's alone: no Cosmos form	
+NEGATED POSIX REGEX CASE INSENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of NOT, REGEXMATCH	PR 7
+NEGATED POSIX REGEX CASE SENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of NOT, REGEXMATCH	PR 7
 NEXT_VALUE	none	Calcite's alone: no Cosmos form	
 NOT	rename	Calcite's, the emulator's and the probe account's rows of NOT	PR 6
 NOT BETWEEN ASYMMETRIC	shape	Calcite's, the emulator's and the probe account's rows of BETWEEN, NOT	PR 7
@@ -514,8 +514,8 @@ PERCENTILE_DISC#PERCENTILE_DISC	none	Calcite's alone: no Cosmos form
 PERCENTILE_DISC#PERCENTILE_DISC2	none	Calcite's alone: no Cosmos form	
 PI	rename	Calcite's, the emulator's and the probe account's rows of PI	PR 6
 POSITION	shape	Calcite's, the emulator's and the probe account's rows of +, INDEX_OF	PR 7
-POSIX REGEX CASE INSENSITIVE	none	Calcite's alone: no Cosmos form	
-POSIX REGEX CASE SENSITIVE	none	Calcite's alone: no Cosmos form	
+POSIX REGEX CASE INSENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+POSIX REGEX CASE SENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
 POW	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
 POWER#POWER	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
 POWER#POWER_PG	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
@@ -581,7 +581,7 @@ SOME	rename, rewrite	Calcite's, the emulator's and the probe account's rows of I
 SORT_ARRAY	none	Calcite's alone: no Cosmos form	
 SOUNDEX#SOUNDEX	none	Calcite's alone: no Cosmos form	
 SOUNDEX#SOUNDEX_SPARK	none	Calcite's alone: no Cosmos form	
-SPACE	none	Calcite's alone: no Cosmos form	
+SPACE	shape	Calcite's, the emulator's and the probe account's rows of REPLICATE	PR 7
 SPLIT	shape	Calcite's, the emulator's and the probe account's rows of STRINGSPLIT	PR 7
 SPLIT_PART	none	Calcite's alone: no Cosmos form	
 SQRT	rename	Calcite's, the emulator's and the probe account's rows of SQRT	PR 6

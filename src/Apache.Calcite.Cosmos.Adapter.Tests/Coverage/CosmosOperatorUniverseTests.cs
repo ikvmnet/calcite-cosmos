@@ -743,6 +743,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosFunctionCrossing.CandidatesOf("ARRAY_CONCAT").Should().OnlyContain(row => row.Today == "writes (value): " + concatenated);
         }
 
+        /// <summary>
+        /// An operator one call of a published function computes has that form, though neither its name nor a shared
+        /// implementor reaches it: the base-2 logarithm, a run of spaces, the four POSIX matches, and the two geography
+        /// tests that are another's turned round or denied.
+        /// </summary>
+        [Fact]
+        public void AnOperatorOneCallComputesHasItsForm()
+        {
+            var forms = new (string Key, string Template)[]
+            {
+                ("LOG2", "LOG($0, 2)"),
+                ("SPACE", "REPLICATE(' ', $0)"),
+                ("POSIX REGEX CASE SENSITIVE", "REGEXMATCH($0, $1)"),
+                ("POSIX REGEX CASE INSENSITIVE", "REGEXMATCH($0, $1, 'i')"),
+                ("NEGATED POSIX REGEX CASE SENSITIVE", "NOT(REGEXMATCH($0, $1))"),
+                ("NEGATED POSIX REGEX CASE INSENSITIVE", "NOT(REGEXMATCH($0, $1, 'i'))"),
+                ("CLR_ST_GEOG_CONTAINS", "ST_WITHIN($1, $0)"),
+                ("CLR_ST_GEOG_DISJOINT", "NOT(ST_INTERSECTS($0, $1))"),
+            };
+
+            foreach (var (key, template) in forms)
+                CosmosFunctionCrossing.CandidatesOf(key).Should().ContainSingle("{0} has a form", key).Which.Template.Should().Be(template);
+        }
+
         /// <summary>The crossing names every operator key Calcite can compute in process, and names no key the universe does not hold.</summary>
         [Fact]
         public void EveryOperatorWithABodyHasACrossingRow()
