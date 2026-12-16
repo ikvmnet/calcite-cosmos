@@ -13074,7 +13074,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways it reads an
   entity, over a model view and over the document, its traversals over the view alone, since through the document a
   provider reads an array as JSON text, which is no collection. Its gap counts the provider's conditions that compare
-  with a cast parameter, and how many of them the rendering graph sent or was asked of. Its table,
+  with a cast parameter, how many of them the rendering graph sent or was asked to admit, and how many it weakened. Its
+  table,
   `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a decision a commit
   changes for any occurrence, what the loader dropped and the translator refused among them, shows in its diff. At the
   gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite planned on an emulator

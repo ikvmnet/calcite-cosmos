@@ -485,25 +485,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             [.. occurrences.GroupBy(o => o with { Parameterised = false }).Select(g => string.Join('\t', g.Key.Source, g.Key.Input, g.Key.Position, g.Key.Key, g.Key.Arity.ToString(CultureInfo.InvariantCulture),
                 g.Key.Depth.ToString(CultureInfo.InvariantCulture), g.Key.Decision, g.Key.Reason, g.Count().ToString(CultureInfo.InvariantCulture))).Order(StringComparer.Ordinal)];
 
-        /// <summary>The census's counts by decision and source, as a pull request's body reports them.</summary>
+        /// <summary>
+        /// The census's counts by decision and source, as a pull request's body reports them, with each source's deepest
+        /// nesting, and how many of its occurrences stayed in process because the rendering graph's run stopped at its limit.
+        /// </summary>
         public static IEnumerable<string> Counts(IEnumerable<Occurrence> occurrences)
         {
             var list = occurrences.ToList();
             foreach (var source in list.GroupBy(o => o.Source).OrderBy(g => g.Key, StringComparer.Ordinal))
                 yield return $"{source.Key}: {source.Count()} occurrences; " + string.Join(", ", source.GroupBy(o => o.Decision).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
-                    .Select(g => $"{g.Key} {g.Count()}"));
+                    .Select(g => $"{g.Key} {g.Count()}")) + $"; the deepest nested {source.Max(o => o.Depth)}; {source.Count(o => o.Reason.StartsWith("the graph: incomplete", StringComparison.Ordinal))} past the graph's limit";
         }
 
         /// <summary>
         /// The provider corpus's gap: how many of its filters' conditions compare with a parameter, every one of which the
-        /// provider casts, and how many of those the rendering graph sent or was asked of, read off the occurrences' reasons
-        /// and decisions; a condition the planner added beside them, a weakening's presence test among them, holds none.
+        /// provider casts, how many of those the rendering graph sent or was asked to admit, and how many it weakened, read off
+        /// the occurrences' reasons and decisions; a condition the planner added beside them, a weakening's presence test among them, holds none.
         /// </summary>
         public static string Gap(IEnumerable<Occurrence> occurrences)
         {
             var provider = occurrences.Where(o => o.Source == "q" && o.Position == Conjunct && o.Parameterised).ToList();
             var asked = provider.Count(o => o.Decision == Sent || o.Reason.StartsWith("the graph: ", StringComparison.Ordinal));
-            var text = new StringBuilder($"the provider corpus: {provider.Count} conditions compare with a cast parameter; {asked} of them sent by the graph or asked of it; ");
+            var text = new StringBuilder($"the provider corpus: {provider.Count} conditions compare with a cast parameter; {asked} sent by the graph or asked of it to admit, {provider.Count(o => o.Decision == Rechecked)} weakened by it; ");
             text.Append(string.Join(", ", provider.GroupBy(o => o.Decision).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}")));
             return text.ToString();
         }
