@@ -1008,8 +1008,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.FLOOR, "FLOOR"), (SqlLibraryOperators.FLOOR_BIG_QUERY, "FLOOR"), (SqlStdOperatorTable.CEIL, "CEILING"), (SqlLibraryOperators.CEIL_BIG_QUERY, "CEILING") })
                 Reason(op, function).Should().Contain("only over a number");
             Reason(SqlLibraryOperators.REVERSE_SPARK, "REVERSE").Should().Contain("only over a string");
-            Reason(SqlStdOperatorTable.LIKE, "LIKE").Should().Contain("TODO.md:772");
-            Reason(SqlStdOperatorTable.COALESCE, "??").Should().Contain("TODO.md:775");
+            Reason(SqlStdOperatorTable.LIKE, "LIKE").Should().Contain("only over a pattern that holds no [: the service reads [...] as a range of characters");
+            Reason(SqlStdOperatorTable.COALESCE, "??").Should().Contain("only where $0 is never null").And.Contain("unmeasured");
 
             // What Calcite computes where each part's form parts from it.
             static object?[] Over(string? fun, org.apache.calcite.sql.type.SqlTypeName type, string?[] values, string expression)
@@ -1307,8 +1307,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Calcite's planar <c>ST_*</c> surface, whose names the service's geodesic functions share, has no candidate: the
-        /// keys of a published name read "none" with <c>TODO.md</c>'s verdict, a different geometry under one name, as their
-        /// reason and its line as their source.
+        /// keys of a published name read "none" with a different geometry under one name as their reason and the first
+        /// enumeration's planar surface as their source.
         /// </summary>
         [Fact]
         public void APlanarSpatialKeyHasNoCandidate()
@@ -1318,26 +1318,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosFunctionCrossing.Rows.Where(row => row.Candidate != CosmosFunctionCrossing.None && Planar(row.Key)).Select(row => row.Key).Should().BeEmpty();
             var named = CosmosFunctionCrossing.Rows.Where(row => Planar(row.Key) && published.Contains(CosmosOperatorKey.NameOf(row.Key))).ToList();
             named.Select(row => row.Key).Should().BeEquivalentTo("ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN");
-            named.Should().OnlyContain(row => row.Reason.Contains("different geometry") && row.Source == "TODO.md:906");
+            named.Should().OnlyContain(row => row.Reason.Contains("different geometry") && row.Source == OperatorCrossingWriter.PlanarSurface);
         }
 
         /// <summary>
-        /// A "none" of a family <c>TODO.md</c> records as having no Cosmos form, the <c>SAFE_</c> arithmetic, the
-        /// <c>MAP_*</c> family and the planar <c>ST_*</c> surface, names its line as its source.
+        /// A "none" of a family the first enumeration found no Cosmos form for, the <c>SAFE_</c> arithmetic, the
+        /// <c>MAP_*</c> family and the planar <c>ST_*</c> surface, names the family as its source.
         /// </summary>
         [Fact]
-        public void ANoneOfAFamilyTodoRecordsNamesItsLine()
+        public void ANoneOfAFamilyWithNoCosmosFormNamesIt()
         {
-            var families = new (Func<string, bool> Holds, string Line)[]
+            var families = new (Func<string, bool> Holds, string Family)[]
             {
-                (name => name is "SAFE_ADD" or "SAFE_SUBTRACT" or "SAFE_MULTIPLY" or "SAFE_DIVIDE" or "SAFE_NEGATE", "TODO.md:905"),
-                (name => name.StartsWith("MAP_", StringComparison.Ordinal), "TODO.md:902"),
-                (name => name.StartsWith("ST_", StringComparison.Ordinal), "TODO.md:906"),
+                (name => name is "SAFE_ADD" or "SAFE_SUBTRACT" or "SAFE_MULTIPLY" or "SAFE_DIVIDE" or "SAFE_NEGATE", OperatorCrossingWriter.SafeArithmetic),
+                (name => name.StartsWith("MAP_", StringComparison.Ordinal), OperatorCrossingWriter.MapFamily),
+                (name => name.StartsWith("ST_", StringComparison.Ordinal), OperatorCrossingWriter.PlanarSurface),
             };
 
-            foreach (var (holds, line) in families)
-                CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None && holds(CosmosOperatorKey.NameOf(row.Key)) && (line != "TODO.md:906" || Planar(row.Key)))
-                    .Should().NotBeEmpty().And.OnlyContain(row => row.Source == line, "TODO.md records the family at {0}", line);
+            foreach (var (holds, family) in families)
+                CosmosFunctionCrossing.Rows.Where(row => row.Candidate == CosmosFunctionCrossing.None && holds(CosmosOperatorKey.NameOf(row.Key)) && (family != OperatorCrossingWriter.PlanarSurface || Planar(row.Key)))
+                    .Should().NotBeEmpty().And.OnlyContain(row => row.Source == family, "the first enumeration found no Cosmos form for the family");
         }
 
         /// <summary>Whether a key is of Calcite's planar <c>ST_*</c> surface: a spatial name, and not one of Calcite's own geography functions.</summary>
@@ -1346,7 +1346,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// Calcite's own geography functions, which its spatial library declares beside the planar ones under their names,
-        /// are not the planar surface: no row of theirs carries <c>TODO.md</c>'s planar verdict or line. A geography's type is
+        /// are not the planar surface: no row of theirs carries the planar verdict or source. A geography's type is
         /// the name GeoJSON gives it in capitals, which Calcite computes in process at the running build for each of GeoJSON's
         /// seven, so its candidate reads the GeoJSON object's <c>type</c>.
         /// </summary>
@@ -1356,7 +1356,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var geography = CosmosOperatorUniverse.All.Where(OperatorCrossingWriter.IsCalcitesGeography).ToList();
             geography.Select(op => op.getName()).Should().Contain(["ST_GEOMETRYTYPE", "ST_ISEMPTY"]);
             geography.SelectMany(op => CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)))
-                .Should().NotBeEmpty().And.OnlyContain(row => row.Source.Contains("TODO.md:906") == false && row.Reason.Contains("different geometry") == false);
+                .Should().NotBeEmpty().And.OnlyContain(row => row.Source.Contains(OperatorCrossingWriter.PlanarSurface) == false && row.Reason.Contains("different geometry") == false);
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(geography.Single(op => op.getName() == "ST_GEOMETRYTYPE"))).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
                 row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "UPPER($0.type)" && row.Closer == "PR 7");
 

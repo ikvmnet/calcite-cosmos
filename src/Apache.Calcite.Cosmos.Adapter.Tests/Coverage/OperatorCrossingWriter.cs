@@ -47,8 +47,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// where it applies one name to the call's own operands in order; an aggregate is asked of
     /// <c>CosmosAggregate.CanImplement</c>, grouped and not. A key whose write is wrong today has no such candidate. A key
     /// the committed crossing holds keeps its frozen cell and the candidates it gave, so only a new key is asked.</item>
-    /// <item><b>Transcribed:</b> <c>TODO.md</c>'s crossing of Calcite's operators with the published list, and the rows a
-    /// review of that list adds, each naming its line or the review.</item>
+    /// <item><b>Transcribed:</b> the rows the first enumeration of both surfaces gave, which asked the older translator for
+    /// each operator of Calcite's tables and set it beside the published list by hand, and the rows a review of that list
+    /// adds, each naming which of the two it came from.</item>
     /// <item><b>By meaning:</b> a key with a body and no candidate of its own takes the candidates of every key that shares
     /// the Java method Calcite's implementor binds, or a <c>SqlKind</c> but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, to a
     /// fixed point, each unreviewed over its own operands (<see cref="Unreviewed"/>), and so never as a rename; but not a
@@ -79,65 +80,81 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>What a review of the published list adds is sourced as.</summary>
         const string Review = "review of the published list";
 
+        /// <summary>
+        /// The source of a row the first enumeration of both surfaces gave, and of a "none" of a name it found no Cosmos form
+        /// for, which names the family too where it found none for the whole of one.
+        /// </summary>
+        const string Enumeration = "first enumeration of both surfaces";
+
+        /// <summary>The source of a "none" of <c>SAFE_</c> arithmetic.</summary>
+        internal const string SafeArithmetic = Enumeration + ": the SAFE_ arithmetic";
+
+        /// <summary>The source of a "none" of the <c>MAP_*</c> family.</summary>
+        internal const string MapFamily = Enumeration + ": the MAP_ family";
+
+        /// <summary>The source of a "none" of the planar <c>ST_*</c> surface.</summary>
+        internal const string PlanarSurface = Enumeration + ": the planar ST_ surface";
+
         /// <summary>A transcribed or reviewed row: the operators it applies to, by a name one operator carries or as <c>@Class.FIELD</c>, and what it says, a caveat in its reason.</summary>
         internal sealed record Transcribed(string[] Operators, string Candidate, string Functions, string Template, string Closer, string Source, string Reason = "");
 
-        /// <summary><c>TODO.md</c>'s crossing (lines 782 to 907), transcribed, and the rows a review of the published list adds.</summary>
+        /// <summary>The rows the first enumeration of both surfaces gave, transcribed, and the rows a review of the published list adds.</summary>
         internal static readonly Transcribed[] Transcriptions =
         [
-            // Renames, TODO.md:813-822.
-            new(["POW"], Rename, "POWER", "", "PR 6", "TODO.md:817"),
-            new(["TRUNC"], Rename, "TRUNC", "", "PR 6", "TODO.md:818"),
-            new(["STARTS_WITH", "STARTSWITH"], Rename, "STARTSWITH", "", "PR 6", "TODO.md:819"),
-            new(["ENDS_WITH", "ENDSWITH"], Rename, "ENDSWITH", "", "PR 6", "TODO.md:820"),
-            new(["ARRAY_LENGTH", "ARRAY_SIZE"], Rename, "ARRAY_LENGTH", "", "PR 6", "TODO.md:821"),
-            new(["ARRAY_CONTAINS"], Rename, "ARRAY_CONTAINS", "", "PR 6", "TODO.md:822"),
+            // Renames.
+            new(["POW"], Rename, "POWER", "", "PR 6", Enumeration),
+            new(["TRUNC"], Rename, "TRUNC", "", "PR 6", Enumeration),
+            new(["STARTS_WITH", "STARTSWITH"], Rename, "STARTSWITH", "", "PR 6", Enumeration),
+            new(["ENDS_WITH", "ENDSWITH"], Rename, "ENDSWITH", "", "PR 6", Enumeration),
+            new(["ARRAY_LENGTH", "ARRAY_SIZE"], Rename, "ARRAY_LENGTH", "", "PR 6", Enumeration),
+            new(["ARRAY_CONTAINS"], Rename, "ARRAY_CONTAINS", "", "PR 6", Enumeration),
 
-            // Shapes, TODO.md:824-839.
-            new(["CONTAINS_SUBSTR"], Shape, "CONTAINS", "CONTAINS($0, $1, true)", "PR 7", "TODO.md:829"),
-            new(["SPLIT", "STRING_TO_ARRAY"], Shape, "STRINGSPLIT", "", "PR 7", "TODO.md:830"),
-            new(["ARRAY_JOIN", "ARRAY_TO_STRING"], Shape, "STRINGJOIN", "", "PR 7", "TODO.md:831"),
-            new(["REGEXP_CONTAINS"], Shape, "REGEXMATCH", "", "PR 7", "TODO.md:832"),
-            new(["REGEXP_EXTRACT"], Shape, "REGEXEXTRACT", "", "PR 7", "TODO.md:833"),
-            new(["REGEXP_EXTRACT_ALL"], Shape, "REGEXEXTRACTALL", "", "PR 7", "TODO.md:833"),
-            new(["@SqlLibraryOperators.REGEXP_REPLACE_2", "@SqlLibraryOperators.REGEXP_REPLACE_3", "@SqlLibraryOperators.REGEXP_REPLACE_4", "@SqlLibraryOperators.REGEXP_REPLACE_5", "@SqlLibraryOperators.REGEXP_REPLACE_5_ORACLE", "@SqlLibraryOperators.REGEXP_REPLACE_6", "@SqlLibraryOperators.REGEXP_REPLACE_BIG_QUERY_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_4"], Shape, "REGEXREPLACE, REGEXREPLACEALL", "", "PR 7", "TODO.md:834"),
-            new(["SUBSTRING_INDEX"], Shape, "SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER", "", "PR 7", "TODO.md:835"),
-            new(["IS_INF", "IS_NAN"], Shape, "IS_FINITE_NUMBER", "", "PR 7", "TODO.md:836"),
-            new(["ARRAYS_OVERLAP"], Shape, "ARRAY_CONTAINS_ANY", "", "PR 7", "TODO.md:837"),
-            new(["BITAND"], Shape, "INTBITAND, &", "", "PR 7", "TODO.md:838"),
-            new(["BITOR"], Shape, "INTBITOR, |", "", "PR 7", "TODO.md:838"),
-            new(["BITXOR"], Shape, "INTBITXOR, ^", "", "PR 7", "TODO.md:838"),
-            new(["BITNOT"], Shape, "INTBITNOT", "", "PR 7", "TODO.md:838"),
-            new(["LEFTSHIFT"], Shape, "INTBITLEFTSHIFT, <<", "", "PR 7", "TODO.md:838"),
-            new(["RIGHTSHIFT"], Shape, "INTBITRIGHTSHIFT, >>, >>>", "", "PR 7", "TODO.md:838"),
-            new(["RAND", "RANDOM"], Shape, "RAND", "", "PR 7", "TODO.md:839"),
+            // Shapes.
+            new(["CONTAINS_SUBSTR"], Shape, "CONTAINS", "CONTAINS($0, $1, true)", "PR 7", Enumeration),
+            new(["SPLIT", "STRING_TO_ARRAY"], Shape, "STRINGSPLIT", "", "PR 7", Enumeration),
+            new(["ARRAY_JOIN", "ARRAY_TO_STRING"], Shape, "STRINGJOIN", "", "PR 7", Enumeration, "with two operands only: the service's STRINGJOIN takes no replacement for a null, which Calcite's third operand is"),
+            new(["REGEXP_CONTAINS"], Shape, "REGEXMATCH", "", "PR 7", Enumeration, Dialect),
+            new(["REGEXP_EXTRACT"], Shape, "REGEXEXTRACT", "", "PR 7", Enumeration, Dialect),
+            new(["REGEXP_EXTRACT_ALL"], Shape, "REGEXEXTRACTALL", "", "PR 7", Enumeration, Dialect),
+            new(["@SqlLibraryOperators.REGEXP_REPLACE_2", "@SqlLibraryOperators.REGEXP_REPLACE_3", "@SqlLibraryOperators.REGEXP_REPLACE_4", "@SqlLibraryOperators.REGEXP_REPLACE_5", "@SqlLibraryOperators.REGEXP_REPLACE_5_ORACLE", "@SqlLibraryOperators.REGEXP_REPLACE_6", "@SqlLibraryOperators.REGEXP_REPLACE_BIG_QUERY_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_4"], Shape, "REGEXREPLACE, REGEXREPLACEALL", "", "PR 7", Enumeration, "REGEXREPLACE for the first match and REGEXREPLACEALL for every one, as the occurrence operand says; " + Dialect),
+            new(["SUBSTRING_INDEX"], Shape, "SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER", "", "PR 7", Enumeration, "only at a count of 1 or -1, whose sign picks the pair"),
+            new(["IS_INF"], Shape, "IS_FINITE_NUMBER", "", "PR 7", Enumeration, "as its negation, over a number"),
+            new(["IS_NAN"], Shape, "IS_FINITE_NUMBER", "", "PR 7", Enumeration, "as its negation, with a type test beside it"),
+            new(["ARRAYS_OVERLAP"], Shape, "ARRAY_CONTAINS_ANY", "", "PR 7", Enumeration, "only where the second array's elements are written out: ARRAY_CONTAINS_ANY takes loose values rather than an array"),
+            new(["BITAND"], Shape, "INTBITAND, &", "", "PR 7", Enumeration),
+            new(["BITOR"], Shape, "INTBITOR, |", "", "PR 7", Enumeration),
+            new(["BITXOR"], Shape, "INTBITXOR, ^", "", "PR 7", Enumeration),
+            new(["BITNOT"], Shape, "INTBITNOT", "", "PR 7", Enumeration),
+            new(["LEFTSHIFT"], Shape, "INTBITLEFTSHIFT, <<", "", "PR 7", Enumeration),
+            new(["RIGHTSHIFT"], Shape, "INTBITRIGHTSHIFT, >>, >>>", "", "PR 7", Enumeration),
+            new(["RAND", "RANDOM"], Shape, "RAND", "", "PR 7", Enumeration, "only where a plan may draw it at the service: it is not deterministic, so a push moves where its value is drawn"),
 
-            // Over a declared stored form, TODO.md:841-856.
-            new(["@SqlStdOperatorTable.EXTRACT", "DATE_PART", "DATEPART", "YEAR", "MONTH", "DAYOFMONTH", "HOUR", "MINUTE", "SECOND", "QUARTER", "WEEK", "DAYOFYEAR"], StoredFormRewrite, "DATETIMEPART", "", "PR 8", "TODO.md:849"),
-            new(["TIMESTAMPADD", "@SqlLibraryOperators.DATE_ADD", "@SqlLibraryOperators.DATE_ADD_SPARK", "DATETIME_ADD", "DATEADD", "TIMESTAMP_ADD", "@SqlLibraryOperators.DATE_SUB", "@SqlLibraryOperators.DATE_SUB_SPARK", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD", "", "PR 8", "TODO.md:850"),
-            new(["TIMESTAMPDIFF", "DATE_DIFF", "DATETIME_DIFF", "DATEDIFF"], StoredFormRewrite, "DATETIMEDIFF", "", "PR 8", "TODO.md:851"),
-            new(["@SqlStdOperatorTable.FLOOR", "@SqlLibraryOperators.FLOOR_BIG_QUERY", "DATE_TRUNC", "TIMESTAMP_TRUNC", "DATETIME_TRUNC"], StoredFormRewrite, "DATETIMEBIN", "", "PR 8", "TODO.md:852"),
-            new(["UNIX_MILLIS", "UNIX_SECONDS"], StoredFormRewrite, "DATETIMETOTIMESTAMP", "", "PR 8", "TODO.md:853"),
-            new(["TIMESTAMP_MILLIS", "TIMESTAMP_SECONDS"], StoredFormRewrite, "TIMESTAMPTODATETIME", "", "PR 8", "TODO.md:854"),
-            new(["CURRENT_TIMESTAMP", "LOCALTIMESTAMP", "CURRENT_DATE", "CURRENT_DATETIME"], StoredFormRewrite, "GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC", "", "PR 8", "TODO.md:855"),
-            new(["DATETIME"], StoredFormRewrite, "DATETIMEFROMPARTS", "", "PR 8", "TODO.md:856"),
+            // Over a declared stored form.
+            new(["@SqlStdOperatorTable.EXTRACT", "DATE_PART", "DATEPART", "YEAR", "MONTH", "DAYOFMONTH", "HOUR", "MINUTE", "SECOND", "QUARTER", "WEEK", "DAYOFYEAR"], StoredFormRewrite, "DATETIMEPART", "", "PR 8", Enumeration),
+            new(["TIMESTAMPADD", "@SqlLibraryOperators.DATE_ADD", "@SqlLibraryOperators.DATE_ADD_SPARK", "DATETIME_ADD", "DATEADD", "TIMESTAMP_ADD", "@SqlLibraryOperators.DATE_SUB", "@SqlLibraryOperators.DATE_SUB_SPARK", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD", "", "PR 8", Enumeration),
+            new(["TIMESTAMPDIFF", "DATE_DIFF", "DATETIME_DIFF", "DATEDIFF"], StoredFormRewrite, "DATETIMEDIFF", "", "PR 8", Enumeration),
+            new(["@SqlStdOperatorTable.FLOOR", "@SqlLibraryOperators.FLOOR_BIG_QUERY", "DATE_TRUNC", "TIMESTAMP_TRUNC", "DATETIME_TRUNC"], StoredFormRewrite, "DATETIMEBIN", "", "PR 8", Enumeration),
+            new(["UNIX_MILLIS", "UNIX_SECONDS"], StoredFormRewrite, "DATETIMETOTIMESTAMP", "", "PR 8", Enumeration),
+            new(["TIMESTAMP_MILLIS", "TIMESTAMP_SECONDS"], StoredFormRewrite, "TIMESTAMPTODATETIME", "", "PR 8", Enumeration),
+            new(["CURRENT_TIMESTAMP", "LOCALTIMESTAMP", "CURRENT_DATE", "CURRENT_DATETIME"], StoredFormRewrite, "GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC", "", "PR 8", Enumeration, "GETCURRENTDATETIMESTATIC where a statement wants one reading for every row"),
+            new(["DATETIME"], StoredFormRewrite, "DATETIMEFROMPARTS", "", "PR 8", Enumeration),
 
             // The datetime arithmetic, which the service's + and - do not compute, by the review.
             new(["@SqlStdOperatorTable.MINUS_DATE"], StoredFormRewrite, "DATETIMEDIFF", "-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)", "PR 8", Review),
             new(["@SqlInternalOperators.MINUS_DATE2"], StoredFormRewrite, "DATETIMEADD", "-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)", "PR 8", Review),
             new(["@SqlStdOperatorTable.DATETIME_PLUS"], StoredFormRewrite, "DATETIMEADD", "+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)", "PR 8", Review),
 
-            // Aggregates written in the service's five, TODO.md:862-872, and BOOLAND_AGG and BOOLOR_AGG, which it predates, by the review.
-            new(["COUNTIF"], Rewrite, "SUM, IIF", "SUM(IIF($0, 1, 0))", "PR 12", "TODO.md:868"),
-            new(["EVERY", "BOOL_AND", "LOGICAL_AND"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", "TODO.md:869"),
-            new(["SOME", "BOOL_OR", "LOGICAL_OR"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", "TODO.md:870"),
-            new(["BOOLAND_AGG"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Review),
-            new(["BOOLOR_AGG"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Review),
-            new(["VAR_POP", "VAR_SAMP", "STDDEV_POP", "STDDEV_SAMP"], Rewrite, "SUM, COUNT, *", "SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan", "PR 12", "TODO.md:871"),
-            new(["ANY_VALUE"], Rewrite, "MIN, MAX", "MIN($0)", "PR 12", "TODO.md:872"),
+            // Aggregates written in the service's five, and BOOLAND_AGG and BOOLOR_AGG, which the enumeration predates, by the review.
+            new(["COUNTIF"], Rewrite, "SUM, IIF", "SUM(IIF($0, 1, 0))", "PR 12", Enumeration),
+            new(["EVERY", "BOOL_AND", "LOGICAL_AND"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Enumeration, NoNull),
+            new(["SOME", "BOOL_OR", "LOGICAL_OR"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Enumeration, NoNull),
+            new(["BOOLAND_AGG"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Review, NoNull),
+            new(["BOOLOR_AGG"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Review, NoNull),
+            new(["VAR_POP", "VAR_SAMP", "STDDEV_POP", "STDDEV_SAMP"], Rewrite, "SUM, COUNT, *", "SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan", "PR 12", Enumeration),
+            new(["ANY_VALUE"], Rewrite, "MIN, MAX", "MIN($0)", "PR 12", Enumeration),
 
-            // An array literal, written as JSON, TODO.md:877-881.
-            new(["@SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR"], Shape, "[array]", "[$0, $1]", "PR 7", "TODO.md:877"),
+            // An array literal, written as JSON.
+            new(["@SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR"], Shape, "[array]", "[$0, $1]", "PR 7", Enumeration),
             new(["@SqlLibraryOperators.ARRAY"], Shape, "[array]", "[$0, $1]", "PR 7", Review),
 
             // What a review of the published list finds a form for.
@@ -149,7 +166,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 "only where the divisor is not -1 under the least value: Calcite raises there"),
             new(["@SqlStdOperatorTable.MOD"], Shape, "%", "%($0, $1)", "PR 6", Review),
             new(["@SqlStdOperatorTable.MOD"], Shape, "INTMOD", "INTMOD($0, $1)", "PR 7", Review),
-            new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review, "only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured (TODO.md:775)"),
+            new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review, "only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured"),
             new(["@SqlStdOperatorTable.CASE"], Shape, "?:", "?:($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.CASE"], Shape, "IIF", "IIF($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
@@ -164,8 +181,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["STRPOS", "INSTR"], Shape, "INDEX_OF, +", "+(INDEX_OF($0, $1), 1)", "PR 7", Review, "two operands only, the string first: Calcite converts a call to POSITION, its operands swapped, before Rex"),
             new(["REPEAT"], Rename, "REPLICATE", "", "PR 6", Review),
             new(["@SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR", "JSON_OBJECT"], Shape, "{object}", "{$0: $1}", "PR 7", Review),
-            new(["@SqlStdOperatorTable.BETWEEN"], Shape, "BETWEEN", "BETWEEN($0, $1, $2)", "PR 7", "TODO.md:1327"),
-            new(["@SqlStdOperatorTable.NOT_BETWEEN"], Shape, "NOT, BETWEEN", "NOT(BETWEEN($0, $1, $2))", "PR 7", "TODO.md:1327"),
+            new(["@SqlStdOperatorTable.BETWEEN"], Shape, "BETWEEN", "BETWEEN($0, $1, $2)", "PR 7", Enumeration),
+            new(["@SqlStdOperatorTable.NOT_BETWEEN"], Shape, "NOT, BETWEEN", "NOT(BETWEEN($0, $1, $2))", "PR 7", Enumeration),
             new(["@SqlStdOperatorTable.DOT"], Shape, ".property", "$0.$1", "PR 6", Review),
             new(["JSON_EXISTS"], Shape, "IS_DEFINED", "JSON_EXISTS($0, 'strict $.p') -> IS_DEFINED($0.p)", "PR 7", Review, "in strict mode only: a lax path unwraps an array on its way, which IS_DEFINED does not"),
             new(["IS NOT DISTINCT FROM"], Shape, "=", "=($0, $1)", "PR 7", Review, "the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined"),
@@ -187,7 +204,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.CHECKED_MINUS", "@SqlStdOperatorTable.CHECKED_UNARY_MINUS"], Rename, "-", "", "PR 6", Review, Raises),
             new(["@SqlStdOperatorTable.CHECKED_MULTIPLY"], Rename, "*", "", "PR 6", Review, Raises),
             new(["@SqlStdOperatorTable.DIVIDE"], Rename, "/", "", "PR 6", Review, "only where an operand is not an integer: over two integers Calcite truncates"),
-            new(["@SqlStdOperatorTable.LIKE"], Rename, "LIKE", "", "PR 6", Review, "only over a pattern that holds no [: the service reads [...] as a range of characters, which SQL does not (TODO.md:772)"),
+            new(["@SqlStdOperatorTable.LIKE"], Rename, "LIKE", "", "PR 6", Review, "only over a pattern that holds no [: the service reads [...] as a range of characters, which SQL does not"),
             new(["@SqlStdOperatorTable.FLOOR", "@SqlLibraryOperators.FLOOR_BIG_QUERY"], Rename, "FLOOR", "", "PR 6", Review, "only over a number: Calcite's also rounds a datetime down to a unit"),
             new(["@SqlStdOperatorTable.CEIL", "@SqlLibraryOperators.CEIL_BIG_QUERY"], Rename, "CEILING", "", "PR 6", Review, "only over a number: Calcite's also rounds a datetime up to a unit"),
             new(["@SqlLibraryOperators.REVERSE_SPARK"], Rename, "REVERSE", "", "PR 6", Review, "only over a string: Spark's also reverses an array, which the service's does not"),
@@ -215,6 +232,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The caveat of a point written as GeoJSON.</summary>
         const string Point = "only where no operand is null: the package's point is null then, and the object is not; and where it reaches the service's spatial functions, only at a longitude within 180 degrees and a latitude within 90";
+
+        /// <summary>The caveat of a regular expression, whose dialects differ.</summary>
+        const string Dialect = "only over a pattern the service's regular expressions, PCRE with documented exceptions, read as Java's do";
+
+        /// <summary>The caveat of a boolean aggregate written as an extreme of a choice.</summary>
+        const string NoNull = "only over an operand never null or absent: the service's IIF takes its last operand there (Service.TernaryTakesThenOnTrueAlone), where Calcite's aggregate leaves the row out";
 
         /// <summary>The caveat of an element access a library item operator reads.</summary>
         const string ItemWithin = "only where $0 is an array and $1 lies within it: Calcite raises where $0 is not an array";
@@ -403,7 +426,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("SqlStdOperatorTable.DATETIME_PLUS", "the service's + takes numbers, and a datetime is stored as a string"),
             ("SqlStdOperatorTable.CHECKED_DIVIDE", "Calcite's divides integers alone and truncates, where the service's / divides in doubles"),
             .. new[] { "ST_AREA", "ST_DISTANCE", "ST_INTERSECTS", "ST_ISVALID", "ST_WITHIN" }.Select(key =>
-                (key, "Calcite's is planar and the service's geodesic, a different geometry under one name, so TODO.md finds no Cosmos form")),
+                (key, "Calcite's is planar and the service's geodesic, a different geometry under one name, so it has no Cosmos form")),
         ];
 
         /// <summary>What the review finds an operator's name's published function differs in, or <c>null</c> where it computes that function.</summary>
@@ -443,24 +466,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The rows that name a shape of several operators rather than one key.</summary>
         static readonly (string Functions, string Template, string Closer, string Source)[] CompositionRows =
         [
-            ("STRINGEQUALS", "=(LOWER($0), LOWER($1)) -> STRINGEQUALS($0, $1, true)", "PR 7", "TODO.md:885"),
-            ("ARRAY_CONTAINS_ALL", "AND(ARRAY_CONTAINS($0, $1), ARRAY_CONTAINS($0, $2)) -> ARRAY_CONTAINS_ALL($0, $1, $2)", "PR 7", "TODO.md:886"),
-            ("NUMBERBIN", "*(FLOOR(/($0, $1)), $1) -> NUMBERBIN($0, $1)", "PR 7", "TODO.md:886"),
-            ("CHOOSE", "CASE(=($0, 1), $1, =($0, 2), $2, NULL) -> CHOOSE($0, $1, $2)", "PR 7", "TODO.md:886"),
-            ("SQUARE", "POWER($0, 2) -> SQUARE($0)", "PR 7", "TODO.md:886"),
+            ("STRINGEQUALS", "=(LOWER($0), LOWER($1)) -> STRINGEQUALS($0, $1, true)", "PR 7", Enumeration),
+            ("ARRAY_CONTAINS_ALL", "AND(ARRAY_CONTAINS($0, $1), ARRAY_CONTAINS($0, $2)) -> ARRAY_CONTAINS_ALL($0, $1, $2)", "PR 7", Enumeration),
+            ("NUMBERBIN", "*(FLOOR(/($0, $1)), $1) -> NUMBERBIN($0, $1)", "PR 7", Enumeration),
+            ("CHOOSE", "CASE(=($0, 1), $1, =($0, 2), $2, NULL) -> CHOOSE($0, $1, $2)", "PR 7", Enumeration),
+            ("SQUARE", "POWER($0, 2) -> SQUARE($0)", "PR 7", Enumeration),
             ("CONTAINS", ">(POSITION($1 IN $0), 0) -> CONTAINS($0, $1)", "PR 7", Review),
             ("GETCURRENTTIMESTAMP, GETCURRENTTIMESTAMPSTATIC", "UNIX_MILLIS(CURRENT_TIMESTAMP) -> GETCURRENTTIMESTAMP()", "PR 8", Review),
-            ("GETCURRENTTICKS, GETCURRENTTICKSSTATIC", "*(UNIX_MICROS(CURRENT_TIMESTAMP), 10) -> GETCURRENTTICKS()", "PR 8", "TODO.md:887"),
-            ("DATETIMETOTICKS", "*(UNIX_MICROS($0), 10) -> DATETIMETOTICKS($0)", "PR 8", "TODO.md:887"),
-            ("TICKSTODATETIME", "TIMESTAMP_MICROS(/($0, 10)) -> TICKSTODATETIME($0)", "PR 8", "TODO.md:887"),
+            ("GETCURRENTTICKS, GETCURRENTTICKSSTATIC", "*(UNIX_MICROS(CURRENT_TIMESTAMP), 10) -> GETCURRENTTICKS()", "PR 8", Enumeration),
+            ("DATETIMETOTICKS", "*(UNIX_MICROS($0), 10) -> DATETIMETOTICKS($0)", "PR 8", Enumeration),
+            ("TICKSTODATETIME", "TIMESTAMP_MICROS(/($0, 10)) -> TICKSTODATETIME($0)", "PR 8", Enumeration),
             ("DATETIMEADD", "DATETIME_PLUS($0, *($1, INTERVAL unit)) -> DATETIMEADD(unit, $1, $0)", "PR 8", Review),
         ];
 
-        /// <summary>The names <c>TODO.md</c> records as having no Cosmos form, whose "none" rows name its line.</summary>
-        static readonly Dictionary<string, string> NoFormLines = new[]
+        /// <summary>The names the first enumeration found no Cosmos form for, and what their "none" rows give as their source.</summary>
+        static readonly Dictionary<string, string> NoFormNames = new[]
         {
-            ("TODO.md:874", new[] { "ARRAY_AGG", "COLLECT", "LISTAGG", "STRING_AGG" }),
-            ("TODO.md:892", new[]
+            (Enumeration, new[] { "ARRAY_AGG", "COLLECT", "LISTAGG", "STRING_AGG" }),
+            (Enumeration, new[]
             {
                 "LPAD", "RPAD", "INITCAP", "SPACE", "ASCII", "CHR", "TRANSLATE3", "SOUNDEX", "DIFFERENCE", "LEVENSHTEIN", "STRCMP", "FIND_IN_SET",
                 "SPLIT_PART", "PARSE_URL", "URL_ENCODE", "URL_DECODE", "FORMAT_NUMBER", "TO_CHAR", "MD5", "SHA1", "SHA256", "SHA512", "CRC32",
@@ -472,20 +495,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 "JSON_TYPE", "JSON_DEPTH", "JSON_KEYS", "JSON_LENGTH", "JSON_PRETTY", "JSON_STORAGE_SIZE", "CONVERT_TIMEZONE", "LAST_DAY", "AGE",
                 "ADD_MONTHS", "DAYNAME", "MONTHNAME",
             }),
-            ("TODO.md:905", new[] { "SAFE_ADD", "SAFE_SUBTRACT", "SAFE_MULTIPLY", "SAFE_DIVIDE", "SAFE_NEGATE" }),
-        }.SelectMany(p => p.Item2.Select(name => (Name: name, Line: p.Item1))).ToDictionary(p => p.Name, p => p.Line, StringComparer.Ordinal);
+            (SafeArithmetic, new[] { "SAFE_ADD", "SAFE_SUBTRACT", "SAFE_MULTIPLY", "SAFE_DIVIDE", "SAFE_NEGATE" }),
+        }.SelectMany(p => p.Item2.Select(name => (Name: name, Source: p.Item1))).ToDictionary(p => p.Name, p => p.Source, StringComparer.Ordinal);
 
         /// <summary>
-        /// The families <c>TODO.md</c> records as having no Cosmos form by their names' prefix: the whole <c>MAP_*</c>
+        /// The families the first enumeration found no Cosmos form for, by their names' prefix: the whole <c>MAP_*</c>
         /// family and the planar <c>ST_*</c> surface, which Calcite's own geography is not.
         /// </summary>
-        static readonly (string Prefix, string Line)[] NoFormFamilies = [("MAP_", "TODO.md:902"), ("ST_", "TODO.md:906")];
+        static readonly (string Prefix, string Source)[] NoFormFamilies = [("MAP_", MapFamily), ("ST_", PlanarSurface)];
 
-        /// <summary>The line of <c>TODO.md</c> that records an operator as having no Cosmos form, by its name or its family; none for one it does not.</summary>
-        static string? NoFormLine(SqlOperator op) =>
-            NoFormLines.TryGetValue(op.getName(), out var line)
-                ? line
-                : IsCalcitesGeography(op) ? null : NoFormFamilies.Where(f => op.getName().StartsWith(f.Prefix, StringComparison.Ordinal)).Select(f => f.Line).FirstOrDefault();
+        /// <summary>The source of the "none" of an operator the first enumeration found no Cosmos form for, by its name or its family; none for any other.</summary>
+        static string? NoFormSource(SqlOperator op) =>
+            NoFormNames.TryGetValue(op.getName(), out var source)
+                ? source
+                : IsCalcitesGeography(op) ? null : NoFormFamilies.Where(f => op.getName().StartsWith(f.Prefix, StringComparison.Ordinal)).Select(f => f.Source).FirstOrDefault();
 
         /// <summary>
         /// Whether an operator is one of Calcite's own geography functions, which its spatial library declares beside the
@@ -656,7 +679,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
-                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], delivered[op], "", NoFormLine(op) ?? "generated"));
+                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], delivered[op], "", NoFormSource(op) ?? "generated"));
             }
 
             crossing.AddRange(CompositionRows.Select(c => Caveated(new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source), null)));

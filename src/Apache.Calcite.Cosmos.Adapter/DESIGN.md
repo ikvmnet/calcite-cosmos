@@ -8157,8 +8157,9 @@ for the pull request that reads aggregates in the graph
 `OperatorCrossingWriter.WriteOperatorCrossing`). Every key Calcite can compute in process has a row, and so does every
 key any rule finds a candidate Cosmos form for: the published function, operator or keyword its name is; what the
 translator writes for it, asked of the translator through the completeness probe's sample calls, each one its operator's
-checker admits, and frozen into the `today` column, so the crossing never reads a record of later decisions; `TODO.md`'s
-crossing of the published list, transcribed; and, for a key with no candidate of its own, the candidates of a key that
+checker admits, and frozen into the `today` column, so the crossing never reads a record of later decisions; the first
+enumeration of both surfaces, which asked the translator for each operator of Calcite's tables and set it beside the
+published list by hand, transcribed; and, for a key with no candidate of its own, the candidates of a key that
 shares the method Calcite's implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over its
 own operands and so never a rename. A name gives a rename only where its operator computes the published function of
 that name: the review gives none to the period `CONTAINS`, to MATCH_RECOGNIZE's pattern alternation `|`, to `SUBSTRING`,
@@ -8174,7 +8175,8 @@ negated and case-blind pattern matches write, and the element the library's item
 Calcite raises. Their flags promise less than their names: `SAFE_OFFSET` raises at an array's length, and all four raise
 over a value that is not an array, so each element access carries those values as its caveat. A caveat is recorded where
 a review found a form holding over only part of what its operator takes, on Azure or on the emulator, and names the
-registry row or published page that records the service's side. The crossing claims nothing where it records none: where
+registry row or published page that records the service's side; one the first enumeration noted says what it noted, with
+neither. The crossing claims nothing where it records none: where
 each form holds is for the pull request that measures it to decide, by its rows. A key no rule reaches reads "none", not
 in the published list, with its latest revision. Rows that name a combination of operators rather than one,
 `STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form

@@ -97,7 +97,7 @@ GETCURRENTTIMESTAMP	function	Date and time	query/functions, 2025-11-10
 GETCURRENTTIMESTAMPSTATIC	function	Date and time	query/functions, 2025-11-10					
 TICKSTODATETIME	function	Date and time	query/functions, 2025-11-10					
 TIMESTAMPTODATETIME	function	Date and time	query/functions, 2025-11-10					
-DOCUMENTID	function	Item	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown (TODO.md:883)
+DOCUMENTID	function	Item	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
 FULLTEXTCONTAINS	function	Full text search	query/functions, 2025-11-10					
 FULLTEXTCONTAINSALL	function	Full text search	query/functions, 2025-11-10					
 FULLTEXTCONTAINSANY	function	Full text search	query/functions, 2025-11-10					
@@ -106,23 +106,23 @@ RRF	function	Full text search	query/functions, 2025-11-10
 IIF	function	Conditional	query/functions, 2025-11-10					
 IS_ARRAY	function	Type checking	query/functions, 2025-11-10					
 IS_BOOL	function	Type checking	query/functions, 2025-11-10					
-IS_DATETIME	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown (TODO.md:883)
+IS_DATETIME	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
 IS_DEFINED	function	Type checking	query/functions, 2025-11-10					
 IS_FINITE_NUMBER	function	Type checking	query/functions, 2025-11-10					
-IS_INTEGER	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown (TODO.md:883)
+IS_INTEGER	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
 IS_NULL	function	Type checking	query/functions, 2025-11-10					
 IS_NUMBER	function	Type checking	query/functions, 2025-11-10					
 IS_OBJECT	function	Type checking	query/functions, 2025-11-10					
 IS_PRIMITIVE	function	Type checking	query/functions, 2025-11-10					
 IS_STRING	function	Type checking	query/functions, 2025-11-10					
-STRINGTONULL	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown (TODO.md:883)
+STRINGTONULL	function	Type checking	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
 STRINGTONUMBER	function	Type checking	query/functions, 2025-11-10					
 STRINGTOOBJECT	function	Type checking	query/functions, 2025-11-10					
-ST_AREA	function	Spatial	query/functions, 2025-11-10					Calcite's ST_AREA is planar, a different measure under one name, and the geography package declares no geodesic area, so Calcite has no spelling for it (TODO.md:887)
+ST_AREA	function	Spatial	query/functions, 2025-11-10					Calcite's ST_AREA is planar, a different measure under one name, and the geography package declares no geodesic area, so Calcite has no spelling for it
 ST_DISTANCE	function	Spatial	query/functions, 2025-11-10					
 ST_INTERSECTS	function	Spatial	query/functions, 2025-11-10					
 ST_ISVALID	function	Spatial	query/functions, 2025-11-10					
-ST_ISVALIDDETAILED	function	Spatial	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown (TODO.md:883)
+ST_ISVALIDDETAILED	function	Spatial	query/functions, 2025-11-10					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
 ST_WITHIN	function	Spatial	query/functions, 2025-11-10					
 VECTORDISTANCE	function	Spatial	query/functions, 2025-11-10					
 <<	operator	Bitwise	query/operators, 2025-11-21					

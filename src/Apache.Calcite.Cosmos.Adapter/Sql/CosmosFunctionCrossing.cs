@@ -18,7 +18,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// reference it was read from. <c>operator-crossing.tsv</c> has a row for each candidate a key has, or one "none" row
     /// with its reason, beside the rows that name a shape of several operators (a composition), each with the pull
     /// request that measures it and where it came from. Most rows are generated (<c>OperatorCrossingWriter</c> in the
-    /// tests), the rest transcribed from <c>TODO.md</c>'s crossing and from a review of the published list.
+    /// tests), the rest transcribed from the first enumeration of both surfaces and from a review of the published list.
     /// </para>
     /// <para>
     /// <b>A candidate is only a candidate.</b> Nothing is sent on this table: whether a form is ever sent stays the
@@ -76,7 +76,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <param name="Today">What the older translator answered for the key when the crossing was generated, frozen.</param>
         /// <param name="Delivered">The shape a connection delivers the key as, which the completeness probe records.</param>
         /// <param name="Closer">The pull request that measures the candidate; empty for a "none" row.</param>
-        /// <param name="Source">Where the row came from: a rule of the generator, a line of <c>TODO.md</c>, or the published list.</param>
+        /// <param name="Source">Where the row came from: a rule of the generator, the first enumeration of both surfaces, or a review of the published list.</param>
         public sealed record Row(string Key, string Candidate, IReadOnlyList<string> Functions, string Template, string Reason, string Today, string Delivered, string Closer, string Source);
 
         static readonly IReadOnlyList<Function> PublishedRows = [.. Lines("Sql/cosmos-functions.tsv").Select(ReadFunction)];
