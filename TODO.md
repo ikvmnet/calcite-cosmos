@@ -3741,6 +3741,12 @@ across documents* and *A join of a container to itself* is the record.
   negative number too small for a float as `-0.0`, is never restricted, so its join is Calcite's own
   (`CosmosLookupJoinTests.ARealKeyIsJoinedAsCalcitesOwnJoinJoinsIt`). Following Calcite's joins would answer by the
   plan Calcite chose rather than by the condition the query wrote.
+- **A computed `-0.0` comes back as `0`** — *small, the sign of a zero; decided by the runs that measure arithmetic and
+  the groupings, the crossing's `PR 6` and `PR 12`.* JSON holds no negative zero the service keeps, so
+  `x * 0.0E0` over a negative `x`, or `CEIL` of a number between -1 and 0, is -0.0 in Calcite and `0` where the service
+  computes it. Selected, the column is `0`; `COUNT(DISTINCT x * 0.0E0)`, `GROUP BY` and `ORDER BY` over it read one value
+  where Calcite's read two; and a cast of it to text is `0E0` where Calcite's is `-0E0`. A comparison reads the two zeros
+  as equal on both sides.
 - **The lookup join answers where Calcite's own join fails on a document no key fetches** — *medium, an answer where
   Calcite fails, older than the key match; left for a change of its own after "fail like Calcite", with "A filter above
   a lookup join".* `CosmosLookupJoin` reads only the documents its keys fetch, where Calcite's own join reads every
