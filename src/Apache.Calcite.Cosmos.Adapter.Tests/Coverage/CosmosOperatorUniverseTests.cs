@@ -652,7 +652,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             probe.Admits(SqlStdOperatorTable.MEMBER_OF, [probe.Ref(0), probe.Ref(OperatorProbe.Array)]).Should().BeFalse();
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.UNARY_MINUS)).Should().NotBeEmpty().And.OnlyContain(row => row.Today == "writes (value): (-c.n0)");
             probe.Calls(SqlStdOperatorTable.MEMBER_OF).Should().BeEmpty();
-            CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.MEMBER_OF)).Should().OnlyContain(row => row.Today == "no sample: no profile builds a call its checker admits");
             probe.AggregateSamples(SqlStdOperatorTable.FUSION).Should().BeEmpty();
 
             var moved = new[] { "-#UNARY_MINUS", "ARRAY_CONCAT", "LEFT", "RIGHT", "CLR_ST_GEOG_DISTANCE", "CLR_ST_GEOG_DWITHIN", "CLR_ST_GEOG_GEOMETRYTYPE", "CLR_ST_GEOG_ASGEOJSON", "CLR_FT_RRF" };
@@ -696,7 +695,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// reaches Rex, a cast of the accessor's text over a declared boolean and a fuzzy term inside its keyword, or as the
         /// translator spells it, <c>ARRAY_CONCAT</c> over two arrays, whose checker states no families; the translator
         /// writes each, so its key's rows read a write and a candidate, never "none", and the frozen text of
-        /// <c>IS TRUE</c> and of <c>ARRAY_CONCAT</c>, which the probe builds over the row's arrays, is the translator's own.
+        /// <c>IS TRUE</c> and of <c>ARRAY_CONCAT</c>, which the probe builds over the row's arrays, is the translator's own, as
+        /// is that of <c>MEMBER OF</c>, which the probe builds none of, its row holding no multiset. And no key the spelling
+        /// table or the translator's switch names is "none".
         /// </summary>
         [Fact]
         public void EveryKeyTheTranslatorWritesIsFrozenAsWritten()
@@ -717,6 +718,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 ("IS NOT TRUE", rex.makeCall(SqlStdOperatorTable.IS_NOT_TRUE, cast)),
                 ("IS NOT FALSE", rex.makeCall(SqlStdOperatorTable.IS_NOT_FALSE, cast)),
                 ("CLR_FT_FUZZY", rex.makeCall(Apache.Calcite.FullText.Sql.FullTextOperatorTable.ClrFtContains, probe.Ref(0), fuzzy)),
+                ("MEMBER OF", rex.makeCall(SqlStdOperatorTable.MEMBER_OF, probe.Ref(0), rex.makeInputRef(probe.Types.createTypeWithNullability(probe.Types.createMultisetType(probe.TypeOf(0), -1), true), OperatorProbe.Array))),
                 ("ARRAY_CONCAT", rex.makeCall(SqlLibraryOperators.ARRAY_CONCAT, probe.Ref(OperatorProbe.Array), probe.Ref(OperatorProbe.Array))),
             };
 
@@ -741,6 +743,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             probe.Calls(SqlLibraryOperators.ARRAY_CONCAT).Select(call => call.toString()).Should().Contain(arrays.toString());
             var (concatenated, _, _) = OperatorCrossingWriter.Ask(probe, Asked(arrays));
             CosmosFunctionCrossing.CandidatesOf("ARRAY_CONCAT").Should().OnlyContain(row => row.Today == "writes (value): " + concatenated);
+
+            var (member, _, _) = OperatorCrossingWriter.Ask(probe, Asked(calls[^2].Call));
+            CosmosFunctionCrossing.CandidatesOf("MEMBER OF").Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
+                row => row.Template == "ARRAY_CONTAINS($1, $0)" && row.Today == "writes (filter): " + member);
+
+            var named = CosmosFunctionSpellings.DirectFunctions.Keys.Concat(Texts(typeof(CosmosRexTranslator), "WriteNamedFunction").Where(text => CosmosOperatorKey.OperatorOf(text) is not null)).Distinct().ToList();
+            named.Should().Contain("MEMBER OF").And.Contain("CLR_FT_RRF").And.Contain("UPPER");
+            named.Where(key => CosmosFunctionCrossing.CandidatesOf(key).Any(row => row.Candidate == CosmosFunctionCrossing.None)).Should().BeEmpty("the translator names each key to write it");
+            named.Where(key => CosmosFunctionCrossing.CandidatesOf(key).Count == 0).Should().BeEquivalentTo(["CLR_FT_PREFIX", "CLR_FT_WEIGHT"], "the translator names these two to refuse them, and no body computes them");
+        }
+
+        /// <summary>The texts a method's body holds, a switch's labels among them.</summary>
+        static IEnumerable<string> Texts(Type declaring, string method)
+        {
+            var found = declaring.GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly)!;
+            var body = found.GetMethodBody()!.GetILAsByteArray()!;
+            return Enumerable.Range(0, body.Length - 4).Where(i => body[i] == System.Reflection.Emit.OpCodes.Ldstr.Value && body[i + 4] == 0x70).Select(i => found.Module.ResolveString(BitConverter.ToInt32(body, i + 1)));
         }
 
         /// <summary>
@@ -1147,6 +1166,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             Over("mysql", text, ["\"abc\""], "REPEAT(\"v\", -1)").Should().Equal("");
             Over(null, text, ["\"a\\nb\""], "\"v\" LIKE 'a_b'").Should().Equal(false);
             Over("bigquery", text, ["\"ABC\""], "CONTAINS_SUBSTR(\"v\", 'b')").Should().Equal(true);
+            Over(null, text, ["\"x\"", "\"y\""], "'x' MEMBER OF CASE WHEN \"v\" = 'x' THEN MULTISET['x'] END").Should().SatisfyRespectively(held => held.Should().Be(true), none => none.Should().BeAssignableTo<Exception>());
+            Reason(SqlStdOperatorTable.MEMBER_OF, "ARRAY_CONTAINS").Should().StartWith("only where $1 is an array");
             foreach (var expression in new[] { "\"v\" = CAST(NULL AS INTEGER)", "\"v\" <> CAST(NULL AS INTEGER)", "\"v\" <= CAST(NULL AS INTEGER)", "\"v\" IN (1, CAST(NULL AS INTEGER))" })
                 Over(null, integer, [null, "3"], expression).Should().HaveCount(2).And.OnlyContain(value => value == null);
             Over(null, integer, ["2147483647", "1"], "SUM(\"v\") OVER ()").Should().Equal(int.MinValue, int.MinValue);

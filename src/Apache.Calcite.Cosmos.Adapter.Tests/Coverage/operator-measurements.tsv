@@ -473,7 +473,7 @@ MAP_VALUES	none	Calcite's alone: no Cosmos form
 MAX	rename	Calcite's, the emulator's and the probe account's rows of MAX	PR 12
 MAX_BY	none	Calcite's alone: no Cosmos form	
 MD5	none	Calcite's alone: no Cosmos form	
-MEMBER OF	none	Calcite's alone: no Cosmos form	
+MEMBER OF	shape	Calcite's, the emulator's and the probe account's rows of ARRAY_CONTAINS	PR 6
 MIN	rename	Calcite's, the emulator's and the probe account's rows of MIN	PR 12
 MINUTE	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
 MIN_BY	none	Calcite's alone: no Cosmos form	
