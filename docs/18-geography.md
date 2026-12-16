@@ -50,7 +50,7 @@ WHERE CLR_ST_GEOG_DWITHIN(
         CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.location')),
         CLR_ST_GEOG_GEOMFROMGEOJSON('{"type":"Point","coordinates":[-122.3,47.6]}'),
         1000)
-→ WHERE ST_DISTANCE(c.location, {"type":"Point","coordinates":[-122.3,47.6]}) <= 1000
+→ WHERE (ST_DISTANCE(c.location, {"type":"Point","coordinates":[-122.3,47.6]}) <= 1000)
 ```
 
 That pushes, and nothing is parsed: `JSON_QUERY` over `DOC` is a document path, so the constructor
@@ -66,8 +66,8 @@ constructor over a literal is written into the statement as the GeoJSON object. 
 | `CLR_ST_GEOG_WITHIN(a, b)` | `ST_WITHIN(a, b)` |
 | `CLR_ST_GEOG_INTERSECTS(a, b)` | `ST_INTERSECTS(a, b)` |
 | `CLR_ST_GEOG_ISVALID(a)` | `ST_ISVALID(a)` |
-| `CLR_ST_GEOG_DWITHIN(a, b, d)` | `ST_DISTANCE(a, b) <= d` — inclusive, measured to match the service's own comparison |
-| `CLR_ST_GEOG_GEOMETRYTYPE(<stored shape>)` | `c.location.type` — GeoJSON records the type as a member |
+| `CLR_ST_GEOG_DWITHIN(a, b, d)` | `(ST_DISTANCE(a, b) <= d)` — inclusive, measured to match the service's own comparison |
+| `CLR_ST_GEOG_GEOMETRYTYPE(<stored shape>)` | `UPPER(c.location.type)` — GeoJSON records the type as a member, `Point` where SQL's is `POINT` |
 | `CLR_ST_GEOG_ASGEOJSON(<stored shape>)` in a select list | the property itself, read as JSON text |
 | `CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(…))` in a select list | the property, read back into a geometry |
 

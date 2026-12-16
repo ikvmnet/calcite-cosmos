@@ -4230,7 +4230,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 }
 
                 // GeoJSON records the geometry type as a member of the shape, so over a stored geography
-                // this is a path rather than a function and no spatial machinery is involved.
+                // this reads a path and no spatial machinery is involved.
                 if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogGeometryType))
                 {
                     WriteGeographyType(builder, call);
@@ -4371,22 +4371,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Writes <c>CLR_ST_GEOG_GEOMETRYTYPE</c> as the GeoJSON member that already holds it.
+        /// Writes <c>CLR_ST_GEOG_GEOMETRYTYPE</c> as the GeoJSON member that holds it, in capitals.
         /// </summary>
         /// <remarks>
         /// <para>
         /// Not a spatial pushdown. A GeoJSON shape records its type as a <c>type</c> member, so over a
-        /// stored geography this is <c>c.location.type</c> — an ordinary property read, of the kind the
-        /// service answers without any spatial function being involved and without a spatial index
+        /// stored geography this is <c>UPPER(c.location.type)</c> — an ordinary property read, of the kind
+        /// the service answers without any spatial function being involved and without a spatial index
         /// mattering.
         /// </para>
         /// <para>
-        /// <b>The two vocabularies agree for anything a container can hold.</b> JTS spells the types
-        /// GeoJSON spells, and one more: <c>LinearRing</c>, which GeoJSON has no member for. A stored
-        /// shape therefore cannot be one, so the rendered answer and the in-process answer cannot differ
-        /// over a value that came out of a document. A geometry built in the query — from WKT, say —
-        /// does not resolve to a path and is declined here, which is also where that difference would
-        /// otherwise have appeared.
+        /// <b>Calcite names the type in capitals</b>, <c>POINT</c> where GeoJSON writes <c>Point</c>, and
+        /// otherwise as GeoJSON does, but for <c>LINEARRING</c>, which GeoJSON has no member for and so no
+        /// document holds. A geometry built in the query does not resolve to a path and is declined here.
         /// </para>
         /// </remarks>
         void WriteGeographyType(StringBuilder builder, RexCall call)
@@ -4395,7 +4392,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException(
                     $"'{call.getOperator().getName()}' translates over a geography that resolves to a document path.");
 
-            builder.Append(path.Property("type").ToString());
+            builder.Append("UPPER(").Append(path.Property("type").ToString()).Append(')');
         }
 
         /// <summary>

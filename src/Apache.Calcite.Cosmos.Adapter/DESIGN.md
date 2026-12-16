@@ -5365,11 +5365,10 @@ measured to be accepted; and it must be the whole collation, a second key beside
 2206 a computed key draws alone.
 
 **Two more push without being spatial calls at all.** A GeoJSON shape records its type as a `type`
-member, so `CLR_ST_GEOG_GEOMETRYTYPE` over a stored geography is `c.location.type` — an ordinary property
-read, no spatial function and no spatial index involved. The vocabularies agree for anything a
-container can hold: JTS also spells `LinearRing`, which GeoJSON has no member for, so a stored shape
-cannot be one. A geometry built inside the query has no path and is declined, which is also the case
-where that difference could otherwise have appeared.
+member, so `CLR_ST_GEOG_GEOMETRYTYPE` over a stored geography is `UPPER(c.location.type)` — an ordinary
+property read, no spatial function and no spatial index involved, in capitals because Calcite names a
+type so, `POINT` where GeoJSON writes `Point`. A geometry built inside the query has no path and is
+declined.
 
 `CLR_ST_GEOG_ASGEOJSON` is the second, and it is a projection only. The document already holds the
 GeoJSON, so parsing it into a geometry and writing it back out is a round trip the service never asked

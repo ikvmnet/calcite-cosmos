@@ -160,12 +160,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             const string Parsed = "CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_VALUE(c.\"DOC\", '$.t'))";
             const string Point = "CLR_ST_GEOG_GEOMFROMGEOJSON('{\"type\":\"Point\",\"coordinates\":[40,40]}')";
             const string Near = $"CLR_ST_GEOG_DWITHIN({Shape}, {Point}, 1000)";
+            const string Kind = $"CLR_ST_GEOG_GEOMETRYTYPE({Shape})";
 
             const string Distance = "a distance test is written as a comparison, which the service's NOT binds tighter than";
             foreach (var condition in new[] { Near, $"NOT {Near}", $"{Near} IS FALSE", $"{Near} IS NOT TRUE" })
                 yield return new(Distance, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
 
             yield return new(Distance, null, null, $"SELECT c.\"id\", CASE WHEN NOT {Near} THEN 1 ELSE 0 END AS v{From}");
+
+            const string Capitals = "Calcite names a type in capitals";
+            foreach (var condition in new[] { $"{Kind} = 'POINT'", $"{Kind} = 'Point'", $"{Kind} <> 'POINT'" })
+                yield return new(Capitals, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
+
+            yield return new(Capitals, null, null, $"SELECT c.\"id\", {Kind} AS v{From}");
 
             const string Built = "a constructor is null where its text is";
             foreach (var shape in new[] { Shape, Parsed })

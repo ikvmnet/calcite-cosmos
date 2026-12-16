@@ -894,7 +894,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             });
             CosmosAxioms.Get("Service.TernaryTakesThenOnTrueAlone").Statement.Should().Contain("IIF(c, a, b)");
             CosmosFunctionCrossing.NamedBy("=").Should().NotContain(row => row.Key == key);
-            CosmosFunctionCrossing.CandidatesOf("CLR_ST_GEOG_GEOMETRYTYPE").Should().ContainSingle().Which.Functions.Should().Equal(".property");
+            CosmosFunctionCrossing.CandidatesOf("CLR_ST_GEOG_GEOMETRYTYPE").Should().ContainSingle().Which.Template.Should().Be("UPPER($0.type)");
         }
 
         /// <summary>

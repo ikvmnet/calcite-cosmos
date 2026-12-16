@@ -229,17 +229,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
 
 
             /// <summary>
-            /// The geometry type is a GeoJSON member, so it pushes as a path rather than as a function.
+            /// The geometry type is a GeoJSON member, in capitals as Calcite names it: POINT where GeoJSON writes Point.
             /// </summary>
             /// <remarks>
             /// No spatial function is involved and no spatial index matters — the service reads a property.
-            /// The two vocabularies agree for anything a container can hold: JTS also spells `LinearRing`,
-            /// which GeoJSON has no member for, so a stored shape cannot be one.
             /// </remarks>
             [Fact]
             public void TheGeometryTypeIsAMemberOfTheShape()
             {
-                Translate(GeographyOperatorTable.ClrStGeogGeometryType, Stored()).Should().Be("c.location.type");
+                Translate(GeographyOperatorTable.ClrStGeogGeometryType, Stored()).Should().Be("UPPER(c.location.type)");
             }
 
             /// <summary>

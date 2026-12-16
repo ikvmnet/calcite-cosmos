@@ -765,7 +765,7 @@ CLR_ST_GEOG_ZMIN	none			not in the published list, 2026-04-16	refuses: Unsupport
 CLR_ST_GEOG_ZMAX	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_ZMAX'.	itself		generated
 CLR_ST_GEOG_COORDDIM	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_COORDDIM'.	itself		generated
 CLR_ST_GEOG_DIMENSION	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_DIMENSION'.	itself		generated
-CLR_ST_GEOG_GEOMETRYTYPE	shape	.property			writes (value): c.g0.type	itself	PR 6	today's spelling
+CLR_ST_GEOG_GEOMETRYTYPE	shape	UPPER, .property	UPPER($0.type)	only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point	writes (value): c.g0.type	itself	PR 7	review of the published list
 CLR_ST_GEOG_GEOMETRYTYPECODE	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_GEOMETRYTYPECODE'.	itself		generated
 CLR_ST_GEOG_NPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NPOINTS'.	itself		generated
 CLR_ST_GEOG_NUMPOINTS	none			not in the published list, 2026-04-16	refuses: Unsupported function 'CLR_ST_GEOG_NUMPOINTS'.	itself		generated

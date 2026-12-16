@@ -209,8 +209,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.CEIL", "@SqlLibraryOperators.CEIL_BIG_QUERY"], Rename, "CEILING", "", "PR 6", Review, "only over a number: Calcite's also rounds a datetime up to a unit"),
             new(["@SqlLibraryOperators.REVERSE_SPARK"], Rename, "REVERSE", "", "PR 6", Review, "only over a string: Spark's also reverses an array, which the service's does not"),
 
-            // Calcite's own geography, which is not the planar surface: a geography's type, as GeoJSON names it.
-            new(["ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)"], Shape, "UPPER, .property", "UPPER($0.type)", "PR 7", Review, "only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point"),
+            // A geography's type, as GeoJSON names it: Calcite's own geography, which is not the planar surface, and the package's.
+            new(["ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)", "CLR_ST_GEOG_GEOMETRYTYPE"], Shape, "UPPER, .property", "UPPER($0.type)", "PR 7", Review, "only where $0 is a geography the service holds as GeoJSON: Calcite names its type in capitals, POINT where GeoJSON writes Point"),
 
             // The geography functions the service computes as GeoJSON.
             new(["CLR_ST_GEOG_X"], Shape, ".property, [index]", "$0.coordinates[0]", "PR 7", Review, "only where $0 is a point: the package answers null for any other shape"),
@@ -446,6 +446,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("SqlLibraryOperators.ILIKE", "the prefix test compares an ASCII letter's case, which ILIKE ignores"),
             ("SqlLibraryOperators.NOT_ILIKE", "the prefix test drops the negation and compares an ASCII letter's case"),
             ("SqlStdOperatorTable.MINUS_DATE", "the service's - over two datetimes, stored as strings, answers undefined, not an interval"),
+            ("GeographyOperatorTable.ClrStGeogGeometryType", "the property is GeoJSON's spelling, Point, where the package names POINT"),
             ("SqlLibraryOperators.OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),
             ("SqlLibraryOperators.SAFE_OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),
             ("SqlLibraryOperators.ORDINAL", "the path reads undefined where Calcite raises, past either end and over a value not an array"),
