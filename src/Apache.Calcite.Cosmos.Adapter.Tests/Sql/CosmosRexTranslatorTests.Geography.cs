@@ -94,7 +94,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             public void DWithinBecomesADistanceComparison()
             {
                 Translate(GeographyOperatorTable.ClrStGeogDWithin, Geo(), Literal(), Num())
-                    .Should().Be($"ST_DISTANCE(c.location, {Point}) <= c.n");
+                    .Should().Be($"(ST_DISTANCE(c.location, {Point}) <= c.n)");
+
+                var within = _rex.makeCall(GeographyOperatorTable.ClrStGeogDWithin, Geo(), Literal(), Num());
+                Translate(SqlStdOperatorTable.NOT, within).Should().Be($"(NOT (ST_DISTANCE(c.location, {Point}) <= c.n))", "the service's NOT binds tighter than its comparisons");
             }
 
             /// <summary>
@@ -205,7 +208,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 Translate(GeographyOperatorTable.ClrStGeogIsValid, Stored()).Should().Be("ST_ISVALID(c.location)");
 
                 Translate(GeographyOperatorTable.ClrStGeogDWithin, Stored(), Literal(), Num())
-                    .Should().Be($"ST_DISTANCE(c.location, {Point}) <= c.n");
+                    .Should().Be($"(ST_DISTANCE(c.location, {Point}) <= c.n)");
             }
 
 

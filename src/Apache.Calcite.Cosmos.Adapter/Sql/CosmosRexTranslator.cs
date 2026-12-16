@@ -4342,7 +4342,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// Cosmos has no <c>ST_DWITHIN</c>. It has <c>ST_DISTANCE</c>, and the reference documents a
         /// distance compared against a constant as what its spatial index answers, so the rewritten form
-        /// is the one the service was going to want anyway rather than a fallback.
+        /// is the one the service was going to want anyway rather than a fallback. The comparison is
+        /// parenthesized: the service's <c>NOT</c> binds tighter than <c>&lt;=</c>.
         /// <para>
         /// <b>The comparison is inclusive.</b> That is PostGIS's reading of <c>ST_DWithin</c>, which is
         /// what the operator is named after. Whether the package's own in-process implementation agrees
@@ -4353,12 +4354,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void WriteGeographyDWithin(StringBuilder builder, RexCall call)
         {
-            builder.Append("ST_DISTANCE(");
+            builder.Append("(ST_DISTANCE(");
             Write(builder, Operand(call, 0));
             builder.Append(", ");
             Write(builder, Operand(call, 1));
             builder.Append(") <= ");
             Write(builder, Operand(call, 2));
+            builder.Append(')');
         }
 
         /// <summary>

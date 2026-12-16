@@ -54,7 +54,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static readonly Lazy<Task<IReadOnlyList<(CosmosContainerMetadata Metadata, Container Container)>>> OperatorsContainers = new(() => SeededOnce(async (database, token) =>
         [
             (Operators, await Seed(database, Operators.Name, OperatorsDocuments, token)),
+            (Places, await Seed(database, Places.Name, PlacesDocuments, token)),
         ]));
+
+        static readonly CosmosContainerMetadata Places = new("places", ["/category"]);
+
+        /// <summary>
+        /// A point, a polygon, a null, nothing and a scalar at <c>g</c>; the text of a point, an object and nothing at
+        /// <c>t</c>; and an id whose text is JSON.
+        /// </summary>
+        static readonly string[] PlacesDocuments =
+        [
+            """{ "id": "g1", "category": "a", "g": { "type": "Point", "coordinates": [1.5, 2.5] }, "t": "{\"type\":\"Point\",\"coordinates\":[1.5,2.5]}" }""",
+            """{ "id": "g2", "category": "a", "g": { "type": "Polygon", "coordinates": [[[0, 0], [3, 0], [3, 3], [0, 3], [0, 0]]] }, "t": { "type": "Point", "coordinates": [1.5, 2.5] } }""",
+            """{ "id": "g3", "category": "b", "g": null, "t": null }""",
+            """{ "id": "g4", "category": "b" }""",
+            """{ "id": "g5", "category": "b", "g": 5 }""",
+            """{ "id": "{\"x\":1}", "category": "b" }""",
+        ];
 
         /// <summary>
         /// A statement an operator of a shared name or kind is asked through, read from <c>operators</c> as <c>c</c>.
@@ -136,9 +153,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             }
         }
 
+        static IEnumerable<OperatorStatement> GeographyStatements()
+        {
+            const string From = " FROM \"places\" AS c";
+            const string Shape = "CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c.\"DOC\", '$.g'))";
+            const string Point = "CLR_ST_GEOG_GEOMFROMGEOJSON('{\"type\":\"Point\",\"coordinates\":[40,40]}')";
+            const string Near = $"CLR_ST_GEOG_DWITHIN({Shape}, {Point}, 1000)";
+
+            const string Distance = "a distance test is written as a comparison, which the service's NOT binds tighter than";
+            foreach (var condition in new[] { Near, $"NOT {Near}", $"{Near} IS FALSE", $"{Near} IS NOT TRUE" })
+                yield return new(Distance, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
+
+            yield return new(Distance, null, null, $"SELECT c.\"id\", CASE WHEN NOT {Near} THEN 1 ELSE 0 END AS v{From}");
+        }
+
         /// <summary>
         /// Opens a connection naming a statement's libraries and conformance, over a root schema holding
-        /// <paramref name="table"/> as <paramref name="name"/> and the functions the adapter offers a schema.
+        /// <paramref name="table"/> as <paramref name="name"/>, the functions the adapter offers a schema and the geography package's.
         /// </summary>
         static CalciteDataSource OperatorsSource(string? fun, string? conformance, string name, Table table)
         {
@@ -162,6 +193,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         var entry = (java.util.Map.Entry)entries.next();
                         root.add((string)entry.getKey(), (Function)entry.getValue());
                     }
+
+                    Apache.Calcite.Geography.Schema.GeographySchema.AddTo(root);
                 })
                 .Build();
         }
@@ -214,24 +247,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// beside each statement, so that one whose reading fails for another reason compares nothing unseen.
         /// </remarks>
         [Fact]
-        public async Task AnOperatorOfASharedNameOrKindAnswersAsItself()
+        public async Task AnOperatorOfASharedNameOrKindAnswersAsItself() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, OperatorStatements());
+
+        /// <summary>
+        /// A geography stored as GeoJSON answers as Calcite answers over the same documents.
+        /// </summary>
+        [Fact]
+        public async Task AStoredGeographyAnswersAsCalcites() => await EachAnswersAsCalcite(Places, PlacesDocuments, GeographyStatements());
+
+        static async Task EachAnswersAsCalcite(CosmosContainerMetadata asked, string[] stored, IEnumerable<OperatorStatement> statements)
         {
             if (_client is null)
                 Assert.Skip("Differential testing needs a service. " + (_initializationFailure ?? "No account is reachable at " + Endpoint));
 
-            var (metadata, container) = (await OperatorsContainers.Value).Single();
-            var documents = new MaterialisedTable([("id", SqlTypeName.VARCHAR)], [.. OperatorsDocuments.Select(d =>
+            var (metadata, container) = (await OperatorsContainers.Value).Single(c => c.Metadata.Name == asked.Name);
+            var documents = new MaterialisedTable([("id", SqlTypeName.VARCHAR)], [.. stored.Select(d =>
             {
                 using var document = System.Text.Json.JsonDocument.Parse(d);
                 return (d, new string?[] { document.RootElement.GetProperty("id").GetRawText() });
             })]);
 
             var wrong = new List<string>();
-            foreach (var statement in OperatorStatements())
+            foreach (var statement in statements)
             {
                 var oracle = statement.Stated is { } stated
                     ? new Outcome([.. stated], null)
-                    : await AttemptThroughAConnection(statement, statement.Sql.Replace("\"operators\"", "(SELECT \"id\", \"d\" AS \"DOC\" FROM \"documents\")"), "documents", documents);
+                    : await AttemptThroughAConnection(statement, statement.Sql.Replace($"\"{asked.Name}\"", "(SELECT \"id\", \"d\" AS \"DOC\" FROM \"documents\")"), "documents", documents);
                 if (oracle.Raised is not null != statement.Raises)
                 {
                     wrong.Add($"{statement.Shared}: {statement.Sql}\n  Calcite {(oracle.Raised is null ? "answered [" + string.Join("; ", oracle.Rows!) + "]" : "failed: " + oracle.Raised)}, which the statement does not state");
