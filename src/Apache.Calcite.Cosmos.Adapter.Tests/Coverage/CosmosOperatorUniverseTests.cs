@@ -861,6 +861,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         [Fact]
         public void ANoneRowCitesTheListsLatestRevision()
         {
+            CosmosFunctionCrossing.Published.Select(f => f.Reference).Concat(CosmosFunctionCrossing.Rows.Select(row => row.Reason))
+                .SelectMany(text => System.Text.RegularExpressions.Regex.Matches(text, @"((?:query/[a-z0-9-]+(?: and )?)+), (\d{4}-\d{2}-\d{2})"))
+                .SelectMany(match => match.Groups[1].Value.Split(" and ").Select(page => (Page: page, Date: match.Groups[2].Value)))
+                .Distinct().GroupBy(cited => cited.Page).Where(page => page.Count() > 1).Select(page => page.Key)
+                .Should().BeEmpty("a page has one date wherever it is cited");
             var latest = CosmosFunctionCrossing.Published.Select(f => f.Reference[^"yyyy-mm-dd".Length..]).Max(StringComparer.Ordinal);
 
             CosmosFunctionCrossing.Rows.Where(row => row.Reason.StartsWith("not in the published list", StringComparison.Ordinal) && row.Reason != "not in the published list, " + latest)

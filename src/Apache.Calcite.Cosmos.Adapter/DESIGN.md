@@ -8068,8 +8068,8 @@ operators, the geography package's, the internal operators `SqlInternalOperators
 full-text package's. `CosmosOperatorUniverseTests.TheUniverseHoldsWhatTheRunningCalciteHolds` fails, listing each one,
 when a snapshot adds or removes any. One field is left out, `UNNEST_WITH_ORDINALITY`, which Calcite's own equality takes
 to be `UNNEST` and no Rex call carries. Cosmos's half is the published query language, transcribed into
-`Sql/cosmos-functions.tsv` with each page's revision date: its functions, the operators and keywords that stand in an
-expression, and the clause forms that read an array.
+`Sql/cosmos-functions.tsv` with the date each page says it was last updated: its functions, the operators and keywords
+that stand in an expression, and the clause forms that read an array.
 
 **A schema function is held through its function.** Calcite wraps a function a schema declares in a
 `SqlUserDefinedFunction` of its own each time it validates a call naming it, so no wrapping is the same object twice. The

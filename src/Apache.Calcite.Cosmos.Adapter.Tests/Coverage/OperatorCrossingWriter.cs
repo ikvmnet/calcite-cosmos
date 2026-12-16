@@ -286,7 +286,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The caveat of one of the service's integer functions, each undefined over a number not an integer and answering a 64-bit integer.</summary>
         static string Integers(string function, string more = "", string where = "") =>
-            $"only over integers{more}: the service's {function} is undefined over any other number{where} and answers a 64-bit integer ({string.Join(" and ", new[] { "query/" + function.ToLowerInvariant(), "query/intbitand" }.Distinct())}, 2025-11-10)";
+            $"only over integers{more}: the service's {function} is undefined over any other number{where} and answers a 64-bit integer ({string.Join(" and ", new[] { "query/" + function.ToLowerInvariant(), "query/intbitand" }.Distinct())}, 2025-11-21)";
 
         /// <summary>The caveat of an ordering comparison over two nulls.</summary>
         const string OrderOverNull = "only where neither operand is null: the service's <= and >= are true of two nulls and < and > false of them (Service.TwoPathsCompareAsAPathAndALiteral), where Calcite's are unknown";
@@ -294,8 +294,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The caveat of an ordering of strings, which the service orders by code point.</summary>
         const string StringOrder = "over strings, only where none holds a character beyond the basic plane: the service orders by code point (Service.StringOrderIsCodePoint), Calcite by UTF-16 unit (Calcite.TextOrderIsByCodeUnit); on the emulator, also only where none holds U+0000, which it orders above U+0001 to U+FDCF (Service.StringOrderIsCodePoint)";
 
-        /// <summary>The caveat of a trim, which the service makes of every white space.</summary>
-        const string Trims = "only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes Unicode's white space (Service.TrimRemovesWhiteSpace), Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)";
+        /// <summary>The caveat of a trim, which the service makes of more than U+0020.</summary>
+        const string Trims = "only where the character trimmed is U+0020 and the string's ends hold no other white space: the service removes every character Service.TrimRemovesWhiteSpace lists, Calcite U+0020 alone (Calcite.TrimRemovesSpacesAlone)";
 
         /// <summary>The caveat the emulator adds to a count or a cut of a string, which it makes over the string as it stores it.</summary>
         const string CountsStored = "on the emulator, only over a string with no character beyond the basic plane, U+0000 or U+FDD0: it counts the code points of what it stores, U+0000 and U+FDD0 two each, where Calcite counts UTF-16 units (Service.EmulatorCountsTheStringItStores, Calcite.StringCountsAreInUnits)";
@@ -390,7 +390,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("MAX", ["@SqlStdOperatorTable.MAX"], StringOrder),
             new("SUM", ["@SqlStdOperatorTable.SUM", "@SqlStdOperatorTable.SUM0"], "over integers, only where the exact sum lies within their type: Calcite wraps on overflow (Calcite.IntegerArithmeticWraps); over doubles, only where the result is finite, where Calcite's is an infinity; over decimals, only where a double holds each operand and the result exactly: Calcite's are exact (Calcite.DecimalArithmeticIsExact)"),
             new("AVG", ["@SqlStdOperatorTable.AVG"], "only over a type that is no integer: Calcite's average of integers truncates to their type"),
-            new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-10)"),
+            new("ARRAY_SLICE", null, "only where the start is not negative and the window lies within the array: Calcite's answers an empty array for a window past the end and raises at a negative start, where the service clips the window and counts a negative start from the end (query/array-slice, 2025-11-21)"),
             new("ARRAY_CONTAINS", null, "only where the value is not null: Spark's answers null there"),
             new("ARRAY_CONCAT", null, TwoOrMore("ARRAY_CONCAT")),
             new("ST_WITHIN", null, Ring("ST_WITHIN")),
