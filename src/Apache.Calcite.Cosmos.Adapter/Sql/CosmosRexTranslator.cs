@@ -4236,6 +4236,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     WriteGeographyType(builder, call);
                     return;
                 }
+
+                // Calcite's ISVALID is null over what is no shape, where the service's is false, so a path or a
+                // parameter is asked for one first; a literal is one.
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogIsValid)
+                    && (_paths.TryResolveGeography(Operand(call, 0), out _) || IsGeographyParameter(Operand(call, 0))))
+                {
+                    var shape = WrittenAlone(Operand(call, 0));
+                    builder.Append($"({CosmosOperators.IsObject.getName()}({shape}) ? ST_ISVALID({shape}) : null)");
+                    return;
+                }
             }
 
             switch (key)

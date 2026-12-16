@@ -161,6 +161,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             const string Point = "CLR_ST_GEOG_GEOMFROMGEOJSON('{\"type\":\"Point\",\"coordinates\":[40,40]}')";
             const string Near = $"CLR_ST_GEOG_DWITHIN({Shape}, {Point}, 1000)";
             const string Kind = $"CLR_ST_GEOG_GEOMETRYTYPE({Shape})";
+            const string Valid = $"CLR_ST_GEOG_ISVALID({Shape})";
 
             const string Distance = "a distance test is written as a comparison, which the service's NOT binds tighter than";
             foreach (var condition in new[] { Near, $"NOT {Near}", $"{Near} IS FALSE", $"{Near} IS NOT TRUE" })
@@ -173,6 +174,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Capitals, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
 
             yield return new(Capitals, null, null, $"SELECT c.\"id\", {Kind} AS v{From}");
+
+            const string Judged = "validity is null where no shape is stored";
+            foreach (var condition in new[] { Valid, $"NOT {Valid}", $"{Valid} IS FALSE", $"{Valid} IS NULL", $"{Valid} IS NOT TRUE" })
+                yield return new(Judged, null, null, $"SELECT c.\"id\"{From} WHERE {condition}");
+
+            yield return new(Judged, null, null, $"SELECT c.\"id\", {Valid} AS v{From}");
 
             const string Built = "a constructor is null where its text is";
             foreach (var shape in new[] { Shape, Parsed })
@@ -272,7 +279,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         public async Task AnOperatorOfASharedNameOrKindAnswersAsItself() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, OperatorStatements());
 
         /// <summary>
-        /// A geography stored as GeoJSON answers as Calcite answers over the same documents.
+        /// A geography stored as GeoJSON answers as Calcite answers over the same documents: a distance test negated, read
+        /// as false and beneath a choice; a type in capitals; a validity null, not false, where no shape is stored; a
+        /// constructor null over a scalar, an absent path and a null alike; and one over <c>JSON_VALUE</c>, which reads the
+        /// text a string holds and is null over the object a path holds.
         /// </summary>
         [Fact]
         public async Task AStoredGeographyAnswersAsCalcites() => await EachAnswersAsCalcite(Places, PlacesDocuments, GeographyStatements());

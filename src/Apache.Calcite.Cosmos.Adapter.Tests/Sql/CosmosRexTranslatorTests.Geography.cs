@@ -80,7 +80,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 Translate(GeographyOperatorTable.ClrStGeogDistance, Geo(), Literal()).Should().Be($"ST_DISTANCE(c.location, {Point})");
                 Translate(GeographyOperatorTable.ClrStGeogWithin, Geo(), Literal()).Should().Be($"ST_WITHIN(c.location, {Point})");
                 Translate(GeographyOperatorTable.ClrStGeogIntersects, Geo(), Literal()).Should().Be($"ST_INTERSECTS(c.location, {Point})");
-                Translate(GeographyOperatorTable.ClrStGeogIsValid, Geo()).Should().Be("ST_ISVALID(c.location)");
+                Translate(GeographyOperatorTable.ClrStGeogIsValid, Geo()).Should().Be("(IS_OBJECT(c.location) ? ST_ISVALID(c.location) : null)", "the service's is false over what is no shape, where Calcite's is null");
             }
 
             /// <summary>
@@ -221,7 +221,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             [Fact]
             public void AStoredGeographyPushesAsItsPath()
             {
-                Translate(GeographyOperatorTable.ClrStGeogIsValid, Stored()).Should().Be("ST_ISVALID(c.location)");
+                Translate(GeographyOperatorTable.ClrStGeogIsValid, Stored()).Should().Be("(IS_OBJECT(c.location) ? ST_ISVALID(c.location) : null)");
 
                 Translate(GeographyOperatorTable.ClrStGeogDWithin, Stored(), Literal(), Num())
                     .Should().Be($"(ST_DISTANCE(c.location, {Point}) <= c.n)");
@@ -310,8 +310,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             [Fact]
             public void AGeographyOperandStaysBareWhereAProjectedOneIsGuarded()
             {
-                Translator().TranslateProjection(_rex.makeCall(GeographyOperatorTable.ClrStGeogIsValid, Stored()), out _)
-                    .Should().Be("ST_ISVALID(c.location)");
+                Translator().TranslateProjection(_rex.makeCall(GeographyOperatorTable.ClrStGeogWithin, Stored(), Literal()), out _)
+                    .Should().Be($"ST_WITHIN(c.location, {Point})");
 
                 Translator().TranslateProjection(Stored(), out _)
                     .Should().Be("(IS_OBJECT(c.location) OR IS_ARRAY(c.location) ? c.location : null)");

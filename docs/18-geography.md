@@ -65,7 +65,7 @@ constructor over a literal is written into the statement as the GeoJSON object. 
 | `CLR_ST_GEOG_DISTANCE(a, b)` | `ST_DISTANCE(a, b)` |
 | `CLR_ST_GEOG_WITHIN(a, b)` | `ST_WITHIN(a, b)` |
 | `CLR_ST_GEOG_INTERSECTS(a, b)` | `ST_INTERSECTS(a, b)` |
-| `CLR_ST_GEOG_ISVALID(a)` | `ST_ISVALID(a)` |
+| `CLR_ST_GEOG_ISVALID(a)` | `(IS_OBJECT(a) ? ST_ISVALID(a) : null)` — null where no shape is stored, as in SQL |
 | `CLR_ST_GEOG_DWITHIN(a, b, d)` | `(ST_DISTANCE(a, b) <= d)` — inclusive, measured to match the service's own comparison |
 | `CLR_ST_GEOG_GEOMETRYTYPE(<stored shape>)` | `UPPER(c.location.type)` — GeoJSON records the type as a member, `Point` where SQL's is `POINT` |
 | `CLR_ST_GEOG_ASGEOJSON(<stored shape>)` in a select list | the property itself, read as JSON text |
