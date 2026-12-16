@@ -215,8 +215,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// them, answer the rows the correlate answers with decorrelation skipped, whether the column holds a value or null,
         /// and as many with two columns; a condition on the element alone keeps the correlate. <c>SELECT DISTINCT *</c>
         /// written <c>WITH ORDINALITY</c> groups every field but the array, seven, so it raises <c>InvalidCastException</c>
-        /// where the column holds a value, and the correlate answers; with two columns it groups six and answers. No row
-        /// names this form and nothing binds it: the binding sees through a correlate alone.
+        /// where the column holds a value, merged or over the correlate such a condition keeps, and with decorrelation
+        /// skipped the correlate answers; with two columns it groups six and answers. No row names this form and nothing
+        /// binds it: the binding sees through a correlate alone.
         /// </summary>
         [Fact]
         public void ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement()
@@ -281,6 +282,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 ("COUNT(*) OVER ()", "SELECT \"u\".\"t\", COUNT(*) OVER () FROM \"{0}\"" + Tags, ["x, 2", "y, 2"]),
                 ("SELECT * WHERE u.t = 'x'", "SELECT * FROM \"{0}\"" + Tags + " WHERE \"u\".\"t\" = 'x'", [Row + "x"]),
                 ("SELECT DISTINCT * WITH ORDINALITY", "SELECT DISTINCT * FROM \"{0}\"" + Numbered, [Row + "x, 1", Row + "y, 2"]),
+                ("SELECT DISTINCT * WITH ORDINALITY WHERE u.t = 'x'", "SELECT DISTINCT * FROM \"{0}\"" + Numbered + " WHERE \"u\".\"t\" = 'x'", [Row + "x, 1"]),
             ];
 
             foreach (var value in new[] { "\"s\"", "7", null })

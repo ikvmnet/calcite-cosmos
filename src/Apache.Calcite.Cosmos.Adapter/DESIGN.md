@@ -11663,11 +11663,11 @@ it is. So the question is given the element, as a path of its own.
   is (`TODO.md`, *An array the request carries as a typed column is read to its element type where Calcite renders it*).
   What it costs is what the request returns (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in
   process*). Its row of seven fields or more casts no field it reads, but a key of seven fields or more, which a
-  grouping builds, casts each to `Comparable`, and the uncollect passes the array through, so `SELECT DISTINCT *` over
-  the merged form of a traversal written `WITH ORDINALITY` groups every field but the array, seven, where the
-  correlate's groups its row of seven whole: through the README's connection it raises `InvalidCastException` where the
-  partition key's `VARIANT` column holds a value, as Calcite's own plan does (`TODO.md`, *A traversal's row of seven
-  fields or more fails where Calcite groups it*).
+  grouping builds, casts each to `Comparable`, and the array stays in the row, so `SELECT DISTINCT *` over a traversal
+  written `WITH ORDINALITY` groups every field but the array, seven: through the README's connection it raises
+  `InvalidCastException` where the partition key's `VARIANT` column holds a value, as Calcite's own plan does, and so it
+  does over the correlate a condition on the element keeps, whose left side holds the array too (`TODO.md`, *A grouping
+  of seven fields or more fails where one is not `Comparable`*).
 - **Checked.** `JsonRulesTests` and `PredicateVocabularyTests` state facts by hand on `$.tags[*]`: a comparison, a
   `LIKE` and a null test of the element never raise with nothing declared; a cast of it may raise with nothing declared
   and with every element stated a string, and never raises with every element stated one of `"1"` and `"2"`; its kinds

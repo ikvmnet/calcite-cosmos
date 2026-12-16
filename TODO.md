@@ -3565,27 +3565,26 @@ across documents* and *A join of a container to itself* is the record.
   on pass-through fields moved beneath it. It belongs to Stage 3's converter, whose inventory of the forms
   `CosmosUnnestRule` converts is to name a correlate's inner, left and ordinality forms; this form must join them. About
   150 to 250 lines and 200 of tests, the row and its measurement among them.
-- **A traversal's row of seven fields or more fails where Calcite groups it** — *a failure as Calcite's own plan fails;
-  new at build 427 for `SELECT DISTINCT *` over a traversal Calcite's decorrelation merges, older for a `GROUP BY` of
-  seven fields and an `INTERSECT`.* A key of seven fields or more, which a grouping builds, casts each field to
-  `Comparable` as it is built, so where one holds a value that is not `Comparable`, the partition key's `VARIANT` column
-  holding a value or the array, the statement raises `InvalidCastException`. The merged form's uncollect passes the
-  array through beside the element, so `SELECT DISTINCT * FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING
-  VARCHAR ARRAY)) WITH ORDINALITY AS u(t, o)` groups every field but the array, seven, where the correlate's groups its
-  row of seven whole. Through the README's connection on an EN20261123 emulator, beside Calcite's own plan, which raises
-  alike, it raises over a container where a document holds a partition key value, whatever its elements, declared or
-  not; with decorrelation off, the correlate build 421 planned, it answers over each container holding no object where
-  the array is. With decorrelation on or off, `SELECT COUNT(*) … GROUP BY c."DOC", c."id", c."_ts", c."_etag",
-  c."$.category", u.t, u.o` over the same traversal raises in both plans, and so does the `INTERSECT` of two `SELECT *`
-  of it, except over a declared container with decorrelation off, where it answers; a `GROUP BY` of seven keys one of
-  them `JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)` raises casting the list, and a join on seven such keys
-  fails too. Without a traversal, `DISTINCT`, `GROUP BY` and `INTERSECT` over seven columns, the partition key's among
-  them, answer in both plans.
+- **A grouping of seven fields or more fails where one is not `Comparable`** — *a failure as Calcite's own plan fails.*
+  The key Calcite builds for it casts each field to `Comparable`, so the statement raises `InvalidCastException` where
+  one holds a value that is not, the partition key's `VARIANT` column holding a value or an array. An aggregate that
+  groups its input's whole row and computes nothing builds no key and answers, as a `DISTINCT` of seven columns with no
+  traversal does. Measured through the README's connection on an EN20261123 emulator beside Calcite's own plan, over
+  containers declared and not where a document holds a partition key value. Both plans raise over `SELECT DISTINCT *` of
+  a traversal written `WITH ORDINALITY`, also one written `LEFT JOIN … ON TRUE` or under `WHERE u.t = '1'`, which keeps
+  the correlate, and over `SELECT DISTINCT *` of the traversals of two arrays: the array Calcite's decorrelation puts
+  beside the row leaves the grouping seven fields of eight or more, and with decorrelation skipped each answers.
+  Decorrelated or not, both raise over an aggregate grouped by seven keys, the partition key's column or
+  `JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)` among them, with a traversal or without, and over an
+  `INTERSECT` of seven such columns planned as a grouping; an aggregate by six answers. A join on the partition key's
+  column raises too, a merge join, which sorts on it, whatever the number of its keys, and a hash join on seven. The two
+  plans part over declared paths: a `GROUP BY` of seven keys sent to the service answers where Calcite raises, and an
+  `INTERSECT` whose sides the service groups raises where Calcite groups nothing and answers.
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the
-  `DISTINCT` with no adapter. What closes it: a fix to the key in Calcite or calcite-dotnet, which that test then shows;
-  for the `DISTINCT`, also the adapter binding the merged form (the entry above). Binding would answer where Calcite's
-  merged plan fails, so whether "fail like Calcite" holds the adapter to this failure is decided with the binding, not
-  assumed.
+  `DISTINCT` with no adapter, merged and over the correlate a condition on the element keeps. What closes it: a fix to
+  the key in Calcite or calcite-dotnet, which that test then shows; for the `DISTINCT` of the merged form alone, also
+  the adapter binding that form (the entry above). Binding would answer where Calcite's merged plan fails, so whether
+  "fail like Calcite" holds the adapter to this failure is decided with the binding, not assumed.
 - **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
   where Calcite answers, and an answer where Calcite raises; new at build 427 for a merged traversal beneath a
   sub-select, a view or a CTE that only narrows the container's columns, expected older for a correlate of two fields,
