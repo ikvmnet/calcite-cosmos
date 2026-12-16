@@ -13057,6 +13057,17 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite planned on an emulator
   with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes its chosen nodes'
   occurrences, and the provider corpus explained through a connection.
+- **An operator of a shared name or kind is asked through a connection**
+  (`CosmosDifferentialTests.AnOperatorOfASharedNameOrKindAnswersAsItself`). The corpus plans through no connection, and
+  several operators that share their name or kind with one the adapter writes come only from a library or a conformance
+  a connection names: `ILIKE` from PostgreSQL's, `OFFSET`, `ORDINAL` and their `SAFE_` forms from BigQuery's, checked
+  arithmetic from a conformance that checks it, and all but two of the boolean aggregates from three libraries. So
+  each is asked of a container declaring what it reads, through a connection naming where it comes from, and held to
+  Calcite's answer for the same statement over the same documents in process, with no adapter. A remainder is asked with
+  them, `MOD` and `%`, and `StringToArray` over a `JSON_VALUE`, whose rows are stated, since it has no body in Calcite. A
+  failure is compared too, the kind and the message: an index past an array's end, an overflow under checked arithmetic
+  and a zero divisor fail pushed as they fail in Calcite, where the corpus lets the adapter answer anything Calcite
+  fails over.
 
 ---
 

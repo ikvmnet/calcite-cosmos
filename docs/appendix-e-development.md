@@ -196,6 +196,12 @@ pushes the emulator's spelling refuses, each named in `TODO.md`. On an emulator 
 per run and deleted at its end, so two runs on one emulator never share it; on an account it is one
 name, which a run killed part-way leaves for the next to reuse.
 
+**`AnOperatorOfASharedNameOrKindAnswersAsItself`** asks what the corpus cannot, since the corpus plans
+through no connection and so reaches no operator that comes only from a function library or a
+conformance a connection names. Each of its statements runs through a connection naming one, and its
+answer, or its failure, is held to Calcite's for the same statement over the same documents in
+process. Add a statement there when a pushdown reads an operator of a library.
+
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,
 `EveryVerdictOfTheQuestionHolds`, runs by default, and holds an order completed as the rows arrive to the
