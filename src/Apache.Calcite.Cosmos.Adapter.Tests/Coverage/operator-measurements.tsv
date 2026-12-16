@@ -400,7 +400,7 @@ IS UNKNOWN	shape	Calcite's, the emulator's and the probe account's rows of IS_BO
 IS_ARRAY	rename	Calcite's, the emulator's and the probe account's rows of IS_ARRAY	PR 6
 IS_BOOL	rename	Calcite's, the emulator's and the probe account's rows of IS_BOOL	PR 6
 IS_DEFINED	rename	Calcite's, the emulator's and the probe account's rows of IS_DEFINED	PR 6
-IS_INF	shape	Calcite's, the emulator's and the probe account's rows of IS_FINITE_NUMBER	PR 7
+IS_INF	shape	Calcite's, the emulator's and the probe account's rows of IS_FINITE_NUMBER, NOT	PR 7
 IS_NAN	shape	Calcite's, the emulator's and the probe account's rows of IS_FINITE_NUMBER	PR 7
 IS_NULL	rename	Calcite's, the emulator's and the probe account's rows of IS_NULL	PR 6
 IS_NUMBER	rename	Calcite's, the emulator's and the probe account's rows of IS_NUMBER	PR 6
