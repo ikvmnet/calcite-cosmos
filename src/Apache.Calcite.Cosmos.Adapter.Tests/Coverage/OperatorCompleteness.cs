@@ -94,47 +94,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>Runs the probe at the pull request's size or the gate's: every placed call's line, and the reasons a decline by wait gave.</summary>
         public static (IReadOnlyList<Placed> Lines, IReadOnlyList<string> Declines) Run(bool full)
         {
-            var probe = new OperatorProbe();
             var reasoning = TestReasoning.Own();
             var container = new CosmosContainerMetadata("probe").WithFacts(Rules).WithReasoning(reasoning);
-            var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();
             var deliveries = full ? null : OperatorConnection.Deliveries.Value;
-            using var pool = full ? new OperatorConnection.Pool(reasoning) : null;
+            var decided = new (List<Placed> Lines, List<string> Declines)[CosmosOperatorUniverse.All.Count];
+            OperatorConnection.Pool.ForEach(reasoning, (op, place, pool) => decided[place] = Decided(op, container, deliveries, pool));
+            return ([.. decided.SelectMany(d => d.Lines)], [.. decided.SelectMany(d => d.Declines)]);
+        }
+
+        /// <summary>One operator's placed calls' lines and declines, its samples delivered already at the pull request's size and its calls through the pool at the gate's.</summary>
+        static (List<Placed> Lines, List<string> Declines) Decided(SqlOperator op, CosmosContainerMetadata container, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries, OperatorConnection.Pool pool)
+        {
+            var probe = pool.Probe;
+            var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();
+            var full = deliveries is null;
+            var key = CosmosOperatorKey.Of(op);
+            if (op.requiresOver())
+                return ([new(key, 0, "", "window", "", "", "", "computed in Calcite: the adapter has no window node")], []);
+
+            if (op is SqlAggFunction aggregate)
+                return ([.. Aggregates(probe, pool, deliveries, key, aggregate, readings)], []);
+
             var lines = new List<Placed>();
             var declines = new List<string>();
-            foreach (var op in CosmosOperatorUniverse.All)
+            IReadOnlyList<OperatorDelivery> delivered = deliveries is null
+                ? [.. probe.Calls(op).Select(call => pool.Deliver(op, call))]
+                : [.. deliveries[key].Where(d => d.Call is not null)];
+            if (delivered.Count == 0)
+                lines.Add(new(key, 0, "", "probe owed", "", "", "", probe.Unbuilt(op) ?? (full ? "no call builds" : OperatorProbe.NoSample)));
+
+            var placed = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var delivery in delivered)
             {
-                var key = CosmosOperatorKey.Of(op);
-                if (op.requiresOver())
-                {
-                    lines.Add(new(key, 0, "", "window", "", "", "", "computed in Calcite: the adapter has no window node"));
-                    continue;
-                }
-
-                if (op is SqlAggFunction aggregate)
-                {
-                    lines.AddRange(Aggregates(probe, pool, deliveries, key, aggregate, readings, full));
-                    continue;
-                }
-
-                IReadOnlyList<OperatorDelivery> delivered = pool is not null
-                    ? [.. probe.Calls(op).Select(call => pool.Deliver(op, call))]
-                    : deliveries![key].Where(d => d.Call is not null).ToList();
-                if (delivered.Count == 0)
-                    lines.Add(new(key, 0, "", "probe owed", "", "", "", probe.Unbuilt(op) ?? (full ? "no call builds" : OperatorProbe.NoSample)));
-
-                var placed = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var delivery in delivered)
-                {
-                    var (call, mark) = Placement(delivery);
-                    if (placed.Add(call.toString() + mark))
-                        foreach (var (position, condition, beside) in Positions(probe, call, full, nested: placed.Count == 1))
-                            lines.Add(Ask(probe, container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, beside, declines));
-                }
-
-                foreach (var delivery in full ? delivered : deliveries![key].Take(1))
-                    lines.AddRange(Delivery(key, "", delivery));
+                var (call, mark) = Placement(delivery);
+                if (placed.Add(call.toString() + mark))
+                    foreach (var (position, condition, beside) in Positions(probe, call, full, nested: placed.Count == 1))
+                        lines.Add(Ask(probe, container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, beside, declines));
             }
+
+            foreach (var delivery in deliveries?[key].Take(1) ?? delivered)
+                lines.AddRange(Delivery(key, "", delivery));
 
             return (lines, declines);
         }
@@ -362,8 +361,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// write its statement. A call planning wrote over an expression the row does not hold is marked <see cref="Computed"/>,
         /// with what planning chose for it and the aggregate rule's refusal as planning heard it, or that the rule asked none.
         /// </summary>
-        static IEnumerable<Placed> Aggregates(OperatorProbe probe, OperatorConnection.Pool? pool, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries,
-            string key, SqlAggFunction aggregate, IReadOnlyList<CosmosReading> readings, bool full)
+        static IEnumerable<Placed> Aggregates(OperatorProbe probe, OperatorConnection.Pool pool, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries,
+            string key, SqlAggFunction aggregate, IReadOnlyList<CosmosReading> readings)
         {
             var samples = probe.AggregateSamples(aggregate);
             if (samples.Count == 0)
@@ -372,10 +371,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 yield break;
             }
 
-            var asked = (full ? samples.SelectMany(Modified) : [("", samples[0])]).SelectMany(m => new[] { true, false }.Select(grouped => (m.Item1, m.Item2, grouped)));
+            var asked = (deliveries is null ? samples.SelectMany(Modified) : [("", samples[0])]).SelectMany(m => new[] { true, false }.Select(grouped => (m.Item1, m.Item2, grouped)));
             foreach (var (modifier, call, grouped) in asked)
             {
-                var delivery = pool is not null ? pool.Deliver(aggregate, call, grouped, modifier) : deliveries![key][grouped ? 1 : 0];
+                var delivery = deliveries is null ? pool.Deliver(aggregate, call, grouped, modifier) : deliveries[key][grouped ? 1 : 0];
                 var position = (grouped ? "aggregate, grouped" : "aggregate, ungrouped") + modifier;
                 var placed = delivery.Planning.Count > 0 ? delivery.Planning.Select(p => (p.Call, p.Written, p.Pushed, p.Refusal, Mark: p.Call is null ? Computed : ""))
                     : delivery.Aggregates.Count > 0 ? delivery.Aggregates.Select(c => ((AggregateCall?)c, c.toString(), false, (string?)null, Mark: Converted))

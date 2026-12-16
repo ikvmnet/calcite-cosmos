@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
@@ -141,12 +142,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             /// The connection an operator is delivered through: naming the library that holds it, and for an operator of a
             /// checked kind a conformance that checks arithmetic, since under any other conversion writes the plain one.
             /// </summary>
+            static (string Fun, string Conformance) Named(SqlOperator op) =>
+                (LibraryOf.Value.TryGetValue(op, out var library) ? library : "", op.getKind().name().StartsWith("CHECKED_", StringComparison.Ordinal) ? "BIG_QUERY" : "LENIENT");
+
             OperatorConnection For(SqlOperator op)
             {
-                var fun = LibraryOf.Value.TryGetValue(op, out var library) ? library : "";
-                var conformance = op.getKind().name().StartsWith("CHECKED_", StringComparison.Ordinal) ? "BIG_QUERY" : "LENIENT";
-                return _connections.TryGetValue((fun, conformance), out var open) ? open : _connections[(fun, conformance)] = new OperatorConnection(fun.Length == 0 ? null : fun, conformance, reasoning);
+                var named = Named(op);
+                return _connections.TryGetValue(named, out var open) ? open : _connections[named] = new OperatorConnection(named.Fun.Length == 0 ? null : named.Fun, named.Conformance, reasoning);
             }
+
+            /// <summary>
+            /// Does something for each operator the universe holds, with its place, on every processor the process has, each
+            /// thread with a pool of its own, the operators one connection delivers beside one another so that few open twice.
+            /// </summary>
+            public static void ForEach(CosmosReasoning reasoning, Action<SqlOperator, int, Pool> act) =>
+                Parallel.ForEach(Partitioner.Create(CosmosOperatorUniverse.All.Select((op, place) => (Op: op, Place: place)).OrderBy(p => Named(p.Op)).ToList(), loadBalance: true),
+                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, () => new Pool(reasoning), (p, _, pool) =>
+                    {
+                        act(p.Op, p.Place, pool);
+                        return pool;
+                    }, pool => pool.Dispose());
 
             /// <summary>Delivers a scalar call through the connection its operator's library opens.</summary>
             public OperatorDelivery Deliver(SqlOperator op, RexNode call) => For(op).DeliverScalar(Probe, call);
@@ -166,22 +181,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The deliveries at the pull request's size (<see cref="Deliveries"/>).</summary>
         static IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>> DeliverAll()
         {
-            using var pool = new Pool(TestReasoning.Own());
-            var probe = pool.Probe;
-            var deliveries = new Dictionary<string, IReadOnlyList<OperatorDelivery>>(StringComparer.Ordinal);
-            foreach (var op in CosmosOperatorUniverse.All)
+            var deliveries = new ConcurrentDictionary<string, IReadOnlyList<OperatorDelivery>>(StringComparer.Ordinal);
+            Pool.ForEach(TestReasoning.Own(), (op, _, pool) => deliveries[CosmosOperatorKey.Of(op)] = op switch
             {
-                var key = CosmosOperatorKey.Of(op);
-                deliveries[key] = op switch
-                {
-                    _ when op.requiresOver() => [new OperatorDelivery("not written: a window function, which the probe places nowhere", "", "")],
-                    SqlAggFunction aggregate => probe.AggregateSamples(aggregate) is [var call, ..]
-                        ? [pool.Deliver(aggregate, call, grouped: false, ""), pool.Deliver(aggregate, call, grouped: true, "")]
-                        : [new OperatorDelivery("not written: no aggregate sample builds", "", "")],
-                    _ => Scalar(pool, op),
-                };
-            }
-
+                _ when op.requiresOver() => [new OperatorDelivery("not written: a window function, which the probe places nowhere", "", "")],
+                SqlAggFunction aggregate => pool.Probe.AggregateSamples(aggregate) is [var call, ..]
+                    ? [pool.Deliver(aggregate, call, grouped: false, ""), pool.Deliver(aggregate, call, grouped: true, "")]
+                    : [new OperatorDelivery("not written: no aggregate sample builds", "", "")],
+                _ => Scalar(pool, op),
+            });
             return deliveries;
         }
 
