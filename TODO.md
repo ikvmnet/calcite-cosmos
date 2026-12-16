@@ -3601,32 +3601,32 @@ across documents* and *A join of a container to itself* is the record.
   merged form (*A traversal Calcite's decorrelation merges is computed in process*).
 - **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
   where Calcite answers, and an answer where Calcite raises; new at build 427 for a merged traversal beneath a
-  sub-select, a view or a CTE that only narrows the container's columns, expected older for a correlate of two fields,
-  which nothing merges.* Through the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT
-  u.t FROM (SELECT c."DOC" FROM items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its
-  `WITH` form, the same selecting `v."id"` from a sub-select of `id` and `DOC`, and `SELECT v."i", COUNT(*) FROM (SELECT
-  JSON_VALUE(c."DOC", '$.id') AS "i", JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS
-  v, UNNEST(v."a") AS u(t) GROUP BY v."i"` fail with *Expected a JSON string, got Number* over `[30]`, `[2.5]` and
-  `["1",30]` (*Object* over `[{"a":1}]`), where Calcite answers, the last a count of 1 over `[30]`; the planner pushes
-  the merge's own projection, array included, even where the sub-select projects only `DOC`. Expected older, though not
-  measured at an earlier build: `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`, `… WHERE u.o = 1` and `UNNEST(tags,
-  more) AS u(t, s) WHERE u.t = '30'` fail likewise where Calcite answers. Over `{"a":"1"}` where the array is, each of
-  these, and the one-field correlates kept in process by a condition on the element the adapter cannot send (`u.t <
-  'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) = 2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under
-  Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where Calcite raises `InvalidCastException`. The one-field
-  correlates Calcite keeps with no condition on the element answer where Calcite raises there too, measured with nothing
-  declared under both targets at builds 420 and 427: `CROSS JOIN LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS
-  u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY` or a `WHERE` on the document, which answer no row,
-  and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`, which answers its row with a count of 0. The cause: the
-  request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element type, and an
-  object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1). Calcite's
-  one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged traversal
-  render the element, and every form of it raises over an object where the array is. The fix reads such a column as
-  Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
-  collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's
-  column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails
-  rather than lies"; that change measures what Calcite's column holds over an object, and revises "an object gives a
-  null column" to match.
+  sub-select, a view or a CTE that only narrows the container's columns, older for a correlate of two fields, which
+  nothing merges.* Through the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT u.t
+  FROM (SELECT c."DOC" FROM items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its `WITH`
+  form, the same selecting `v."id"` from a sub-select of `id` and `DOC` or of a `SELECT DISTINCT` of those and the
+  partition key's column, and `SELECT v."i", COUNT(*) FROM (SELECT JSON_VALUE(c."DOC", '$.id') AS "i",
+  JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS v, UNNEST(v."a") AS u(t) GROUP BY
+  v."i"` fail with *Expected a JSON string, got Number* over `[30]`, `[2.5]` and `["1",30]` (*Object* over `[{"a":1}]`),
+  where Calcite answers, the last a count of 1 over `[30]`; the planner pushes the merge's own projection, array
+  included, even where the sub-select projects only `DOC`. So do, at build 421 too, `… WITH ORDINALITY AS u(t, o) WHERE
+  u.t = '30'`, `… WHERE u.o = 1`, `UNNEST(tags, more) AS u(t, s) WHERE u.t = '30'` and `WHERE EXISTS (SELECT 1 FROM
+  UNNEST(…) WITH ORDINALITY AS u(t, o) WHERE u.o > 1)`. Over `{"a":"1"}` where the array is, each of these, and the
+  one-field correlates kept in process by a condition on the element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`,
+  `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) = 2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN …
+  ON u.t = '30'`), answer no row where Calcite raises `InvalidCastException`. The one-field correlates Calcite keeps
+  with no condition on the element answer where Calcite raises there too, measured with nothing declared under both
+  targets at builds 420 and 427: `CROSS JOIN LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS u(t))`, the same
+  sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY` or a `WHERE` on the document, which answer no row, and a scalar
+  `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`, which answers its row with a count of 0. The cause: the request carries
+  the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element type, and an object as a
+  null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1). Calcite's one-field
+  correlate refused a non-string alike, but its correlate of two fields or more and its merged traversal render the
+  element, and every form of it raises over an object where the array is. The fix reads such a column as Calcite holds
+  the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a collection, which moves
+  plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's column, which Calcite
+  answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails rather than lies"; that
+  change measures what Calcite's column holds over an object, and revises "an object gives a null column" to match.
 - **An `UNNEST` of `StringToArray` fails through the README's connection** — *small, a failure where a planner a host
   builds answers; older, measured the same at build 420.* Through a connection that decorrelates, as the README's does,
   Calcite's decorrelation moves the array of `UNNEST("StringToArray"(JSON_QUERY(c."DOC", '$.tags'))) AS t` into a
