@@ -142,7 +142,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus
         /// fails outright where the trait is not registered.
         /// <para>
         /// <c>Hook.PLANNER</c> is run on it, as a connection's prepare runs it on the planner it makes, so
-        /// that a listener a test hooks there (the registered expressions, A2) hears this planner too.
+        /// that a listener a test hooks there (the registered expressions) hears this planner too.
         /// </para>
         /// </remarks>
         /// <returns>The planner.</returns>

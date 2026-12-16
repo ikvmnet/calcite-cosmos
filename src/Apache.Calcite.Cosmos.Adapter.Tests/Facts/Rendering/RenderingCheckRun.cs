@@ -129,7 +129,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// </summary>
         public ConcurrentQueue<(Occurrence Occurrence, int Index)> Occurrences { get; } = new();
 
-        /// <summary>The logical expressions each corpus statement's planner registered (A2), by the statement's name, with its text.</summary>
+        /// <summary>The logical expressions each corpus statement's planner registered, by the statement's name, with its text.</summary>
         public ConcurrentQueue<(string Name, string Sql, int Registered)> Registered { get; } = new();
 
         /// <summary>
@@ -258,7 +258,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var recorder = new RenderingRecorder();
             var queries = new List<(string? Where, int From, int To)>();
 
-            // The census and A2 ride this pass (DESIGN.md, Differential testing): the occurrence capture armed while the
+            // The census and the count of registered expressions ride this pass (DESIGN.md, Differential testing): the occurrence capture armed while the
             // statement plans, and for a corpus statement its planner's registrations counted.
             var heard = new OccurrenceRecorder();
             var counter = input.Input == "corpus" ? new RegisteredExpressionCounter() : null;

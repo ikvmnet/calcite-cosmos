@@ -8104,7 +8104,7 @@ under its own key with rows of its own. The remainder's rows, measured of `MOD` 
 under `MOD`, since Calcite converts SQL's `%` into `MOD` before any Rex is read and no plan carries `%`; `MOD` is
 spelled as the service's `%`, so a remainder compared is a place S reads, and declines while its rows say it parts from
 Calcite over a number. A remainder the translator writes, in a column, an order or a conjunct it keeps, is still the
-service's `%`, as `+` is there until the column switch (h36): its column bridge asks S's image only of a function rows
+service's `%`, as `+` is there: the column bridge asks S's image only of a function rows
 name alone, and arithmetic's rows are typed (*Integer overflow is computed, not wrapped*). Each measurement's forms are
 held to convert to the operator its key names, under the library it was measured with. The strictness rows are keyed
 alike (*Strictness from rows*, above). The spelling table is keyed by operator, and the translator finds a function by
@@ -13070,8 +13070,9 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   a test that it is not null, and a rule moves it above a projection. So a conjunct in process is matched to the ones
   the split weakened after both are simplified, every cast left out, over its own input and over the input of each
   projection beneath it; and to what a site was asked of with every cast left out. On every run the census rides the rendering check's one pass
-  over the digests' statements and the partition run's first 200, beside A2's count of the expressions each corpus
-  statement registers, and line 12's pass over the differential's statements with parameters; it plans the digests' date
+  over the digests' statements and the partition run's first 200, beside the count of the expressions each corpus
+  statement registers (`RegisteredExpressionsTests`), and that check's pass over the differential's statements with
+  parameters (`RenderingCheckRun.WithParameters`); it plans the digests' date
   casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways it reads an
   entity, over a model view and over the document, its traversals over the view alone, since through the document a
   provider reads an array as JSON text, which is no collection. Its gap counts the provider's conditions that compare

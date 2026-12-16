@@ -16,7 +16,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
 {
 
     /// <summary>
-    /// A2's baseline: the logical expressions each corpus statement's planner registers, counted as the planning tests'
+    /// The baseline: the logical expressions each corpus statement's planner registers, counted as the planning tests'
     /// explanation counts them (<see cref="RegisteredExpressionCounter"/>), against <c>registered-expressions.tsv</c>.
     /// </summary>
     /// <remarks>
@@ -44,7 +44,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
                 .ToDictionary(c => c[0], c => int.Parse(c[1], CultureInfo.InvariantCulture), StringComparer.Ordinal);
             counted.Select(c => c.Name).Should().BeEquivalentTo(baseline.Keys, "the baseline holds every corpus statement");
             counted.Where(c => c.Registered >= baseline[c.Name] * Growth).Select(c => $"{c.Name}: {baseline[c.Name]} to {c.Registered}")
-                .Should().BeEmpty("no statement registers a tenth more expressions than its baseline (A2)");
+                .Should().BeEmpty("no statement registers a tenth more expressions than its baseline");
         }
 
         /// <summary>

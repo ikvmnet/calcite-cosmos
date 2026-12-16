@@ -8,7 +8,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
 {
 
     /// <summary>
-    /// A5's bundle half: a statement planned again opens no bundle in its schema's oracle and is declined nothing, read off
+    /// A statement planned again opens no bundle in its schema's oracle and is declined nothing, read off
     /// the oracle's own counts rather than off what a plan's cost samples say it paid.
     /// </summary>
     public class RepeatedPlanningTests

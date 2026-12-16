@@ -6,7 +6,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
 {
 
     /// <summary>
-    /// Counts the logical expressions a planner registers while it plans a statement (A2), and is handed to each planner
+    /// Counts the logical expressions a planner registers while it plans a statement, and is handed to each planner
     /// <c>Hook.PLANNER</c> runs on as its listener: a connection's prepare runs it on the planner it makes, and so does
     /// <see cref="EndToEnd.Corpus.PlannerHarness.CreatePlanner"/>.
     /// </summary>

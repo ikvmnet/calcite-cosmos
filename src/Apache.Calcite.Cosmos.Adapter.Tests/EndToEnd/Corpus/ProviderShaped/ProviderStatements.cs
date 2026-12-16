@@ -7,9 +7,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
 
     /// <summary>
     /// Statements written as a provider that casts its parameters writes SQL (<c>DESIGN.md</c>, <i>Differential testing</i>):
-    /// the planner map's sixteen shapes, each over the store types it takes, every one written both ways an entity reaches
+    /// sixteen shapes, each described where it is written, over the store types it takes, every one written both ways an entity reaches
     /// the container, the traversals over the view alone, and conjunctions of one to three and of five to seven conditions
-    /// that each compare with a <c>CAST(? AS T)</c>, which lines 23p and 25p measure.
+    /// that each compare with a <c>CAST(? AS T)</c>, which
+    /// <c>RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded</c> times.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -23,7 +24,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
     /// </para>
     /// <para>
     /// <b>What it records today.</b> The graph admits no condition comparing with a cast parameter, and weakens those over the
-    /// view's columns; it reads no accessor under a strict path. The census records the gap, and lines 23p and 25p what these statements' first plans pay.
+    /// view's columns; it reads no accessor under a strict path. The census records the gap, and the timing what these statements' first plans pay.
     /// </para>
     /// </remarks>
     internal static class ProviderStatements
@@ -145,13 +146,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
                     $"SELECT {Columns("{Id}")}, \"t\".\"value\" FROM {ProviderSchema.From(way)} LEFT JOIN UNNEST({Columns("{Tags}")}) AS \"t\"(\"value\") ON TRUE");
             }
 
-            // The conjunctions lines 23p and 25p measure: one to three, and five to seven, conditions each comparing with a cast parameter.
+            // The conjunctions the timing records: one to three, and five to seven, conditions each comparing with a cast parameter.
             foreach (var k in new[] { 1, 2, 3, 5, 6, 7 })
                 for (var start = 0; start < 3; start++)
                     yield return Where(0, $"{k} conditions from {start}", true, [.. Enumerable.Range(0, k).Select(i => CastConditions[(start * 3 + i) % CastConditions.Length])]);
         }
 
-        /// <summary>The bound <c>LIKE</c> concatenation line 23p measures beside the conjunctions: shape 7's prefix.</summary>
+        /// <summary>The bound <c>LIKE</c> concatenation the timing records beside the conjunctions: shape 7's prefix.</summary>
         public static IEnumerable<ProviderStatement> BoundLike => All.Where(s => s.Shape == 7 && s.Name.StartsWith("7: starts with a bound value", StringComparison.Ordinal));
 
     }

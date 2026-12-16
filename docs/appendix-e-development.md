@@ -292,8 +292,9 @@ translator's own mutation line went with the switch: its faults are planted in t
 
 ### The completeness probe and the census
 
-Three snapshots under `Tests/Coverage` hold what the adapter decides today, and each test fails, with the diff, when a
-change moves a line, so a commit shows every decision it changes:
+Two snapshots under `Tests/Coverage` hold what the adapter decides today, and their tests fail, with the diff, when a
+change moves a line, so a commit shows every decision it changes; a third, under `Tests/Planning`, holds what planning
+costs, and its test fails only past a tenth more:
 
 - `OperatorCompletenessTests.EveryOperatorCalciteHoldsIsDecidedByTheGraph` places what a connection delivers of the
   calls each operator's own checker admits, for every operator Calcite holds, as a filter places a call, and records
@@ -316,11 +317,12 @@ Apache.Calcite.Cosmos.Adapter.Tests.exe -explicit only \
   -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OperatorCompletenessTests.WriteOperatorDecisions \
   -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OccurrenceCensusTests.WriteOccurrenceDecisions \
   -method Apache.Calcite.Cosmos.Adapter.Tests.Planning.RegisteredExpressionsTests.WriteRegisteredExpressions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.CosmosOperatorUniverseTests.WriteOperatorUniverse \
   -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OperatorCrossingWriter.WriteOperatorCrossing
 ```
 
-`COSMOS_OPERATOR_DECISIONS` names the probe's folder, `COSMOS_OCCURRENCE_DECISIONS`, `COSMOS_REGISTERED_EXPRESSIONS` and
-`COSMOS_OPERATOR_CROSSING` the other files. With `COSMOS_PARTITION_GATE=1` the census writer adds the full sources beside
+`COSMOS_OPERATOR_DECISIONS` names the probe's folder, `COSMOS_OCCURRENCE_DECISIONS`, `COSMOS_REGISTERED_EXPRESSIONS`,
+`COSMOS_OPERATOR_UNIVERSE` and `COSMOS_OPERATOR_CROSSING` the other files. With `COSMOS_PARTITION_GATE=1` the census writer adds the full sources beside
 the table, among them the suite's own plans: run the suite once with `COSMOS_OCCURRENCE_CAPTURE` naming a file, which
 every planner of the process appends its chosen plans' occurrences to, and name that file in `COSMOS_OCCURRENCE_SUITE`.
 `RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded` times the provider corpus's statements that compare with

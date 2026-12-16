@@ -37,7 +37,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <para>
     /// <b>The sources on the <c>any</c> leg</b> are every statement the digests plan: the rendering check's pass over the
     /// digests' statements and the partition run's (<see cref="RenderingCheckRun.PerPullRequest"/>), the partitions held to
-    /// the pull request's 200 predicates whatever the leg; line 12's pass over the differential's statements with parameters
+    /// the pull request's 200 predicates whatever the leg; the rendering check's pass over the differential's statements with parameters
     /// and the date casts, planned with no values (<see cref="Parameterised"/>); and the provider corpus's one planning pass
     /// (<see cref="Provider"/>). The suite's sources run at the gate (<see cref="OccurrenceSuiteCapture"/>).
     /// </para>

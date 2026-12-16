@@ -25,7 +25,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
 
     /// <summary>
     /// The container a provider that casts its parameters reads, and the two ways an entity reaches it: a model view's typed
-    /// columns, and JSON read off the document column (<c>maps/planner.md</c> §6, §8). Planned through the harness's
+    /// columns, and JSON read off the document column. Planned through the harness's
     /// planner with its trait definitions, the adapter's rules and the calc pass, as the differential plans; and, at the gate,
     /// through a connection whose root holds the view as a model's view.
     /// </summary>
@@ -98,7 +98,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
         /// <summary>
         /// A column of the entity as a statement read the given way names it: the view's column, or the provider's accessor
         /// over the document, <c>JSON_VALUE</c> under a strict path, uncast for text and cast to the store type otherwise, and
-        /// <c>JSON_QUERY</c> for an object or an array (<c>maps/planner.md</c> §6.1).
+        /// <c>JSON_QUERY</c> for an object or an array.
         /// </summary>
         public static string Column(string name, string way)
         {
