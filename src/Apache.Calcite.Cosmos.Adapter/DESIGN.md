@@ -8250,7 +8250,8 @@ its result, and so its callers are flagged too. `EveryRexDeciderIsClassed` holds
 ways, so a decider a change adds, or a read it adds to a classed one, fails until somebody says what it decides; and
 `EveryDeciderWhoseFateIsSetIsFiledSo` names the deciders whose fate is settled, so none is refiled as legality unseen.
 The scan does not see a reader called only through a method declared outside the assembly, as a virtual Calcite calls or
-an interface, nor two Java collections compared whole.
+an interface, nor two Java collections compared whole, nor a read of a row type's field names, by which a rule refuses a
+name the emulator stores escaped (`CosmosImplementor.NamesAnEscape`).
 
 ### Ownership, the reading precision, and generate mode's run
 

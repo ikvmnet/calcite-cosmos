@@ -104,7 +104,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The deciders whose fate is already set are filed so, by the row naming one of their reads: the loader's choice of a
+        /// The deciders whose fate is already set are filed so, by the row naming one of their reads: the choice of which
+        /// proven answers are sent and which admissions stand together, the loader's choice of a
         /// comparand's reading by type tests and its opaque branches, the spelling table bounding what may be sent, the
         /// traversal's left-join refusal, the aggregate modifiers' refusal, the lookup join's <c>UUID</c> key branch and the
         /// order family are defects of the pull request that removes each; the split rule's reach and its reading of what can
@@ -117,6 +118,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             (string Member, string Read, string Class, string Goes)[] set =
             [
+                ("Metadata.CosmosFilterRendering::Standing", "reader: Adapter.Metadata.CosmosFilterStatement::Prints", "defect", "PR 2"),
+                ("Metadata.CosmosFilterRendering::Answer", "reader: Adapter.Metadata.CosmosFilterStatement::Prints", "defect", "PR 2"),
                 ("Metadata.CosmosPredicateLoader+Loading::Comparand", "is RexDynamicParam", "defect", "PR 3"),
                 ("Metadata.CosmosPredicateLoader+Loading::Cast", "is RexDynamicParam", "defect", "PR 4"),
                 ("Metadata.CosmosPredicateLoader+Loading::Field", "RexSlot.getIndex", "defect", "PR 4"),
@@ -131,6 +134,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 ("Rel.Convert.CosmosLookupJoinRule::TryProbeKey", "reader: Adapter.Rel.Convert.CosmosLookupJoinRule::TryUuidPath", "defect", "PR 8"),
                 ("Metadata.CosmosServiceOrder::Direction", "RelFieldCollation.getDirection", "defect", "PR 12"),
                 ("Metadata.CosmosServiceOrder::OrderBy", "reader: Adapter.Metadata.CosmosServiceOrder::Direction", "defect", "PR 12"),
+                ("Rel.Convert.CosmosRankRule::Analyse", "reader: Adapter.Sql.CosmosSearchFunctions::IsBestFirstDescending", "defect", "PR 12"),
                 ("Rel.Convert.CosmosFilterSplitRule::Reaches", "reader: Adapter.Rel.Convert.CosmosFilterSplitRule::IsStatement", "b", ""),
                 ("Rel.Convert.CosmosFilterSplitRule::ReadsWhatCanRefuse", "reader: Adapter.Client.CosmosJson::CanRefuse", "b", ""),
                 ("Rel.Convert.CosmosFilterSplitRule::AlreadyApplied", "visitor: Columns.Unread", "b", ""),
@@ -149,7 +153,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The scan reads each body the compiler moves out of a member as that member's:an iterator's and an async method's
+        /// The scan reads each body the compiler moves out of a member as that member's: an iterator's and an async method's
         /// state machine, a lambda, a local function, a lambda inside an iterator and a property's accessor; and a call of a
         /// reader, or a delegate made over one, as a read of it.
         /// </summary>
