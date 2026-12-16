@@ -91,7 +91,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// placed beside it marked; and PostgreSQL's <c>GREATEST</c> of one operand, a <c>CASE</c> whose else is null,
         /// compared with a literal is lifted to the operand's presence and its comparison, each sent. And each placement is
         /// asked of a statement of its own: a literal is never null, so as a <c>CASE</c>'s condition or its arm a test that
-        /// it is not null leaves only the row's boolean the placements share, and each records the graph's answer.
+        /// it is not null leaves only the row's boolean the placements share, and each records the graph's answer. A
+        /// compared remainder stays in process and is rechecked over the presence test the graph weakens it to.
         /// </summary>
         [Fact]
         public void ACallIsAskedInThePlanningFormTheFilterRuleAsks()
@@ -116,6 +117,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             arm.Decision.Should().Be("sent | written by the translator | sent");
             arm.Term.Should().StartWith("read" + OperatorCompleteness.Flag + " | ");
             Asked("GREATEST#GREATEST_PG", "comparand, a literal").Decision.Should().Be("sent | sent");
+            var remainder = Asked("MOD", "comparand, a literal");
+            remainder.Graph.Should().Be("unproven" + OperatorCompleteness.Weakened + "IS_DEFINED(c.n0)");
+            remainder.Decision.Should().Be(OccurrenceCensus.Rechecked);
 
             var always = (org.apache.calcite.rex.RexCall)probe.Rex.makeCall(org.apache.calcite.sql.fun.SqlStdOperatorTable.IS_NOT_NULL, probe.Rex.makeLiteral("x"));
             OperatorCompleteness.Positions(probe, always, full: true, nested: false).Where(p => p.Position is "CASE condition" or "CASE arm, Pos")

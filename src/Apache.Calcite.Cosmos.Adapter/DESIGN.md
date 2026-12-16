@@ -8219,8 +8219,9 @@ sample grouped and ungrouped. At the gate's it is every call the probe builds, a
 against a parameter, beneath an `OR` beside a call of no Cosmos form, and nested one level past the place depth
 (`RenderingTheory.PlaceDepth`) and one past the narrow depth (`RenderingBundle.NarrowDepth`); and every aggregate sample
 grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and
-`WITHIN DISTINCT`. Each line records, for each conjunct of the planning form, the loader's term, the graph's answer, the
-translator's and the decision, the row's boolean a `CASE` placed beside the call marked where it stands apart; an
+`WITHIN DISTINCT`. Each line records, for each conjunct of the planning form, the loader's term, the graph's answer with
+the weakening it gives of one that stays in process, the translator's and the decision, sent, written by the translator,
+rechecked over a weakening or computed in Calcite, the row's boolean a `CASE` placed beside the call marked where it stands apart; an
 aggregate's with the rule's refusal; and beside them what conversion and planning wrote. The snapshot,
 `Tests/Coverage/operator-decisions.tsv` and at the gate
 `operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes

@@ -101,15 +101,15 @@ EXTEND	0		a connection's planning
 ||	2	||($9, ARRAY('x'))	IS NULL	opaque	not owned	refused: || is computed in process: it is no call S reads.	computed in Calcite
 ||	0		a connection's conversion				||($, ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))
 ||	0		a connection's planning				||($, ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))
-/#DIVIDE	2	/($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+/#DIVIDE	2	/($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 /#DIVIDE	2	/($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 /#DIVIDE	0		a connection's conversion				/#DIVIDE($, lit)
 /#DIVIDE	0		a connection's planning				/#DIVIDE($, lit); =(/#DIVIDE($, lit), lit)
-/#CHECKED_DIVIDE	2	/($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '/'.	computed in Calcite
+/#CHECKED_DIVIDE	2	/($3, 2)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: Unsupported function '/'.	rechecked
 /#CHECKED_DIVIDE	2	/($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '/'.	computed in Calcite
 /#CHECKED_DIVIDE	0		a connection's conversion				/#CHECKED_DIVIDE($, lit)
 /#CHECKED_DIVIDE	0		a connection's planning				/#CHECKED_DIVIDE($, lit); =(/#CHECKED_DIVIDE($, lit), lit)
-%	2	MOD($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+%	2	MOD($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 %	2	MOD($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 %	0		a connection's conversion				MOD($, lit)
 %	0		a connection's planning				=(MOD($, lit), lit); MOD($, lit)
@@ -121,11 +121,11 @@ RAND	0	RAND()	comparand, a literal	opaque	not owned	refused: Unsupported functio
 RAND	0	RAND()	IS NULL	opaque	not owned	refused: Unsupported function 'RAND'.	computed in Calcite
 RAND	0		a connection's conversion				RAND()
 RAND	0		a connection's planning				=(RAND(), lit); RAND()
-/INT#DIVIDE_INTEGER	2	/INT($3, 2)	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.	computed in Calcite
+/INT#DIVIDE_INTEGER	2	/INT($3, 2)	comparand, a literal, a call the probe wrote no statement of	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.	rechecked
 /INT#DIVIDE_INTEGER	2	/INT($3, 2)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: A division typed 'INTEGER' is computed in that type by Calcite -- an integer one truncates -- and in doubles by the service, so only an approximate quotient is the same at both ends.	computed in Calcite
 /INT#DIVIDE_INTEGER	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "/ INT" at line 1, column 34.
 /INT#DIVIDE_INTEGER	0		a connection's planning				
-/INT#CHECKED_DIVIDE_INTEGER	2	/INT($3, 2)	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '/INT'.	computed in Calcite
+/INT#CHECKED_DIVIDE_INTEGER	2	/INT($3, 2)	comparand, a literal, a call the probe wrote no statement of	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: Unsupported function '/INT'.	rechecked
 /INT#CHECKED_DIVIDE_INTEGER	2	/INT($3, 2)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '/INT'.	computed in Calcite
 /INT#CHECKED_DIVIDE_INTEGER	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered "/ INT" at line 1, column 34.
 /INT#CHECKED_DIVIDE_INTEGER	0		a connection's planning				
@@ -150,7 +150,7 @@ IS DISTINCT FROM	2	AND(OR(IS NOT NULL($0), IS NOT NULL('x':VARCHAR(2000))), IS N
 IS DISTINCT FROM	2	AND(OR(IS NOT NULL($0), IS NOT NULL('x':VARCHAR(2000))), IS NOT TRUE(=($0, 'x')))	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 IS DISTINCT FROM	0		a connection's conversion				AND(OR(IS NOT NULL($), IS NOT NULL(lit)), IS NOT TRUE(=($, lit)))
 IS DISTINCT FROM	0		a connection's planning				IS NOT TRUE(=($, lit))
-IS NOT DISTINCT FROM	2	OR(AND(IS NULL($0), IS NULL('x':VARCHAR(2000))), IS TRUE(=($0, 'x')))	conjunct	opaque	not owned	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite
+IS NOT DISTINCT FROM	2	OR(AND(IS NULL($0), IS NULL('x':VARCHAR(2000))), IS TRUE(=($0, 'x')))	conjunct	opaque	not owned, weakened: (NOT IS_DEFINED(c.t0) OR IS_NULL(c.t0) OR NOT IS_PRIMITIVE(c.t0) OR (c.t0 = @p0))	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	rechecked
 IS NOT DISTINCT FROM	2	OR(AND(IS NULL($0), IS NULL('x':VARCHAR(2000))), IS TRUE(=($0, 'x')))	NOT	opaque	not owned	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite
 IS NOT DISTINCT FROM	2	OR(AND(IS NULL($0), IS NULL('x':VARCHAR(2000))), IS TRUE(=($0, 'x')))	comparand, a literal	opaque	not owned	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite
 IS NOT DISTINCT FROM	2	OR(AND(IS NULL($0), IS NULL('x':VARCHAR(2000))), IS TRUE(=($0, 'x')))	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
@@ -228,11 +228,11 @@ SEARCH	0		a connection's planning				SEARCH($, lit)
 <=	2	<=($0, 'x')	IS NULL	read	proved	not asked	sent
 <=	0		a connection's conversion				<=($, lit)
 <=	0		a connection's planning				<=($, lit)
--#MINUS	2	-($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+-#MINUS	2	-($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 -#MINUS	2	-($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 -#MINUS	0		a connection's conversion				-#MINUS($, lit)
 -#MINUS	0		a connection's planning				-#MINUS($, lit); =(-#MINUS($, lit), lit)
--#CHECKED_MINUS	2	-($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
+-#CHECKED_MINUS	2	-($3, 2)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: Unsupported function '-'.	rechecked
 -#CHECKED_MINUS	2	-($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
 -#CHECKED_MINUS	0		a connection's conversion				-#CHECKED_MINUS($, lit)
 -#CHECKED_MINUS	0		a connection's planning				-#CHECKED_MINUS($, lit); =(-#CHECKED_MINUS($, lit), lit)
@@ -240,18 +240,18 @@ SEARCH	0		a connection's planning				SEARCH($, lit)
 -#UNARY_MINUS	1	-($3)	IS NULL	opaque	not owned	written	written by the translator
 -#UNARY_MINUS	0		a connection's conversion				-#UNARY_MINUS($)
 -#UNARY_MINUS	0		a connection's planning				-#UNARY_MINUS($); =(-#UNARY_MINUS($), lit)
--#CHECKED_UNARY_MINUS	1	-($3)	comparand, a literal	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
+-#CHECKED_UNARY_MINUS	1	-($3)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: Unsupported function '-'.	rechecked
 -#CHECKED_UNARY_MINUS	1	-($3)	IS NULL	opaque	not owned	refused: Unsupported function '-'.	computed in Calcite
 -#CHECKED_UNARY_MINUS	0		a connection's conversion				-#CHECKED_UNARY_MINUS($)
 -#CHECKED_UNARY_MINUS	0		a connection's planning				-#CHECKED_UNARY_MINUS($); =(-#CHECKED_UNARY_MINUS($), lit)
 -#MINUS_DATE	2	-($8, $8)	IS NULL	opaque	not owned	written	written by the translator
 -#MINUS_DATE	0		a connection's conversion				-#MINUS_DATE($, $)
 -#MINUS_DATE	0		a connection's planning				-#MINUS_DATE($, $)
-*#MULTIPLY	2	*($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+*#MULTIPLY	2	*($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 *#MULTIPLY	2	*($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 *#MULTIPLY	0		a connection's conversion				*#MULTIPLY($, lit)
 *#MULTIPLY	0		a connection's planning				*#MULTIPLY($, lit); =(*#MULTIPLY($, lit), lit)
-*#CHECKED_MULTIPLY	2	*($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
+*#CHECKED_MULTIPLY	2	*($3, 2)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: Unsupported function '*'.	rechecked
 *#CHECKED_MULTIPLY	2	*($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
 *#CHECKED_MULTIPLY	0		a connection's conversion				*#CHECKED_MULTIPLY($, lit)
 *#CHECKED_MULTIPLY	0		a connection's planning				*#CHECKED_MULTIPLY($, lit); =(*#CHECKED_MULTIPLY($, lit), lit)
@@ -267,11 +267,11 @@ OR	2	OR($6, true)	comparand, a literal	read	proved	not asked	sent
 OR	2	OR($6, true)	IS NULL	read	proved	not asked	sent
 OR	0		a connection's conversion				OR($, lit)
 OR	0		a connection's planning				no call
-+#PLUS	2	+($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
++#PLUS	2	+($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 +#PLUS	2	+($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 +#PLUS	0		a connection's conversion				+#PLUS($, lit)
 +#PLUS	0		a connection's planning				+#PLUS($, lit); =(+#PLUS($, lit), lit)
-+#CHECKED_PLUS	2	+($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported function '+'.	computed in Calcite
++#CHECKED_PLUS	2	+($3, 2)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.n0)	refused: Unsupported function '+'.	rechecked
 +#CHECKED_PLUS	2	+($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function '+'.	computed in Calcite
 +#CHECKED_PLUS	0		a connection's conversion				+#CHECKED_PLUS($, lit)
 +#CHECKED_PLUS	0		a connection's planning				+#CHECKED_PLUS($, lit); =(+#CHECKED_PLUS($, lit), lit)
@@ -942,15 +942,15 @@ LIKE	2	LIKE($0, 'a%')	comparand, a literal	read	proved	not asked	sent
 LIKE	2	LIKE($0, 'a%')	IS NULL	read	proved	not asked	sent
 LIKE	0		a connection's conversion				LIKE($, lit)
 LIKE	0		a connection's planning				LIKE($, lit)
-NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	conjunct	opaque	not owned	refused: Unsupported function 'SIMILAR TO'.	computed in Calcite
-NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	NOT	opaque	not owned	refused: Unsupported function 'SIMILAR TO'.	computed in Calcite
-NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	comparand, a literal	opaque	not owned	refused: Unsupported function 'SIMILAR TO'.	computed in Calcite
+NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	conjunct	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'SIMILAR TO'.	rechecked
+NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	NOT	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'SIMILAR TO'.	rechecked
+NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'SIMILAR TO'.	rechecked
 NOT SIMILAR TO	2	NOT(SIMILAR TO($0, 'a%'))	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 NOT SIMILAR TO	0		a connection's conversion				NOT(SIMILAR TO($, lit))
 NOT SIMILAR TO	0		a connection's planning				NOT(SIMILAR TO($, lit))
-SIMILAR TO	2	SIMILAR TO($0, 'a%')	conjunct	opaque	not owned	refused: Unsupported function 'SIMILAR TO'.	computed in Calcite
-SIMILAR TO	2	SIMILAR TO($0, 'a%')	NOT	opaque	not owned	refused: Unsupported function 'SIMILAR TO'.	computed in Calcite
-SIMILAR TO	2	SIMILAR TO($0, 'a%')	comparand, a literal	opaque	not owned	refused: Unsupported function 'SIMILAR TO'.	computed in Calcite
+SIMILAR TO	2	SIMILAR TO($0, 'a%')	conjunct	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'SIMILAR TO'.	rechecked
+SIMILAR TO	2	SIMILAR TO($0, 'a%')	NOT	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'SIMILAR TO'.	rechecked
+SIMILAR TO	2	SIMILAR TO($0, 'a%')	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'SIMILAR TO'.	rechecked
 SIMILAR TO	2	SIMILAR TO($0, 'a%')	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 SIMILAR TO	0		a connection's conversion				SIMILAR TO($, lit)
 SIMILAR TO	0		a connection's planning				SIMILAR TO($, lit)
@@ -998,7 +998,7 @@ OVER	0		a connection's planning
 Reinterpret	0		probe owed				no profile builds a call and its checker states no families
 Reinterpret	0		a connection's conversion				not written: no profile builds a call and its checker states no families
 Reinterpret	0		a connection's planning				
-SUBSTRING	2	SUBSTRING($0, 1)	comparand, a literal	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
+SUBSTRING	2	SUBSTRING($0, 1)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	rechecked
 SUBSTRING	2	SUBSTRING($0, 1)	IS NULL	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
 SUBSTRING	0		a connection's conversion				SUBSTRING($, lit)
 SUBSTRING	0		a connection's planning				=(SUBSTRING($, lit), lit); SUBSTRING($, lit)
@@ -1020,7 +1020,7 @@ TRIM	3	TRIM(FLAG(BOTH), ' ', $0)	comparand, a literal	read	proved	not asked	sent
 TRIM	3	TRIM(FLAG(BOTH), ' ', $0)	IS NULL	read	proved	not asked	sent
 TRIM	0		a connection's conversion				TRIM(lit, lit, $)
 TRIM	0		a connection's planning				=(TRIM(lit, lit, $), lit); TRIM(lit, lit, $)
-POSITION	2	POSITION($0, 'x')	comparand, a literal	read	unproven	not asked	computed in Calcite
+POSITION	2	POSITION($0, 'x')	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.t0)	not asked	rechecked
 POSITION	2	POSITION($0, 'x')	IS NULL	read	unproven	not asked	computed in Calcite
 POSITION	0		a connection's conversion				POSITION($, lit)
 POSITION	0		a connection's planning				=(POSITION($, lit), lit); POSITION($, lit)
@@ -1044,7 +1044,7 @@ LOWER	1	LOWER($0)	comparand, a literal	read	proved	not asked	sent
 LOWER	1	LOWER($0)	IS NULL	read	proved	not asked	sent
 LOWER	0		a connection's conversion				LOWER($)
 LOWER	0		a connection's planning				=(LOWER($), lit); LOWER($)
-INITCAP	1	INITCAP($0)	comparand, a literal	opaque	not owned	refused: Unsupported function 'INITCAP'.	computed in Calcite
+INITCAP	1	INITCAP($0)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function 'INITCAP'.	rechecked
 INITCAP	1	INITCAP($0)	IS NULL	opaque	not owned	refused: Unsupported function 'INITCAP'.	computed in Calcite
 INITCAP	0		a connection's conversion				INITCAP($)
 INITCAP	0		a connection's planning				=(INITCAP($), lit); INITCAP($)
@@ -1052,15 +1052,15 @@ ASCII	1	ASCII($0)	comparand, a literal	opaque	not owned	refused: Unsupported fun
 ASCII	1	ASCII($0)	IS NULL	opaque	not owned	refused: Unsupported function 'ASCII'.	computed in Calcite
 ASCII	0		a connection's conversion				ASCII($)
 ASCII	0		a connection's planning				=(ASCII($), lit); ASCII($)
-POWER#POWER	2	POWER($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+POWER#POWER	2	POWER($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 POWER#POWER	2	POWER($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 POWER#POWER	0		a connection's conversion				POWER#POWER($, lit)
 POWER#POWER	0		a connection's planning				=(POWER#POWER($, lit), lit); POWER#POWER($, lit)
-SQRT	1	POWER($3, 0.5:DECIMAL(2, 1))	comparand, a literal	read	unproven	not asked	computed in Calcite
+SQRT	1	POWER($3, 0.5:DECIMAL(2, 1))	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 SQRT	1	POWER($3, 0.5:DECIMAL(2, 1))	IS NULL	read	unproven	not asked	computed in Calcite
 SQRT	0		a connection's conversion				POWER#POWER($, lit)
 SQRT	0		a connection's planning				=(POWER#POWER($, lit), lit); POWER#POWER($, lit)
-MOD	2	MOD($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+MOD	2	MOD($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 MOD	2	MOD($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 MOD	0		a connection's conversion				MOD($, lit)
 MOD	0		a connection's planning				=(MOD($, lit), lit); MOD($, lit)
@@ -1072,7 +1072,7 @@ LOG10	1	LOG10($3)	comparand, a literal	read	unproven	not asked	computed in Calci
 LOG10	1	LOG10($3)	IS NULL	read	unproven	not asked	computed in Calcite
 LOG10	0		a connection's conversion				LOG10($)
 LOG10	0		a connection's planning				=(LOG10($), lit); LOG10($)
-ABS	1	ABS($3)	comparand, a literal	read	unproven	not asked	computed in Calcite
+ABS	1	ABS($3)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 ABS	1	ABS($3)	IS NULL	read	unproven	not asked	computed in Calcite
 ABS	0		a connection's conversion				ABS($)
 ABS	0		a connection's planning				=(ABS($), lit); ABS($)
@@ -1116,7 +1116,7 @@ RADIANS	1	RADIANS($3)	comparand, a literal	read	unproven	not asked	computed in C
 RADIANS	1	RADIANS($3)	IS NULL	read	unproven	not asked	computed in Calcite
 RADIANS	0		a connection's conversion				RADIANS($)
 RADIANS	0		a connection's planning				=(RADIANS($), lit); RADIANS($)
-ROUND	1	ROUND($3)	comparand, a literal	read	unproven	not asked	computed in Calcite
+ROUND	1	ROUND($3)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 ROUND	1	ROUND($3)	IS NULL	read	unproven	not asked	computed in Calcite
 ROUND	0		a connection's conversion				ROUND($)
 ROUND	0		a connection's planning				=(ROUND($), lit); ROUND($)
@@ -1245,7 +1245,7 @@ TIMESTAMPADD	0		a connection's planning
 TIMESTAMPDIFF	0		probe owed				no profile builds a call its checker admits
 TIMESTAMPDIFF	0		a connection's conversion				not written: no profile builds a call its checker admits
 TIMESTAMPDIFF	0		a connection's planning				
-CAST	1	CAST($0):VARCHAR	comparand, a literal	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
+CAST	1	CAST($0):VARCHAR	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked
 CAST	1	CAST($0):VARCHAR	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
 CAST	0		a connection's conversion				CAST($)
 CAST	0		a connection's planning				=(CAST($), lit); CAST($)
@@ -2095,7 +2095,7 @@ CONVERT_TIMEZONE	0		a connection's planning				=(CONVERT_TIMEZONE($, lit, $), li
 DATE_ADD#DATE_ADD	0		probe owed				no profile builds a call its checker admits
 DATE_ADD#DATE_ADD	0		a connection's conversion				not written: no profile builds a call its checker admits
 DATE_ADD#DATE_ADD	0		a connection's planning				
-DATE_ADD#DATE_ADD_SPARK	2	+($7, *(86400000:INTERVAL DAY, CAST($0):INTEGER NOT NULL))	comparand, a literal	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
+DATE_ADD#DATE_ADD_SPARK	2	+($7, *(86400000:INTERVAL DAY, CAST($0):INTEGER NOT NULL))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function '*'.	rechecked
 DATE_ADD#DATE_ADD_SPARK	2	+($7, *(86400000:INTERVAL DAY, CAST($0):INTEGER NOT NULL))	IS NULL	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
 DATE_ADD#DATE_ADD_SPARK	0		a connection's conversion				+#DATETIME_PLUS($, *#CHECKED_MULTIPLY(lit, CAST($)))
 DATE_ADD#DATE_ADD_SPARK	0		a connection's planning				+#DATETIME_PLUS($, *#CHECKED_MULTIPLY(lit, CAST($))); =(+#DATETIME_PLUS($, *#CHECKED_MULTIPLY(lit, CAST($))), lit)
@@ -2105,14 +2105,14 @@ DATE_DIFF	0		a connection's planning
 DATEADD	0		probe owed				no profile over the row's fields builds a call its checker admits
 DATEADD	0		a connection's conversion				not written: no profile over the row's fields builds a call its checker admits
 DATEADD	0		a connection's planning				
-DATE_SUB#DATE_SUB_SPARK	2	-($7, *(86400000:INTERVAL DAY, CAST($0):INTEGER NOT NULL))	comparand, a literal	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
+DATE_SUB#DATE_SUB_SPARK	2	-($7, *(86400000:INTERVAL DAY, CAST($0):INTEGER NOT NULL))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function '*'.	rechecked
 DATE_SUB#DATE_SUB_SPARK	2	-($7, *(86400000:INTERVAL DAY, CAST($0):INTEGER NOT NULL))	IS NULL	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
 DATE_SUB#DATE_SUB_SPARK	0		a connection's conversion				-#MINUS_DATE2($, *#CHECKED_MULTIPLY(lit, CAST($)))
 DATE_SUB#DATE_SUB_SPARK	0		a connection's planning				-#MINUS_DATE2($, *#CHECKED_MULTIPLY(lit, CAST($))); =(-#MINUS_DATE2($, *#CHECKED_MULTIPLY(lit, CAST($))), lit)
 DATE_SUB#DATE_SUB	0		probe owed				no profile builds a call its checker admits
 DATE_SUB#DATE_SUB	0		a connection's conversion				not written: no profile builds a call its checker admits
 DATE_SUB#DATE_SUB	0		a connection's planning				
-ADD_MONTHS	2	+($7, *(1:INTERVAL MONTH, CAST($0):INTEGER NOT NULL))	comparand, a literal	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
+ADD_MONTHS	2	+($7, *(1:INTERVAL MONTH, CAST($0):INTEGER NOT NULL))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: Unsupported function '*'.	rechecked
 ADD_MONTHS	2	+($7, *(1:INTERVAL MONTH, CAST($0):INTEGER NOT NULL))	IS NULL	opaque	not owned	refused: Unsupported function '*'.	computed in Calcite
 ADD_MONTHS	0		a connection's conversion				+#DATETIME_PLUS($, *#CHECKED_MULTIPLY(lit, CAST($)))
 ADD_MONTHS	0		a connection's planning				+#DATETIME_PLUS($, *#CHECKED_MULTIPLY(lit, CAST($))); =(+#DATETIME_PLUS($, *#CHECKED_MULTIPLY(lit, CAST($))), lit)
@@ -2219,19 +2219,19 @@ STARTSWITH	2	STARTS_WITH($0, 'x')	comparand, a literal	opaque	not owned	refused:
 STARTSWITH	2	STARTS_WITH($0, 'x')	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 STARTSWITH	0		a connection's conversion				STARTS_WITH($, lit)
 STARTSWITH	0		a connection's planning				STARTS_WITH($, lit)
-SUBSTR#SUBSTR_BIG_QUERY	2	SUBSTRING($0, CASE(=($3, 0), 1, <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	comparand, a literal	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
+SUBSTR#SUBSTR_BIG_QUERY	2	SUBSTRING($0, CASE(=($3, 0), 1, <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	rechecked
 SUBSTR#SUBSTR_BIG_QUERY	2	SUBSTRING($0, CASE(=($3, 0), 1, <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	IS NULL	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
 SUBSTR#SUBSTR_BIG_QUERY	0		a connection's conversion				SUBSTRING($, CASE(=($, lit), lit, <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $))
 SUBSTR#SUBSTR_BIG_QUERY	0		a connection's planning				=(SUBSTRING($, CASE(=($, lit), lit, <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $)), lit); SUBSTRING($, CASE(=($, lit), lit, <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $))
-SUBSTR#SUBSTR_MYSQL	2	SUBSTRING($0, CASE(=($3, 0), +(CHAR_LENGTH($0), 1), <(+($3, +(CHAR_LENGTH($0), 1)), 1), +(CHAR_LENGTH($0), 1), <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	comparand, a literal	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
+SUBSTR#SUBSTR_MYSQL	2	SUBSTRING($0, CASE(=($3, 0), +(CHAR_LENGTH($0), 1), <(+($3, +(CHAR_LENGTH($0), 1)), 1), +(CHAR_LENGTH($0), 1), <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	rechecked
 SUBSTR#SUBSTR_MYSQL	2	SUBSTRING($0, CASE(=($3, 0), +(CHAR_LENGTH($0), 1), <(+($3, +(CHAR_LENGTH($0), 1)), 1), +(CHAR_LENGTH($0), 1), <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	IS NULL	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
 SUBSTR#SUBSTR_MYSQL	0		a connection's conversion				SUBSTRING($, CASE(=($, lit), +#PLUS(CHAR_LENGTH($), lit), <(+#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), lit), +#PLUS(CHAR_LENGTH($), lit), <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $))
 SUBSTR#SUBSTR_MYSQL	0		a connection's planning				=(SUBSTRING($, CASE(=($, lit), +#PLUS(CHAR_LENGTH($), lit), <(+#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), lit), +#PLUS(CHAR_LENGTH($), lit), <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $)), lit); SUBSTRING($, CASE(=($, lit), +#PLUS(CHAR_LENGTH($), lit), <(+#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), l
-SUBSTR#SUBSTR_ORACLE	2	SUBSTRING($0, CASE(=($3, 0), 1, <(+($3, +(CHAR_LENGTH($0), 1)), 1), +(CHAR_LENGTH($0), 1), <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	comparand, a literal	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
+SUBSTR#SUBSTR_ORACLE	2	SUBSTRING($0, CASE(=($3, 0), 1, <(+($3, +(CHAR_LENGTH($0), 1)), 1), +(CHAR_LENGTH($0), 1), <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	rechecked
 SUBSTR#SUBSTR_ORACLE	2	SUBSTRING($0, CASE(=($3, 0), 1, <(+($3, +(CHAR_LENGTH($0), 1)), 1), +(CHAR_LENGTH($0), 1), <($3, 0), +($3, +(CHAR_LENGTH($0), 1)), $3))	IS NULL	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
 SUBSTR#SUBSTR_ORACLE	0		a connection's conversion				SUBSTRING($, CASE(=($, lit), lit, <(+#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), lit), +#PLUS(CHAR_LENGTH($), lit), <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $))
 SUBSTR#SUBSTR_ORACLE	0		a connection's planning				=(SUBSTRING($, CASE(=($, lit), lit, <(+#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), lit), +#PLUS(CHAR_LENGTH($), lit), <($, lit), +#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), $)), lit); SUBSTRING($, CASE(=($, lit), lit, <(+#PLUS($, +#PLUS(CHAR_LENGTH($), lit)), lit), +#PLUS(CHAR_LENGTH($), lit), <($, lit), +#P
-SUBSTR#SUBSTR_POSTGRESQL	2	SUBSTRING($0, CASE(<($3, 1), 1, $3))	comparand, a literal	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
+SUBSTR#SUBSTR_POSTGRESQL	2	SUBSTRING($0, CASE(<($3, 1), 1, $3))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	rechecked
 SUBSTR#SUBSTR_POSTGRESQL	2	SUBSTRING($0, CASE(<($3, 1), 1, $3))	IS NULL	opaque	not owned	refused: SUBSTRING is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite
 SUBSTR#SUBSTR_POSTGRESQL	0		a connection's conversion				SUBSTRING($, CASE(<($, lit), lit, $))
 SUBSTR#SUBSTR_POSTGRESQL	0		a connection's planning				=(SUBSTRING($, CASE(<($, lit), lit, $)), lit); SUBSTRING($, CASE(<($, lit), lit, $))
@@ -2538,15 +2538,15 @@ DAYNAME	1	DAYNAME($8)	comparand, a literal	opaque	not owned	refused: Unsupported
 DAYNAME	1	DAYNAME($8)	IS NULL	opaque	not owned	refused: Unsupported function 'DAYNAME'.	computed in Calcite
 DAYNAME	0		a connection's conversion				DAYNAME($)
 DAYNAME	0		a connection's planning				=(DAYNAME($), lit); DAYNAME($)
-LEFT	2	LEFT($0, $3)	comparand, a literal	read	unproven	not asked	computed in Calcite
+LEFT	2	LEFT($0, $3)	comparand, a literal	read	unproven, weakened: (IS_DEFINED(c.n0) AND IS_DEFINED(c.t0))	not asked	rechecked
 LEFT	2	LEFT($0, $3)	IS NULL	read	unproven	not asked	computed in Calcite
 LEFT	0		a connection's conversion				LEFT($, $)
 LEFT	0		a connection's planning				=(LEFT($, $), lit); LEFT($, $)
-REPEAT	2	REPEAT($0, $3)	comparand, a literal	read	unproven	not asked	computed in Calcite
+REPEAT	2	REPEAT($0, $3)	comparand, a literal	read	unproven, weakened: (IS_DEFINED(c.n0) AND IS_DEFINED(c.t0))	not asked	rechecked
 REPEAT	2	REPEAT($0, $3)	IS NULL	read	unproven	not asked	computed in Calcite
 REPEAT	0		a connection's conversion				REPEAT($, $)
 REPEAT	0		a connection's planning				=(REPEAT($, $), lit); REPEAT($, $)
-RIGHT	2	RIGHT($0, $3)	comparand, a literal	read	unproven	not asked	computed in Calcite
+RIGHT	2	RIGHT($0, $3)	comparand, a literal	read	unproven, weakened: (IS_DEFINED(c.n0) AND IS_DEFINED(c.t0))	not asked	rechecked
 RIGHT	2	RIGHT($0, $3)	IS NULL	read	unproven	not asked	computed in Calcite
 RIGHT	0		a connection's conversion				RIGHT($, $)
 RIGHT	0		a connection's planning				=(RIGHT($, $), lit); RIGHT($, $)
@@ -2570,15 +2570,15 @@ DIFFERENCE	2	DIFFERENCE($0, 'x')	comparand, a literal	opaque	not owned	refused: 
 DIFFERENCE	2	DIFFERENCE($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'DIFFERENCE'.	computed in Calcite
 DIFFERENCE	0		a connection's conversion				DIFFERENCE($, lit)
 DIFFERENCE	0		a connection's planning				=(DIFFERENCE($, lit), lit); DIFFERENCE($, lit)
-ILIKE	2	ILIKE($0, 'a%')	conjunct	opaque	not owned	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	computed in Calcite
-ILIKE	2	ILIKE($0, 'a%')	NOT	opaque	not owned	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	computed in Calcite
-ILIKE	2	ILIKE($0, 'a%')	comparand, a literal	opaque	not owned	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	computed in Calcite
+ILIKE	2	ILIKE($0, 'a%')	conjunct	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	rechecked
+ILIKE	2	ILIKE($0, 'a%')	NOT	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	rechecked
+ILIKE	2	ILIKE($0, 'a%')	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	rechecked
 ILIKE	2	ILIKE($0, 'a%')	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 ILIKE	0		a connection's conversion				ILIKE($, lit)
 ILIKE	0		a connection's planning				ILIKE($, lit)
-NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	conjunct	opaque	not owned	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	computed in Calcite
-NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	NOT	opaque	not owned	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	computed in Calcite
-NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	comparand, a literal	opaque	not owned	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	computed in Calcite
+NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	conjunct	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	rechecked
+NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	NOT	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	rechecked
+NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: ILIKE is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.	rechecked
 NOT ILIKE	2	NOT(ILIKE($0, 'a%'))	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite
 NOT ILIKE	0		a connection's conversion				NOT(ILIKE($, lit))
 NOT ILIKE	0		a connection's planning				NOT(ILIKE($, lit))
@@ -3098,7 +3098,7 @@ POW	2	POW($3, 2)	comparand, a literal	opaque	not owned	refused: Unsupported func
 POW	2	POW($3, 2)	IS NULL	opaque	not owned	refused: Unsupported function 'POW'.	computed in Calcite
 POW	0		a connection's conversion				POW($, lit)
 POW	0		a connection's planning				=(POW($, lit), lit); POW($, lit)
-POWER#POWER_PG	2	POWER($3, 2)	comparand, a literal	read	unproven	not asked	computed in Calcite
+POWER#POWER_PG	2	POWER($3, 2)	comparand, a literal	read	unproven, weakened: IS_DEFINED(c.n0)	not asked	rechecked
 POWER#POWER_PG	2	POWER($3, 2)	IS NULL	read	unproven	not asked	computed in Calcite
 POWER#POWER_PG	0		a connection's conversion				POWER#POWER($, lit)
 POWER#POWER_PG	0		a connection's planning				=(POWER#POWER($, lit), lit); POWER#POWER($, lit)
@@ -3110,11 +3110,11 @@ TRUNC	0		a connection's planning				=(TRUNC($), lit); TRUNC($)
 ::	2	::($0, 'x'):CHAR(1)	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
 ::	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Encountered ": :" at line 1, column 36.
 ::	0		a connection's planning				
-SAFE_CAST	1	SAFE_CAST($0)	comparand, a literal	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
+SAFE_CAST	1	SAFE_CAST($0)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked
 SAFE_CAST	1	SAFE_CAST($0)	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
 SAFE_CAST	0		a connection's conversion				SAFE_CAST($)
 SAFE_CAST	0		a connection's planning				=(SAFE_CAST($), lit); SAFE_CAST($)
-TRY_CAST	1	SAFE_CAST($0)	comparand, a literal	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
+TRY_CAST	1	SAFE_CAST($0)	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked
 TRY_CAST	1	SAFE_CAST($0)	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
 TRY_CAST	0		a connection's conversion				SAFE_CAST($)
 TRY_CAST	0		a connection's planning				=(SAFE_CAST($), lit); SAFE_CAST($)
@@ -3801,7 +3801,7 @@ AGG_M2V	0		a connection's planning, aggregate, ungrouped
 $ANONYMOUS_ROW	2	ROW($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'ROW'.	computed in Calcite
 $ANONYMOUS_ROW	0		a connection's conversion				ROW($, lit)
 $ANONYMOUS_ROW	0		a connection's planning				ROW($, lit)
-$ANONYMOUS_ROW_NO_PARENTHESES	1	CAST($0):VARCHAR	comparand, a literal	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
+$ANONYMOUS_ROW_NO_PARENTHESES	1	CAST($0):VARCHAR	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked
 $ANONYMOUS_ROW_NO_PARENTHESES	1	CAST($0):VARCHAR	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
 $ANONYMOUS_ROW_NO_PARENTHESES	0		a connection's conversion				CAST($)
 $ANONYMOUS_ROW_NO_PARENTHESES	0		a connection's planning				CAST($)

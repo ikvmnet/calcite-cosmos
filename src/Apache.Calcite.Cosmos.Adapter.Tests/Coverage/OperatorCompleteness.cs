@@ -43,8 +43,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <see cref="Undelivered"/>, and one whose statement the probe's own writer could not write is placed as built and
     /// marked <see cref="Unwritten"/>, each asserted only by the snapshot. <b>What is recorded</b> is today's path, for each
     /// conjunct of the planning form (<see cref="Ask"/>): the loader's term (read, or opaque where any of its subterms is), the
-    /// rendering graph's answer (proved, its verdict, not owned, or not asked), the translator's (written, refused with its
-    /// message, or not asked), and the decision that survived; and beside the placed calls what conversion and planning
+    /// rendering graph's answer (proved, its verdict, not owned, or not asked, and the weakening it gives of one the filter
+    /// keeps in process), the translator's (written, refused with its message, or not asked), and the decision that
+    /// survived, rechecked where a weakening is sent; and beside the placed calls what conversion and planning
     /// wrote. The graph's generation is built before anything is asked, and a decline by its wait fails the test rather than
     /// enter the table.
     /// </para>
@@ -151,7 +152,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The gate's table: one line an operator, position and outcome, with its count, ordered.</summary>
         public static IReadOnlyList<string> FullTable(IEnumerable<Placed> lines) =>
-            [.. lines.GroupBy(l => (l.Key, l.Position, l.Term, Graph: Cell(l.Graph), Translator: Cell(l.Translator), Decision: Cell(l.Decision)))
+            [.. lines.GroupBy(l => (l.Key, l.Position, l.Term, Graph: Cell(Uncounted(l.Graph)), Translator: Cell(l.Translator), Decision: Cell(l.Decision)))
                 .Select(g => string.Join('\t', g.Key.Key, g.Key.Position, g.Key.Term, g.Key.Graph, g.Key.Translator, g.Key.Decision, g.Count().ToString(CultureInfo.InvariantCulture)))
                 .Order(StringComparer.Ordinal)];
 
@@ -229,6 +230,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             return placed.Where(p => p.Item2 is not null).Select(p => (p.Item1, p.Item2!, p.Item3));
         }
+
+        /// <summary>What a line's graph says before the weakening the split sends of a conjunct, which the gate's table, whose lines count their calls, leaves unwritten.</summary>
+        public const string Weakened = ", weakened: ";
+
+        /// <summary>A graph's cell as the gate's table writes it, each weakening's text left out.</summary>
+        static string Uncounted(string graph) =>
+            string.Join(" | ", graph.Split(" | ").Select(g => g.IndexOf(Weakened, StringComparison.Ordinal) is >= 0 and var at ? g[..(at + Weakened.Length - 2)] : g));
 
         /// <summary>What a line's term says of a conjunct that is the row's boolean a <c>CASE</c> placed beside the call.</summary>
         public const string Flag = ", the placement's flag";
@@ -328,12 +336,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (graph?.Reason?.Contains(OccurrenceCensus.WaitDecline, StringComparison.Ordinal) == true)
                     declines.Add($"{key} at {position}: {graph.Reason}");
 
+                // What the split sends of a conjunct no answer admits: the graph's weakening of it, as the split asks it.
+                var weakening = admitted[i] ? null : statement.WeakeningOf(i).Rex;
+                if (weakening is not null)
+                    graphs[i] += Weakened + (statement.PrintWeakening(i, new CosmosParameterList()) ?? weakening.ToString());
+
                 var refusal = told.LastOrDefault(h => h.Site == CosmosOccurrenceCapture.Translator && h.Outcome == "refused");
                 translators.Add(told.Any(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome == "written by the translator") ? "written"
                     : told.Any(h => h.Site == CosmosOccurrenceCapture.Filter && h.Outcome == "refused by the translator") ? "refused: " + (refusal?.Reason ?? "")
                     : "not asked");
 
-                decisions.Add(admitted[i] ? statement.Form(i) is not null ? OccurrenceCensus.Sent : OccurrenceCensus.WrittenByTheTranslator : OccurrenceCensus.ComputedInCalcite);
+                decisions.Add(admitted[i] ? statement.Form(i) is not null ? OccurrenceCensus.Sent : OccurrenceCensus.WrittenByTheTranslator
+                    : weakening is not null ? OccurrenceCensus.Rechecked : OccurrenceCensus.ComputedInCalcite);
             }
 
             return new(key, arity, call.toString(), position, string.Join(" | ", terms), string.Join(" | ", graphs), string.Join(" | ", translators), string.Join(" | ", decisions));
