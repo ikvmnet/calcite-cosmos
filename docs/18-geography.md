@@ -58,6 +58,10 @@ collapses onto it and the statement names the property — the service reads it 
 constructor over a literal is written into the statement as the GeoJSON object. A constructor over a
 *computed* string is declined and evaluated in process.
 
+Store a polygon's outer ring counter-clockwise and its holes clockwise, as RFC 7946 has them. The service
+reads the region on a ring's left, so a clockwise outer ring is everything outside the shape there, where
+the in-process functions read the smaller region whichever way it runs.
+
 ## 18.4 What pushes
 
 | written | sent as |

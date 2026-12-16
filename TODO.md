@@ -721,6 +721,12 @@ is not offered, and one thing that cannot be fixed here at all.
   What the same run settles is the boundary: the service's comparison is exact, `<=` matching at the
   distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as `<=` is right rather than an
   inference from PostGIS.
+- **A stored polygon whose outer ring runs clockwise is two regions** — *small; decided by the run that measures the
+  geography renames, the crossing's `PR 6`.* The service reads the region on a ring's left, so a clockwise ring bounds
+  everything outside it, and the package reads the smaller region either way. Over the square
+  `[[0,0],[0,3],[3,3],[3,0],[0,0]]` and the point (40, 40) Calcite's distance is 5,536,599 m, and neither `WITHIN`,
+  `INTERSECTS` nor a `DWITHIN` of 1 m keeps it; on the emulator the distance is 0 and each keeps it. The functions are sent over any
+  stored shape, since nothing declares which way a ring runs; the manual asks for rings wound as GeoJSON has them.
 - **A mixed expression is not refused** — *not available; recorded so nobody looks again.* There is no
   `GEOGRAPHY` type — a geography and a geometry are the same type carried by the same class — so
   `CLR_ST_GEOG_DISTANCE(ST_BUFFER(g, 0.1), h)` buffers in degrees, measures in metres, and both halves run.
