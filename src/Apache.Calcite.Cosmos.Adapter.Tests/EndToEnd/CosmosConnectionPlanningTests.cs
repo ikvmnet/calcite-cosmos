@@ -1067,14 +1067,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The request that reads a container's documents whole, as a traversal computed in process reads them.</summary>
         const string MergedRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"_ts\": c._ts, \"_etag\": c._etag, \"$.category\": c.category } FROM items c";
 
+        /// <summary>The request that reads the array a traversal computed in process traverses as a column.</summary>
+        const string MergedArrayRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f2\": (IS_ARRAY(c.tags) ? c.tags : null) } FROM items c";
+
+        /// <summary>The request that reads the documents of a kind whole, without the columns a statement does not read.</summary>
+        const string MergedFilteredRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A";
+
+        /// <summary>The request that reads the key of a join on a property, of the documents that join a traversal's.</summary>
+        const string JoinKeyRequest = "SELECT VALUE { \"$f5\": (IS_PRIMITIVE(c.m) ? c.m : null) } FROM items c";
+
+        /// <summary>A traversal Calcite's decorrelation merges, which reads its document's <c>id</c> alone beside the element.</summary>
+        const string MergedTraversal = """SELECT c."id", u.t FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""";
+
+        /// <summary>The shortest <c>IN</c> list Calcite plans as a sub-query.</summary>
+        const string TwentyValues = "('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20')";
+
         /// <summary>
         /// Through this connection, Calcite's decorrelation merges the traversal of u18a, u18ac, u18d, u18f, wr, wj2, wm6
         /// and wr2 into an uncollect with pass-through fields, which no rule converts and no walk sees through: it is
         /// computed in process over whole documents, filtered by the conditions on the document the decorrelation moved
-        /// beneath it, and the correlate rule asks nothing. Declared and not, under both targets. These plan and send over
-        /// a container that holds nothing; over documents, wr, wr2 and wm6 fail wherever a row reaches their window or
-        /// their sample, in Calcite's own plan as in the adapter's (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation
-        /// merges fails where its wide row is read</i>).
+        /// beneath it, and the correlate rule asks nothing. The decorrelation moves no condition past a join on a key
+        /// Calcite computes, so the request reads the container whole there. Where the statement also holds a sub-query, or
+        /// an <c>IN</c> list of twenty values, which Calcite plans as one, the request may carry the array as a column
+        /// (<c>TODO.md</c>, <i>An array the request carries as a typed column is read to its element type where Calcite
+        /// renders it</i>). Declared and not, under both targets. These plan and send over a container that holds nothing.
         /// </summary>
         [Theory]
         [InlineData("u18a", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
@@ -1085,9 +1101,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData("wj2", MergedRequest, MergedRequest)]
         [InlineData("wm6", MergedRequest, MergedRequest)]
         [InlineData("wr2", MergedRequest, MergedRequest)]
-        public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string name, string declaredSends, string undeclaredSends)
+        [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))""", MergedArrayRequest, MergedArrayRequest)]
+        [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a)) AND JSON_VALUE(c."DOC", '$.kind') = 'A'""", MergedFilteredRequest, MergedFilteredRequest)]
+        [InlineData(MergedTraversal + """ WHERE c."id" IN """ + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
+        [InlineData(MergedTraversal + " WHERE u.t IN " + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
+        [InlineData("""SELECT c."id", u.t FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) JOIN items AS d ON JSON_VALUE(d."DOC", '$.m') = c."id" WHERE u.t = '1' AND c."id" = '1'""", JoinKeyRequest + "; " + MergedRequest, JoinKeyRequest + "; " + MergedRequest)]
+        public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string statement, string declaredSends, string undeclaredSends)
         {
-            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
+            var sql = statement.StartsWith("SELECT ", StringComparison.Ordinal) ? statement : CosmosDeclaredFactPlanningTests.BesideACorrelate(statement, "items");
             var wrong = new System.Collections.Generic.List<string>();
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
@@ -1097,11 +1118,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     var seen = new Infrastructure.PlannersSeen();
                     var sent = Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target, seen);
                     var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
-                    TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{statement} {target} declared {declared}: {sent}; {questions} questions");
                     if (plan.Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal) == false || plan.Contains("CosmosUnnest", StringComparison.Ordinal))
-                        wrong.Add($"{name} {target} declared {declared} plans no merged traversal: {plan}");
+                        wrong.Add($"{statement} {target} declared {declared} plans no merged traversal: {plan}");
                     if (sent != (declared ? declaredSends : undeclaredSends) || questions != 0)
-                        wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
+                        wrong.Add($"{statement} {target} declared {declared} sends {sent}, {questions} questions");
                 }
             }
 
@@ -1143,10 +1164,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// each document alone, declared and not, under both targets: the same rows, or a raise of the same type. Calcite's
         /// plan is this connection's with the adapter's pushdown rules refused (<see cref="ExcludingPushdown"/>), each
         /// statement's checked to read the container whole and to merge the traversal, which shows the statement merges in
-        /// both, since both share the decorrelation. Over a document holding a <c>category</c>, <c>SELECT *</c> raises
-        /// <c>InvalidCastException</c> in both, its row casting the partition key's <c>VARIANT</c> to <c>IComparable</c>; so
-        /// does wr over a document <c>'1'</c> whose elements its cast reads, since its rows reach the window, which copies the
-        /// array (<c>TODO.md</c>, <i>A traversal Calcite's decorrelation merges fails where its wide row is read</i>).
+        /// both, since both share the decorrelation. Over the one document <paramref name="wideOver"/> marks, the statement
+        /// reads a field of its row of seven fields or more that is not <c>Comparable</c>, and both plans answer <paramref
+        /// name="wideRows"/> there (CALCITE-8026): <c>SELECT *</c> the partition key's <c>VARIANT</c> column, over a document
+        /// holding a <c>category</c>, and wr the array, which its window copies with every other field, over a document
+        /// <c>'1'</c> whose elements its cast reads.
         /// </summary>
         /// <remarks>
         /// The requests are answered over the documents as the service answers them (<see cref="Infrastructure.DocumentRequests"/>).
@@ -1156,15 +1178,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// bound, and then hold the binding to Calcite.
         /// </remarks>
         [Theory]
-        [InlineData("fr0", null)]
-        [InlineData("""SELECT c."id", u.t FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", null)]
-        [InlineData("""SELECT COUNT(*) AS q FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", null)]
-        [InlineData("""SELECT * FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", "\"category\"")]
-        [InlineData("""SELECT c."id", u.t FROM items AS c LEFT JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) ON TRUE""", null)]
-        [InlineData("""SELECT c."id", u.t, u.o FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) WITH ORDINALITY AS u(t, o)""", null)]
-        [InlineData("u18a", null)]
-        [InlineData("wr", "\"tags\":[\"1\",\"2\"]")]
-        public void ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan(string statement, string? raisingOver)
+        [InlineData("fr0", null, null)]
+        [InlineData("""SELECT c."id", u.t FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", null, null)]
+        [InlineData("""SELECT COUNT(*) AS q FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", null, null)]
+        [InlineData("""SELECT * FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""", """{"id":"2","category":"a""", """{"id":"2","category":"a","kind":"B","m":"2","body":"7","tags":["2"]}, 2, null, null, a, 2""")]
+        [InlineData("""SELECT c."id", u.t FROM items AS c LEFT JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) ON TRUE""", null, null)]
+        [InlineData("""SELECT c."id", u.t, u.o FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) WITH ORDINALITY AS u(t, o)""", null, null)]
+        [InlineData("u18a", null, null)]
+        [InlineData("wr", "\"tags\":[\"1\",\"2\"]", "1, 1, 1, 1")]
+        public void ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan(string statement, string? wideOver, string? wideRows)
         {
             var sql = statement.StartsWith("SELECT ", StringComparison.Ordinal) ? statement : CosmosDeclaredFactPlanningTests.BesideACorrelate(statement, "items");
             var wrong = new System.Collections.Generic.List<string>();
@@ -1184,15 +1206,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         continue;
                     }
 
+                    if (wideOver is not null && documents.Count(d => d.Contains(wideOver, StringComparison.Ordinal)) != 1)
+                        wrong.Add($"{target} declared {schema is not null}: {wideOver} marks no one document");
+
                     foreach (var document in documents)
                     {
                         var adapter = Over(sql, document, schema, target, null);
                         var calcite = Over(sql, document, schema, target, new ExcludingPushdown());
                         TestContext.Current.TestOutputHelper?.WriteLine($"{target} declared {schema is not null} {document}: {Shown(adapter)} / Calcite {Shown(calcite)}");
-                        if (raisingOver is not null && document.Contains(raisingOver, StringComparison.Ordinal))
+                        if (wideOver is not null && document.Contains(wideOver, StringComparison.Ordinal))
                         {
-                            if (WideRowRaise(adapter.Raised) == false || WideRowRaise(calcite.Raised) == false)
-                                wrong.Add($"{target} declared {schema is not null} over {document}: {Shown(adapter)} where both raise the wide row's InvalidCastException, Calcite {Shown(calcite)}");
+                            if (Shown(adapter) != $"[{wideRows}]" || Shown(calcite) != $"[{wideRows}]")
+                                wrong.Add($"{target} declared {schema is not null} over {document}: {Shown(adapter)} where both answer [{wideRows}], Calcite {Shown(calcite)}");
                         }
                         else if (adapter.Raised is not null || calcite.Raised is not null
                             ? adapter.Raised?.GetType() != calcite.Raised?.GetType()
@@ -1237,10 +1262,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 return (null, e);
             }
         }
-
-        /// <summary>The raise of a merged traversal's row of seven fields or more, which casts each field it reads to <c>IComparable</c>.</summary>
-        static bool WideRowRaise(Exception? raised) =>
-            raised is InvalidCastException && raised.Message.Contains("IComparable", StringComparison.Ordinal);
 
         static string Shown((System.Collections.Generic.List<string>? Rows, Exception? Raised) answer) =>
             answer.Raised is { } raised ? "raises " + raised.GetType().Name + ": " + raised.Message : "[" + string.Join("; ", answer.Rows!) + "]";
