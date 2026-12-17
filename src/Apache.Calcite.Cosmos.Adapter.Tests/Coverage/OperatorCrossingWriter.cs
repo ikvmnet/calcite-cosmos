@@ -155,6 +155,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             // The datetime arithmetic, which the service's + and - do not compute, by the review.
             new(["@SqlStdOperatorTable.MINUS_DATE"], StoredFormRewrite, "DATETIMEDIFF", "-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)", "PR 8", Review),
+            new(["TIMESTAMP_DIFF", "TIME_DIFF"], StoredFormRewrite, "DATETIMEDIFF", "DATETIMEDIFF(unit, $1, $0), $2 the unit", "PR 8", Review),
             new(["@SqlInternalOperators.MINUS_DATE2"], StoredFormRewrite, "DATETIMEADD", "-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)", "PR 8", Review),
             new(["@SqlStdOperatorTable.DATETIME_PLUS"], StoredFormRewrite, "DATETIMEADD", "+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)", "PR 8", Review),
 
@@ -578,9 +579,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// A regeneration at the running build writes the crossing as committed. Its frozen column keeps what the older
         /// translator answered for each key the crossing holds, which the translator of a later commit does not answer for
-        /// every key: it refuses BigQuery's item operators, <c>ARRAY_SLICE</c>, Spark's <c>REVERSE</c>, PostgreSQL's <c>POWER</c>, and
-        /// <c>ILIKE</c>, <c>NOT ILIKE</c> and <c>NOT LIKE</c>, and the aggregate rule sends no boolean aggregate as
-        /// <c>MIN</c> or <c>MAX</c>, whose writes the column records.
+        /// every key: it refuses BigQuery's item operators, <c>ARRAY_SLICE</c>, Spark's <c>REVERSE</c>, PostgreSQL's
+        /// <c>POWER</c>, and <c>ILIKE</c>, <c>NOT ILIKE</c> and <c>NOT LIKE</c>, it writes a geography's validity, its type
+        /// and a distance test otherwise, and the aggregate rule sends no boolean aggregate as <c>MIN</c> or <c>MAX</c>,
+        /// whose writes the column records.
         /// </summary>
         [Fact]
         public void ARegenerationWritesTheCommittedCrossing()

@@ -798,11 +798,13 @@ TIMESTAMP	none	Calcite's alone: no Cosmos form
 TIMESTAMPADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
 TIMESTAMPDIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
 TIMESTAMP_ADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+TIMESTAMP_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
 TIMESTAMP_MICROS	none	Calcite's alone: no Cosmos form	
 TIMESTAMP_MILLIS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of TIMESTAMPTODATETIME	PR 8
 TIMESTAMP_SECONDS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of TIMESTAMPTODATETIME	PR 8
 TIMESTAMP_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
 TIMESTAMP_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
+TIME_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
 TIME_TRUNC	shape, stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN, FLOOR	PR 7, PR 8
 TO_BASE32	none	Calcite's alone: no Cosmos form	
 TO_BASE64	none	Calcite's alone: no Cosmos form	
