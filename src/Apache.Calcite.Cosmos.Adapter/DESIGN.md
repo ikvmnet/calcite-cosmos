@@ -2273,8 +2273,8 @@ was taken on the emulator.
 
 **Out-of-domain arithmetic fails the whole query.** `ASIN(2)`, `ACOS(2)`, `SQRT(-1)` and `LOG(0)`
 each return a 400 rather than yielding undefined for the offending row. Calcite evaluates the first three
-as NaN and raises at the last, so pushing one of those three down trades a row of NaN for a failed statement — over data no schema
-lets the adapter check first. They were pushed anyway, `SQRT` and `LOG` always having been, a recorded
+as NaN and raises at the last, so pushing one of those three down trades a row of NaN for a failed statement — over data
+no schema lets the adapter check first. They were pushed anyway, `SQRT` and `LOG` always having been, a recorded
 exception the owner reversed (Q3): S declines such a call unless it proves the operand within the
 domain. In a `WHERE` that holds since the switch (h15), where a call the service spells is a place of
 S's own and S, owning the conjunct, keeps one it proves nothing of in process and sends only what it
@@ -4347,7 +4347,7 @@ it gives back six sorts and a page that a `LIKE 'a%'` beside them kept in proces
 
 **What an argument holds is the theory's, a computed one's too.** The argument is read by the one reader of a
 `RexNode` into the theory's terms (`CosmosPredicateLoader.Loading.ReadValue`): a path's reading, a literal, a
-parameter, or a call — the operator's name and its operands, a `TRIM`'s flag spelled in the name, a `CASE` read as its
+parameter, or a call — the operator's key and its operands, a `TRIM` named by its flag, a `CASE` read as its
 arms. The fact set answers what classes it may hold (`JsonFactSet.CharactersOf(SqlValue)`) of every value alike, a
 path's reading and a literal as well as a call: what the theory derives in a context made for the question beneath the
 licensed one, which mentions the paths the value reads, makes its term and runs the analysis beside the rules of a
@@ -5348,7 +5348,7 @@ CLR_ST_GEOG_DWITHIN(CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.location'
 
 In process that is exactly what happens. **Pushed down it is not.** `JSON_QUERY` over `DOC` already
 resolves to a document path, so the constructor collapses onto it and the statement names the property:
-`ST_DISTANCE(c.location, {…}) <= 1000`. The service reads that property as the shape, so the text and
+`(ST_DISTANCE(c.location, {…}) <= 1000)`. The service reads that property as the shape, so the text and
 the parsing are a round trip it never needed. A constructor over a literal is written out as the object
 instead; over a computed string it is declined, because rendering one would mean evaluating it and
 evaluating it is what the service is being asked to do.
@@ -6273,7 +6273,7 @@ src/
       CosmosRexPaths.cs               ✔ A Rex read as the document path it addresses, against one binding
       CosmosRexShapes.cs              ✔ A Rex's accessor and cast shapes, which read no binding
       CosmosRexLiterals.cs            ✔ A literal as the CLR value the service is sent
-      CosmosSearchFunctions.cs        ✔ The full text and scoring functions, by name
+      CosmosSearchFunctions.cs        ✔ The full text and scoring functions, by their operators' keys
       CosmosTranslationException.cs   ✔ Refusal signal
       CosmosAxioms.cs                 ✔ The measured facts a pushdown relies on, each with its test
     Internal/
@@ -8147,14 +8147,14 @@ only where it is the adapter's operator, however a schema declared it, over a pl
 (`CosmosRexShapes.IsArrayFromJson`): where the path holds an array the fragment's text is that array, and the service's
 `StringToArray` is undefined over one. Over a scalar or an object the composition is null and the path is not, so its
 `IS NOT NULL`, read as the path's presence, keeps those documents and its `IS NULL` drops them, and a member of it is
-the object's (`TODO.md`, *`StringToArray` over `JSON_QUERY` is read as the path wherever it stands*). Over a `JSON_VALUE`, null over an array, it is the service's
-function, which parses the string the path holds, and so it is over a `JSON_QUERY` returning an array type, the array
-itself rather than its text, over which the function is undefined. It is no address over either, so an `UNNEST` of it
-traverses nothing at the service. Over a `JSON_VALUE` read as text, the translator holds it to what any function over a
-rendering is held to: written where the container declares the path a string, and otherwise refused, after which a
-statement holding it fails, since it has no body in Calcite. A `RETURNING` of another type is no rendering, so over one
-it is written wherever that accessor is written, whatever the container declares, and the service's function is
-undefined over a number or a boolean
+the object's (`TODO.md`, *`StringToArray` over `JSON_QUERY` is read as the path wherever it stands*). Over a
+`JSON_VALUE`, null over an array, it is the service's function, which parses the string the path holds, and so it is
+over a `JSON_QUERY` returning an array type, the array itself rather than its text, over which the function is
+undefined. It is no address over either, so an `UNNEST` of it traverses nothing at the service. Over a `JSON_VALUE` read
+as text, the translator holds it to what any function over a rendering is held to: written where the container declares
+the path a string, and otherwise refused, after which a statement holding it fails, since it has no body in Calcite. A
+`RETURNING` of another type is no rendering, so over one it is written wherever that accessor is written, whatever the
+container declares, and the service's function is undefined over a number or a boolean
 (`CosmosPredicateLoaderTests.AnItemIsReadAtItsOwnBase`, `CosmosPredicateLoaderTests.StringToArrayOverATextIsNoPath`,
 `CosmosRexTranslatorTests.AnOffsetIsNeverWrittenAsAnItem`,
 `CosmosRexTranslatorTests.StringToArrayOverATextIsWrittenOnlyOverADeclaredString`).
@@ -8179,7 +8179,7 @@ key any rule finds a candidate Cosmos form for: the published function, operator
 translator writes for it, asked of the translator through the completeness probe's sample calls, each one its operator's
 checker admits, and frozen into the `today` column, so the crossing never reads a record of later decisions; the first
 enumeration of both surfaces, which asked the translator for each operator of Calcite's tables and set it beside the
-published list by hand, transcribed; and, for a key with no candidate of its own, the candidates of a key that
+published list by hand, transcribed; and, for a key with a body and no candidate of its own, the candidates of a key that
 shares the method Calcite's implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over its
 own operands and so never a rename. A name gives a rename only where its operator computes the published function of
 that name: the review gives none to the period `CONTAINS`, to MATCH_RECOGNIZE's pattern alternation `|`, to `SUBSTRING`,
@@ -8212,21 +8212,21 @@ and `INSTR` into `POSITION`; its aggregate conversion reads `COUNTIF` as a `COUN
 operand; and the planner rewrites what conversion wrote, `AVG` into a quotient of `$SUM0` and `COUNT` among them. So
 each call the probe places is written as SQL over the probe's row, read off a Cosmos table as a model's view reads a
 document, with the function library its operator comes from and, for a checked operator, a conformance that checks
-arithmetic, and explained, never run, through a real connection. A call that answers a boolean is the statement's condition; any other is projected and compared with a literal of its type that
-none of the probe's own literals is, so that no comparison folds against an operand. What conversion wrote is read off
-`Hook.CONVERTED` and read back over the probe's row, and that is the call the completeness probe places; a call no
-connection delivers, which conversion folds into a field or a literal or refuses, is placed as built and marked so, and
-one the probe wrote no statement of is marked as that. What planning rewrites is recorded beside a scalar's placed call,
-not placed. An aggregate's placed calls are those planning chose, `AVG`'s `$SUM0` and `COUNT` among them, asked of the
-aggregate rule over the row the statement reads, where a reading is nullable as its expression is; conversion's are
-placed, and marked so, where planning chose none. What
-planning chose is read off the nodes Volcano chose, the root read off the planner's root set since Volcano tells every
-chosen node but that one, the adapter's own weakenings left out, since no connection hands them over. Each is written as
-a template over operator keys, a field, a literal and a parameter. The crossing's `delivered` column is `itself` where
-conversion keeps a call of the key at the root and planning keeps that call or the probe's comparison of it; otherwise it
-is what planning wrote, what conversion wrote where planning wrote no expression, or why no statement was written: one
-the probe's own writer cannot spell, or spells as the parser refuses, is `no SQL`, never a connection's refusal
-(`OperatorCompletenessTests.AConnectionDeliversWhatCalcitesConversionWrites`).
+arithmetic, and explained, never run, through a real connection. A call that answers a boolean is the statement's
+condition; any other is projected and compared with a literal of its type that none of the probe's own literals is, so
+that no comparison folds against an operand. What conversion wrote is read off `Hook.CONVERTED` and read back over the
+probe's row, and that is the call the completeness probe places; a call no connection delivers, which conversion folds
+into a field or a literal or refuses, is placed as built and marked so, and one the probe wrote no statement of is
+marked as that. What planning rewrites is recorded beside a scalar's placed call, not placed. An aggregate's placed
+calls are those planning chose, `AVG`'s `$SUM0` and `COUNT` among them, asked of the aggregate rule over the row the
+statement reads, where a reading is nullable as its expression is; conversion's are placed, and marked so, where
+planning chose none. What planning chose is read off the nodes Volcano chose, the root read off the planner's root set
+since Volcano tells every chosen node but that one, the adapter's own weakenings left out, since no connection hands
+them over. Each is written as a template over operator keys, a field, a literal and a parameter. The crossing's
+`delivered` column is `itself` where conversion keeps a call of the key at the root and planning keeps that call or the
+probe's comparison of it; otherwise it is what planning wrote, what conversion wrote where planning wrote no expression,
+or why no statement was written: one the probe's own writer cannot spell, or spells as the parser refuses, is `no SQL`,
+never a connection's refusal (`OperatorCompletenessTests.AConnectionDeliversWhatCalcitesConversionWrites`).
 
 **What today's path decides for every operator is held to a snapshot** (`OperatorCompletenessTests`). Each operator's
 delivered calls are placed as a filter places a call, read by the production loader and asked of the rendering graph and
@@ -8240,20 +8240,20 @@ against a parameter, beneath an `OR` beside a call of no Cosmos form, and nested
 grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and
 `WITHIN DISTINCT`. Each line records, for each conjunct of the planning form, the loader's term, the graph's answer with
 the weakening it gives of one that stays in process, the translator's and the decision, sent, written by the translator,
-rechecked over a weakening or computed in Calcite, the row's boolean a `CASE` placed beside the call marked where it stands apart; an
-aggregate's with the rule's refusal; and beside them what conversion and planning wrote. The snapshot,
+rechecked over a weakening or computed in Calcite, the row's boolean a `CASE` placed beside the call marked where it
+stands apart; an aggregate's with the rule's refusal; and beside them what conversion and planning wrote. The snapshot,
 `Tests/Coverage/operator-decisions.tsv` and at the gate
 `operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes
 shows in its diff. The graph's generation is built before anything is asked, so a decline by the oracle's wait fails the
 test rather than enter the table. A sample is a call its operator's own checker admits, built over the row's fields of
-each type its operand families take, one operand varied at a time, and, at the gate, over the loader's literal classes: a double fraction no decimal
-holds, negative zero, a `REAL` its float does not hold and a double past 2^96. An operator no profile builds an
-admitted call of is listed as owed, and a window function as computed in Calcite, since the adapter has no window node.
-`operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where it has no Cosmos
-form, and otherwise the rows of each function a candidate names, or of the value as stored where a candidate names none,
-with the pull request that measures them. The probe's row holds a field, a literal and a parameter of every type the
-adapter reads a document's value as (`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over Calcite's own list)
-but a map and a multiset, whose profiles a later pull request brings (`OperatorProbe.Owed`).
+each type its operand families take, one operand varied at a time, and, at the gate, over the loader's literal classes:
+a double fraction no decimal holds, negative zero, a `REAL` its float does not hold and a double past 2^96. An operator
+no profile builds an admitted call of is listed as owed, and a window function as computed in Calcite, since the adapter
+has no window node. `operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where
+it has no Cosmos form, and otherwise the rows of each function a candidate names, or of the value as stored where a
+candidate names none, with the pull request that measures them. The probe's row holds a field, a literal and a parameter
+of every type the adapter reads a document's value as (`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over
+Calcite's own list) but a map and a multiset, whose profiles a later pull request brings (`OperatorProbe.Owed`).
 
 **Every place C# decides on an expression is listed, with what becomes of it** (`Tests/Coverage/rex-deciders.tsv`,
 `RexDecidersTests`). What is true is for the graph to prove, and C# reads inputs into facts, decides what is legal,
@@ -9264,7 +9264,7 @@ four types of their own in `Sql/`, and the translator delegates to them:
 - `CosmosRexShapes`, the accessor and cast shapes that read no binding: which `JSON_VALUE` and `JSON_QUERY` spellings
   are plain, which parse, which casts render a document value and which convert one, the validator's coercions.
 - `CosmosRexLiterals`, a literal as the CLR value the service is sent, `TryGetExactNumberValue`'s rule among them.
-- `CosmosSearchFunctions`, the full text and scoring functions by name, and which way each ranks.
+- `CosmosSearchFunctions`, the full text and scoring functions by their operators' keys, and which way each ranks.
 
 **Why first.** The predicate loader, the fact rewrite, the joins, the unnest, the filter's cost and the implementor's
 binding walk built a translator to resolve a path and asked it nothing else. Until they stop, no family's code can leave
@@ -9308,24 +9308,24 @@ both, or the raise is lost.
 **M3 is not what the spec named.** The spec expected `Service.IntegerArithmeticIsInDoubles`; the emulator adds,
 subtracts and multiplies integers exactly while the result fits int64, 2^53 + 1 being 9007199254740993, and in doubles
 past it, never wrapping; `/` is a double; and a result JSON cannot hold, an infinity, fails the statement projected and
-in a `WHERE` is a number, which compares as one. The row is named for what holds, `Service.IntegerArithmeticIsExactWithinLong`. The two
-releases part at 2^63 - 1: EN20260907 takes `%` of the double, EN20261019 of the integer, and each prints a double
-otherwise, which the run record keeps.
+in a `WHERE` is a number, which compares as one. The row is named for what holds,
+`Service.IntegerArithmeticIsExactWithinLong`. The two releases part at 2^63 - 1: EN20260907 takes `%` of the double,
+EN20261019 of the integer, and each prints a double otherwise, which the run record keeps.
 
 **Function rows.** What a function computes against Calcite is a row of its own kind: `CosmosFunctionOutcome`, keyed
-`FunctionKey(Function, Kind, Band)` (since f12 also by operand and class of value) and answering `Same`, `Differs`, `Fails`, `Refuses` or `Undefined`, read by
-`CosmosAxiomRows.ReadFunctions` into one row per key per target. `FunctionKey` and the answer are registered values of
-S, as `MeasuredKey` is, and S's image rule and the translator's column bridge read them (h10, *A computed value is a
-place*). The measurement asks the service each function over the key's witnesses (`CosmosWitnessProbe.Project`) and
-Calcite the same function in process over the same documents (`MaterialisedTable.Values`), and a key answers the worst
-over its witnesses and spellings. A service integer is
+`FunctionKey(Function, Kind, Band)` (since f12 also by operand and class of value) and answering `Same`, `Differs`,
+`Fails`, `Refuses` or `Undefined`, read by `CosmosAxiomRows.ReadFunctions` into one row per key per target.
+`FunctionKey` and the answer are registered values of S, as `MeasuredKey` is, and S's image rule and the translator's
+column bridge read them (h10, *A computed value is a place*). The measurement asks the service each function over the
+key's witnesses (`CosmosWitnessProbe.Project`) and Calcite the same function in process over the same documents
+(`MaterialisedTable.Values`), and a key answers the worst over its witnesses and spellings. A service integer is
 compared exactly and a number with a point or an exponent as its double, so a release that prints a double
 differently answers alike. A row records the worst any release measured, and its test fails a release that answers a
 key worse than the row, never one that answers better.
 
 - **The answer enum lives in `Facts/Rendering`,** where `FunctionKey` is: S registers it, and nothing under `Facts/`
   may reference `Sql/`.
-- **Arithmetic keys are typed by name,** `+:BIGINT`, since Calcite's answer depends on the operands' type. A number's
+- **Arithmetic keys are typed,** `+#PLUS:BIGINT`, since Calcite's answer depends on the operands' type. A number's
   key has no magnitude class, so every typed operator answers `Differs` or `Fails` over a number, a range that does
   not wrap included: a magnitude class is still to add if the rows are to license any (h10 left it out; `TODO.md`).
 - **Where the emulator parted from the rule.** Every band the string row measures apart was one
@@ -13088,10 +13088,10 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   Planning rewrites a residual after the split left it: the simplifier drops casts and writes a path equal to itself as
   a test that it is not null, and a rule moves it above a projection. So a conjunct in process is matched to the ones
   the split weakened after both are simplified, every cast left out, over its own input and over the input of each
-  projection beneath it; and to what a site was asked of with every cast left out. On every run the census rides the rendering check's one pass
-  over the digests' statements and the partition run's first 200, beside the count of the expressions each corpus
-  statement registers (`RegisteredExpressionsTests`), and that check's pass over the differential's statements with
-  parameters (`RenderingCheckRun.WithParameters`); it plans the digests' date
+  projection beneath it; and to what a site was asked of with every cast left out. On every run the census rides the
+  rendering check's one pass over the digests' statements and the partition run's first 200, beside the count of the
+  expressions each corpus statement registers (`RegisteredExpressionsTests`), and that check's pass over the
+  differential's statements with parameters (`RenderingCheckRun.WithParameters`); it plans the digests' date
   casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways it reads an
   entity, over a model view and over the document, its traversals over the view alone, since through the document a
   provider reads an array as JSON text, which is no collection. Its gap counts the provider's conditions that compare
@@ -13112,7 +13112,10 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   them, `MOD` and `%`, and `StringToArray` over a `JSON_VALUE`, whose rows are stated, since it has no body in Calcite. A
   failure is compared too, the kind and the message: an index past an array's end, an overflow under checked arithmetic
   and a zero divisor fail pushed as they fail in Calcite, where the corpus lets the adapter answer anything Calcite
-  fails over.
+  fails over. With them are asked the windows `ARRAY_SLICE` reads past an array's end, a number's cast to text and a
+  `CASE` that guards a remainder. `AStoredGeographyAnswersAsCalcites` asks the same of a geography stored as GeoJSON, and
+  `AReadingThroughAConnectionAnswersAsCalcites` of an order over a column selected twice, an accessor over a query's text
+  or an array's element, a text in a `VARIANT` box and a type test computed in process.
 
 ---
 

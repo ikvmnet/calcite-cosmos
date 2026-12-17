@@ -201,6 +201,9 @@ through no connection and so reaches no operator that comes only from a function
 conformance a connection names. Each of its statements runs through a connection naming one, and its
 answer, or its failure, is held to Calcite's for the same statement over the same documents in
 process. Add a statement there when a pushdown reads an operator of a library.
+**`AStoredGeographyAnswersAsCalcites`** asks the same of geographies stored as GeoJSON, and
+**`AReadingThroughAConnectionAnswersAsCalcites`** of orders, accessors, `VARIANT` boxes and type tests
+that a connection plans partly in process.
 
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,
@@ -323,11 +326,11 @@ Apache.Calcite.Cosmos.Adapter.Tests.exe -explicit only \
 ```
 
 `COSMOS_OPERATOR_DECISIONS` names the probe's folder, `COSMOS_OCCURRENCE_DECISIONS`, `COSMOS_REGISTERED_EXPRESSIONS`,
-`COSMOS_OPERATOR_UNIVERSE` and `COSMOS_OPERATOR_CROSSING` the other files. With `COSMOS_PARTITION_GATE=1` the census writer adds the full sources beside
-the table, among them the suite's own plans: run the suite once with `COSMOS_OCCURRENCE_CAPTURE` naming a file, which
-every planner of the process appends its chosen plans' occurrences to, and name that file in `COSMOS_OCCURRENCE_SUITE`.
-`RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded` times the provider corpus's statements that compare with
-a cast parameter, as `EachShapeIsWithinItsLine` times the corpus's.
+`COSMOS_OPERATOR_UNIVERSE` and `COSMOS_OPERATOR_CROSSING` the other files. With `COSMOS_PARTITION_GATE=1` the census
+writer adds the full sources beside the table, among them the suite's own plans: run the suite once with
+`COSMOS_OCCURRENCE_CAPTURE` naming a file, which every planner of the process appends its chosen plans' occurrences to,
+and name that file in `COSMOS_OCCURRENCE_SUITE`. `RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded` times
+the provider corpus's statements that compare with a cast parameter, as `EachShapeIsWithinItsLine` times the corpus's.
 
 ### The decider inventory
 

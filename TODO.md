@@ -767,10 +767,10 @@ is not offered, and one thing that cannot be fixed here at all.
   subscript, the index less the operator's own offset, answers as Calcite does wherever the value is proved an array
   and the index within it, which the crossing records as each one's candidate under that caveat. Proving it needs the
   element facts of section 6 (*Facts about array elements*) and a fact of an array's length.
-- **`StringToArray` over `JSON_QUERY` is read as the path wherever it stands** — *small, and the fix lands when the graph reads
-  the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array where the path
-  holds one, and null over a scalar, where `JSON_QUERY` is null (`Calcite.JsonQueryAnswersStructureOnly`), and over an
-  object, whose text the service's `StringToArray` reads as undefined (measured on the emulator). Path resolution
+- **`StringToArray` over `JSON_QUERY` is read as the path wherever it stands** — *small, and the fix lands when the graph
+  reads the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array where the
+  path holds one, and null over a scalar, where `JSON_QUERY` is null (`Calcite.JsonQueryAnswersStructureOnly`), and over
+  an object, whose text the service's `StringToArray` reads as undefined (measured on the emulator). Path resolution
   elides it to the path wherever it stands, so `StringToArray(JSON_QUERY(c."DOC", '$.tags')) IS NOT NULL` sends
   `(IS_DEFINED(c.tags) AND NOT IS_NULL(c.tags))`, which keeps a document whose `tags` holds a scalar or an object, and
   `IS NULL` drops it (`CosmosPredicateLoaderTests.StringToArrayOverATextIsNoPath` records the reading); and a member of
@@ -838,10 +838,10 @@ What is left to map is a data file, not a list kept here. `Sql/cosmos-functions.
 operators Cosmos publishes, and `Sql/operator-crossing.tsv` has a row for each Cosmos form that could stand for an
 operator Calcite computes in process, with where a review found it holds over only part of what the operator takes and
 the pull request that measures it, or one row saying that neither a rule nor a review found one (`DESIGN.md`, *An
-operator is known by what it is, and what Cosmos offers for it*). A function the service has and Calcite has no expression for says so in its own
-row. No row is a measurement, and nothing is built from one before the service's side is measured: a native spelling
-that looks cheaper often is not, as `IN` and `BETWEEN` show under *Clause-level*. Three things need more than their rows
-say.
+operator is known by what it is, and what Cosmos offers for it*). A function the service has and Calcite has no expression
+for says so in its own row. No row is a measurement, and nothing is built from one before the service's side is measured:
+a native spelling that looks cheaper often is not, as `IN` and `BETWEEN` show under *Clause-level*. Three things need more
+than their rows say.
 
 - **The boolean aggregates are computed in process** — *small.* `EVERY`, `SOME` and the libraries' `BOOL_AND`, `BOOL_OR`,
   `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND` and `LOGICAL_OR` share `MIN`'s and `MAX`'s kinds, and the aggregate rule

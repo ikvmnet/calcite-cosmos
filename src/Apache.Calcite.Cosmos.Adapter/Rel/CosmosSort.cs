@@ -78,7 +78,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
             return resolved;
         }
 
-        /// <summary>The census's (<see cref="CosmosOccurrenceCapture"/>): each key of a collation, as a reference to its column, and whether the service orders by it.</summary>
+        /// <summary>
+        /// The census's (<see cref="CosmosOccurrenceCapture"/>): each key of a collation, as a reference to its column, and
+        /// whether the service orders by it.
+        /// </summary>
         static void TellKeys(RelCollation? collation, org.apache.calcite.rel.type.RelDataType? rowType, bool resolved)
         {
             if (collation is null || rowType is null)

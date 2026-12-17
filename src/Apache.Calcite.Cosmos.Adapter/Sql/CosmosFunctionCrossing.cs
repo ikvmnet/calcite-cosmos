@@ -72,7 +72,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <param name="Candidate">The candidate's kind, or <see cref="None"/>.</param>
         /// <param name="Functions">The Cosmos functions, operators, keywords or clauses it names.</param>
         /// <param name="Template">The shape as an IR template, where it is one.</param>
-        /// <param name="Reason">Why there is no candidate, for a "none" row; otherwise where a review found the form holds over only part of what the operator takes, empty where it found nothing.</param>
+        /// <param name="Reason">
+        /// Why there is no candidate, for a "none" row; otherwise where a review found the form holds over only part of what
+        /// the operator takes, empty where it found nothing.
+        /// </param>
         /// <param name="Today">What the older translator answered for the key when the crossing was generated, frozen.</param>
         /// <param name="Delivered">The shape a connection delivers the key as, which the completeness probe records.</param>
         /// <param name="Closer">The pull request that measures the candidate; empty for a "none" row.</param>

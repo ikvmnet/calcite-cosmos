@@ -96,9 +96,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// The statements with parameters the digests plan with no values, source <c>a</c>: the differential's, read off line
-        /// 12's pass over them (<see cref="RenderingCheckRun.WithParameters"/>), and the date casts, planned once in a process
-        /// in a reasoning of their own.
+        /// The statements with parameters the digests plan with no values, source <c>a</c>: the differential's, read off the
+        /// rendering check's pass over them (<see cref="RenderingCheckRun.WithParameters"/>), and the date casts, planned once
+        /// in a process in a reasoning of their own.
         /// </summary>
         public static IEnumerable<Occurrence> Parameterised() => RenderingCheckRun.WithParameters.Value.Occurrences.Select(o => o.Occurrence).Concat(DateCasts.Value);
 
