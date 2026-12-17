@@ -16,24 +16,27 @@ How values travel from a Cosmos document, through Calcite's SQL types, to .NET.
 
 When the service returns a value, it is read according to the SQL type the plan declared for it.
 
-| JSON value | read as an untyped value (`ANY`, inside `MAP`/`ARRAY`) | read as a declared type |
+| JSON value | read as an untyped value (`ANY`, and what is inside one or a `MAP`) | read as a declared type |
 | --- | --- | --- |
 | string | string | `CHAR`, `VARCHAR`; `UUID` where the container declares the spelling |
 | whole number | 64-bit integer | `TINYINT`, `SMALLINT`, `INTEGER`, `BIGINT`; `DECIMAL` from the exact digits |
 | fractional number | double | `REAL`, `FLOAT`, `DOUBLE`, `DECIMAL` |
 | `true` / `false` | boolean | `BOOLEAN` |
 | object | map | `MAP`; `GEOMETRY` where a geography operator named it |
-| array | list | `ARRAY`, `MULTISET`, each element read as the element type |
+| array | list | `ARRAY`, `MULTISET`, held as Calcite holds it and each element converted where it is read |
 | `null`, or absent | null | null |
 
 A whole number is read as an integer rather than a double, so an identifier or a count does not come
-back as `42.0`.
+back as `42.0`. The elements of a declared `ARRAY` or `MULTISET`, `ANY` among them, are held as
+Calcite holds them, so a whole number within the 32-bit range is a 32-bit integer there.
 
 **A document that disagrees with the declared type is refused, not coerced.** Reading the number `42`
 where the plan declared `VARCHAR` raises `CosmosMaterializationException` rather than producing
 `"42"`. A row type that bends to the data would be a suggestion, not a type. A number outside an integer
 type's range is refused the same way rather than rounded to the type's limit — 2^63, which Azure stores
-as a double, is no `BIGINT` — and so is text that is not UTF-8, under any type.
+as a double, is no `BIGINT` — and so is text that is not UTF-8, under any type. An array's elements are
+the exception: Calcite's own `JSON_QUERY` converts none of them as it reads the array, and neither does
+the adapter (Chapter 11.1).
 
 Some SQL types have no reading — the interval types, unsigned integers, and times with a time zone. A
 projection of one is never sent to the service; it is computed in process, and a plan that would need

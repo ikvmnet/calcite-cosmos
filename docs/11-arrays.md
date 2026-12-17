@@ -13,12 +13,21 @@ FROM "products" AS c
 ```
 
 The column is a SQL array of the element type, and arrives in .NET as an array — `string?[]` for
-`VARCHAR ARRAY`, `int?[]` for `INTEGER ARRAY`. Elements are read as the declared type: a `VARCHAR
-ARRAY` over `[1, 2]` fails with *Expected a JSON string*, rather than handing back numbers. Element
-nullability always follows SQL's rule that array elements are nullable; there is no syntax to say
-otherwise.
+`VARCHAR ARRAY`, `int?[]` for `INTEGER ARRAY`. Element nullability always follows SQL's rule that
+array elements are nullable; there is no syntax to say otherwise.
 
-A document with no array at the path — absent, null, a scalar or an object — gives a null column.
+The array is held as Calcite's own `JSON_QUERY` holds it, and an element is converted to the element
+type where it is read, as Calcite converts it:
+
+- A `VARCHAR ARRAY` over `[1, 2]` reads `"1"` and `"2"`.
+- An `INTEGER ARRAY` holding a string fails where the string is read, as it fails in Calcite.
+- A `DECIMAL ARRAY` read through a connection fails wherever it holds a number, as Calcite's own does,
+  since Calcite holds the number as an integer or a double.
+- A `VARIANT ARRAY` read through a connection fails wherever it holds anything but nulls, as Calcite's
+  own does, since Calcite holds its elements outside a `VARIANT`.
+
+A document with no array at the path — absent, null, a scalar or an object — gives a null column,
+where over an object Calcite fails instead (Chapter 23).
 
 **Use `JSON_QUERY`, not `JSON_VALUE`, for arrays.** `JSON_VALUE` extracts scalars only; with an array
 `RETURNING` it is null for every document in Calcite, and the adapter answers the same way rather than
@@ -55,7 +64,8 @@ Chapter 23 lists beside it, before the adapter plans the statement, into a form 
 send: over the container's documents the request reads whole documents, still filtered by the
 conditions on the document Calcite moves beneath the traversal, and the traversal is computed in
 process, as Calcite computes it. In a statement that also holds a sub-query, or an `IN` list of
-twenty values or more, the request may read the array as a column instead (Chapter 23).
+twenty values or more, the request may read the array as a column beside the document, as 11.1 reads
+it.
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
@@ -113,8 +123,8 @@ A SQL array subscript, which counts from **one**, over a typed array is computed
 Calcite converts the element to the array's element type, a stored 5 to '5' for a `VARCHAR ARRAY`, which
 need not be what the path holds: nothing of `(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY))[1]`
 is sent, and Calcite takes it over the document or over the array read as a column, whose elements
-are read as 11.1 says. Compare an element at the service through its JSON path. `ARRAY_SLICE` and
-`SUBSTRING`, which count from one, are adjusted for Cosmos's origin of zero.
+are read as 11.1 says. Compare an element at the service through its JSON path. `SUBSTRING`, which
+counts from one, is adjusted for Cosmos's origin of zero.
 
 An element holds whatever the document put there, and no declaration says otherwise: a schema states
 what a property holds, and none reaches an element. So a comparison of one read as text is decided as
@@ -147,7 +157,7 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT(a, b, …)` |
 | `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
-| `ARRAY_SLICE(a, start, length)` | `ARRAY_SLICE(a, start - 1, length)` |
+| `ARRAY_SLICE(a, start, length)` | `ARRAY_SLICE(a, start, length)` — both count from zero |
 | `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY` |
 
 ```sql
@@ -159,7 +169,9 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 
 `CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT`,
 `ARRAY_INTERSECT` and `ARRAY_UNION` push between two paths but not against an **array literal** —
-`ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process.
+`ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process. On the
+emulator those three and `ARRAY_SLICE` run in process: it prints an integer written in [2^63, 2^64)
+as a double inside the arrays they compute, and compares it as one.
 
 ## 11.5 An empty array constant
 
@@ -167,6 +179,10 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 once and sent as a parameter, so an expression like
 `COALESCE(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY), JSON_QUERY('[]', '$' RETURNING VARCHAR ARRAY))`
 still pushes.
+
+An array holding no number is sent alike. One holding a number is computed in process, since the
+service hands a number back in a form of its own, `[1.0]` as `[1]`; so are an object, over which
+Calcite fails on every row, and a constant whose text holds a lone surrogate, which cannot be sent.
 
 ---
 
