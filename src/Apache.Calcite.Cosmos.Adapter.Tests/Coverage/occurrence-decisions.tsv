@@ -368,11 +368,10 @@ a	differential	projection	CAST	1	0	computed in Calcite	its input is computed in 
 a	differential	projection	CAST	1	0	computed in Calcite	no site refused it	1
 a	differential	projection	CAST	1	0	computed in Calcite	not asked	8
 a	differential	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-a	differential	projection	CAST	1	0	written by the translator		28
+a	differential	projection	CAST	1	0	written by the translator		30
 a	differential	projection	CAST	1	1	computed in Calcite	no site refused it	1
-a	differential	projection	CAST	1	1	computed in Calcite	not asked	4
+a	differential	projection	CAST	1	1	computed in Calcite	not asked	3
 a	differential	projection	CAST	1	1	written by the translator		1
-a	differential	projection	CAST	1	2	computed in Calcite	not asked	1
 a	differential	projection	CAST	1	2	written by the translator		2
 a	differential	projection	CHAR_LENGTH	1	0	computed in Calcite	not asked	5
 a	differential	projection	CHAR_LENGTH	1	0	written by the translator		1
@@ -385,9 +384,9 @@ a	differential	projection	JSON_VALUE	2	0	computed in Calcite	beside =, the graph
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	no site refused it	2
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	not asked	1
 a	differential	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	4
-a	differential	projection	JSON_VALUE	2	0	written by the translator		126
+a	differential	projection	JSON_VALUE	2	0	written by the translator		125
 a	differential	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
-a	differential	projection	JSON_VALUE	2	1	written by the translator		44
+a	differential	projection	JSON_VALUE	2	1	written by the translator		45
 a	differential	projection	JSON_VALUE	2	2	written by the translator		4
 a	differential	projection	LEFT	2	0	computed in Calcite	not asked	3
 a	differential	projection	LEFT	2	0	written by the translator		1

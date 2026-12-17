@@ -2749,14 +2749,21 @@ across documents* and *A join of a container to itself* is the record.
   belongs to the theory rather than to a second list in C#. A path the filter reads for every row it tests
   could be carried, as it was before #272, since it is then read for the rows Calcite reads it for; telling
   it from one read under a branch Calcite may not take waits on value positions in the IR (the entry below).
-- **A refusing reading under a branch Calcite does not take** — *small, a failure where Calcite answers;
-  found beside the fix above, and not yet fixed.* `CosmosProjectSplitRule` pushes the sub-expressions of a
-  projection it cannot push whole, and each is read for every row the service sends. Calcite computes a
+- **A column that fails the statement over a row Calcite never computes it for** — *small, a failure where Calcite
+  answers; found beside the fix above, and not yet fixed.* `CosmosProjectSplitRule` pushes the sub-expressions of a
+  projection it cannot push whole, and each is computed and read for every row the service sends. Calcite computes a
   `CASE` branch only where its condition holds, so
   `CASE WHEN LOWER(JSON_VALUE(c."DOC", '$.e')) = 'x' THEN JSON_VALUE(c."DOC", '$.w' RETURNING BIGINT) END`
   sends `(IS_NUMBER(c.w) ? c.w : null)` as a column, planned on 2026-10-20, and a 1E+19 at `w` would fail
-  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands, and the
-  right side of an `AND` or `OR` Calcite short-circuits, are the same question. The fix is the one above:
+  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands are the same question,
+  and so is a call the service fails over: a remainder beneath `CASE WHEN m <> 0` over a stored zero, whose column is no
+  number, and `SQRT(n)` beneath `CASE WHEN n >= 0`, each a 400 on the emulator. Two more shapes compute such a call for
+  rows Calcite does not: `MAX(CASE WHEN n >= 0 THEN SQRT(n) END)`, which Calcite plans as `MAX(SQRT(n)) FILTER (WHERE
+  n >= 0)`, as it does an aggregate over a `CASE` with no other arm, so the call is sent bare; and
+  `SELECT SQRT(n) … WHERE INITCAP(g) = 'A'`, whose projection is sent beneath a filter kept in process and computed for the
+  rows the filter drops. A `CASE` the service is sent whole guards its arms on both emulators
+  (`CosmosDifferentialTests.AnOperatorOfASharedNameOrKindAnswersAsItself` asks one), and Azure's is owed a measurement.
+  The fix is the one above:
   such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering graph's switch
   (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS` holds that it is
   never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once value positions
@@ -3757,6 +3764,11 @@ across documents* and *A join of a container to itself* is the record.
   planned as a lookup join; the sort beneath the merge and the merge seem to order them differently. So a difference
   between a pushed join and the in-process one the tests compare it with is worked by hand before it is read as the
   adapter's.
+- **A selected result no JSON number holds fails the statement** — *small, a failure where Calcite answers; decided with the
+  columns, once value positions are in the graph.* An infinity or a NaN is a number to the service's `WHERE` and is no
+  JSON, so a column that computes one is a 400 for the whole statement, and Calcite answers it: on the emulator `n * 1E10`
+  and `EXP(n)` past a double's range, `n / 1E-300`, `1E0 / n` and `COT(n)` over a zero, and `POWER(n, 2E0)`, beside the
+  calls outside their domain (`Service.OutOfDomainArithmeticFailsTheStatement`). In a filter each is right.
 - **A computed `-0.0` comes back as `0`** — *small, the sign of a zero; decided by the runs that measure arithmetic and
   the groupings, the crossing's `PR 6` and `PR 12`.* JSON holds no negative zero the service keeps, so
   `x * 0.0E0` over a negative `x`, or `CEIL` of a number between -1 and 0, is -0.0 in Calcite and `0` where the service

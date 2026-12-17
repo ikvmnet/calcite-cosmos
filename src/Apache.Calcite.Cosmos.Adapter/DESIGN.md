@@ -2280,9 +2280,7 @@ domain. In a `WHERE` that holds since the switch (h15), where a call the service
 S's own and S, owning the conjunct, keeps one it proves nothing of in process and sends only what it
 proves the conjunct implies, the operand's presence say, as for `LOG(c.price) > 50`. A column
 pushes them still until the column switch (h36), and so does a conjunct the translator keeps, one holding
-an opaque term, or a `UUID` cast compared with a parameter until h26. A `CASE` guards one: the service computes a
-column for every row, so nothing an arm computes is lifted out of it as a column (`CosmosProjectSplitRule.Evaluated`,
-`CosmosPlannerTests.AConditionsArmIsComputedAboveWhatItReads`).
+an opaque term, or a `UUID` cast compared with a parameter until h26.
 
 **Integer overflow is computed, not wrapped.** The service's arithmetic is in doubles, so
 `price * 100000000` is the product, where Calcite's `INTEGER` arithmetic wraps as Java's does and SQL

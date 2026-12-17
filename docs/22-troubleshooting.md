@@ -246,7 +246,7 @@ string the SDK writes as a string, so the statement fails rather than answer oth
 answers. Bind a finite value within the type's range. Chapter 8.7.
 
 **400 on a query with `SQRT`, `ASIN` or `ACOS`.**
-Cosmos fails the whole statement for an out-of-domain argument. Guard the input with a `CASE`. Chapter 8.
+Cosmos fails the whole statement for an out-of-domain argument. Guard the input. Chapter 8.
 
 **`409 Conflict` from an `INSERT`.**
 A document with that `id` already exists in that partition. Chapter 13.

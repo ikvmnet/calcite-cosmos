@@ -723,8 +723,8 @@ documents it has to read.
 reject the query, where Calcite would produce `NaN` for that row. In a filter such a call is sent only
 where what is known of its operand keeps it within the domain, and is computed in process elsewhere. In a
 projection it is pushed anyway, consistently with how `SQRT` always has been; if your data can produce
-such inputs, guard them with a `CASE`, `CASE WHEN n >= 0 THEN SQRT(n) END`, whose arm is computed only for
-the rows its condition picks.
+such inputs, keep them out with a condition in the `WHERE` that the service is sent whole. A `CASE` around
+the call guards it only where the service is sent the whole `CASE`.
 
 **Integer overflow is computed, not wrapped.** Cosmos does arithmetic in doubles, so
 `price * 100000000` is the true product. Calcite's `INTEGER` arithmetic wraps where SQL would raise,
