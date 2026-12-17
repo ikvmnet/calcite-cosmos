@@ -3648,14 +3648,14 @@ across documents* and *A join of a container to itself* is the record.
   targets. With that decorrelation skipped, the same statements send `… FROM items c JOIN t0 IN c.tags` with their
   conditions beside it, as a planner a host builds sends them (`CosmosPlannerTests`). Chapter 11.2 and Chapter 23 say
   so, and name `JSON_QUERY … RETURNING … ARRAY` as the spelling to traverse with there. Left for a change of its own.
-- **A statement that reads nothing of a traversal's element fails to plan beside a correlated sub-query** — *small, a
-  failure as Calcite's own plan fails; older, the same at every build measured from 398 to 439.* `SELECT COUNT(*) FROM
-  items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) WHERE EXISTS (SELECT 1
-  FROM items AS d WHERE d."id" = c."id")` raises *Index was outside the bounds of the array* in both plans, and so do
-  `SELECT c."id"`, a `GROUP BY` or a `DISTINCT` of it in place of the count, and a `NOT EXISTS`, a correlated `IN` or a
-  comparison with a correlated scalar sub-query in place of the `EXISTS`. A statement that reads the element anywhere,
-  as `COUNT(u.t)` does, plans. Calcite alone raises the same in `RelFieldTrimmer`, with no adapter, decorrelating or
-  not. What closes it: a fix to Calcite.
+- **A statement that reads nothing of a traversal's element fails to plan beside a correlated sub-query of its `WHERE`**
+  — *small, a failure as Calcite's own plan fails; older, the same at every build measured from 398 to 439.* `SELECT
+  COUNT(*) FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) WHERE EXISTS
+  (SELECT 1 FROM items AS d WHERE d."id" = c."id")` raises *Index was outside the bounds of the array* in both plans,
+  and so do `SELECT c."id"`, a `GROUP BY` or a `DISTINCT` of it in place of the count, and a `NOT EXISTS`, a correlated
+  `IN` or a comparison with a correlated scalar sub-query in place of the `EXISTS`. A statement that reads the element
+  anywhere, as `COUNT(u.t)` does, plans. Calcite alone raises the same in `RelFieldTrimmer`, with no adapter,
+  decorrelating or not. What closes it: a fix to Calcite.
 - **No lookup join is planned over a container side that holds a traversal through the README's connection** — *small, a
   cost: a request that reads every document the traversal's side keeps; older, the same at build 421.* `SELECT k.a,
   q."id" FROM (VALUES ('1'), ('2')) AS k(a) JOIN (SELECT c."id" FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC",
