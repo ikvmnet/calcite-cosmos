@@ -3531,14 +3531,15 @@ across documents* and *A join of a container to itself* is the record.
   Each carries the difference: over `[30]`, `[{"a":1}]` or an object where the array is, the service compares the
   element and answers, where Calcite's correlate of `RETURNING VARCHAR ARRAY` in process fails on it with an
   `InvalidCastException`, with `FILTER_CORRELATE` or without; and an equality or an ordering over an `INTEGER ARRAY`
-  answers no row over string elements where Calcite raises; measured on an EN20261123 emulator beside Calcite's own
-  plan. Of a1, fr0, px5, pz2, pz4, rd5 and ws7, which a probe once measured so offline, only rd5 still pushes: the rest
-  hold no condition on the element alone that keeps their traversal at the service, so Calcite's decorrelation merges
-  it, the first of two for px5, pz2 and ws7, and they are computed as Calcite computes them (*A traversal Calcite's
-  decorrelation merges is computed in process*). A condition on the document carried into such a request can also keep a
-  document from the traversal Calcite fails on: wrn, wj2n and wm6n, which hold `u.t IS NOT NULL` beside the traversal,
-  send `c.id = @p0` beside `JOIN t0 IN c.tags` where Calcite's filter on `id` sits above its traversal, and over a
-  document holding `[1]` answer where Calcite's plan raises
+  answers no row over string elements where Calcite raises, and one over a `BIGINT`, `DOUBLE` or `REAL ARRAY` answers
+  over stored integers, which Calcite's correlate holds as `Integer` and fails on; measured on an EN20261123 emulator
+  beside Calcite's own plan. Of a1, fr0, px5, pz2, pz4, rd5 and ws7, which a probe once measured so offline, only rd5
+  still pushes: the rest hold no condition on the element alone that keeps their traversal at the service, so Calcite's
+  decorrelation merges it, the first of two for px5, pz2 and ws7, and they are computed as Calcite computes them (*A
+  traversal Calcite's decorrelation merges is computed in process*). A condition on the document carried into such a
+  request can also keep a document from the traversal Calcite fails on: wrn, wj2n and wm6n, which hold `u.t IS NOT NULL`
+  beside the traversal, send `c.id = @p0` beside `JOIN t0 IN c.tags` where Calcite's filter on `id` sits above its
+  traversal, and over a document holding `[1]` answer where Calcite's plan raises
   (`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). Left for a change of its own.
 - **A traversal Calcite's decorrelation merges is computed in process** — *a cost: a request that returns whole
   documents where the service applied a condition or a count; new at build 427.* Through a connection that decorrelates,
@@ -3628,11 +3629,13 @@ across documents* and *A join of a container to itself* is the record.
   where Calcite raises there too, measured with nothing declared under both targets at builds 420 and 427: `CROSS JOIN
   LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY`
   or a `WHERE` on the document, which answer no row, and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`, which
-  answers its row with a count of 0. The cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags :
-  null)`, which is read to its element type, and an object as a null column (`DESIGN.md`, *A collection column is read
-  to its element type*; Chapter 11.1). Calcite's one-field correlate refused a non-string alike, but its correlate of
-  two fields or more and its merged traversal render the element, and every form of it raises over an object where the
-  array is. The fix reads such a column as Calcite holds the value `JSON_QUERY` returns in process;
+  answers its row with a count of 0. Other element types part as well: beside such a sub-query an `INTEGER ARRAY`
+  holding `[1.5]` fails where Calcite answers 1, and `CAST(u.t AS VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `1e300` prints
+  `1E+300` where Calcite prints its digits. The cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ?
+  c.tags : null)`, which is read to its element type, and an object as a null column (`DESIGN.md`, *A collection column
+  is read to its element type*; Chapter 11.1). Calcite's one-field correlate refused a non-string alike, but its
+  correlate of two fields or more and its merged traversal render the element, and every form of it raises over an
+  object where the array is. The fix reads such a column as Calcite holds the value `JSON_QUERY` returns in process;
   `CosmosJson.CanRefuse` then answers otherwise for a collection, which moves plans, so it is a change of its own. Under
   "fail like Calcite" it also changes Chapter 11.1's column, which Calcite answers over a `VARCHAR ARRAY` holding
   numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails rather than lies"; that change measures what Calcite's column
