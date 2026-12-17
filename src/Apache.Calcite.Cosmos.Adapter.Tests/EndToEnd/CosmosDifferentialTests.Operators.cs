@@ -240,6 +240,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$.a') IS NULL");
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$') = 'x'");
             }
+
+            const string Boxed = "a VARIANT box over a text holds the text";
+            const string Value = "CAST(JSON_VALUE(c.\"DOC\", '$.v') AS VARIANT)";
+            yield return new(Boxed, null, null, $"SELECT c.\"id\", {Value} AS v{From}");
+            yield return new(Boxed, null, null, $"SELECT c.\"id\", CAST({Value} AS VARCHAR) AS v{From}");
+            yield return new(Boxed, null, null, $"SELECT c.\"id\", {Value} = CAST('12.5' AS VARIANT) AS v{From}");
+            yield return new(Boxed, null, null, $"SELECT c.\"id\", TYPEOF(CAST(c.\"DOC\" AS VARIANT)) AS v{From}");
+            yield return new(Boxed, null, null, $"SELECT c.\"id\", CAST(JSON_VALUE(c.\"DOC\", '$.name') AS VARIANT) AS v{From}");
         }
 
         /// <summary>
@@ -336,7 +344,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
-        /// twice, whole and a page at a time, and an accessor over the text of a query or an array's element.
+        /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, and a text in a box.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());

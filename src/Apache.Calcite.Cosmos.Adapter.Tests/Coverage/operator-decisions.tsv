@@ -1143,7 +1143,7 @@ PI	0		a connection's planning				no call
 TYPEOF	1	TYPEOF($24)	comparand, a literal	opaque	not owned	refused: Unsupported function 'TYPEOF'.	computed in Calcite
 TYPEOF	1	TYPEOF($24)	IS NULL	opaque	not owned	refused: Unsupported function 'TYPEOF'.	computed in Calcite
 TYPEOF	0		a connection's conversion				TYPEOF($)
-TYPEOF	0		a connection's planning				=(TYPEOF($), lit); TYPEOF($)
+TYPEOF	0		a connection's planning				=(TYPEOF(CAST($)), lit); TYPEOF(CAST($))
 VARIANTNULL	0	VARIANTNULL()	IS NULL	opaque	not owned	refused: Unsupported function 'VARIANTNULL'.	computed in Calcite
 VARIANTNULL	0		a connection's conversion				VARIANTNULL()
 VARIANTNULL	0		a connection's planning				VARIANTNULL()

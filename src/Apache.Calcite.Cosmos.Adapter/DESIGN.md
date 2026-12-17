@@ -4687,6 +4687,9 @@ renders as `'30'` and keeps; `CAST(CAST(label AS VARIANT) AS VARCHAR) LIKE '3%'`
 `STARTSWITH(c.label, '3')` and lost it too; and `CAST(label AS VARIANT) IS NULL` tested the path's null
 set and lost the array and the object. Each now asks of what is in the box, through
 `StripVariantCoercion`. Against unambiguous text the box changes nothing, and the equality pushes.
+Selected, the box is the value: one over a path read as text holds the text, and the service would hand
+back the number stored there, so it is made in process unless the path is known to hold a string
+(`CosmosPlannerTests.ABoxOverATextIsMadeOverTheText`).
 
 **And the document an accessor reads through has to be a document.** `TryResolveJsonPath` took any base
 that resolved, a text `JSON_VALUE` among them, and its value is a rendering: Calcite parses the text as

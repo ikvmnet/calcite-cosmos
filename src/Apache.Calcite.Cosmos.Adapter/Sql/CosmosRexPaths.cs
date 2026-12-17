@@ -312,7 +312,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Determines whether an expression is a document an accessor reads through: the container's, the JSON text of the
         /// value at a path, or the array that text parses to, which is read as the path wherever it stands (TODO.md).
         /// </summary>
-        bool IsDocument(RexNode node)
+        internal bool IsDocument(RexNode node)
         {
             return IsJsonText(node) || node is RexCall call && IsArrayFromJson(call)
                 || FieldOf(node) is int field && field < _fields.Count && _fields[field] is { IsRoot: true, Alias: CosmosImplementor.DefaultRootAlias };

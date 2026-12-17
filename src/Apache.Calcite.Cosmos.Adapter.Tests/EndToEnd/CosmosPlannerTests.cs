@@ -2117,6 +2117,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A selected <c>VARIANT</c> box over a path read as text is made in process, over the text: the service would hand
+        /// back the number stored there, where Calcite boxes the text it renders as. A path declared a string holds the text.
+        /// </summary>
+        [Fact]
+        public void ABoxOverATextIsMadeOverTheText()
+        {
+            const string Boxed = "SELECT CAST(JSON_VALUE(c.\"DOC\", '$.category') AS VARIANT) AS \"v\" FROM products AS c";
+
+            Plan(PlanToAsync(Boxed)).Should().StartWith("ClrCursorProject(v=[CAST($0):VARIANT])");
+
+            _table = new CosmosTable(AsciiStringProducts);
+            Plan(PlanToAsync(Boxed)).Should().NotContain("ClrCursorProject");
+        }
+
+        /// <summary>
         /// The same sub-expression written twice is one column.
         /// </summary>
         /// <remarks>
