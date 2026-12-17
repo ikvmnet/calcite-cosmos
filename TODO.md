@@ -725,8 +725,15 @@ is not offered, and one thing that cannot be fixed here at all.
   geography renames, the crossing's `PR 6`.* The service reads the region on a ring's left, so a clockwise ring bounds
   everything outside it, and the package reads the smaller region either way. Over the square
   `[[0,0],[0,3],[3,3],[3,0],[0,0]]` and the point (40, 40) Calcite's distance is 5,536,599 m, and neither `WITHIN`,
-  `INTERSECTS` nor a `DWITHIN` of 1 m keeps it; on the emulator the distance is 0 and each keeps it. The functions are sent over any
-  stored shape, since nothing declares which way a ring runs; the manual asks for rings wound as GeoJSON has them.
+  `INTERSECTS` nor a `DWITHIN` of 1 m keeps it; on the emulator the distance is 0 and each keeps it. The functions are
+  sent over any stored shape, since nothing declares which way a ring runs.
+- **A stored shape the service does not measure is null there** — *small, a wrong answer; on `main`, and decided by the
+  same run.* Over a `MultiPoint`, a `MultiLineString`, a `GeometryCollection`, a `Feature`, a ring that crosses itself,
+  coordinates out of range or a line of one repeated point, a distance, `WITHIN`, `INTERSECTS` and `DWITHIN` are null on
+  the emulator, where Calcite computes each: so a `COUNT` of one passes the document over, and its `IS NULL` keeps it.
+  `ISVALID` is false over the first four, where Calcite's is true, and `GEOMETRYTYPE` of a `Feature` is `FEATURE`, where
+  Calcite's is its geometry's, so `= 'POINT'` drops one of a point. Nothing declares which shapes a path holds, so the
+  functions are sent over them all.
 - **A mixed expression is not refused** — *not available; recorded so nobody looks again.* There is no
   `GEOGRAPHY` type — a geography and a geometry are the same type carried by the same class — so
   `CLR_ST_GEOG_DISTANCE(ST_BUFFER(g, 0.1), h)` buffers in degrees, measures in metres, and both halves run.
@@ -3128,7 +3135,8 @@ across documents* and *A join of a container to itself* is the record.
   `WriteLike`. It moves projection plans, so it is a pull request of its own, with a planning test and a differential
   case over a declared enum holding `"a\nb"`, and a string beside `"axb"`, for the `CASE`, the bare column and
   `NOT LIKE`.
-- **A range over a `COALESCE` of a path nothing declares drops numbers on Azure** — *small, a wrong answer; on `main`.*
+- **A range over a `COALESCE` of a path nothing declares drops numbers on Azure, and an equality on both targets** —
+  *small, a wrong answer; on `main`.*
   `SELECT c."id" FROM products AS c WHERE COALESCE(JSON_VALUE(c."DOC", '$.s'), 'q') <= 'a'`, reduced to
   `CASE(IS NOT NULL(JSON_VALUE(…)), <=(CAST(JSON_VALUE(…)):VARCHAR NOT NULL, 'a'), FALSE)`, is sent under Azure's plan
   as exact, `((IS_DEFINED(c.s) AND NOT IS_NULL(c.s) AND IS_PRIMITIVE(c.s)) ? (c.s <= @p0) : @p1)`, whose arm compares
@@ -3138,6 +3146,13 @@ across documents* and *A join of a container to itself* is the record.
   Emulator's plan, which sends the path's presence and rechecks. The arm's cast differs from the accessor in
   nullability alone, so the fix reads it as the accessor's text, as the comparison without the `COALESCE` is read.
   Measured offline against Calcite in process over the same documents, through the connection the README opens.
+  An equality with a text a number or a boolean renders as parts on both targets: `COALESCE(…, 'z') = '5'` sends
+  `(c.s = @p0)` in the arm, which a stored `5` does not meet, so it drops the document Calcite keeps, and its `<>` keeps
+  the one Calcite drops.
+- **A selected `JSON_VALUE` of a constant document fails the statement over a number or a boolean** — *small, a failure
+  where Calcite answers; on `main`.* `SELECT JSON_VALUE('{"a":5}', '$.a')` binds the number `5` as its column
+  (`CosmosRexTranslator.TryWriteConstantAccessor`), and the reader, which is told a string, refuses it. The proper fix
+  binds the text the accessor answers, as a comparison over one does; it answers right over a string and in a `WHERE`.
 - ~~**A filter that raises is reduced as one that keeps nothing**~~ — *done, 2026-11-10.* The reduce asks every row
   false and none raising (`DESIGN.md`, *The reduce asks every row false*).
 - **A residual beside a contradicted split loses its raise** — *left for a change of its own after "fail like
