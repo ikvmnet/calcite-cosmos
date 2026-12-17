@@ -58,10 +58,6 @@ collapses onto it and the statement names the property — the service reads it 
 constructor over a literal is written into the statement as the GeoJSON object. A constructor over a
 *computed* string is declined and evaluated in process.
 
-Store a polygon's outer ring counter-clockwise and its holes clockwise, as RFC 7946 has them. The service
-reads the region on a ring's left, so a clockwise outer ring is everything outside the shape there, where
-the in-process functions read the smaller region whichever way it runs.
-
 ## 18.4 What pushes
 
 | written | sent as |
@@ -69,7 +65,7 @@ the in-process functions read the smaller region whichever way it runs.
 | `CLR_ST_GEOG_DISTANCE(a, b)` | `ST_DISTANCE(a, b)` |
 | `CLR_ST_GEOG_WITHIN(a, b)` | `ST_WITHIN(a, b)` |
 | `CLR_ST_GEOG_INTERSECTS(a, b)` | `ST_INTERSECTS(a, b)` |
-| `CLR_ST_GEOG_ISVALID(a)` | `(IS_OBJECT(a) ? ST_ISVALID(a) : null)` — null where no shape is stored, as in SQL |
+| `CLR_ST_GEOG_ISVALID(a)` | `(IS_OBJECT(a) ? ST_ISVALID(a) : null)` — null where no object is stored |
 | `CLR_ST_GEOG_DWITHIN(a, b, d)` | `(ST_DISTANCE(a, b) <= d)` — inclusive, measured to match the service's own comparison |
 | `CLR_ST_GEOG_GEOMETRYTYPE(<stored shape>)` | `UPPER(c.location.type)` — GeoJSON records the type as a member, `Point` where SQL's is `POINT` |
 | `CLR_ST_GEOG_ASGEOJSON(<stored shape>)` in a select list | the property itself, read as JSON text |

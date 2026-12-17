@@ -301,7 +301,8 @@ costs, and its test fails only past a tenth more:
   what the loader, the rendering graph and the translator decide, and for an aggregate what its rule decides of each
   call planning chose, over the row the statement reads, beside what the connection's conversion and planning
   wrote: `operator-decisions.tsv` on every run, and `operator-decisions-full.tsv`, every call at every position, where
-  `COSMOS_PARTITION_GATE=1`. The full probe takes about 40 to 50 minutes in Release.
+  `COSMOS_PARTITION_GATE=1`. The full probe takes 15 to 25 minutes in Release on eight processors with
+  `DOTNET_gcServer=1` set, and well over 40 without it.
 - `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every call of every expression a chosen plan holds, a ranked
   search's score, a traversal's array and a window's calls among them, over the digests' statements, the partition
   run's first 200, the statements with parameters the digests plan with no values, and the provider corpus, with the

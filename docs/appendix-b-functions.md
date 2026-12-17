@@ -23,7 +23,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `ILIKE`, `NOT ILIKE` *library* | — | in process: each matches an ASCII letter without regard to case and every other character exactly, and no form the adapter sends for `LIKE` does (Chapter 23) |
 | `CASE` | nested `? :` | |
 | `COALESCE`, `NULLIF`, `NVL`, `NVL2`, `IFNULL`, `IF` | via `CASE` | Calcite expands them first |
-| `CAST(x AS VARCHAR)` | dropped in a comparison over a document value; read as text in a projection | unsized `VARCHAR` only, in both: a length truncates |
+| `CAST(x AS VARCHAR)` | dropped in a comparison over a document value; read as text in a projection over `JSON_VALUE` read as text, and in process over one returning a number (Chapter 8.8) | unsized `VARCHAR` only, in both: a length truncates |
 | `CAST(x AS <number>)` | in a filter, the comparison over a stored number plus a recheck (`INTEGER`, `BIGINT`, `DOUBLE`; against a literal past 2^53 the property's presence), exact over a path declared an integer, and nothing for `SMALLINT`, `TINYINT`, `REAL`, `FLOAT` or `DECIMAL(p, s)`; in process in a projection | Chapter 8 |
 | `CAST(x AS UUID)`; `CAST(x AS DATE)` or `AS TIMESTAMP` over a calendar date | the path, where the container declares the stored form | a date's cast compared with a parameter (Chapter 15.3), a parse to `TIMESTAMP`/`DATE` (`PARSE_DATETIME`, `CAST … FORMAT`) and a cast to `TIME` stay in process; Chapters 14, 15 |
 | `arr[n]` | `arr[n-1]` | SQL is one-based |
@@ -106,7 +106,6 @@ These are the service's own, with nothing of Calcite's to agree with, and are wr
 | `SIN`, `COS`, `TAN`, `COT`, `ASIN`, `ACOS`, `ATAN` | the same | `ASIN`/`ACOS` out of domain fail the whole statement |
 | `ATAN2` | `ATN2` | |
 | `DEGREES`, `RADIANS`, `PI()` | the same | |
-| the trigonometric functions, `RADIANS`, `LOG10`, `POWER` | | may part from Calcite's in the last digit, so compare them with a range and not with `=` |
 | `GREATEST`, `LEAST` (*library*) | via `CASE` | |
 
 ## B.4 Array functions

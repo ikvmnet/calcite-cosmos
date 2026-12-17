@@ -55,7 +55,7 @@ each is sent as the weakening proved for it and rechecked.
 | --- | --- |
 | `=`, `<>`, `<`, `<=`, `>`, `>=` | the same operators (`<>` as `!=`) — subject to 8.3 |
 | `AND`, `OR`, `NOT` | the same, with guards that keep SQL's three-valued logic (8.4) |
-| `+`, `-`, `*`, `%`, unary `-` | the same, but a remainder compared in a filter runs in process (8.8) |
+| `+`, `-`, `*`, `%`, unary `-` | the same; compared in a filter, all but the unary minus run in process (8.8) |
 | `/` | the same, where Calcite computes the quotient as a `DOUBLE`; an integer or `DECIMAL` division runs in process |
 | `x IS NULL` | `(NOT IS_DEFINED(x) OR IS_NULL(x))`, and over an accessor whatever else it reads as null (8.4) |
 | `x IS NOT NULL` | `(IS_DEFINED(x) AND NOT IS_NULL(x))`, likewise |
@@ -731,9 +731,11 @@ the call guards it only where the service is sent the whole `CASE`.
 so the two disagree once a result passes about two billion. A filter over such arithmetic is computed
 in process, against a literal or a parameter, the plan not yet proving that a sum stays within its type,
 so it keeps what Calcite keeps; a selected product is pushed, and fails the statement, not being an
-`INTEGER`. If your data can get there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading
-the value `RETURNING BIGINT` pushes the same way, but in process it fails for every value within an
-`INTEGER`'s range (Chapter 7).
+`INTEGER`. A unary minus is sent in a filter too, wrong over the least value of its type alone, and a
+result past 2^53 is a double's, whose last digits may differ from Calcite's `BIGINT`. If your data can
+get there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value
+`RETURNING BIGINT` pushes the same way, but in process it fails for every value within an `INTEGER`'s
+range (Chapter 7).
 
 ---
 

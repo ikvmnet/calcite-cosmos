@@ -63,12 +63,11 @@ Where the plan evaluates the traversal in process, a condition on the document t
 beside it is evaluated on every document the request returns, those whose array yields no element
 among them, as Calcite's own rule evaluates it, and can fail there (Chapter 23).
 
-A traversal pushes the same way whichever accessor names the array — `JSON_QUERY(… RETURNING …
-ARRAY)` or `StringToArray(JSON_QUERY(…))` — because the adapter reads the path, not the function.
-Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that gives the right answer if a
-plan ever evaluates it in process. `StringToArray` over `JSON_VALUE` is not the array at the path:
-`JSON_VALUE` is null over an array, so the call is the service's function, which parses a string the
-path holds (11.4), and an `UNNEST` of it fails, whatever the container declares (Chapter 23). Nor is
+Write the array as `JSON_QUERY(… RETURNING … ARRAY)`, which Calcite can evaluate in process too.
+`StringToArray(JSON_QUERY(…))` names the same path and is pushed in a planner you build (Chapter 21),
+and through a connection the statement fails. `StringToArray` over `JSON_VALUE` is not the array at the
+path: `JSON_VALUE` is null over an array, so the call is the service's function, which parses a string
+the path holds (11.4), and an `UNNEST` of it fails, whatever the container declares (Chapter 23). Nor is
 `StringToArray` over a `JSON_QUERY` that returns an array, which is the array itself rather than its
 text: the function is undefined over it, and an `UNNEST` of it fails.
 
