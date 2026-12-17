@@ -3546,9 +3546,10 @@ across documents* and *A join of a container to itself* is the record.
   pass-through fields, which nothing binds or converts (`DESIGN.md`, *A traversal Calcite's decorrelation merges*): a
   plain traversal and its `COUNT(*)`, two traversals, `LEFT JOIN … ON TRUE`, `WITH ORDINALITY`, and a `WHERE` whose
   element term sits inside an `OR` beside a term of the document among them. A conjunct on the element alone, a lateral
-  holding a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries keep the correlate. So the
-  request reads whole documents, filtered only by the conditions on the document the decorrelation moved beneath the
-  traversal, and the traversal and what is above it run in process
+  holding a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries keep the correlate, but a
+  conjunct of a `WHERE` that itself holds a sub-query, as an `IN` list of twenty values or more does in Calcite's plan,
+  does not. So the request reads whole documents, filtered only by the conditions on the document the decorrelation
+  moved beneath the traversal, and the traversal and what is above it run in process
   (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess`). Measured over 1,000
   documents on an EN20261123 emulator: fr0 returns 500 whole documents (381 KB) where its request before returned 100
   element rows (68 KB); `COUNT(*)` over a traversal returns all 1,000 documents (762 KB) where the service counted,

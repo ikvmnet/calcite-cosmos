@@ -1056,6 +1056,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))""", MergedArrayRequest, MergedArrayRequest)]
         [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a)) AND JSON_VALUE(c."DOC", '$.kind') = 'A'""", MergedFilteredRequest, MergedFilteredRequest)]
         [InlineData(MergedTraversal + """ WHERE c."id" IN """ + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
+        [InlineData(MergedTraversal + " WHERE u.t IN " + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
         public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string statement, string declaredSends, string undeclaredSends)
         {
             var sql = statement.StartsWith("SELECT ", StringComparison.Ordinal) ? statement : CosmosDeclaredFactPlanningTests.BesideACorrelate(statement, "items");

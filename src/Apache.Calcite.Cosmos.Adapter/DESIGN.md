@@ -11645,11 +11645,12 @@ it is. So the question is given the element, as a path of its own.
   it, nor does a planner a host builds (Chapter 21), and the README's connection decorrelates. A `WHERE` or an inner
   `JOIN … ON` with a conjunct on the element alone keeps the correlate, since the decorrelator's own
   `FilterCorrelateRule` moves that conjunct into it first and the merge admits no filter there; so do a lateral holding
-  a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries. The merged form reads each
-  element as the row's value converted to the element type: a string or a null as itself, anything else as the text of
-  its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`, `{"a":1}` as `'{a=1}'`; over an object where the array is
-  it raises. A grouping or a `DISTINCT` on the element reads the value itself and raises on one that is no string, and
-  so may a sort, a window or a join keyed on it.
+  a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries. A conjunct of a `WHERE` that
+  itself holds a sub-query, as an `IN` list of twenty values or more does, does not: Calcite joins the merged traversal
+  with what the sub-query reads. The merged form reads each element as the row's value converted to the element type: a
+  string or a null as itself, anything else as the text of its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`,
+  `{"a":1}` as `'{a=1}'`; over an object where the array is it raises. A grouping or a `DISTINCT` on the element reads
+  the value itself and raises on one that is no string, and so may a sort, a window or a join keyed on it.
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
   no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
   through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or
