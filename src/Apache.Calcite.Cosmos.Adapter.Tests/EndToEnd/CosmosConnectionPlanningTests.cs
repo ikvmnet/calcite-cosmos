@@ -1022,12 +1022,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The request that reads a container's documents whole, as a traversal computed in process reads them.</summary>
         const string MergedRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"_ts\": c._ts, \"_etag\": c._etag, \"$.category\": c.category } FROM items c";
 
+        /// <summary>The request that reads the array a traversal computed in process traverses as a column.</summary>
+        const string MergedArrayRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id, \"$f2\": (IS_ARRAY(c.tags) ? c.tags : null) } FROM items c";
+
+        /// <summary>The request that reads the documents of a kind whole, without the columns a statement does not read.</summary>
+        const string MergedFilteredRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A";
+
+        /// <summary>A traversal Calcite's decorrelation merges, which reads its document's <c>id</c> alone beside the element.</summary>
+        const string MergedTraversal = """SELECT c."id", u.t FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""";
+
+        /// <summary>The shortest <c>IN</c> list Calcite plans as a sub-query.</summary>
+        const string TwentyValues = "('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20')";
+
         /// <summary>
         /// Through this connection, Calcite's decorrelation merges the traversal of u18a, u18ac, u18d, u18f, wr, wj2, wm6
         /// and wr2 into an uncollect with pass-through fields, which no rule converts and no walk sees through: it is
         /// computed in process over whole documents, filtered by the conditions on the document the decorrelation moved
-        /// beneath it, and the correlate rule asks nothing. Declared and not, under both targets. These plan and send over
-        /// a container that holds nothing.
+        /// beneath it, and the correlate rule asks nothing. Where the statement also holds a sub-query, or an <c>IN</c> list
+        /// of twenty values, which Calcite plans as one, the request carries the array as a column, but not where another
+        /// condition on the document stands beside it (<c>TODO.md</c>, <i>An array the request carries as a typed column is
+        /// read to its element type where Calcite renders it</i>). Declared and not, under both targets. These plan and send
+        /// over a container that holds nothing.
         /// </summary>
         [Theory]
         [InlineData("u18a", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
@@ -1038,9 +1053,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData("wj2", MergedRequest, MergedRequest)]
         [InlineData("wm6", MergedRequest, MergedRequest)]
         [InlineData("wr2", MergedRequest, MergedRequest)]
-        public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string name, string declaredSends, string undeclaredSends)
+        [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))""", MergedArrayRequest, MergedArrayRequest)]
+        [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a)) AND JSON_VALUE(c."DOC", '$.kind') = 'A'""", MergedFilteredRequest, MergedFilteredRequest)]
+        [InlineData(MergedTraversal + """ WHERE c."id" IN """ + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
+        public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string statement, string declaredSends, string undeclaredSends)
         {
-            var sql = CosmosDeclaredFactPlanningTests.BesideACorrelate(name, "items");
+            var sql = statement.StartsWith("SELECT ", StringComparison.Ordinal) ? statement : CosmosDeclaredFactPlanningTests.BesideACorrelate(statement, "items");
             var wrong = new System.Collections.Generic.List<string>();
             foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
             {
@@ -1050,11 +1068,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     var seen = new Infrastructure.PlannersSeen();
                     var sent = Sends(sql, declared, CosmosDeclaredFactPlanningTests.Traversed, target, seen);
                     var questions = seen.Planners.Sum(p => Adapter.Rel.Convert.CosmosFilterCorrelateRule.Work(p).Questions);
-                    TestContext.Current.TestOutputHelper?.WriteLine($"{name} {target} declared {declared}: {sent}; {questions} questions");
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{statement} {target} declared {declared}: {sent}; {questions} questions");
                     if (plan.Contains("ClrCursorUncollect(passthrough=", StringComparison.Ordinal) == false || plan.Contains("CosmosUnnest", StringComparison.Ordinal))
-                        wrong.Add($"{name} {target} declared {declared} plans no merged traversal: {plan}");
+                        wrong.Add($"{statement} {target} declared {declared} plans no merged traversal: {plan}");
                     if (sent != (declared ? declaredSends : undeclaredSends) || questions != 0)
-                        wrong.Add($"{name} {target} declared {declared} sends {sent}, {questions} questions");
+                        wrong.Add($"{statement} {target} declared {declared} sends {sent}, {questions} questions");
                 }
             }
 
