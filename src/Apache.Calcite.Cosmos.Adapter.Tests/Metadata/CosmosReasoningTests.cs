@@ -37,7 +37,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
     /// </summary>
     /// <remarks>
     /// The data source tests need a service, because a model builds its schema by reading container definitions; they
-    /// report inconclusive where none is reachable. The database is named per target framework, as the other fixtures'.
+    /// report inconclusive where none is reachable. The database is named per target framework.
     /// </remarks>
     public sealed class CosmosReasoningTests
     {
