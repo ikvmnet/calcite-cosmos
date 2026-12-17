@@ -3552,19 +3552,19 @@ across documents* and *A join of a container to itself* is the record.
   twenty values or more does in Calcite's plan, and none past a join on a key Calcite computes: `… CROSS JOIN UNNEST(…)
   AS u(t) JOIN items AS d ON JSON_VALUE(d."DOC", '$.m') = c."id" WHERE u.t = '1' AND c."id" = '1'` sends neither
   condition and reads the whole container, where build 421 sent both. So the request reads whole documents, filtered
-  only by the conditions on the document the decorrelation moved beneath the traversal, and the traversal and what is
-  above it run in process (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess`).
-  Measured over 1,000 documents on an EN20261123 emulator: fr0 returns 500 whole documents (381 KB) where its request
-  before returned 100 element rows (68 KB); `COUNT(*)` over a traversal returns all 1,000 documents (762 KB) where the
-  service counted, against the same connection with decorrelation off, which stands in where no pin holds the request
-  before; and a plain traversal returns less than before, 762 KB where it returned 1.98 MB, since its request carried
-  the document on every element row. a1, px5, pz2, pz4, ws7 and w13 likewise send no condition on the element. The
-  emulator charges one unit a page whatever it reads, so these are measured in documents and bytes; no request charge
-  was measured. What closes it: the form bound and converted as `JOIN … IN`, its pass-through fields the projection; a
-  measured row of its own, since its element is a rendering where the service's element is the JSON value, or, where a
-  grouping or a `DISTINCT` reads it raw, the value itself, which fails where it is no string, so fr0 over
-  `{"kind":"A","tags":[1]}` answers the element `'1'` in Calcite's merged plan where `JOIN t0 IN c.tags WHERE … (t0 =
-  @p1)` returns nothing, and the row decides where a pushed comparison agrees
+  only by the conditions on the document the decorrelation moved beneath the traversal, and the traversal runs in
+  process (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess`). Measured over
+  1,000 documents on an EN20261123 emulator: fr0 returns 500 whole documents (381 KB) where its request before returned
+  100 element rows (68 KB); `COUNT(*)` over a traversal returns all 1,000 documents (762 KB) where the service counted,
+  against the same connection with decorrelation off, which stands in where no pin holds the request before; and a plain
+  traversal returns less than before, 762 KB where it returned 1.98 MB, since its request carried the document on every
+  element row. a1, px5, pz2, pz4, ws7 and w13 likewise send no condition on the element. The emulator charges one unit a
+  page whatever it reads, so these are measured in documents and bytes; no request charge was measured. What closes it:
+  the form bound and converted as `JOIN … IN`, its pass-through fields the projection; a measured row of its own, since
+  its element is a rendering where the service's element is the JSON value, or, where a grouping or a `DISTINCT` reads
+  it raw, the value itself, which fails where it is no string, so fr0 over `{"kind":"A","tags":[1]}` answers the element
+  `'1'` in Calcite's merged plan where `JOIN t0 IN c.tags WHERE … (t0 = @p1)` returns nothing, and the row decides where
+  a pushed comparison agrees
   (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it,
   with no row); a form key that tells this traversal from the correlate's, since the two yield differently; and a filter
   on pass-through fields moved beneath it. It belongs to Stage 3's converter, whose inventory of the forms

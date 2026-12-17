@@ -53,10 +53,9 @@ traversal in process, and the array may then be read as a column, as 11.1 reads 
 a plain traversal, also under a `COUNT(*)` or a `WHERE` on the document alone, and the other forms
 Chapter 23 lists beside it, before the adapter plans the statement, into a form the adapter does not
 send: over the container's documents the request reads whole documents, still filtered by the
-conditions on the document Calcite moves beneath the traversal, and the traversal and what is above
-it are computed in process, as Calcite computes them. In a statement that also holds a sub-query, or
-an `IN` list of twenty values or more, the request may read the array as a column instead (Chapter
-23).
+conditions on the document Calcite moves beneath the traversal, and the traversal is computed in
+process, as Calcite computes it. In a statement that also holds a sub-query, or an `IN` list of
+twenty values or more, the request may read the array as a column instead (Chapter 23).
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
