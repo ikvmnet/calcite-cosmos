@@ -1043,10 +1043,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// computed in process over whole documents, filtered by the conditions on the document the decorrelation moved
         /// beneath it, and the correlate rule asks nothing. The decorrelation moves no condition past a join on a key
         /// Calcite computes, so the request reads the container whole there. Where the statement also holds a sub-query, or
-        /// an <c>IN</c> list of twenty values, which Calcite plans as one, the request carries the array as a column, but
-        /// not where another condition on the document stands beside it (<c>TODO.md</c>, <i>An array the request carries as
-        /// a typed column is read to its element type where Calcite renders it</i>). Declared and not, under both targets.
-        /// These plan and send over a container that holds nothing.
+        /// an <c>IN</c> list of twenty values, which Calcite plans as one, the request may carry the array as a column
+        /// (<c>TODO.md</c>, <i>An array the request carries as a typed column is read to its element type where Calcite
+        /// renders it</i>). Declared and not, under both targets. These plan and send over a container that holds nothing.
         /// </summary>
         [Theory]
         [InlineData("u18a", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]

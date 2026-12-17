@@ -3617,12 +3617,9 @@ across documents* and *A join of a container to itself* is the record.
   last a count of 1 over `[30]`; the planner pushes the merge's own projection, array included, even where the
   sub-select projects only `DOC`. So do, at build 421 too, `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`, `… WHERE u.o
   = 1`, `UNNEST(tags, more) AS u(t, s) WHERE u.t = '30'` and `WHERE EXISTS (SELECT 1 FROM UNNEST(…) WITH ORDINALITY AS
-  u(t, o) WHERE u.o > 1)`. A traversal of the container itself fails so too in a statement that also holds a sub-query,
-  or an `IN` list of twenty values or more, which Calcite plans as one: `SELECT c."id", u.t FROM items AS c CROSS JOIN
-  UNNEST(…) AS u(t) WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))`, its `COUNT(*)`, and the same
-  traversal with the sub-query in its select list, under a `HAVING` or in the other branch of a `UNION ALL`; but not
-  where the statement reads every column of the container or its `WHERE` holds another conjunct on the document, nor
-  where the traversal is itself inside the `IN` or the `EXISTS`
+  u(t, o) WHERE u.o > 1)`. A traversal of the container itself may fail so too in a statement that also holds a
+  sub-query, or an `IN` list of twenty values or more, which Calcite plans as one, as `SELECT c."id", u.t FROM items AS
+  c CROSS JOIN UNNEST(…) AS u(t) WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))` and its `COUNT(*)` do
   (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess` pins three of these
   requests). Over `{"a":"1"}` where the array is, each that fails so, and the one-field correlates kept in process by a
   condition on the element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) =
