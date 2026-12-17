@@ -3656,6 +3656,15 @@ across documents* and *A join of a container to itself* is the record.
   `IN` or a comparison with a correlated scalar sub-query in place of the `EXISTS`. A statement that reads the element
   anywhere, as `COUNT(u.t)` does, plans. Calcite alone raises the same in `RelFieldTrimmer`, with no adapter,
   decorrelating or not. What closes it: a fix to Calcite.
+- **A traversal kept as a correlate fails beneath an operator of Calcite's `Enumerable` convention** — *small, a failure
+  as Calcite's own plan fails; older, the same at build 421.* Through the README's connection on an EN20261123 emulator,
+  over a container of seven documents with nothing declared, `SELECT c."id", u.t, COUNT(*) OVER (PARTITION BY
+  JSON_VALUE(c."DOC", '$.m')) AS n FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR
+  ARRAY)) AS u(t) WHERE u.t < 'b' AND c."id" IN (SELECT d."id" FROM items AS d CROSS JOIN UNNEST(JSON_QUERY(d."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY)) AS z(t) WHERE z.t < 'b')` raises `NullReferenceException` in both plans. The
+  planner computes the window in that convention there, and calcite-dotnet's `ClrCursorToEnumerableConverter` raises it
+  implementing the plan, before a document is read, where a `ClrCursorCorrelate` stands beneath it. What closes it: a
+  fix to calcite-dotnet.
 - **No lookup join is planned over a container side that holds a traversal through the README's connection** — *small, a
   cost: a request that reads every document the traversal's side keeps; older, the same at build 421.* `SELECT k.a,
   q."id" FROM (VALUES ('1'), ('2')) AS k(a) JOIN (SELECT c."id" FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC",
