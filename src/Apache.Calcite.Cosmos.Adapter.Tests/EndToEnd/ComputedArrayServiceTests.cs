@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using System.Data.Common;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+using Apache.Calcite.Cosmos.Adapter.Client;
+using Apache.Calcite.Cosmos.Adapter.Metadata;
+using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
+using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
+using Apache.Calcite.Cosmos.Adapter.Tests.Measurements;
+using Apache.Calcite.Data;
+using Apache.Calcite.Extensions.Runtime;
+
+using FluentAssertions;
+
+using Microsoft.Azure.Cosmos;
+
+using Xunit;
+
+namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
+{
+
+    /// <summary>
+    /// <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c>, <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> over arrays the emulator
+    /// stores, holding integers from 2^63 to 2^64, answer as Calcite's own plan does: the emulator prints such an integer as
+    /// its double in the arrays it computes, so they are computed in process
+    /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
+    /// Service-gated, in a database of its own.
+    /// </summary>
+    public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
+    {
+
+        /// <summary>The two arrays of each document, each read in a container that holds it alone.</summary>
+        static readonly (string Tags, string More)[] Arrays =
+        [
+            ("[9223372036854775808]", "[9223372036854775809]"),
+            ("[9223372036854775808,9223372036854775809]", "[]"),
+            ("[9223372036854775808,1]", "[2]"),
+            ("[18446744073709551615]", "[18446744073709551614]"),
+            ("[9007199254740993]", "[9007199254740992]"),
+            ("[9223372036854775808]", "[1]"),
+        ];
+
+        /// <summary>The statements, over a table and its document's column, with the arrays' element type.</summary>
+        static readonly string[] Statements =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TAGS} AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_CONCAT({TAGS}, {MORE}) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_UNION({TAGS}, {MORE}) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_INTERSECT({TAGS}, {MORE}) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, 1) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CARDINALITY(ARRAY_UNION({TAGS}, {MORE})) AS \"n\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) AS \"n\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_UNION({TAGS}, {MORE})) = 1",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) > 0",
+        ];
+
+        readonly Fixture _service;
+
+        public ComputedArrayServiceTests(Fixture service) => _service = service;
+
+        /// <summary>
+        /// Each statement, over each document alone, answers through a connection the rows Calcite's own plan answers over
+        /// the same document's text, or raises as it does, and asks the service for none of the four functions.
+        /// </summary>
+        [Theory]
+        [InlineData("VARCHAR")]
+        [InlineData("BIGINT")]
+        [InlineData("DOUBLE")]
+        public void AnArrayComputedOfIntegersPastLongAnswersAsCalcitesOwnPlan(string element)
+        {
+            if (_service.Unavailable is not null)
+                Assert.Skip("This needs a service. " + _service.Unavailable);
+            if (_service.Containers.Count == 0)
+                Assert.Skip("This service is not an emulator: the four functions are sent to it, and it stores such an integer as a double.");
+
+            string Over(string sql, string table, string document) => sql
+                .Replace("{TAGS}", $"JSON_QUERY(c.{{D}}, '$.tags' RETURNING {element} ARRAY)", StringComparison.Ordinal)
+                .Replace("{MORE}", $"JSON_QUERY(c.{{D}}, '$.more' RETURNING {element} ARRAY)", StringComparison.Ordinal)
+                .Replace("{D}", $"\"{document}\"", StringComparison.Ordinal).Replace("{T}", $"\"{table}\"", StringComparison.Ordinal);
+
+            var wrong = new List<string>();
+            var sent = new List<string>();
+            foreach (var container in _service.Containers)
+            {
+                using var source = Open(new RecordingExecutor(new CosmosQueryExecutor(container), sent));
+                using var adapter = source.OpenConnection();
+                var stored = Rows(adapter, "SELECT c.\"DOC\" FROM \"items\" AS c").Single();
+
+                using var calcite = MaterialisedTable.Open("all");
+                var oracle = MaterialisedTable.Of([stored]).AddTo(calcite);
+
+                foreach (var sql in Statements)
+                {
+                    var answered = Outcome(adapter, Over(sql, "items", "DOC"));
+                    var expected = Outcome(calcite, Over(sql, oracle, "d"));
+                    TestContext.Current.TestOutputHelper?.WriteLine($"{stored.ReplaceLineEndings(" ")}: {Over(sql, "items", "DOC")}: {answered} / Calcite {expected}");
+                    if (answered != expected)
+                        wrong.Add($"{Over(sql, "items", "DOC")} over {stored}: {answered} where Calcite answers {expected}");
+                }
+            }
+
+            wrong.Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains("ARRAY_CONCAT(", StringComparison.Ordinal) == false && s.Contains("ARRAY_SLICE(", StringComparison.Ordinal) == false
+                && s.Contains("SETUNION(", StringComparison.Ordinal) == false && s.Contains("SETINTERSECT(", StringComparison.Ordinal) == false, "the four are computed in process");
+        }
+
+        /// <summary>A connection over a container as the table <c>items</c>, its service the emulator, with every function library.</summary>
+        static DbDataSource Open(ICosmosQueryExecutor executor)
+        {
+            var table = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])).WithServiceTarget(CosmosServiceTarget.Emulator), executor);
+            var builder = new CalciteConnectionStringBuilder
+            {
+                Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",
+                Schema = "adhoc",
+                CaseSensitive = true,
+                Fun = "all",
+            };
+
+            return new CalciteDataSourceBuilder(builder.ConnectionString).ConfigureRootSchema(root => root.add("items", table)).Build();
+        }
+
+        /// <summary>The rows a statement answers, or the type of the innermost exception it raises.</summary>
+        static string Outcome(DbConnection connection, string sql)
+        {
+            try
+            {
+                return "[" + string.Join("; ", Rows(connection, sql)) + "]";
+            }
+            catch (Exception e)
+            {
+                return "raises " + e.GetBaseException().GetType().Name;
+            }
+        }
+
+        static List<string> Rows(DbConnection connection, string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            using var reader = command.ExecuteReader();
+            var rows = new List<string>();
+            while (reader.Read())
+                rows.Add(string.Join(", ", Enumerable.Range(0, reader.FieldCount).Select(i => Shown(reader.IsDBNull(i) ? null : reader.GetValue(i)))));
+
+            return rows;
+        }
+
+        static string Shown(object? value) => value switch
+        {
+            null => "null",
+            Array array => "{" + string.Join(",", array.Cast<object?>().Select(Shown)) + "}",
+            _ => Convert.ToString(value, CultureInfo.InvariantCulture)!,
+        };
+
+        /// <summary>An executor that keeps the text of each request it passes on.</summary>
+        sealed class RecordingExecutor(ICosmosQueryExecutor inner, List<string> sent) : ICosmosQueryExecutor
+        {
+
+            public ValueTask<IClrCursor<JsonElement>> OpenAsync(CosmosQuery query, PartitionKey? partitionKey = null, CancellationToken cancellationToken = default)
+            {
+                lock (sent)
+                    sent.Add(query.Sql);
+
+                return inner.OpenAsync(query, partitionKey, cancellationToken);
+            }
+
+        }
+
+        /// <summary>A database of its own, with a container for each document, on an emulator alone.</summary>
+        public sealed class Fixture : CosmosEvalServiceTests.Fixture
+        {
+
+            public Fixture() : base("computed_arrays") { }
+
+            internal List<Container> Containers { get; } = [];
+
+            protected override async Task Seed(Database database, CancellationToken token)
+            {
+                if (CosmosEmulator.ServiceTarget != CosmosServiceTarget.Emulator)
+                    return;
+
+                foreach (var ((tags, more), i) in Arrays.Select((a, i) => (a, i)))
+                {
+                    var container = (await database.CreateContainerIfNotExistsAsync(new ContainerProperties("items" + i, "/category"), cancellationToken: token)).Container;
+                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes($$"""{"id":"f{{i}}","category":"c","tags":{{tags}},"more":{{more}}}"""));
+                    using var written = (await container.UpsertItemStreamAsync(stream, new PartitionKey("c"), cancellationToken: token)).EnsureSuccessStatusCode();
+                    Containers.Add(container);
+                }
+            }
+
+        }
+
+    }
+
+}

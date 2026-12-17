@@ -905,6 +905,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
+        /// The emulator prints an integer written in [2^63, 2^64) as its double in the arrays these compute, and compares it
+        /// as its double in the set functions, where the document holds it as written
+        /// (<see cref="Measurements.CosmosStoredValueMeasurementTests"/>). So they are refused for an emulator's container,
+        /// as a value and inside a condition, and translate for Azure's.
+        /// </remarks>
+        [Fact]
+        public void TheArrayFunctionsAreComputedInProcessUnderTheEmulatorAlone()
+        {
+            CosmosRexTranslator For(CosmosServiceTarget target)
+            {
+                _parameters = new CosmosParameterList();
+                var container = TestReasoning.Bind(new CosmosContainerMetadata("names").WithServiceTarget(target));
+                return TranslatorRendering.Translator(_rex, _fields, _parameters, container.Facts.Declared, null, container);
+            }
+
+            var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
+            RexNode[] arrays =
+            [
+                Call(SqlLibraryOperators.ARRAY_CONCAT, held, held),
+                Call(SqlLibraryOperators.ARRAY_UNION, held, held),
+                Call(SqlLibraryOperators.ARRAY_INTERSECT, held, held),
+                Call(SqlLibraryOperators.ARRAY_SLICE, held, Num(0), Num(1)),
+            ];
+
+            foreach (var array in arrays)
+                foreach (var asked in new[] { array, Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CARDINALITY, array), Num(1)) })
+                {
+                    var act = () => For(CosmosServiceTarget.Emulator).Translate(asked);
+                    act.Should().Throw<CosmosTranslationException>(asked.ToString()).WithMessage("*computed in process under the emulator*");
+                    CanTranslate(For(CosmosServiceTarget.Azure), asked).Should().BeTrue(asked.ToString());
+                }
+        }
+
+        /// <remarks>
         /// Under its own name deliberately: regular expression dialects differ in ways a query
         /// cannot see, and the <c>LIKE</c> measurement is the argument for not quietly equating two.
         /// </remarks>

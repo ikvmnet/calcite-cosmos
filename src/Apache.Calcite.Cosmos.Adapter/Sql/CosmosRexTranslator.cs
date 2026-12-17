@@ -394,6 +394,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return;
 
             RequireImaged(call);
+            RequireArrayPrintsAsStored(call);
             foreach (var rule in CosmosFunctionSpellings.Refusals(call, Set))
                 foreach (var ordinal in rule.Asked)
                     if (ordinal < call.getOperands().size() && Unproved(Operand(call, ordinal), rule.Refused) is string input)
@@ -401,6 +402,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             for (var i = 0; i < call.getOperands().size(); i++)
                 RequireStringFunctionsAgree(Operand(call, i));
+        }
+
+        /// <summary>
+        /// Refuses <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c>, <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> under the emulator,
+        /// which prints and compares an integer written in [2^63, 2^64) otherwise inside the arrays they compute than in the
+        /// document.
+        /// </summary>
+        /// <remarks>
+        /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c>,
+        /// <c>SETUNION</c> and <c>ARRAY_SLICE</c> print it as its double, and <c>SETUNION</c> and <c>SETINTERSECT</c> compare it
+        /// as its double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads
+        /// the document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays the service
+        /// returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the
+        /// operator's identity, until Stage 3 measures these functions over integers in [2^63, 2^64).
+        /// </remarks>
+        void RequireArrayPrintsAsStored(RexCall call)
+        {
+            var function = call.getOperator();
+            if ((ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION)
+                    || ReferenceEquals(function, SqlLibraryOperators.ARRAY_INTERSECT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_SLICE))
+                && Rendering.Serves[Set].Contains(Apache.Calcite.Cosmos.Facts.Rendering.RenderingTarget.Emulator))
+                throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
         }
 
         /// <summary>
