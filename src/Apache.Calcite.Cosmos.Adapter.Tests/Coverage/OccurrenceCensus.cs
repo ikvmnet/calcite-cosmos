@@ -196,12 +196,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// A condition over a node's input, and the same over the input of each projection beneath it, as the split was asked
-        /// of it where the plan moved its residual above a projection.
+        /// of it where the plan moved its residual above a projection; itself alone where the node has no one input, a join's
+        /// condition being over both.
         /// </summary>
-        static IEnumerable<RexNode> PushedPast(RexNode condition, RelNode input)
+        static IEnumerable<RexNode> PushedPast(RexNode condition, RelNode? input)
         {
             yield return condition;
-            while (true)
+            while (input is not null)
                 switch (input is org.apache.calcite.plan.volcano.RelSubset subset ? subset.getBest() ?? subset.getOriginal() : input)
                 {
                     case Project project:
@@ -247,7 +248,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             IEnumerable<Occurrence> Of(RexNode top, string position, string decision, string reason) => Expand(source, input, top, position, decision, reason);
             IEnumerable<Occurrence> InProcess(RexNode condition, string position) => CosmosFilterStatement.ConjunctsOf(condition).SelectMany(c =>
-                PushedPast(c, node.getInput(0)).Any(pushed => weakened.Contains(Simplified(node.getCluster().getRexBuilder(), pushed))) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(c)));
+                PushedPast(c, node is Join ? null : node.getInput(0)).Any(pushed => weakened.Contains(Simplified(node.getCluster().getRexBuilder(), pushed))) ? Of(c, position, Rechecked, "") : Of(c, position, ComputedInCalcite, ReasonOf(c)));
 
             // Why the node computes an expression in Calcite: a site's refusal of it, or none heard; and where every site that
             // asked accepted it, the node's own reason, asked once.
