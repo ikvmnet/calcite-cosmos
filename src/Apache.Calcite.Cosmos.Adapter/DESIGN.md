@@ -11649,8 +11649,8 @@ it is. So the question is given the element, as a path of its own.
   itself holds a sub-query, as an `IN` list of twenty values or more does, does not: Calcite joins the merged traversal
   with what the sub-query reads. The merged form reads each element as the row's value converted to the element type: a
   string or a null as itself, anything else as the text of its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`,
-  `{"a":1}` as `'{a=1}'`; over an object where the array is it raises. A grouping or a `DISTINCT` on the element reads
-  the value itself and raises on one that is no string, and so may a sort, a window or a join keyed on it.
+  `{"a":1}` as `'{a=1}'`; over an object where the array is it raises. A grouping, a `DISTINCT`, a sort, a window or a
+  join keyed on the element may read the value itself, and then raises on one that is no string.
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
   no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
   through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or

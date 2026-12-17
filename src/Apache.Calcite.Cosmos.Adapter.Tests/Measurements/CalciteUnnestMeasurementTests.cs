@@ -206,7 +206,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// fields, over a projection holding the array, and plans no correlate. That form yields every element: a string or
         /// a null itself, and a number, a boolean, an object or an array the text of its Java rendering, <c>30</c> as
         /// <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where the correlate raises.
-        /// A <c>DISTINCT</c> on the element reads the value itself and raises on one that is no string; <c>COUNT(*)</c>
+        /// <c>SELECT DISTINCT u.t</c> reads the value itself and raises on one that is no string; <c>COUNT(*)</c>
         /// counts them all; each raises over an object where the array is. It yields the same in a row of seven fields or
         /// more, here the key, the document, three columns, the array and the element, or written <c>WITH
         /// ORDINALITY</c> two columns, the ordinal the seventh, each plan checked to pass that many fields through. Such a
