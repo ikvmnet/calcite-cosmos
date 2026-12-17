@@ -40,14 +40,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// Names one letter's case apart; texts that hold a JSON array, an object, a string and no JSON; the greatest and the
-        /// least <c>INTEGER</c>; a divisor of zero; booleans true, false and absent, and one null; and arrays of one to three.
+        /// least <c>INTEGER</c>; a divisor of zero; booleans true, false and absent, and one null; arrays of one to three; a
+        /// value of each kind and none; and arrays of strings, some of them JSON.
         /// </summary>
         static readonly string[] OperatorsDocuments =
         [
-            """{ "id": "o1", "category": "a", "name": "Apple", "text": "[\"x\",\"y\"]", "n": 2147483647, "m": 3, "g": "p", "b": true, "w": true, "tags": ["a", "b", "c"] }""",
-            """{ "id": "o2", "category": "a", "name": "apple", "text": "[]", "n": 7, "m": 2, "g": "p", "w": null, "tags": ["b", "a"] }""",
-            """{ "id": "o3", "category": "a", "name": "APRICOT", "text": "{\"x\":1}", "n": -7, "m": 1, "g": "q", "b": false, "w": false, "tags": ["a"] }""",
-            """{ "id": "o4", "category": "b", "name": "banana", "text": "\"x\"", "n": 8, "m": 4, "g": "q", "b": true, "w": true, "tags": ["c", "c"] }""",
+            """{ "id": "o1", "category": "a", "name": "Apple", "text": "[\"x\",\"y\"]", "n": 2147483647, "m": 3, "g": "p", "b": true, "w": true, "tags": ["a", "b", "c"], "v": "text", "lines": ["{\"a\":1}", "x", "[5]"] }""",
+            """{ "id": "o2", "category": "a", "name": "apple", "text": "[]", "n": 7, "m": 2, "g": "p", "w": null, "tags": ["b", "a"], "v": 12.5, "lines": ["{\"a\":\"y\"}"] }""",
+            """{ "id": "o3", "category": "a", "name": "APRICOT", "text": "{\"x\":1}", "n": -7, "m": 1, "g": "q", "b": false, "w": false, "tags": ["a"], "v": { "a": 7 }, "lines": [] }""",
+            """{ "id": "o4", "category": "b", "name": "banana", "text": "\"x\"", "n": 8, "m": 4, "g": "q", "b": true, "w": true, "tags": ["c", "c"], "v": [1], "lines": null }""",
             """{ "id": "o5", "category": "b", "name": "grape", "text": "no array", "n": -2147483648, "m": 0, "g": "r", "tags": ["b"] }""",
         ];
 
@@ -222,6 +223,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Repeated, null, null, $"SELECT c.\"id\" AS a, c.\"id\" AS b, INITCAP(JSON_VALUE(c.\"DOC\", '$.name')) AS n{From} ORDER BY a DESC{page}", Ordered: true);
                 yield return new(Repeated, null, null, $"SELECT c.\"id\" AS a, INITCAP(c.\"id\") AS n{From} ORDER BY a DESC{page}", Ordered: true);
             }
+
+            const string Root = "a JSON_VALUE at a JSON_QUERY's root is null";
+            const string Queried = "JSON_VALUE(JSON_QUERY(c.\"DOC\", '$.v'), '$')";
+            yield return new(Root, null, null, $"SELECT c.\"id\", {Queried} AS v{From}");
+            yield return new(Root, null, null, $"SELECT c.\"id\"{From} WHERE {Queried} IS NULL");
+            yield return new(Root, null, null, $"SELECT c.\"id\"{From} WHERE {Queried} = 'text'");
+            yield return new(Root, null, null, $"SELECT c.\"id\"{From} WHERE JSON_VALUE(JSON_QUERY(c.\"DOC\", '$.v'), '$.a') = '7'");
+
+            const string Parsed = "an accessor over an array's element parses its string";
+            foreach (var type in new[] { "VARCHAR", "ANY" })
+            {
+                var each = $"{From}, UNNEST(JSON_QUERY(c.\"DOC\", '$.lines' RETURNING {type} ARRAY)) AS e(v)";
+                yield return new(Parsed, null, null, $"SELECT c.\"id\", JSON_VALUE(e.v, '$.a') AS a{each}");
+                yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$.a') IS NOT NULL");
+                yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$.a') IS NULL");
+                yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$') = 'x'");
+            }
         }
 
         /// <summary>
@@ -318,7 +336,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
-        /// twice, whole and a page at a time.
+        /// twice, whole and a page at a time, and an accessor over the text of a query or an array's element.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());

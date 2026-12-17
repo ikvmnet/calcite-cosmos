@@ -163,8 +163,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// The path argument must be a literal in the plain subset <see cref="TryExtendByJsonPath"/> accepts, and the document
-        /// it reads through must be a document: a scalar rendering, or a field that holds a string, is text Calcite parses,
-        /// where the service has the value.
+        /// it reads through must be one (<see cref="IsDocument"/>): any other text, and the element a traversal yields, is a
+        /// value Calcite parses, where the service has the value. A <c>JSON_QUERY</c> is null over a scalar, so a
+        /// <c>JSON_VALUE</c> that adds no step to one is null whatever the path holds, and addresses nothing.
         /// The trailing <c>RETURNING</c> and behaviour flags are <see cref="CosmosRexShapes.IsJsonAccessor"/>'s to refuse
         /// before this is asked. See DESIGN.md, <i>The document column</i> and <i>What an accessor reads, stated once</i>.
         /// </remarks>
@@ -172,10 +173,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         {
             path = null;
 
-            if (IsScalarRendering(Operand(call, 0)) || IsStoredString(Operand(call, 0)))
-                return false;
-
-            if (TryResolvePath(Operand(call, 0), out var basePath) == false || basePath is null)
+            if (IsDocument(Operand(call, 0)) == false || TryResolvePath(Operand(call, 0), out var basePath) == false || basePath is null)
                 return false;
 
             if (Operand(call, 1) is not RexLiteral literal)
@@ -191,7 +189,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return false;
             }
 
-            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false);
+            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false)
+                && (IsJsonValue(call) == false || basePath.IsRoot || path!.Segments.Count > basePath.Segments.Count);
         }
 
         /// <summary>
@@ -310,15 +309,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Determines whether an expression is a field of a character type that holds the string stored at its path, as
-        /// <c>id</c> does: text, whatever JSON it spells, and no document of its own.
+        /// Determines whether an expression is a document an accessor reads through: the container's, the JSON text of the
+        /// value at a path, or the array that text parses to, which is read as the path wherever it stands (TODO.md).
         /// </summary>
-        bool IsStoredString(RexNode node)
+        bool IsDocument(RexNode node)
         {
-            return IsCharacter(node)
-                && FieldOf(node) is int field && field < _fields.Count
-                && _fields[field] is { } path && path.Segments.Count > 0
-                && ReadingOf(field) is CosmosReading.Typed;
+            return IsJsonText(node) || node is RexCall call && IsArrayFromJson(call)
+                || FieldOf(node) is int field && field < _fields.Count && _fields[field] is { IsRoot: true, Alias: CosmosImplementor.DefaultRootAlias };
         }
 
         /// <summary>
@@ -376,7 +373,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 && call.getOperands().size() == 1)
             {
                 node = Operand(call, 0);
-                if (IsJsonText(node) == false)
+                if (IsDocument(node) == false)
                 {
                     path = null;
                     return false;

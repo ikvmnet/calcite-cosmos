@@ -2101,6 +2101,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// Nor does one over an array's element, whose string Calcite parses whatever type the array's elements are read as;
+        /// and a <c>JSON_VALUE</c> at the root of a <c>JSON_QUERY</c> is null whatever the path holds, the query being null
+        /// over a scalar.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT c.\"id\" FROM products AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS e(v) WHERE JSON_VALUE(e.v, '$.a') = '1'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS e(v) WHERE JSON_VALUE(e.v, '$') = 'x'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING ANY ARRAY)) AS e(v) WHERE JSON_VALUE(e.v, '$.a') = '1'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(JSON_QUERY(c.\"DOC\", '$.name'), '$') = 'x'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(JSON_QUERY(c.\"DOC\", '$.name'), '$') IS NOT NULL")]
+        public void AnAccessorOverAnElementOrAQuerysRootReadsNoPath(string sql)
+        {
+            Render(FindCosmos(PlanToAsync(sql))).Should().NotContain("WHERE");
+        }
+
+        /// <summary>
         /// The same sub-expression written twice is one column.
         /// </summary>
         /// <remarks>

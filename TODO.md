@@ -2777,7 +2777,8 @@ across documents* and *A join of a container to itself* is the record.
   array beneath a condition kept in process, `SELECT t."id" FROM (SELECT c."id", c."DOC", JSON_QUERY(c."DOC", '$.x'
   RETURNING VARIANT ARRAY) AS "a" FROM products AS c) AS t WHERE t."a"[1] = CAST('a' AS VARIANT) AND
   INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel'` keeps `{"x":["a"],"name":"steel"}`, which Calcite drops, `<>`
-  answers otherwise than Calcite too, and `SELECT t."a"[1]` reads `a` in a box where Calcite's holds none. The proper
+  answers otherwise than Calcite too, and `SELECT t."a"[1]` reads `a` in a box where Calcite's holds none. An accessor
+  over an element `UNNEST` yields of one fails the statement, the box being no text. The proper
   fix is the read-back's: read a `VARIANT` collection's elements unboxed, as Calcite's `JSON_QUERY` holds them, or
   refuse the column, as `RETURNING VARIANT` is refused, until a row measures how Calcite's value reads back.
 - **An item of the partition key's column is read back in a `VARIANT` box** — *small, soundness; on `main`.*
