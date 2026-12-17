@@ -6364,6 +6364,14 @@ calcite-dotnet removed the sequence convention, `ClrEnumerableConvention`, once 
 every node it had. The lookup join and the table modify, the two nodes that know a container without being
 inside the convention that renders one, are in the cursor convention for the same reason.
 
+**It claims the order its input is filed under, and no other.** A projection of one column twice over
+a sorted scan is ordered by either column at once, a trait of several collations, and the planner files
+such a relation under no order (`RelTraitSet.simplify`, in `RelSet.add`). The converter's input is that
+set, whose cheapest member need sort nothing, so the converter carries the simplified trait. Carrying
+the whole one, it answered `SELECT c."id" AS a, c."id" AS b … ORDER BY a` from a statement with no
+`ORDER BY`, in whatever order the service returned the rows
+(`CosmosPlannerTests.AnOrderOverAColumnSelectedTwiceIsMade`).
+
 **A cursor is the shape a Cosmos statement already has.** The SDK returns results a page at a time,
 each fetched by awaiting `FeedIterator.ReadNextAsync` with a token, and a cursor advances with a
 token of its own on every `ReadAsync`. So the executor's seam, `ICosmosQueryExecutor.OpenAsync`,

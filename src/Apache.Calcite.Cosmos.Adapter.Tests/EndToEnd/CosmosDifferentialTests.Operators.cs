@@ -82,7 +82,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <param name="Sql">The statement.</param>
         /// <param name="Raises">Whether Calcite fails on it, over these documents.</param>
         /// <param name="Stated">The rows it answers, for a function the service alone computes, of which Calcite holds no answer.</param>
-        sealed record OperatorStatement(string Shared, string? Fun, string? Conformance, string Sql, bool Raises = false, string[]? Stated = null);
+        /// <param name="Ordered">Whether the statement orders its rows, which are then compared in their order.</param>
+        sealed record OperatorStatement(string Shared, string? Fun, string? Conformance, string Sql, bool Raises = false, string[]? Stated = null, bool Ordered = false);
 
         static IEnumerable<OperatorStatement> OperatorStatements()
         {
@@ -209,6 +210,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Text, null, null, $"SELECT c.\"id\", JSON_QUERY(c.\"id\", '$') AS v{From} WHERE c.\"id\" = '{{\"x\":1}}'");
         }
 
+        static IEnumerable<OperatorStatement> ReadingStatements()
+        {
+            const string From = " FROM \"operators\" AS c";
+
+            const string Repeated = "an order is made over a column selected twice";
+            foreach (var page in new[] { "", " FETCH FIRST 2 ROWS ONLY", " OFFSET 1 ROWS FETCH NEXT 2 ROWS ONLY" })
+            {
+                yield return new(Repeated, null, null, $"SELECT c.\"id\" AS a, c.\"id\" AS b{From} ORDER BY a DESC{page}", Ordered: true);
+                yield return new(Repeated, null, null, $"SELECT c.\"id\" AS a, c.\"id\" AS b{From} WHERE c.\"id\" <> 'o3' ORDER BY b{page}", Ordered: true);
+                yield return new(Repeated, null, null, $"SELECT c.\"id\" AS a, c.\"id\" AS b, INITCAP(JSON_VALUE(c.\"DOC\", '$.name')) AS n{From} ORDER BY a DESC{page}", Ordered: true);
+                yield return new(Repeated, null, null, $"SELECT c.\"id\" AS a, INITCAP(c.\"id\") AS n{From} ORDER BY a DESC{page}", Ordered: true);
+            }
+        }
+
         /// <summary>
         /// Opens a connection naming a statement's libraries and conformance, over a root schema holding
         /// <paramref name="table"/> as <paramref name="name"/>, the functions the adapter offers a schema and the geography package's.
@@ -301,6 +316,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [Fact]
         public async Task AStoredGeographyAnswersAsCalcites() => await EachAnswersAsCalcite(Places, PlacesDocuments, GeographyStatements());
 
+        /// <summary>
+        /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
+        /// twice, whole and a page at a time.
+        /// </summary>
+        [Fact]
+        public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());
+
         static async Task EachAnswersAsCalcite(CosmosContainerMetadata asked, string[] stored, IEnumerable<OperatorStatement> statements)
         {
             if (_client is null)
@@ -331,7 +353,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
                 var difference = statement.Raises
                     ? Failure(pushed) == Failure(oracle) ? null : $"{statement.Sql}\n  pushed: {Failure(pushed) ?? "[" + string.Join("; ", pushed.Rows!) + "]"} where Calcite fails: {Failure(oracle)}"
-                    : Refines(statement.Sql, false, oracle, pushed);
+                    : Refines(statement.Sql, statement.Ordered, oracle, pushed);
                 TestContext.Current.TestOutputHelper?.WriteLine($"{(difference is null ? "alike" : "APART")}{(statement.Raises ? ", Calcite failing: " + Failure(oracle) : "")}: {statement.Sql}\n  sent: {string.Join(" || ", sent)}");
                 if (sent.Count == 0)
                     wrong.Add($"{statement.Shared}: {statement.Sql}\n  reached no service, so this asks nothing: {pushed.Raised}");

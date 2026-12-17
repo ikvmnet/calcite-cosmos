@@ -1196,6 +1196,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             Render(best).Should().Contain("ORDER BY c._ts ASC");
         }
 
+        /// <summary>
+        /// An order over a column selected twice is made, at the service or in process: the projection is ordered by either
+        /// column at once, and the planner files it beneath the statement's edge as ordered by none, so what leaves the
+        /// statement claims no order its input does not keep.
+        /// </summary>
+        [Fact]
+        public void AnOrderOverAColumnSelectedTwiceIsMade()
+        {
+            Render(FindCosmos(PlanToAsync("SELECT c.\"id\" AS \"a\", c.\"id\" AS \"b\" FROM products AS c ORDER BY \"a\" DESC")))
+                .Should().EndWith(" FROM products c ORDER BY c.id DESC");
+            Render(FindCosmos(PlanToAsync("SELECT c.\"_ts\" AS \"a\", c.\"_ts\" AS \"b\" FROM products AS c ORDER BY \"b\" FETCH FIRST 3 ROWS ONLY")))
+                .Should().EndWith(" FROM products c ORDER BY c._ts ASC OFFSET 0 LIMIT 3");
+        }
+
         /// <remarks>
         /// A function the service does not compute over a plain column stays in process, and the column goes down alone:
         /// <c>UPPER</c> over <c>id</c>, whose characters nothing proves ASCII, reads <c>{"id": c.id}</c> rather than every
