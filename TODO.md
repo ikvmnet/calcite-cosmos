@@ -640,8 +640,11 @@ owns the client.
 ### Geography
 
 The translations, the refusal and the path pushdown are in place, and every form they emit has been
-executed against an account. What is left is one sort that could push and does not, one operator that
-is not offered, and one thing that cannot be fixed here at all.
+executed against an account. What is left is a distance sort whose plan through a connection is not yet
+verified, `CLR_ST_GEOG_ASGEOJSON`'s answer over a scalar at its path, one operator that is not offered,
+a recheck nothing has asked for yet, a line between antipodal points that is the geography package's to
+fix, and a polygon's ring, which the service and the package read by different rules and this adapter
+has to bridge.
 
 - **Selecting a shape materializes** — *built, by #149, and the gap is worth remembering.* Everything
   above was about reaching an *operator*, and nothing had asked what happens when the geography is
@@ -696,31 +699,118 @@ is not offered, and one thing that cannot be fixed here at all.
   declares a path's shape, and over a `Polygon` the service would return a ring array where the
   in-process answer throws — a wrong answer in place of an error, which is the trade this adapter
   refuses everywhere else.
-- **A pushed predicate cannot be rechecked in process** — *blocked upstream, and now for a measured
-  reason.* `CosmosFilterSplitRule` pushes a weakened predicate and rechecks the original above, which
-  needs an in-process answer that agrees with the service. **It does not agree.** `ST_DISTANCE` beside
-  `GeographyFunctions.Distance`, same pairs, one account:
+- **A pushed spatial predicate cannot be rechecked in process** — *open; where it reads a ring as the
+  service does, the package now agrees with the service closely, not exactly: to six significant
+  digits at the widest gap measured.*
+  `CosmosFilterSplitRule` pushes a weakened predicate and rechecks the original above, which needs an
+  in-process answer that agrees with the service.
+  `ST_DISTANCE` beside `CLR_ST_GEOG_DISTANCE`, the same pairs, measured on the emulator at
+  `Apache.Calcite.Geography` 2.0.1-pre.282 (the emulator reproduces every printed digit of the
+  account's figures):
 
-  | pair | service | in process | relative |
+  | pair | service | in process | apart |
   | --- | --- | --- | --- |
-  | equator, 1° east | 111319.490736 | 111195.101177 | 1.1e-3 |
-  | equator, 1° north | 110574.388493 | 111195.101177 | 5.6e-3 |
-  | 47°N, short hop | 1342.143313 | 1341.006922 | 8.5e-4 |
-  | 80°N, 1° east | 19393.246802 | 19308.589000 | 4.4e-3 |
-  | antimeridian | 21927.872478 | 21901.159212 | 1.2e-3 |
-  | near the pole | 22338.795683 | 22239.020235 | 4.5e-3 |
-  | continental | 1544278.966766 | 1545986.824436 | 1.1e-3 |
+  | equator, 1° east | 111319.490736 | 111319.490793 | 57 µm |
+  | equator, 1° north | 110574.388493 | 110574.388558 | 65 µm |
+  | 47°N, short hop | 1342.143313 | 1342.143308 | 5 µm |
+  | 80°N, 1° east | 19393.246802 | 19393.246801 | under 1 µm |
+  | antimeridian | 21927.872478 | 21927.872478 | under 1 µm |
+  | near the pole | 22338.795683 | 22338.795683 | under 1 µm |
+  | continental | 1544278.966766 | 1544278.964774 | 2 mm |
 
-  The numbers say what the difference *is* rather than that there is one. 111195.101177 is one degree
-  on a sphere of mean radius 6371008.8; 111319.490736 is one degree on the WGS84 ellipsoid at the
-  equator. **The service is ellipsoidal and the package is spherical**, and the gap reaches 0.56%. A
-  recheck would discard rows whose true distance sits within half a percent of the threshold, which is
-  exactly the failure the gate exists to prevent. Nothing here fixes it — the evaluator would have to
-  answer on the ellipsoid, which is `Apache.Calcite.Geography`'s to change.
+  Both measure on the WGS84 ellipsoid: the package's distances moved there from a sphere in
+  calcite-dotnet's [#91](https://github.com/ikvmnet/calcite-dotnet/pull/91), which closed
+  [#90](https://github.com/ikvmnet/calcite-dotnet/issues/90). And both draw the edge between two
+  vertices as a great-circle arc, not a geodesic, measured on the emulator. Over an edge between
+  vertices at 45°N, 60°W and 60°E, where the great-circle arc and the geodesic are 4.4 km apart at the
+  middle, the service's inside-outside boundary sits within 40 nm of the great circle. That held at two
+  longitudes and on a short edge too. All 136 true-false answers from `ST_WITHIN` and `ST_INTERSECTS`
+  across 34 points, each against a line and a box wound counter-clockwise, matched the package's.
+  Distances from a point to a line agree to 0.2 mm within 5 km of the edge, and to about a centimetre
+  at 1,100 km. From a point to a polygon whose ring both read alike, the widest gap measured was
+  4.75 m: from `POINT(90 0)` to the southern cap in the winding measurement below, the service measures
+  1,851,843.776 m and the package 1,851,848.526 m.
 
-  What the same run settles is the boundary: the service's comparison is exact, `<=` matching at the
-  distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as `<=` is right rather than an
-  inference from PostGIS.
+  The two agree closely, not exactly, and a recheck would discard a row whose distance sits within
+  that margin of the threshold. So spatial predicates still push exactly or not at all. Allowing a
+  recheck means deciding that 4.75 m at 1,850 km is close enough, and settling the ring first: a
+  recheck would read a ring as the package does, which for an outer ring with more than half the earth
+  on its left is not the region the service chose its rows by (below). Nothing asks for that yet.
+
+  The first measurement, against the account, also settled the boundary: the service's comparison is
+  exact, `<=` matching at the distance it reports and `<` not, so rendering `CLR_ST_GEOG_DWITHIN` as
+  `<=` is right rather than an inference from PostGIS.
+- **`CLR_ST_GEOG_ISVALID` disagrees with the service on two shapes** — *one is the geography
+  package's, filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200); the
+  other is this adapter's own trade.* Measured on the emulator beside `ST_ISVALID`, across twelve
+  shapes:
+  - **A line between two antipodal points**, `LINESTRING(0 0, 180 0)`: the service says invalid ("an
+    edge … with antipodal endpoints is invalid"), and the package says valid. That is the package's
+    defect: no single shortest path joins two antipodal points, so the line is not one shape. S2's
+    `S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+    rounding decides: a vertex built from 180° carries `sin(π)` = 1.2e-16, so this line passes, while
+    `LINESTRING(30 0, -150 0)` fails. Of 180 such lines, each from a whole-degree longitude to its
+    antipode, 22 fail and 158 pass, the same at 0°, 10° and 45° of latitude. Both polygons tried with
+    such an edge passed, one of them built on the edge of `LINESTRING(30 0, -150 0)`, since S2's Java
+    library at 2.0.0, which the package uses, checks no ring for one; the service was not asked about
+    either.
+  - **A polygon whose ring is not closed**: the service says invalid, and the package's GeoJSON reader
+    throws before the function runs. GeoJSON requires a ring to be closed, so the reader is right to
+    refuse it. The difference is this adapter's: over a stored shape it sends the property to the
+    service rather than reading it, so the service answers where the reader would fail.
+
+  The other ten agree. The call pushes over a stored shape, so there a query gets the service's answer;
+  over a computed shape it gets the package's. Over a stored ring that is not closed, a pushed query
+  therefore answers where one run in process would fail, unless it also selects the shape as a
+  geometry, which is read back through the package's reader.
+- **The geography package reads a polygon's ring by its size, the service by its winding** —
+  *measured; this adapter's to close, not built.* The service reads a ring as the region on its left. The
+  package's `S2Geographies.ToLoop` calls `loop.normalize()`, which reads every ring as the smaller
+  region it encloses, however it is wound. Measured on the emulator at
+  `Apache.Calcite.Geography` 2.0.1-pre.282, on containers with no spatial index (the emulator kept none
+  of those asked for), over a box from 10°W to 10°E and 20°N to 40°N and a ring through three points on
+  10°S, each wound both ways:
+
+  | ring | the service reads | its `ST_AREA` | the package reads | its area |
+  | --- | --- | --- | --- | --- |
+  | the box, counter-clockwise | the box | 4.267e12 m² | the box | 4.267e12 m² |
+  | the box, clockwise | everything outside the box | 5.058e14 m² | the box | 4.267e12 m² |
+  | 10°S, the northern side on its left | the northern region | 3.259e14 m² | the southern cap | 1.839e14 m² |
+  | 10°S, the southern side on its left | the southern cap | 1.842e14 m² | the southern cap | 1.839e14 m² |
+
+  The southern cap's two areas differ by 0.15%, though all six points answer alike for it.
+
+  The service read each ring the same way as a projection over the stored polygon with the point a
+  literal, and as a filter over stored points with the polygon a literal. Of 100 true-false answers —
+  `ST_WITHIN` and `ST_INTERSECTS` in those two forms for six points, and `ST_ISVALID` of the four
+  rings — 48 disagree with the package's, every one over the clockwise box or the ring with the northern
+  side on its left, and every one at a point 963 km or more from the ring. Distances split with them:
+  from `POINT(0 30)`, inside the box, to the clockwise box the service measures 963,627 m and the
+  package 0. Nothing calls any of the four invalid: `ST_ISVALID`, `ST_ISVALIDDETAILED` and the
+  package's `IsValid` all answer valid.
+
+  A user sees the same query keep opposite rows pushed and in process.
+  `CLR_ST_GEOG_WITHIN` of a stored point in the clockwise box, written as a literal, pushes as
+  `ST_WITHIN(c.point, {…})` and keeps the five points outside the box; with the pushdown rules
+  excluded, evaluated in process, it keeps the one point inside. Through a connection the constant is
+  folded to a JTS polygon while planning, and `CosmosJson.ToGeoJsonValue` writes it back in the same
+  ring order, so that too pushes and keeps the five.
+
+  The package's reading is the common one. Read from their own documentation and source, MySQL,
+  Snowflake, Sedona, s2geography and MongoDB read the smaller region by default, as BigQuery's WKT and
+  WKB functions do, several of them with an opt-in mode that reads the winding instead, and PostGIS
+  does in practice. S2 itself reads a loop by its winding, and the package normalizes each loop to the
+  smaller region, as s2geography does unless asked not to. SQL Server reads the winding, as the service
+  does, and so does BigQuery in what it loads from files or a stream, while it reads GeoJSON's region
+  off the flat map; Oracle calls a ring wound clockwise invalid. So the gap is this adapter's to close.
+  A ring it writes into a statement, as a literal or a bound parameter, can be written in the order
+  that makes the service read the region the package reads. A predicate over a stored polygon, or a
+  distance to one selected or sorted by, can push only where the service's reading is shown to be the
+  smaller region, and runs in process otherwise. Neither is built: this adapter sends each ring as it
+  was written and rewrites none. Until then, a user avoids it by winding each outer ring
+  counter-clockwise and keeping each polygon smaller than a hemisphere, the one form both read alike
+  for a polygon of one ring (how the two read a polygon with a hole was not measured); the manual's
+  18.9 says so.
 - **A mixed expression is not refused** — *not available; recorded so nobody looks again.* There is no
   `GEOGRAPHY` type — a geography and a geometry are the same type carried by the same class — so
   `CLR_ST_GEOG_DISTANCE(ST_BUFFER(g, 0.1), h)` buffers in degrees, measures in metres, and both halves run.
@@ -887,7 +977,9 @@ and listed so the asymmetry is visible: `IS_DATETIME`, `IS_INTEGER`, `STRINGTONU
 `ST_ISVALIDDETAILED`, `GETCURRENTTICKS`, `DATETIMETOTICKS`, `TICKSTODATETIME`. **`ST_AREA` belongs
 here rather than among the renames**, which is the trap the geography package exists to avoid:
 Calcite's `ST_AREA` is planar and the service's is geodesic, so they are different measures under
-one name, and the package declares no `CLR_ST_GEOG_AREA` to carry the geodesic one yet.
+one name. The package's `CLR_ST_GEOG_AREA` is geodesic and runs in process, but it is not the service's
+measure either: over the southern cap under *Geography* (above) the service's `ST_AREA` is 1.842e14 m²
+and the package's 1.839e14 m².
 
 **No Cosmos form, recorded so nobody looks again.** Every one of these is a scalar function Calcite
 offers and the service does not: `LPAD`, `RPAD`, `INITCAP`, `SPACE`, `ASCII`, `CHR`, `TRANSLATE3`,
@@ -2377,6 +2469,15 @@ holds. Three bugs planted in what was added were each caught by it.
   iterations, 64 cases, a split depth of 4. The plan's §3.8 proposes limits per profile, measured on a corpus.
 - **The declared differential corpus** — *medium.* The rows the service returns for a pushed plan, against an
   in-process evaluation of the same query, over containers with schemas. The plan's step 1, still owed.
+- **A fatal crash inside Eggnog's join run** — *unknown size; seen once, on Eggnog 1.1.1.* A whole-suite run of `main`
+  offline on net8.0 died after 52 minutes with *Fatal error. System.AccessViolationException: Attempted to read or write
+  protected memory*, at `Eggnog.Relations.JoinRun.RunFusedScan` beneath `Eggnog.Scope.Run`, reached from
+  `RenderingBundle.Run` through `RenderingOracle.Ask` and `CosmosFilterSplitRule.Admitted` in
+  `CosmosProjectResidualRule.matches`, while planning `CosmosPlannerTests.ANegatedComparisonStillPushesItsDefinedness`.
+  The process wrote no result file. Four other whole-suite runs, the next on the same build among them, passed that test
+  in under a third of a second. A test job that meets it ends with that line and no result, so a red run whose log ends
+  there is this crash, not the change under test. What closes it: an issue on alethic/eggnog with the stack, argued from
+  Eggnog's own behaviour; nothing here changes Eggnog.
 - F7, alias-blind consumers, wants the tests over `CosmosUnnest` aliases the plan names.
 - F9, documentation drift, wants re-reading against what is here now.
 - **What Eggnog adds beyond the closure** — *large, each its own decision.*
@@ -2806,7 +2907,13 @@ across documents* and *A join of a container to itself* is the record.
   and that build is kept somewhere that serves it (calcite-dotnet's to do), or when Calcite 1.43.0
   reaches central, which is when the `apache-snapshots` repository leaves `Directory.Build.props`.
   The workflow has no schedule, so until then a breaking snapshot shows up on whichever run comes
-  next, often an unrelated pull request; a scheduled run on `main` would show it there first.
+  next, often an unrelated pull request; a scheduled run on `main` would show it there first. A
+  snapshot can also move plans or answers the tests pin, as build 427 did by merging a traversal in
+  Calcite's decorrelation and build 435 by letting that traversal's row of seven fields be read; a
+  local build still resolving an older snapshot then fails those pins until it cleans. And the build
+  converts the local repository's one `-SNAPSHOT.jar` copy, which a build rewrites from what it
+  resolves, so one sharing that repository with a build still resolving an older snapshot can convert
+  the older though it resolves the newer: the converted `calcite.core.dll` shows which was converted.
 
 ---
 
@@ -3296,8 +3403,11 @@ across documents* and *A join of a container to itself* is the record.
   `kind IN ('A', 'B')` beside the traversal in `kind IN ('A', 'B') AND (kind IN ('A', 'B') OR CAST(u.t AS INTEGER) = 1)`
   (u18b) before any adapter rule reads the condition, and it fails as that connection's Calcite does; so there a
   statement may hold that transposition at one correlate and none at another, as where a `WHERE` over a lateral is moved
-  into its side and the traversal beneath keeps its filter on `id` above it (wr, wj2 and wm6,
-  `CosmosConnectionPlanningTests`).
+  into its side and the traversal beneath keeps its filter on `id` above it (wrn, wj2n and wm6n, whose condition on the
+  element keeps the correlate,
+  `CosmosConnectionPlanningTests.AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). wr, wj2 and
+  wm6, the same with no condition on the element, merge their traversal, which is computed in process (*A traversal
+  Calcite's decorrelation merges is computed in process*; `ATraversalCalcitesDecorrelationMergesIsComputedInProcess`).
 - **A `WHERE` the correlate rule leaves above an `UNNEST` or a lateral that Calcite evaluates sends none of its
   conjuncts of the document** — *small, a cost, the answer the same but where something in the `WHERE` can fail; new in
   "fail like Calcite", and left for a change of its own.* Where `CosmosFilterCorrelateRule` moves nothing in a
@@ -3340,7 +3450,11 @@ across documents* and *A join of a container to itself* is the record.
 - **An element of a type or a form no row measures reads nothing** — *small each, a cost: a request that reads every
   document.* The binding names a plain `JSON_QUERY`'s element by its type and its traversal's form, both as data, and
   only `UNNEST` of `JSON_QUERY … RETURNING VARCHAR ARRAY`, written `AS u(t)` without ordinality, has a row
-  (`Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText`, of `VARCHAR` in the form `ARRAY`). An element of
+  (`Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText`, of `VARCHAR` in the form `ARRAY`), measured as a correlate
+  over an uncollect of the element alone. The uncollect Calcite's decorrelation merges a traversal into yields
+  renderings instead, `30` as `'30'` and `{"a":1}` as `'{a=1}'`
+  (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement`), so a row for
+  any form must say which plan it measured. An element of
   `RETURNING INTEGER ARRAY` or `RETURNING VARCHAR MULTISET` binds and reads nothing, so `u.t IS NULL` over it may raise
   (`CosmosFilterStatementTests`); `StringToArray`'s element, typed `ANY`, stays unbound; and so does an element of an
   element's own array, `StringToArray(CAST(u.e AS VARCHAR))`. Each wants a row measured as the `VARCHAR` one was, about
@@ -3351,7 +3465,8 @@ across documents* and *A join of a container to itself* is the record.
   **A traversal written `WITH ORDINALITY` wants more than a row.** Its element binds with that form, which no row names,
   so fr0 written `WITH ORDINALITY AS u(t, o)` reads every document (`CosmosDeclaredFactPlanningTests`, fr0o). The form
   yields every element, a number, a boolean, an object or an array among them, and raises only over an object where the
-  array is (`CalciteUnnestMeasurementTests.ATraversalWithOrdinalityYieldsEveryElementAndRaisesOnlyOverAnObject`); a
+  array is, measured as a correlate over its uncollect
+  (`CalciteUnnestMeasurementTests.ATraversalWithOrdinalityYieldsEveryElementAndRaisesOnlyOverAnObject`); a
   reading of an element that is no string reads the text of its Java rendering, `{a=1}` for `{"a":1}`, where the text
   accessor reads an object or an array as null. That rendering is no element of the array, so a row made as the
   `VARCHAR` one was is unsound once `items` is read: the instance rule carries what `items` states of every element to
@@ -3409,12 +3524,155 @@ across documents* and *A join of a container to itself* is the record.
   lines and 80 of tests.
 - **A traversal the README's connection pushes compares an element Calcite's traversal fails on** — *small, an answer
   where Calcite fails; older, the same at "fail like Calcite".* Through the connection the README opens, the adapter
-  pushes a traversal (`JOIN t0 IN c.tags`), and the service compares an element that is a number or an object with `t0 =
-  @p1` and answers, where Calcite's traversal of `RETURNING VARCHAR ARRAY` in process fails on it with an
-  `InvalidCastException`, with `FILTER_CORRELATE` or without: a1, fr0, px5, pz2, pz4, rd5 and ws7, over documents
-  holding a number or an object in an array they traverse, measured offline in a probe. The correlate rule asks nothing
-  through that connection (`DESIGN.md`, *An element a traversal yields is a path of its own*). Left for a change of its
-  own.
+  pushes a traversal (`JOIN t0 IN c.tags`) only where a condition on the element alone keeps Calcite's correlate and the
+  adapter can send it for the target (Chapter 11.2): `kind = 'A' AND u.t = '1'` sends `… JOIN t0 IN c.tags WHERE
+  ((c.kind = @p0) AND (t0 = @p1))`, `u.t = '1'` sends `… WHERE (t0 = @p0)`, and rd5 sends the element's null test beside
+  the comparison (`CosmosConnectionPlanningTests.ATraversalWhoseConditionOnItsElementStandsAloneIsSentAsATraversal`).
+  Each carries the difference: over `[30]`, `[{"a":1}]` or an object where the array is, the service compares the
+  element and answers, where Calcite's correlate of `RETURNING VARCHAR ARRAY` in process fails on it with an
+  `InvalidCastException`, with `FILTER_CORRELATE` or without; and an equality or an ordering over an `INTEGER ARRAY`
+  answers no row over string elements where Calcite raises, and one over a `BIGINT`, `DOUBLE` or `REAL ARRAY` answers
+  over stored integers, which Calcite's correlate holds as `Integer` and fails on; measured on an EN20261123 emulator
+  beside Calcite's own plan. Of a1, fr0, px5, pz2, pz4, rd5 and ws7, which a probe once measured so offline, only rd5
+  still pushes: the rest hold no condition on the element alone that keeps their traversal at the service, so Calcite's
+  decorrelation merges it, the first of two for px5, pz2 and ws7, and they are computed as Calcite computes them (*A
+  traversal Calcite's decorrelation merges is computed in process*). A condition on the document carried into such a
+  request can also keep a document from the traversal Calcite fails on: wrn, wj2n and wm6n, which hold `u.t IS NOT NULL`
+  beside the traversal, send `c.id = @p0` beside `JOIN t0 IN c.tags` where Calcite's filter on `id` sits above its
+  traversal, and over a document holding `[1]` answer where Calcite's plan raises
+  (`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). Left for a change of its own.
+- **A traversal Calcite's decorrelation merges is computed in process** — *a cost: a request that returns whole
+  documents where the service applied a condition or a count; new at build 427.* Through a connection that decorrelates,
+  as the README's does, Calcite's decorrelation merges a correlate over an `UNNEST` into an `Uncollect` with
+  pass-through fields, which nothing binds or converts (`DESIGN.md`, *A traversal Calcite's decorrelation merges*): a
+  plain traversal and its `COUNT(*)`, two traversals, `LEFT JOIN … ON TRUE`, `WITH ORDINALITY`, and a `WHERE` whose
+  element term sits inside an `OR` beside a term of the document among them. A lateral holding a filter, a `FETCH` or a
+  computed column, and `EXISTS`, `IN` and scalar sub-queries keep the correlate, and so does a conjunct on the element
+  alone that the decorrelation moves into it first. It moves none that itself holds a sub-query, as an `IN` list of
+  twenty values or more does in Calcite's plan, and none past a join on a key Calcite computes: `… CROSS JOIN UNNEST(…)
+  AS u(t) JOIN items AS d ON JSON_VALUE(d."DOC", '$.m') = c."id" WHERE u.t = '1' AND c."id" = '1'` sends neither
+  condition and reads the whole container, where build 421 sent both. So the request reads whole documents, filtered
+  only by the conditions on the document the decorrelation moved beneath the traversal, and the traversal runs in
+  process (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess`). Measured over
+  1,000 documents on an EN20261123 emulator: fr0 returns 500 whole documents (381 KB) where its request before returned
+  100 element rows (68 KB); `COUNT(*)` over a traversal returns all 1,000 documents (762 KB) where the service counted,
+  against the same connection with decorrelation off, which stands in where no pin holds the request before; and a plain
+  traversal returns less than before, 762 KB where it returned 1.98 MB, since its request carried the document on every
+  element row. a1, px5, pz2, pz4, ws7 and w13 likewise send no condition on the element. The emulator charges one unit a
+  page whatever it reads, so these are measured in documents and bytes; no request charge was measured. What closes it:
+  the form bound and converted as `JOIN … IN`, its pass-through fields the projection; a measured row of its own, since
+  its element is a rendering where the service's element is the JSON value, or, where a grouping or a `DISTINCT` reads
+  it raw, the value itself, which fails where it is no string, so fr0 over `{"kind":"A","tags":[1]}` answers the element
+  `'1'` in Calcite's merged plan where `JOIN t0 IN c.tags WHERE … (t0 = @p1)` returns nothing, and the row decides where
+  a pushed comparison agrees
+  (`CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it,
+  with no row); a form key that tells this traversal from the correlate's, since the two yield differently; and a filter
+  on pass-through fields moved beneath it. It belongs to Stage 3's converter, whose inventory of the forms
+  `CosmosUnnestRule` converts is to name a correlate's inner, left and ordinality forms; this form must join them. About
+  150 to 250 lines and 200 of tests, the row and its measurement among them.
+- **A grouping of seven fields or more fails where one is not `Comparable`** — *a failure as Calcite's own plan fails.*
+  The key Calcite builds for it casts each field to `Comparable`, so the statement raises `InvalidCastException` where
+  one holds a value that is not, the partition key's `VARIANT` column holding a value or an array. An aggregate that
+  groups its input's whole row and computes nothing builds no key and answers, as a `DISTINCT` of seven columns with no
+  traversal does. Measured through the README's connection on an EN20261123 emulator beside Calcite's own plan, over
+  containers declared and not where a document holds a partition key value. Both plans raise over `SELECT DISTINCT *` of
+  a traversal written `WITH ORDINALITY`, also one written `LEFT JOIN … ON TRUE` or under `WHERE u.t = '1'`, which keeps
+  the correlate, and over `SELECT DISTINCT *` of the traversals of two arrays, or of one where the partition key has two
+  paths or more: the array Calcite's decorrelation puts beside the row leaves the grouping seven fields or more but not
+  the whole row. Decorrelated or not, both raise over an aggregate grouped by seven keys, the partition key's column or
+  `JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)` among them, with a traversal or without, and over an
+  `INTERSECT` of seven such columns planned as a grouping; an aggregate by six answers, as does one over the container
+  alone whose keys hold `id` and every partition key column, whose grouping Calcite drops. A join on the partition key's
+  column raises too, a merge join, which sorts on it, whatever the number of its keys, and a hash join on seven. The two
+  plans can part. Over declared paths a `GROUP BY` of seven keys sent to the service answers where Calcite raises, and
+  an `INTERSECT` whose sides the service groups raises where Calcite groups nothing and answers. Over containers of
+  thirty documents with nothing declared, an `INTERSECT` with a side the adapter sends as a traversal, as one under
+  `WHERE u.t = '1'`, groups nothing and answers where Calcite groups and raises.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the
+  `DISTINCT` with no adapter, merged and over the correlate a condition on the element keeps. What closes it: a fix to
+  the key in Calcite or calcite-dotnet, which that test then shows; for the `DISTINCT` of the merged form alone, also
+  the adapter binding that form (the entry above). Binding would answer where Calcite's merged plan fails, so whether
+  "fail like Calcite" holds the adapter to this failure is decided with the binding, not assumed.
+- **Selecting a sub-select's array and then its element fails** — *a failure as Calcite's own plan fails; new at build
+  427.* Through the README's connection on an EN20261123 emulator, `SELECT * FROM (SELECT c."id", JSON_QUERY(c."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY) AS a FROM items AS c) AS v, UNNEST(v.a) AS u(t)` raises `InvalidCastException`,
+  `Flat3List` to `System.Object[]`, in the adapter's plan and in Calcite's own, over elements that are strings. The
+  uncollect Calcite's decorrelation merges the traversal into then yields just the columns the statement selects, so it
+  is the plan's root, with no projection above it, and calcite-dotnet reads a root's row as an array where an
+  uncollect's is a list. The same columns named in that order, the `WITH` form, `LEFT JOIN … ON TRUE`, `WITH
+  ORDINALITY`, two arrays, an `ORDER BY` and a `FETCH FIRST` raise alike, and a `UNION ALL` of two raises
+  `IllegalStateException`. Over strings, selecting the element first or leaving the array out answers, as do a condition
+  on the element alone, which keeps the correlate, and every form with decorrelation skipped.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it with
+  no adapter. What closes it: calcite-dotnet reading the root's row as the root yields it, or the adapter binding the
+  merged form (*A traversal Calcite's decorrelation merges is computed in process*).
+- **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
+  where Calcite answers, new at build 427 but for a traversal of two fields, and an answer where Calcite raises.*
+  Through the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT u.t FROM (SELECT c."DOC"
+  FROM items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its `WITH` form, the same
+  selecting `v."id"` from a sub-select of `id` and `DOC` or of a `SELECT DISTINCT` of those and the partition key's
+  column, and `SELECT v."i", COUNT(*) FROM (SELECT JSON_VALUE(c."DOC", '$.id') AS "i", JSON_QUERY(c."DOC", '$.tags'
+  RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS v, UNNEST(v."a") AS u(t) GROUP BY v."i"` fail with *Expected a
+  JSON string, got Number* over `[30]`, `[2.5]` and `["1",30]` (*Object* over `[{"a":1}]`), where Calcite answers, the
+  last a count of 1 over `[30]`; the planner pushes the merge's own projection, array included, even where the
+  sub-select projects only `DOC`. So do, at build 421 too, `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`, `… WHERE u.o
+  = 1`, `UNNEST(tags, more) AS u(t, s) WHERE u.t = '30'` and `WHERE EXISTS (SELECT 1 FROM UNNEST(…) WITH ORDINALITY AS
+  u(t, o) WHERE u.o > 1)`. A traversal of the container itself may fail so too in a statement that also holds a
+  sub-query, or an `IN` list of twenty values or more, which Calcite plans as one, as `SELECT c."id", u.t FROM items AS
+  c CROSS JOIN UNNEST(…) AS u(t) WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))` and its `COUNT(*)` do
+  (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess` pins three of these
+  requests). Over `{"a":"1"}` where the array is, each that fails so, and the one-field correlates kept in process by a
+  condition on the element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) =
+  2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN … ON u.t = '30'`), answer as though the
+  document had no array where Calcite raises `InvalidCastException`. So do the one-field correlates Calcite keeps with
+  no condition on the element, measured with nothing declared under both targets at builds 420 and 427: `CROSS JOIN
+  LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY`
+  or a `WHERE` on the document, and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`. Other element types part as
+  well: beside such a sub-query an `INTEGER ARRAY` holding `[1.5]` fails where Calcite answers 1, and `CAST(u.t AS
+  VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `12.345` prints `12.345` where Calcite prints every digit of the double. The
+  cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element
+  type, and an object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1).
+  Calcite's one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged
+  traversal render the element, and every form of it raises over an object where the array is. The fix reads such a
+  column as Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
+  collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's
+  column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails
+  rather than lies"; that change measures what Calcite's column holds over an object, and revises "an object gives a
+  null column" to match.
+- **An `UNNEST` of `StringToArray` fails through the README's connection** — *small, a failure where a planner a host
+  builds answers; older, measured the same at build 420.* Through a connection that decorrelates, as the README's does,
+  Calcite's decorrelation moves the array of `UNNEST("StringToArray"(JSON_QUERY(c."DOC", '$.tags'))) AS t` into a
+  projection on the correlate's left, which nothing pushes, so the call is evaluated in process and fails with
+  *StringToArray is evaluated by the service and has no in-process body*: a plain traversal, its `COUNT(*)`, one under a
+  `WHERE` on the document and one with a condition on the element alone, `CAST(t AS VARCHAR) = 'x'`, alike, on both
+  targets. With that decorrelation skipped, the same statements send `… FROM items c JOIN t0 IN c.tags` with their
+  conditions beside it, as a planner a host builds sends them (`CosmosPlannerTests`). Chapter 11.2 and Chapter 23 say
+  so, and name `JSON_QUERY … RETURNING … ARRAY` as the spelling to traverse with there. Left for a change of its own.
+- **A statement that reads nothing of a traversal's element fails to plan beside a correlated sub-query of its `WHERE`**
+  — *small, a failure as Calcite's own plan fails; older, the same at every build measured from 398 to 439.* `SELECT
+  COUNT(*) FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) WHERE EXISTS
+  (SELECT 1 FROM items AS d WHERE d."id" = c."id")` raises *Index was outside the bounds of the array* in both plans,
+  and so do `SELECT c."id"`, a `GROUP BY` or a `DISTINCT` of it in place of the count, and a `NOT EXISTS`, a correlated
+  `IN` or a comparison with a correlated scalar sub-query in place of the `EXISTS`. A statement that reads the element
+  anywhere, as `COUNT(u.t)` does, plans. Calcite alone raises the same in `RelFieldTrimmer`, with no adapter,
+  decorrelating or not. What closes it: a fix to Calcite.
+- **A traversal kept as a correlate fails beneath an operator of Calcite's `Enumerable` convention** — *small, a failure
+  as Calcite's own plan fails; older, the same at build 421.* Through the README's connection on an EN20261123 emulator,
+  over a container of seven documents with nothing declared, `SELECT c."id", u.t, COUNT(*) OVER (PARTITION BY
+  JSON_VALUE(c."DOC", '$.m')) AS n FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR
+  ARRAY)) AS u(t) WHERE u.t < 'b' AND c."id" IN (SELECT d."id" FROM items AS d CROSS JOIN UNNEST(JSON_QUERY(d."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY)) AS z(t) WHERE z.t < 'b')` raises `NullReferenceException` in both plans. The
+  planner computes the window in that convention there, and calcite-dotnet's `ClrCursorToEnumerableConverter` raises it
+  implementing the plan, before a document is read, where a `ClrCursorCorrelate` stands beneath it. What closes it: a
+  fix to calcite-dotnet.
+- **No lookup join is planned over a container side that holds a traversal through the README's connection** — *small, a
+  cost: a request that reads every document the traversal's side keeps; older, the same at build 421.* `SELECT k.a,
+  q."id" FROM (VALUES ('1'), ('2')) AS k(a) JOIN (SELECT c."id" FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)) AS q ON q."id" = k.a` plans a hash join in process at every size from 0 to
+  100,000 documents, declared or not, under both targets, whether the traversal is sent, as with `WHERE u.t = '1'` in
+  the sub-select, or computed in process; with no traversal, or with the join written first and its rows traversed, the
+  lookup join is planned. `CosmosLookupJoinTests.ALookupOverATraversalRestrictsTheDocumentAndKeepsItsElements` pins the
+  join over a traversal in a planner a host builds, as Chapter 12.1 describes it. The cause was not looked for.
 - **The correlate's transposition moves a `RETURNING REAL` comparison beneath a traversal as one that cannot raise** —
   *small, a failure where Calcite answers; older over a plain view or the container, and over a view computing a column
   since the split weakens over a projection.* Planned with the adapter's rules, Calcite's field trimmer first or not,
@@ -4978,8 +5236,8 @@ across documents* and *A join of a container to itself* is the record.
 - **The in-process judge of an opaque weakening fills typed fields alone** — *done at h15.* `CalciteInProcess` fills a
   field read as text or JSON, a view's column among them, as the reader renders it, so line 1c judges those conjuncts
   too: none is left out at the pull request's size.
-- **Past source A's cap no judge draws two places set together beside the others absent but by chance, and lines 1, 2
-  and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
+- **Past source A's cap no judge draws two or more places set together beside the others absent but by chance, and lines
+  1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
   places where there are no more than its cap, and otherwise the *i*-th value of each place beside the *i*-th of every
   other, then draws at random. Line 13 adds each value set alone beside the others at their first
   (`RenderingDocumentSampler.Apart`); lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart. So a
@@ -4988,8 +5246,8 @@ across documents* and *A join of a container to itself* is the record.
   finds such a row, partition 147's `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}` and 267's
   `{"metadata":true,"price":"30"}`. Nor does line 13's in-process claim set a binding field a conjunct reads only
   through an opaque term (`c.id` in partition 416), so such a conjunct is judged in process on no document, and one
-  reaching line 13's witness fails. Drawing pairs, or apart in lines 1, 2 and 1c, multiplies their documents by the
-  places a bundle reads, which wants measuring.
+  reaching line 13's witness fails. Drawing two or three places set together, or apart in lines 1, 2 and 1c, multiplies
+  their documents, which wants measuring.
 - **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
   `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
   first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,
