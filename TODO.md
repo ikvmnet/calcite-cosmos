@@ -3657,6 +3657,14 @@ across documents* and *A join of a container to itself* is the record.
   comparison with a correlated scalar sub-query in place of the `EXISTS`. A statement that reads the element anywhere,
   as `COUNT(u.t)` does, plans. Calcite alone raises the same in `RelFieldTrimmer`, with no adapter, decorrelating or
   not. What closes it: a fix to Calcite.
+- **No lookup join is planned over a container side that holds a traversal through the README's connection** — *small, a
+  cost: a request that reads every document the traversal's side keeps; older, the same at build 421.* `SELECT k.a,
+  q."id" FROM (VALUES ('1'), ('2')) AS k(a) JOIN (SELECT c."id" FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)) AS q ON q."id" = k.a` plans a hash join in process at every size from 0 to
+  100,000 documents, declared or not, under both targets, whether the traversal is sent, as with `WHERE u.t = '1'` in
+  the sub-select, or computed in process; with no traversal, or with the join written first and its rows traversed, the
+  lookup join is planned. `CosmosLookupJoinTests.ALookupOverATraversalRestrictsTheDocumentAndKeepsItsElements` pins the
+  join over a traversal in a planner a host builds, as Chapter 12.1 describes it. The cause was not looked for.
 - **The correlate's transposition moves a `RETURNING REAL` comparison beneath a traversal as one that cannot raise** —
   *small, a failure where Calcite answers; older over a plain view or the container, and over a view computing a column
   since the split weakens over a projection.* Planned with the adapter's rules, Calcite's field trimmer first or not,
