@@ -40,20 +40,23 @@ is exactly traverse-then-filter. When the element itself is selected, it is adde
 statement returns.
 
 Where `JSON_QUERY … RETURNING` names the collection, a condition on the element alone that the
-adapter can translate for the target keeps the traversal at the service, on an inner traversal of one
-array or multiset written without `WITH ORDINALITY`. An equality, `<>`, an `IN` list of fewer than
-twenty values, and `OR` and `NOT` of them, a `LIKE` prefix, a null test, and an equality or an
-ordering over an `INTEGER ARRAY` are sent; an ordering of text, a function of the element such as
-`UPPER` or `CHAR_LENGTH`, a cast, a longer `IN` list and a sub-query are not, and whether a `LIKE`
-suffix is depends on the service the schema names (`serviceTarget`, Chapter 4). A condition the
-adapter cannot send leaves the traversal in process, and the array may then be read as a column, as
-11.1 reads it. Calcite rewrites a plain traversal, also under a `COUNT(*)` or a `WHERE` on the
-document alone, and the other forms Chapter 23 lists beside it, before the adapter plans the
-statement, into a form the adapter does not send: over the container's documents the request reads
-whole documents, still filtered by the conditions on the document Calcite moves beneath the
-traversal, and the traversal and what is above it are computed in process, as Calcite computes them.
-In a statement that also holds a sub-query, or an `IN` list of twenty values or more, the request may
-read the array as a column instead (Chapter 23).
+adapter can translate for the target can keep the traversal at the service, on an inner traversal of
+one array or multiset written without `WITH ORDINALITY`. An equality, `<>`, an `IN` list of fewer
+than twenty values, and `OR` and `NOT` of them, a `LIKE` prefix, a null test, and an equality or an
+ordering over an `INTEGER ARRAY` can be sent; an ordering of text, a function of the element such as
+`UPPER` or `CHAR_LENGTH`, a cast, a longer `IN` list and a sub-query cannot, and whether a `LIKE`
+suffix can depends on the service the schema names (`serviceTarget`, Chapter 4). The rest of the
+statement can still leave the traversal in process: a condition on the document that the adapter has
+to check again, one in the traversal's own `ON`, or a join on a key that is not a plain column.
+`EXPLAIN PLAN FOR` shows where it runs (Chapter 20). A condition the adapter cannot send leaves the
+traversal in process, and the array may then be read as a column, as 11.1 reads it. Calcite rewrites
+a plain traversal, also under a `COUNT(*)` or a `WHERE` on the document alone, and the other forms
+Chapter 23 lists beside it, before the adapter plans the statement, into a form the adapter does not
+send: over the container's documents the request reads whole documents, still filtered by the
+conditions on the document Calcite moves beneath the traversal, and the traversal and what is above
+it are computed in process, as Calcite computes them. In a statement that also holds a sub-query, or
+an `IN` list of twenty values or more, the request may read the array as a column instead (Chapter
+23).
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
