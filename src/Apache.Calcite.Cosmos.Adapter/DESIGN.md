@@ -11642,15 +11642,15 @@ it is. So the question is given the element, as a path of its own.
   `CoreRules.CORRELATE_UNCOLLECT_MERGE`, which merges a correlate over an uncollect, through a renaming projection and
   nested correlates too, into one `Uncollect` with pass-through fields over a projection holding the array. It runs only
   inside the decorrelator, before planning, in no Volcano rule set: a connection that skips decorrelation never makes
-  it, nor does a planner a host builds (Chapter 21), and the README's connection decorrelates. A `WHERE` or an inner
-  `JOIN … ON` with a conjunct on the element alone keeps the correlate, since the decorrelator's own
-  `FilterCorrelateRule` moves that conjunct into it first and the merge admits no filter there; so do a lateral holding
-  a filter, a `FETCH` or a computed column, and `EXISTS`, `IN` and scalar sub-queries. A conjunct of a `WHERE` that
-  itself holds a sub-query, as an `IN` list of twenty values or more does, does not: Calcite joins the merged traversal
-  with what the sub-query reads. The merged form reads each element as the row's value converted to the element type: a
-  string or a null as itself, anything else as the text of its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`,
-  `{"a":1}` as `'{a=1}'`; over an object where the array is it raises. A grouping, a `DISTINCT`, a sort, a window or a
-  join keyed on the element may read the value itself, and then raises on one that is no string.
+  it, nor does a planner a host builds (Chapter 21), and the README's connection decorrelates. A lateral holding a
+  filter, a `FETCH` or a computed column keeps the correlate, and so do `EXISTS`, `IN` and scalar sub-queries. A
+  conjunct on the element alone keeps it where the decorrelator's own `FilterCorrelateRule` moves it into the correlate
+  first, since the merge admits no filter there; one the decorrelator leaves above another operator, a join on a key
+  Calcite computes, a grouping or a window among them, does not, nor does one that itself holds a sub-query, as an `IN`
+  list of twenty values or more does. The merged form reads each element as the row's value converted to the element
+  type: a string or a null as itself, anything else as the text of its Java rendering, `30` as `'30'`, `1e300` as
+  `'1.0E300'`, `{"a":1}` as `'{a=1}'`; over an object where the array is it raises. A grouping, a `DISTINCT`, a sort, a
+  window or a join keyed on the element may read the value itself, and then raises on one that is no string.
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
   no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
   through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or

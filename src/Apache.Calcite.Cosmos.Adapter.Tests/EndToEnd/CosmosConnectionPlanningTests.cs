@@ -1028,6 +1028,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The request that reads the documents of a kind whole, without the columns a statement does not read.</summary>
         const string MergedFilteredRequest = "SELECT VALUE { \"DOC\": c, \"id\": c.id } FROM items c WHERE (c.kind = @p0) | @p0=A";
 
+        /// <summary>The request that reads the key of a join on a property, of the documents that join a traversal's.</summary>
+        const string JoinKeyRequest = "SELECT VALUE { \"$f5\": (IS_PRIMITIVE(c.m) ? c.m : null) } FROM items c";
+
         /// <summary>A traversal Calcite's decorrelation merges, which reads its document's <c>id</c> alone beside the element.</summary>
         const string MergedTraversal = """SELECT c."id", u.t FROM items AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t)""";
 
@@ -1038,11 +1041,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// Through this connection, Calcite's decorrelation merges the traversal of u18a, u18ac, u18d, u18f, wr, wj2, wm6
         /// and wr2 into an uncollect with pass-through fields, which no rule converts and no walk sees through: it is
         /// computed in process over whole documents, filtered by the conditions on the document the decorrelation moved
-        /// beneath it, and the correlate rule asks nothing. Where the statement also holds a sub-query, or an <c>IN</c> list
-        /// of twenty values, which Calcite plans as one, the request carries the array as a column, but not where another
-        /// condition on the document stands beside it (<c>TODO.md</c>, <i>An array the request carries as a typed column is
-        /// read to its element type where Calcite renders it</i>). Declared and not, under both targets. These plan and send
-        /// over a container that holds nothing.
+        /// beneath it, and the correlate rule asks nothing. The decorrelation moves no condition past a join on a key
+        /// Calcite computes, so the request reads the container whole there. Where the statement also holds a sub-query, or
+        /// an <c>IN</c> list of twenty values, which Calcite plans as one, the request carries the array as a column, but
+        /// not where another condition on the document stands beside it (<c>TODO.md</c>, <i>An array the request carries as
+        /// a typed column is read to its element type where Calcite renders it</i>). Declared and not, under both targets.
+        /// These plan and send over a container that holds nothing.
         /// </summary>
         [Theory]
         [InlineData("u18a", MergedRequest, MergedRequest + " WHERE (IS_DEFINED(c.m) AND NOT IS_NULL(c.m) AND IS_PRIMITIVE(c.m))")]
@@ -1057,6 +1061,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData(MergedTraversal + """ WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a)) AND JSON_VALUE(c."DOC", '$.kind') = 'A'""", MergedFilteredRequest, MergedFilteredRequest)]
         [InlineData(MergedTraversal + """ WHERE c."id" IN """ + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
         [InlineData(MergedTraversal + " WHERE u.t IN " + TwentyValues, MergedArrayRequest, MergedArrayRequest)]
+        [InlineData("""SELECT c."id", u.t FROM items AS c CROSS JOIN UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) JOIN items AS d ON JSON_VALUE(d."DOC", '$.m') = c."id" WHERE u.t = '1' AND c."id" = '1'""", JoinKeyRequest + "; " + MergedRequest, JoinKeyRequest + "; " + MergedRequest)]
         public void ATraversalCalcitesDecorrelationMergesIsComputedInProcess(string statement, string declaredSends, string undeclaredSends)
         {
             var sql = statement.StartsWith("SELECT ", StringComparison.Ordinal) ? statement : CosmosDeclaredFactPlanningTests.BesideACorrelate(statement, "items");
