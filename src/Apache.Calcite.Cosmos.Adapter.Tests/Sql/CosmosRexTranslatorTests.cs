@@ -874,7 +874,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
 
         /// <summary>
         /// A cast to text is an identity over an accessor read as text alone: over a <c>RETURNING INTEGER</c> it converts a
-        /// number, which no path reads as a string.
+        /// number, which no path reads as a string. The loader reads through both, and reads the number as the cast writes it.
         /// </summary>
         [Fact]
         public void ACastToTextOverATypedAccessorIsNoIdentity()
@@ -884,6 +884,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
 
             CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripRedundantTextCast(Cast(SqlTypeName.VARCHAR))).Should().BeTrue();
             CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripRedundantTextCast(Cast(SqlTypeName.INTEGER))).Should().BeFalse();
+            CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripTextCast(Cast(SqlTypeName.INTEGER))).Should().BeTrue();
         }
 
         /// <remarks>

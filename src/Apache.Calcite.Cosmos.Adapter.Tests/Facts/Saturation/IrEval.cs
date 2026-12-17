@@ -952,7 +952,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// A value read where text is read: a reading of a number or a boolean there is one the loader read cast to unsized
-        /// text, a cast it drops over an accessor (<c>CosmosRexShapes.StripRedundantTextCast</c>), so it is the text Calcite's
+        /// text, a cast it drops over an accessor (<c>CosmosRexShapes.StripTextCast</c>), so it is the text Calcite's
         /// cast writes its value as (<c>SqlFunctions.toString</c>), an integer in its digits, an approximate number as Java
         /// writes it but zero as <c>0E0</c>, a boolean <c>TRUE</c> or <c>FALSE</c>; any other value is as it was read.
         /// </summary>

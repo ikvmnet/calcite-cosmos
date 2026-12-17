@@ -263,7 +263,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         /// <param name="node">The expression.</param>
         /// <returns>The expression, or the value underneath a redundant cast.</returns>
-        internal static RexNode StripRedundantTextCast(RexNode node)
+        internal static RexNode StripRedundantTextCast(RexNode node) => StripTextCast(node) is var read && IsCharacter(read) ? read : node;
+
+        /// <summary>
+        /// Reads through an undecorated cast to <c>VARCHAR</c> over an accessor of any type: what the cast reads, for a
+        /// reader that reads a number beside text as the text the cast writes.
+        /// </summary>
+        /// <param name="node">The expression.</param>
+        /// <returns>The expression, or the accessor underneath the cast.</returns>
+        internal static RexNode StripTextCast(RexNode node)
         {
             if (node is not RexCall call || call.getOperands().size() != 1)
                 return node;
@@ -277,7 +285,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return node;
 
             var operand = (RexNode)call.getOperands().get(0);
-            return operand is RexCall inner && IsJsonAccessor(inner) && IsCharacter(inner) ? operand : node;
+            return operand is RexCall inner && IsJsonAccessor(inner) ? operand : node;
         }
 
         /// <summary>

@@ -526,7 +526,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// </summary>
             SqlValue? Value(RexNode node)
             {
-                node = CosmosRexShapes.StripRedundantTextCast(node);
+                node = CosmosRexShapes.StripTextCast(node);
 
                 switch (node)
                 {
@@ -604,7 +604,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 void Walk(RexNode node)
                 {
-                    node = CosmosRexShapes.StripRedundantTextCast(node);
+                    node = CosmosRexShapes.StripTextCast(node);
                     var value = Value(node);
                     if (document is null && node is RexCall { } accessor && (CosmosRexShapes.IsJsonValue(accessor) || CosmosRexShapes.IsJsonQuery(accessor)) && accessor.getOperands().size() > 0
                         && accessor.getOperands().get(0) is RexInputRef { } column && column.getIndex() == _document)
