@@ -18,7 +18,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
     /// <remarks>
     /// <para>
     /// No service and no adapter: an in-process table whose one row carries the very thing
-    /// <c>CosmosJson.GetList</c> builds — a <see cref="java.util.List"/> — in a column typed <c>VARCHAR ARRAY</c>. What is pinned is the
+    /// <c>CosmosJson.GetHeldList</c> builds — a <see cref="java.util.List"/> — in a column typed <c>VARCHAR ARRAY</c>. What is pinned is the
     /// convention the adapter has to meet: that a list <em>is</em> the representation of a collection
     /// value, and that the reader is what turns it into something a caller can use.
     /// </para>
@@ -65,10 +65,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// of the declared element type.
         /// </summary>
         /// <remarks>
-        /// Which is what makes <c>CosmosJson.GetList</c> the right thing for the row builder to produce, and what a caller mapping the column to a
-        /// primitive collection depends on. The element type is the column's, not the values' — so
-        /// reading each element as the declared component type, rather than by its own JSON type, is
-        /// what keeps the two in step.
+        /// Which is what makes <c>CosmosJson.GetHeldList</c> the right thing for the row builder to produce, and what a caller mapping the column to a
+        /// primitive collection depends on. The element type is the column's, not the values': the
+        /// reader at the edge converts each element to it, as it converts Calcite's own list.
         /// </remarks>
         [Fact]
         public void AListInAnArrayColumnReachesTheReaderAsAClrArray()

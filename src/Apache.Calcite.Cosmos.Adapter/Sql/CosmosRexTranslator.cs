@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -1143,12 +1144,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// one asked for, needs its own answer whether or not that rule is ever registered.
         /// </para>
         /// <para>
-        /// <b>The accessor own shape test is applied rather than assumed</b>, and it is the guard
-        /// written out: an array <c>RETURNING</c> answers the value only where it is an array, a text
-        /// accessor only where it is a primitive, null otherwise — the same line
-        /// <see cref="WriteGuardedAccessor"/> draws at the service. The value is bound as a parameter
-        /// in plain CLR form, so the service is sent the JSON the constant is and the column own
-        /// reading converts what comes back, exactly as for a path.
+        /// <b>The accessor own shape test is applied rather than assumed</b>: an array <c>RETURNING</c>
+        /// answers null over a scalar, a text accessor over anything but a primitive, the line
+        /// <see cref="WriteGuardedAccessor"/> draws at the service. The value is bound as a parameter in
+        /// plain CLR form, so the service is sent the JSON the constant is.
+        /// </para>
+        /// <para>
+        /// <b>An array is sent only where what comes back is the list Calcite holds</b>
+        /// (<see cref="Client.CosmosJson.GetHeldList"/>), and is Calcite's to compute otherwise. Over an
+        /// object Calcite fails on every row, its generated code casting the object to a list, and the
+        /// statement fails as it does. No binding carries a number's spelling: a number is bound as a double
+        /// and the service hands a whole one back as its digits, so <c>[1.0]</c> came back <c>[1]</c>, whose
+        /// element renders <c>1</c> where Calcite's renders <c>1.0</c>.
         /// </para>
         /// </remarks>
         bool TryWriteConstantAccessor(StringBuilder builder, RexCall call)
@@ -1211,12 +1218,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         continue;
                     }
 
-                    if (value.ValueKind != JsonValueKind.Object || value.TryGetProperty(segment.Name!, out value) == false)
+                    if (value.ValueKind != JsonValueKind.Object || TryGetMember(value, segment.Name!, out value) == false)
                         return WriteJsonNull(builder);
                 }
 
                 if (IsCollectionJsonQuery(call))
-                    return value.ValueKind == JsonValueKind.Array ? WriteJsonConstant(builder, value) : WriteJsonNull(builder);
+                    return value.ValueKind switch
+                    {
+                        JsonValueKind.Object => false,
+                        JsonValueKind.Array when HoldsNumber(value) => false,
+                        JsonValueKind.Array => WriteJsonConstant(builder, value),
+                        _ => WriteJsonNull(builder),
+                    };
 
                 // A plain JSON_QUERY answers the fragment as *text*, which the reading produces rather
                 // than the service -- see TryJsonQueryProjection. There is no reading over a constant
@@ -1236,6 +1249,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             return value.ValueKind is JsonValueKind.String or JsonValueKind.Number
                 or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null;
         }
+
+        /// <summary>
+        /// Reads a member of a constant object. One whose names the reader cannot unescape to compare is refused, as
+        /// <see cref="ToParameterValue"/> refuses such text.
+        /// </summary>
+        static bool TryGetMember(JsonElement value, string name, out JsonElement member)
+        {
+            try
+            {
+                return value.TryGetProperty(name, out member);
+            }
+            catch (InvalidOperationException e)
+            {
+                throw Undecodable(e);
+            }
+        }
+
+        /// <summary>Whether a value is a number or holds one at any depth.</summary>
+        static bool HoldsNumber(JsonElement value) => value.ValueKind switch
+        {
+            JsonValueKind.Number => true,
+            JsonValueKind.Array => value.EnumerateArray().Any(HoldsNumber),
+            JsonValueKind.Object => value.EnumerateObject().Any(member => HoldsNumber(member.Value)),
+            _ => false,
+        };
 
         static bool WriteJsonNull(StringBuilder builder)
         {
@@ -1257,8 +1295,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Calcite runtime holds. Those are what a column is read <em>back</em> as; what goes
         /// <em>out</em> has to survive whichever serialiser the SDK is configured with, and lists and
         /// dictionaries of primitives do where a <c>JsonElement</c> or a <c>java.util.List</c> does not.
+        /// <para>
+        /// Text holding an escaped lone surrogate, which <c>JsonElement</c> refuses to decode, is refused as
+        /// <see cref="CosmosParameterList.Add"/> refuses a value holding one: it cannot be bound, so the
+        /// constant is computed in process.
+        /// </para>
         /// </remarks>
+        /// <exception cref="CosmosTranslationException">The value holds an escaped lone surrogate.</exception>
         static object? ToParameterValue(JsonElement value)
+        {
+            try
+            {
+                return Plain(value);
+            }
+            catch (InvalidOperationException e)
+            {
+                throw Undecodable(e);
+            }
+        }
+
+        /// <summary>The refusal of a constant whose text the JSON reader will not decode, an escaped lone surrogate's.</summary>
+        static CosmosTranslationException Undecodable(InvalidOperationException e) =>
+            new("A constant holding a lone surrogate cannot be bound, so it is computed in process.", e);
+
+        /// <summary>The plain CLR shape of a JSON value, a string or a member's name decoded (<see cref="ToParameterValue"/>).</summary>
+        static object? Plain(JsonElement value)
         {
             switch (value.ValueKind)
             {
@@ -1273,13 +1334,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 case JsonValueKind.Array:
                     var items = new List<object?>(value.GetArrayLength());
                     foreach (var item in value.EnumerateArray())
-                        items.Add(ToParameterValue(item));
+                        items.Add(Plain(item));
 
                     return items;
                 case JsonValueKind.Object:
                     var members = new Dictionary<string, object?>(StringComparer.Ordinal);
                     foreach (var member in value.EnumerateObject())
-                        members[member.Name] = ToParameterValue(member.Value);
+                        members[member.Name] = Plain(member.Value);
 
                     return members;
                 default:
@@ -4065,8 +4126,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (target is not RexInputRef && (target is not RexCall inner || KindOf(inner) != nameof(SqlKind.__Enum.ITEM)))
                 throw new CosmosTranslationException("ITEM may only be applied to a field reference or another ITEM.");
 
-            // A field holding a typed array or map is read to its element type, and an item of it is the member so converted,
-            // which no path addresses (CosmosRexShapes.IsConvertingItem).
+            // An item of a field holding a typed array or map is the member Calcite converts to the element type, which no
+            // path addresses (CosmosRexShapes.IsConvertingItem).
             if (IsConvertingItem(call))
                 throw new CosmosTranslationException("An item of a typed array or map is the member converted to the element type, which no path addresses.");
 

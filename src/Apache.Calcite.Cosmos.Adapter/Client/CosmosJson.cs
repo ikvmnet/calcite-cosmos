@@ -62,8 +62,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// <param name="name">The property to read.</param>
         /// <param name="typeName">The SQL type the plan was built against.</param>
         /// <param name="componentTypeName">
-        /// The element type, where <paramref name="typeName"/> is a collection. See
-        /// <see cref="GetList(JsonElement, SqlTypeName?)"/> for what it buys.
+        /// The element type, where <paramref name="typeName"/> is a collection. It says whether an
+        /// element has a reading at all, and converts none (<see cref="GetHeldList"/>).
         /// </param>
         /// <param name="identity">
         /// Where the row holds its document's <c>id</c>, as member names from the row, for the error a
@@ -330,7 +330,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// <param name="typeName">The SQL type the plan was built against.</param>
         /// <param name="componentTypeName">
         /// The element type, where <paramref name="typeName"/> is a collection, and <c>null</c> where
-        /// the caller has none to give. See <see cref="GetList(JsonElement, SqlTypeName?)"/>.
+        /// the caller has none to give. See <see cref="GetHeldList"/>.
         /// </param>
         public static object? GetValue(JsonElement value, SqlTypeName typeName, SqlTypeName? componentTypeName)
         {
@@ -382,7 +382,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                     return GetMap(value);
                 case nameof(SqlTypeName.ARRAY):
                 case nameof(SqlTypeName.MULTISET):
-                    return GetList(value, componentTypeName);
+                    return GetHeldList(value, componentTypeName);
                 case nameof(SqlTypeName.VARIANT):
                     return GetVariant(value);
                 case nameof(SqlTypeName.ANY):
@@ -431,7 +431,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// <param name="typeName">The SQL type the plan was built against.</param>
         /// <param name="componentTypeName">
         /// The element type, where <paramref name="typeName"/> is a collection. A collection whose
-        /// element type is not given is read naturally and needs nothing of this.
+        /// element type is not given needs nothing of this.
         /// </param>
         /// <returns><c>true</c> where a value of that type can be read.</returns>
         public static bool CanRead(SqlTypeName? typeName, SqlTypeName? componentTypeName = null)
@@ -472,9 +472,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             if (readable == false)
                 return false;
 
-            // A collection is read to its element type, so an unreadable element is an unreadable
-            // column -- the failure would simply arrive one level down. Where no element type was
-            // given the elements are read by their own JSON type and there is nothing to refuse.
+            // A collection is held as Calcite holds it, no element read to its type. An element type
+            // with no reading is still an unreadable column, refused by GetHeldList as here, so the
+            // two agree. Where no element type was given there is nothing to refuse.
             return componentTypeName is null || CanRead(componentTypeName);
         }
 
@@ -493,9 +493,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// refused. What is left is the value itself: a number that is not whole or not within an integral
         /// width (2^63, 1E+19 and 42.5 as a <c>BIGINT</c>), text that is not an ISO-8601 date or time, a
         /// UUID, GeoJSON or base64. A collection's guard is the collection's,
-        /// <c>(IS_ARRAY(c.x) ? c.x : null)</c>, and its elements are read to the type the plan named, so an
-        /// element of another kind is refused as well (<c>[1]</c> as a <c>VARCHAR ARRAY</c>), unless that
-        /// type reads every kind, as the natural value and a <c>VARIANT</c> do.
+        /// <c>(IS_ARRAY(c.x) ? c.x : null)</c>, and the array is held as Calcite holds it
+        /// (<see cref="GetHeldList"/>), so nothing of it is refused. Like every answer here, this one assumes
+        /// the guard: a traversal's element of a collection type is selected bare, and is refused where it
+        /// is no array, as a <c>VARCHAR</c> one is over a number.
         /// </para>
         /// <para>
         /// <b>Why a plan asks.</b> Calcite reads a value only for the rows that reach the expression, and
@@ -525,7 +526,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 nameof(SqlTypeName.TINYINT) or nameof(SqlTypeName.SMALLINT) or nameof(SqlTypeName.INTEGER) or nameof(SqlTypeName.BIGINT) => true,
                 nameof(SqlTypeName.DATE) or nameof(SqlTypeName.TIME) or nameof(SqlTypeName.TIMESTAMP) or nameof(SqlTypeName.TIMESTAMP_TZ) => true,
                 nameof(SqlTypeName.UUID) or nameof(SqlTypeName.GEOMETRY) or nameof(SqlTypeName.BINARY) or nameof(SqlTypeName.VARBINARY) => true,
-                nameof(SqlTypeName.ARRAY) or nameof(SqlTypeName.MULTISET) => componentTypeName?.name() is not (null or nameof(SqlTypeName.NULL) or nameof(SqlTypeName.ANY) or nameof(SqlTypeName.OTHER) or nameof(SqlTypeName.VARIANT)),
                 _ => false,
             };
         }
@@ -539,10 +539,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// Returns the element type of a collection type, or <c>null</c> where the type is not one.
         /// </summary>
         /// <remarks>
-        /// What tells <c>VARCHAR ARRAY</c> from <c>INTEGER ARRAY</c> at the point the value is read.
-        /// The reader needs it because a JSON array carries no element type of its own — see
-        /// <see cref="GetList(JsonElement, SqlTypeName?)"/> — and it lives here rather than with the
-        /// row builder because it is a fact about how this takes its arguments.
+        /// What tells the reader whether a collection's elements have a reading at all: a JSON array
+        /// carries no element type of its own, and Calcite converts each element where it reads it — see
+        /// <see cref="GetHeldList"/>. It lives here rather than with the row builder because it is a fact
+        /// about how this takes its arguments.
         /// </remarks>
         /// <param name="type">The type.</param>
         /// <returns>The element type, or <c>null</c>.</returns>
@@ -559,9 +559,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// Reads a value by its JSON type rather than by a declared SQL type.
         /// </summary>
         /// <remarks>
-        /// What a <c>MAP</c>, an <c>ARRAY</c> and an <c>ANY</c> hold. A container has no row schema, so a
-        /// document's shape is discovered here and nowhere earlier — which is exactly why these three
-        /// types exist in the row model at all.
+        /// What a <c>MAP</c> and an <c>ANY</c> hold, and each value inside one. A container has no row
+        /// schema, so a document's shape is discovered here and nowhere earlier — which is exactly why
+        /// these types exist in the row model at all. A column typed a collection is held as Calcite holds
+        /// it instead (<see cref="GetHeldList"/>).
         /// </remarks>
         /// <param name="value">The value to read.</param>
         /// <returns>The value.</returns>
@@ -666,37 +667,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         }
 
         /// <summary>
-        /// Reads a JSON array as the <see cref="java.util.List"/> an <c>ARRAY</c> column holds.
+        /// Reads a JSON array as the <see cref="java.util.List"/> an untyped (<c>ANY</c>) value holds, each
+        /// element read by its own JSON type.
         /// </summary>
         /// <param name="value">The value to read.</param>
         /// <returns>The list.</returns>
         public static java.util.List GetList(JsonElement value)
-        {
-            return GetList(value, null);
-        }
-
-        /// <inheritdoc cref="GetList(JsonElement)" />
-        /// <param name="value">The value to read.</param>
-        /// <param name="componentTypeName">
-        /// The element type the plan declared, or <c>null</c> to read each element by its own JSON
-        /// type.
-        /// </param>
-        /// <remarks>
-        /// <para>
-        /// <b>The element type is read the same way the column's own is, and for the same reason.</b>
-        /// A collection column carries a declared element type — <c>VARCHAR ARRAY</c> says the
-        /// elements are strings — and reading them naturally instead would hand a
-        /// <see cref="java.lang.Long"/> to a plan that declared <see cref="string"/>, which is the
-        /// coercion <see cref="GetString"/> refuses for a scalar column. So a document that
-        /// contradicts the declaration fails here rather than further down, which is the whole reason
-        /// a <c>RETURNING</c> clause is worth trusting.
-        /// </para>
-        /// <para>
-        /// <c>null</c> where the caller has no element type — an <c>ANY</c> value's own list, which
-        /// has no schema to consult and is discovered element by element.
-        /// </para>
-        /// </remarks>
-        public static java.util.List GetList(JsonElement value, SqlTypeName? componentTypeName)
         {
             if (value.ValueKind != JsonValueKind.Array)
                 throw new CosmosMaterializationException($"Expected a JSON array for an ARRAY, got {value.ValueKind}.");
@@ -704,9 +680,51 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             var list = new java.util.ArrayList(value.GetArrayLength());
 
             foreach (var element in value.EnumerateArray())
-                list.add(componentTypeName is null ? GetNatural(element) : GetValue(element, componentTypeName));
+                list.add(GetNatural(element));
 
             return list;
+        }
+
+        /// <summary>
+        /// Holds a JSON array as the <see cref="java.util.List"/> Calcite's own
+        /// <c>JSON_QUERY … RETURNING</c> a collection holds, which is what a collection column is.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// <b>Calcite converts nothing here, so neither does this.</b> Its <c>JSON_QUERY</c> returns the
+        /// subtree of <c>JsonFunctions.dejsonize</c> over the document and casts it to a list. The same
+        /// function over the array's own text gives the same list, element for element: each number is read
+        /// from the same characters. It is Calcite's function rather than a second implementation of it, for
+        /// the reason <see cref="GetUuid"/> calls <c>UuidValue.fromString</c>.
+        /// </para>
+        /// <para>
+        /// <b>The element type is what Calcite converts an element to where it reads one</b>, a traversal's
+        /// element, an item or the column at the edge, so it is not applied here: <c>[30]</c> as a
+        /// <c>VARCHAR ARRAY</c> holds the number, and a traversal over it yields <c>30</c> as text. A type
+        /// with no reading is refused, as <see cref="CanRead(SqlTypeName?, SqlTypeName?)"/> refuses the
+        /// column, so the two agree.
+        /// </para>
+        /// <para>
+        /// The service's guard reads anything but an array as null, so the kind test cannot fail under it. It
+        /// can where no guard stands: a traversal's element of a collection type is selected bare, and one
+        /// that is no array is refused, as a <c>VARCHAR</c> element selected bare is refused over a number.
+        /// Text that is not UTF-8 is refused here too, by the decoder of <c>GetRawText</c>, and named where
+        /// the column is read.
+        /// </para>
+        /// </remarks>
+        /// <param name="value">The value to read.</param>
+        /// <param name="componentTypeName">The element type the plan declared, or <c>null</c> where it names none.</param>
+        /// <returns>The list.</returns>
+        /// <exception cref="CosmosMaterializationException">The value is no array, or the element type has no reading.</exception>
+        public static java.util.List GetHeldList(JsonElement value, SqlTypeName? componentTypeName)
+        {
+            if (componentTypeName is not null && CanRead(componentTypeName) == false)
+                throw new CosmosMaterializationException(NoReadingMessage(componentTypeName));
+
+            if (value.ValueKind != JsonValueKind.Array)
+                throw new CosmosMaterializationException($"Expected a JSON array for an ARRAY, got {value.ValueKind}.");
+
+            return (java.util.List)org.apache.calcite.runtime.JsonFunctions.dejsonize(value.GetRawText())!;
         }
 
         static bool GetBoolean(JsonElement value) => value.ValueKind switch

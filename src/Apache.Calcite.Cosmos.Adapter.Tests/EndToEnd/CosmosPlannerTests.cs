@@ -2389,9 +2389,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// </summary>
         /// <remarks>
         /// The same line the guard draws at the service, drawn here instead because both operands are
-        /// known: an array <c>RETURNING</c> answers only an array, a text accessor only a primitive,
-        /// and null for anything else. A wildcard or a descent is refused, as it is over a document
-        /// column — one grammar, not two.
+        /// known: a text accessor answers only a primitive, an array <c>RETURNING</c> null over a
+        /// scalar. An object and an array holding a number are Calcite's to compute
+        /// (<see cref="AConstantArrayTheServiceWouldAnswerOtherwiseIsComputedInProcess"/>). A wildcard or
+        /// a descent is refused, as it is over a document column — one grammar, not two.
         /// </remarks>
         [Fact]
         public void AConstantAccessorIsComputedRatherThanAddressed()
@@ -2399,8 +2400,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             Query(PlanToCosmos("SELECT JSON_VALUE('{\"v\":3}', '$.v' RETURNING INTEGER) AS \"a\" FROM products AS c"))
                 .Parameters.Select(p => p.Value?.ToString()).Should().Equal("3");
 
-            Query(PlanToCosmos("SELECT JSON_QUERY('{\"v\":[1,2]}', '$.v' RETURNING INTEGER ARRAY) AS \"a\" FROM products AS c"))
-                .Parameters.Should().HaveCount(1);
+            Query(PlanToCosmos("SELECT JSON_QUERY('{\"v\":[\"a\",\"b\"]}', '$.v' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c"))
+                .Parameters.Should().ContainSingle().Which.Value.Should().BeAssignableTo<System.Collections.Generic.IEnumerable<object?>>()
+                .Which.Should().Equal("a", "b");
 
             // A scalar is not an array, so the array accessor answers null -- written out rather than
             // parameterised, there being no value to bind.
@@ -2410,6 +2412,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             // And an object is not a scalar, so the text accessor answers null.
             Render(PlanToCosmos("SELECT JSON_VALUE('{\"v\":{}}', '$.v' RETURNING VARCHAR) AS \"a\" FROM products AS c"))
                 .Should().Be("SELECT VALUE { \"a\": null } FROM products c");
+        }
+
+        /// <summary>
+        /// A constant the service would hand back otherwise than Calcite holds it, or that cannot be bound, is computed in
+        /// process, and nothing of it is sent.
+        /// </summary>
+        /// <remarks>
+        /// An array holding a number, whose spelling no binding carries; an object read as an array, which Calcite fails on
+        /// and null would answer; and text or a member's name holding a lone surrogate, which no UTF-8 request carries.
+        /// </remarks>
+        [Theory]
+        [InlineData(@"JSON_QUERY('{""v"":[1,2]}', '$.v' RETURNING INTEGER ARRAY)")]
+        [InlineData(@"JSON_QUERY('[1.0]', '$' RETURNING VARCHAR ARRAY)")]
+        [InlineData(@"JSON_QUERY('[{""a"":1}]', '$' RETURNING VARCHAR ARRAY)")]
+        [InlineData(@"JSON_QUERY('{""a"":1}', '$' RETURNING VARCHAR ARRAY)")]
+        [InlineData(@"JSON_QUERY('[""\ud800""]', '$' RETURNING VARCHAR ARRAY)")]
+        [InlineData(@"JSON_QUERY('[{""\ud800"":""a""}]', '$' RETURNING VARCHAR ARRAY)")]
+        [InlineData(@"JSON_VALUE('{""v"":""\ud800""}', '$.v')")]
+        [InlineData(@"JSON_VALUE('{""v"":""a"",""\ud800"":1}', '$.v')")]
+        public void AConstantArrayTheServiceWouldAnswerOtherwiseIsComputedInProcess(string constant)
+        {
+            var best = PlanToAsync($"SELECT {constant} AS \"a\" FROM products AS c");
+
+            Plan(best).Should().Contain("JSON_", "Calcite computes the constant: " + Plan(best));
+            Query(FindCosmos(best)).Parameters.Should().BeEmpty("nothing of the constant is sent: " + Render(FindCosmos(best)));
+            Render(FindCosmos(best)).Should().NotContain("null", "nor is a null written for it");
         }
 
         /// <summary>
