@@ -94,16 +94,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>Runs the probe at the pull request's size or the gate's: every placed call's line, and the reasons a decline by wait gave.</summary>
         public static (IReadOnlyList<Placed> Lines, IReadOnlyList<string> Declines) Run(bool full)
         {
-            var reasoning = TestReasoning.Own();
-            var container = new CosmosContainerMetadata("probe").WithFacts(Rules).WithReasoning(reasoning);
+            var shared = full ? null : TestReasoning.Own();
             var deliveries = full ? null : OperatorConnection.Deliveries.Value;
             var decided = new (List<Placed> Lines, List<string> Declines)[CosmosOperatorUniverse.All.Count];
-            OperatorConnection.Pool.ForEach(reasoning, (op, place, pool) => decided[place] = Decided(op, container, deliveries, pool));
+            OperatorConnection.Pool.ForEach(() => shared ?? TestReasoning.Own(), (op, place, pool) => decided[place] = Decided(op, deliveries, pool));
             return ([.. decided.SelectMany(d => d.Lines)], [.. decided.SelectMany(d => d.Declines)]);
         }
 
         /// <summary>One operator's placed calls' lines and declines, its samples delivered already at the pull request's size and its calls through the pool at the gate's.</summary>
-        static (List<Placed> Lines, List<string> Declines) Decided(SqlOperator op, CosmosContainerMetadata container, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries, OperatorConnection.Pool pool)
+        static (List<Placed> Lines, List<string> Declines) Decided(SqlOperator op, IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>>? deliveries, OperatorConnection.Pool pool)
         {
             var probe = pool.Probe;
             var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();
@@ -129,7 +128,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 var (call, mark) = Placement(delivery);
                 if (placed.Add(call.toString() + mark))
                     foreach (var (position, condition, beside) in Positions(probe, call, full, nested: placed.Count == 1))
-                        lines.Add(Ask(probe, container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, beside, declines));
+                        lines.Add(Ask(probe, pool.Container, readings, key, ((RexCall)delivery.Call!).getOperands().size(), call, position + mark, condition, beside, declines));
             }
 
             foreach (var delivery in deliveries?[key].Take(1) ?? delivered)

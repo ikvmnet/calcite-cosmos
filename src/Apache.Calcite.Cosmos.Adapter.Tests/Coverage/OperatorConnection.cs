@@ -138,6 +138,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             /// <summary>The probe that writes the statements' literals.</summary>
             public OperatorProbe Probe { get; } = new();
 
+            /// <summary>The container of the probe's row, whose conditions this pool's reasoning is asked of.</summary>
+            public CosmosContainerMetadata Container { get; } = new CosmosContainerMetadata("probe").WithFacts(OperatorCompleteness.Rules).WithReasoning(reasoning);
+
             /// <summary>
             /// The connection an operator is delivered through: naming the library that holds it, and for an operator of a
             /// checked kind a conformance that checks arithmetic, since under any other conversion writes the plain one.
@@ -155,9 +158,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             /// Does something for each operator the universe holds, with its place, on every processor the process has, each
             /// thread with a pool of its own, the operators one connection delivers beside one another so that few open twice.
             /// </summary>
-            public static void ForEach(CosmosReasoning reasoning, Action<SqlOperator, int, Pool> act) =>
+            /// <param name="reasoning">A thread's reasoning: one for all, or where each thread asks much, since a reasoning answers one question at a time, one of its own.</param>
+            /// <param name="act">What is done.</param>
+            public static void ForEach(Func<CosmosReasoning> reasoning, Action<SqlOperator, int, Pool> act) =>
                 Parallel.ForEach(Partitioner.Create(CosmosOperatorUniverse.All.Select((op, place) => (Op: op, Place: place)).OrderBy(p => Named(p.Op)).ToList(), loadBalance: true),
-                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, () => new Pool(reasoning), (p, _, pool) =>
+                    new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, () => new Pool(reasoning()), (p, _, pool) =>
                     {
                         act(p.Op, p.Place, pool);
                         return pool;
@@ -182,7 +187,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         static IReadOnlyDictionary<string, IReadOnlyList<OperatorDelivery>> DeliverAll()
         {
             var deliveries = new ConcurrentDictionary<string, IReadOnlyList<OperatorDelivery>>(StringComparer.Ordinal);
-            Pool.ForEach(TestReasoning.Own(), (op, _, pool) => deliveries[CosmosOperatorKey.Of(op)] = op switch
+            var reasoning = TestReasoning.Own();
+            Pool.ForEach(() => reasoning, (op, _, pool) => deliveries[CosmosOperatorKey.Of(op)] = op switch
             {
                 _ when op.requiresOver() => [new OperatorDelivery("not written: a window function, which the probe places nowhere", "", "")],
                 SqlAggFunction aggregate => pool.Probe.AggregateSamples(aggregate) is [var call, ..]
