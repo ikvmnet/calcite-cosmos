@@ -181,10 +181,10 @@ Apache.Calcite.Cosmos.Adapter.Tests.exe \
 
 - **By default it draws 200 items**, about two minutes against the emulator.
 - **With `COSMOS_ORDER_GATE=1`, 1,000**, about six; the default is their prefix, as above.
-- **`COSMOS_MEASUREMENT_LOG`** receives each container's printing of that integer and every smallest
-  failing statement with its family and what it sent, and **`COSMOS_ORDER_TRACE`** names a file that
-  receives one line per statement — container, form, what was pushed, the verdict and the family — for
-  comparing two commits.
+- **`COSMOS_MEASUREMENT_LOG`** receives each container's printing of an integer written in [2^63, 2^64)
+  and every smallest failing statement with its family and what it sent, and **`COSMOS_ORDER_TRACE`**
+  names a file that receives one line per statement — container, form, what was pushed, the verdict and
+  the family — for comparing two commits.
 
 Under the emulator, which stores U+0000 and U+FDD0 in another spelling (the table above), the class
 also plants documents holding both, in values, an `id`, a partition key and a member's name:
