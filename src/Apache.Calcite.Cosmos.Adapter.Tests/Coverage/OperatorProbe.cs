@@ -36,7 +36,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// order, each read both ways. The first profile <c>makeCall</c> accepts and the checker admits is the arity's sample.
     /// <see cref="Calls"/> builds each profile over other readings of a field too: its accessor, the accessor's text cast to
     /// its type as a provider writes it, and with no row, a literal and a parameter, bare or cast; it varies each operand
-    /// over every type its family accepts, and puts each literal the loader reads apart (<see cref="Classes"/>) where an
+    /// over every type its family accepts, one operand at a time, and puts each literal the loader reads apart (<see cref="Classes"/>) where an
     /// approximate number stands. A cast is built as Calcite builds one, with its target type.
     /// </para>
     /// <para>
@@ -182,11 +182,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
-        /// Every call the profiles build for an operator, at each arity its count accepts, the smallest first, each once:
-        /// over the row's fields, then over the document's accessors (<see cref="Accessor"/>), at most twelve at each of its
-        /// two smallest arities and one at each arity past them; then, as many each, over an accessor's text cast to the
-        /// field's type (<see cref="CastAccessor"/>), and with no row, over literals (<see cref="Literal"/>), parameters
-        /// (<see cref="Parameter"/>) and parameters cast to the field's type (<see cref="CastParameter"/>). A call a profile
+        /// Every call the profiles build for an operator at each of the two smallest arities its count accepts, and the first
+        /// at each past them, each once: over the row's fields, over the document's accessors (<see cref="Accessor"/>), over an
+        /// accessor's text cast to the field's type (<see cref="CastAccessor"/>), and with no row, over literals
+        /// (<see cref="Literal(int)"/>), parameters (<see cref="Parameter"/>) and parameters cast to the field's type
+        /// (<see cref="CastParameter"/>). A call a profile
         /// builds is kept only where the operator's checker admits its operands' types (<see cref="Admits"/>), as no plan
         /// carries one it refuses; a special form is built as Calcite builds it. A cast is built with its target type
         /// (<see cref="Casts"/>).
@@ -243,42 +243,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             }
 
             var arities = Arities(op).ToList();
-            foreach (var (reads, group) in new[] { new Func<int, RexNode>[] { Ref, Accessor }, [CastAccessor], [Literal], [Parameter], [CastParameter] }.Select((reads, group) => (reads, group)))
+            foreach (var (read, first) in new Func<int, RexNode>[] { Ref, Accessor, CastAccessor, Literal, Parameter, CastParameter }.Select((read, i) => (read, i == 0)))
                 foreach (var arity in arities)
                 {
-                    var built = 0;
+                    var kept = calls.Count;
                     var before = refusals;
-                    var cap = arities.IndexOf(arity) < 2 ? Cap : 1;
-                    foreach (var read in reads)
-                    {
-                        var specials = Specials(op, arity, read).ToList();
-                        foreach (var operands in Profiles(op, arity, read).Concat(Varied(op, arity, read)))
-                            if (operands is not null && built < cap && Keep(() => Made(operands, specials)))
-                                built++;
-                    }
+                    var specials = Specials(op, arity, read).ToList();
+                    foreach (var operands in Profiles(op, arity, read).Concat(Varied(op, arity, read)))
+                        if (operands is not null && (arities.IndexOf(arity) < 2 || calls.Count == kept))
+                            Keep(() => Made(operands, specials));
 
                     // Where the checker refuses every profile of an arity, the row's fields give the first call it admits.
-                    if (built == 0 && refusals > before && group == 0 && arity <= 3)
+                    if (calls.Count == kept && refusals > before && first && arity <= 3)
                         foreach (var ordinals in Tuples(arity))
                             if (Keep(() => Made([.. ordinals.Select(Ref)], [])))
                                 break;
                 }
 
-            // The literals the loader reads apart, each in the place of an approximate number's literal.
-            foreach (var arity in Arities(op))
-            {
-                var built = 0;
-                foreach (var operands in Classed(op, arity))
-                    if (built < Cap && Keep(() => Made(operands, [])))
-                        built++;
-            }
+            // Operands of one type where the checker states none, a raw value and its keys, and the literals the loader reads apart.
+            foreach (var operands in new Func<int, RexNode>[] { Ref, Accessor, CastAccessor, Literal, Parameter, CastParameter }.SelectMany(read => Alike(op, read))
+                .Concat(arities.Take(2).SelectMany(arity => Keyed(op, arity).Concat(Classed(op, arity)))))
+                Keep(() => Made(operands, []));
 
             refused = refusals;
             return calls;
         }
-
-        /// <summary>How many calls a profile group builds at each of an operator's two smallest arities, at most: the representative types' profiles, then each type its families hold.</summary>
-        const int Cap = 12;
 
         /// <summary>Every tuple of an arity over the first field of each type the row holds, the document's excepted, in ordinal order.</summary>
         static IEnumerable<int[]> Tuples(int arity) =>
@@ -539,7 +528,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// An aggregate's sample calls over <see cref="InputRowType"/>: at each arity its count accepts, one argument list a
-        /// field the row holds, the field of the family its checker states first and then the integers, each the call
+        /// type the row holds, the field of the family its checker states first and then the integers, each the call
         /// Calcite's own inference types where its checker admits the fields' types (<see cref="Admits"/>); an argument
         /// list it does not type or admit has none. <c>COUNT</c> also has the call of no argument, which is how a plan
         /// carries <c>COUNT(*)</c>.
@@ -575,8 +564,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             return samples;
         }
 
-        /// <summary>The fields an aggregate's arguments are drawn from, in the order they are tried.</summary>
-        static readonly int[] AggregateFields = [Integer, Double, 0, Boolean, Timestamp, Date, Array, Geometry];
+        /// <summary>The fields an aggregate's arguments are drawn from, one of each type the row holds, in the order they are tried.</summary>
+        static readonly int[] AggregateFields = [.. new[] { Integer, Double, 0, Boolean, Timestamp, Date, Array, Geometry }.Union(Kinds)];
 
         /// <summary>The field of the family an operator's checker states for its first operand at an arity; none where it states none, or any type, or one the row holds no field of.</summary>
         int? StatedField(SqlOperator op, int arity) =>
@@ -648,7 +637,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 return null;
             }
 
-            foreach (var operands in Profiles(op, arity, Ref).Concat(Varied(op, arity, Ref)))
+            foreach (var operands in Profiles(op, arity, Ref).Concat(Keyed(op, arity)).Concat(Varied(op, arity, Ref)))
                 if (operands is not null && Admitted(operands, specials.Any(s => s.SequenceEqual(operands))) is { } call)
                     return call;
 
@@ -678,8 +667,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The operand lists tried at an arity, in order: the special forms an operator's kind needs, then its families
         /// (a field for each family's first operand and literals after it, then a field for every operand), then one type
-        /// each, read the same two ways, then a field of each type the row holds followed by numbers, and a raw value
-        /// followed by keys.
+        /// each, read the same two ways, then a field of each type the row holds followed by numbers.
         /// </summary>
         IEnumerable<IReadOnlyList<RexNode>?> Profiles(SqlOperator op, int arity, Func<int, RexNode> read)
         {
@@ -709,8 +697,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             foreach (var ordinal in Kinds)
                 yield return [read(ordinal), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
-            yield return [Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(i => Text(i == 0 ? "k" : "k" + (i + 1)))];
         }
+
+        /// <summary>A raw value followed by keys, at an arity of one or more.</summary>
+        IEnumerable<IReadOnlyList<RexNode>> Keyed(SqlOperator op, int arity) =>
+            arity == 0 || OnlySpecials(op) ? [] : [[Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(i => Text(i == 0 ? "k" : "k" + (i + 1)))]];
+
+        /// <summary>
+        /// Operands of one type, for an operator whose checker states no families: at its smallest arity of two or more, a
+        /// field of each type the row holds in every place, then the field followed by literals of its type.
+        /// </summary>
+        IEnumerable<IReadOnlyList<RexNode>> Alike(SqlOperator op, Func<int, RexNode> read) =>
+            OnlySpecials(op) ? [] : Arities(op).Where(arity => arity > 1).Take(1).Where(arity => Families(op.getOperandTypeChecker(), arity) is null)
+                .SelectMany(arity => Kinds.SelectMany(ordinal => (IReadOnlyList<RexNode>[])
+                [
+                    [.. Enumerable.Repeat(read(ordinal), arity)],
+                    [read(ordinal), .. Enumerable.Range(1, arity - 1).Select(i => Literal(ordinal, i))],
+                ]));
 
         /// <summary>The families tried, one type a profile, where the checker states none.</summary>
         static readonly SqlTypeFamily[] Fallbacks =

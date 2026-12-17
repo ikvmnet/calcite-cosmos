@@ -46,7 +46,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// is frozen into the key's <c>today</c> column, with the published names it holds as a candidate, a rename only
     /// where it applies one name to the call's own operands in order; an aggregate is asked of
     /// <c>CosmosAggregate.CanImplement</c>, grouped and not. A key whose write is wrong today has no such candidate. A key
-    /// the committed crossing holds keeps its frozen cell and the candidates it gave, so only a new key is asked.</item>
+    /// the committed crossing holds keeps its frozen cell and the candidates it gave, so only a new key is asked, and one whose cell says no sample built.</item>
     /// <item><b>Transcribed:</b> the rows the first enumeration of both surfaces gave, which asked the older translator for
     /// each operator of Calcite's tables and set it beside the published list by hand, and the rows a review of that list
     /// adds, each naming which of the two it came from.</item>
@@ -70,6 +70,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>The reason a key with no candidate is given.</summary>
         public static string NotPublished => "not in the published list, " + ListDate;
+
+        /// <summary>What a <c>today</c> cell says where no sample built: nothing was asked, so nothing is frozen.</summary>
+        const string NoSample = "no sample: ";
 
         /// <summary>The source a row the by-name rule gives names.</summary>
         public const string ByName = "name";
@@ -603,11 +606,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             var keys = universe.ToDictionary(op => op, CosmosOperatorKey.Of, byReference);
             var bodies = universe.Where(OperatorImplementors.HasBody).ToHashSet(byReference);
             var frozen = Rows.Where(row => row.Key.Length > 0).GroupBy(row => row.Key).ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
-            var answers = universe.Where(op => frozen.ContainsKey(keys[op]) == false).ToDictionary(op => op, op => Today(probe, op), byReference);
-            var today = universe.ToDictionary(op => op, op => frozen.TryGetValue(keys[op], out var held) ? held[0].Today : answers[op].Text, byReference);
+            var answers = universe.Where(op => frozen.TryGetValue(keys[op], out var held) == false || held[0].Today.StartsWith(NoSample, StringComparison.Ordinal)).ToDictionary(op => op, op => Today(probe, op), byReference);
+            var today = universe.ToDictionary(op => op, op => answers.TryGetValue(op, out var asked) ? asked.Text : frozen[keys[op]][0].Today, byReference);
             var deliveries = OperatorConnection.Deliveries.Value;
             var delivered = universe.ToDictionary(op => op, op => deliveries.TryGetValue(keys[op], out var delivery) ? OperatorCompleteness.Cell(delivery[0].Cell(keys[op])) : "", byReference);
-            report.Add($"keys asked of the translator, which the committed crossing does not hold: {answers.Count}");
+            report.Add($"keys asked of the translator, which the committed crossing does not hold or holds no sample's answer of: {answers.Count}");
 
             // A key's own candidates, in the order the rules give them, one row a form: where two rules give the same
             // Cosmos functions, the later rule's kind, template and closer stand, a transcription's over a generated row's,
@@ -758,7 +761,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
             var samples = probe.Calls(op);
             if (samples.Count == 0)
-                return new("no sample: " + probe.Unbuilt(op));
+                return new(NoSample + probe.Unbuilt(op));
 
             string? refusal = null;
             foreach (var sample in samples.Cast<RexCall>())
@@ -1075,7 +1078,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         {
             var samples = probe.AggregateSamples(aggregate);
             if (samples.Count == 0)
-                return "no sample: no fields of the probe's row give a call Calcite's checker admits and its inference types";
+                return NoSample + "no fields of the probe's row give a call Calcite's checker admits and its inference types";
 
             var input = probe.InputRowType();
             var readings = OperatorProbe.Row.Select(f => f.Reading).ToList();

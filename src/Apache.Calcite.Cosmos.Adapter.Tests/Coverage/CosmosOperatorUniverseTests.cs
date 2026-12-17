@@ -633,8 +633,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// The probe keeps a call only where its operator's checker admits the operands' types, asked through Calcite's own
         /// call binding with no coercion, so that no cell is frozen off a call no plan carries. Calcite's validator hands unary
-        /// minus no text but a text cast, and the probe freezes it over the row's integer; it takes <c>MEMBER OF</c> and <c>FUSION</c> over a multiset
-        /// alone, and the probe, whose row holds none, keeps no call of either; and each call it keeps of an operator whose
+        /// minus no text but a text cast, and the probe freezes it over the row's integer; it takes <c>MEMBER OF</c> over a multiset
+        /// alone, and the probe, whose row holds none, keeps no call of it, and one of <c>FUSION</c> over the field of any type alone; and each call it keeps of an operator whose
         /// cell this moved, a geography function's among them, is one the checker admits.
         /// </summary>
         [Fact]
@@ -652,7 +652,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             probe.Admits(SqlStdOperatorTable.MEMBER_OF, [probe.Ref(0), probe.Ref(OperatorProbe.Array)]).Should().BeFalse();
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.UNARY_MINUS)).Should().NotBeEmpty().And.OnlyContain(row => row.Today == "writes (value): (-c.n0)");
             probe.Calls(SqlStdOperatorTable.MEMBER_OF).Should().BeEmpty();
-            probe.AggregateSamples(SqlStdOperatorTable.FUSION).Should().BeEmpty();
+            probe.AggregateSamples(SqlStdOperatorTable.FUSION).Should().ContainSingle().Which.getArgList().toArray().Should().ContainSingle()
+                .Which.Should().Match<java.lang.Integer>(argument => OperatorProbe.Row[argument.intValue()].Type.getName() == "ANY");
 
             var moved = new[] { "-#UNARY_MINUS", "ARRAY_CONCAT", "LEFT", "RIGHT", "CLR_ST_GEOG_DISTANCE", "CLR_ST_GEOG_DWITHIN", "CLR_ST_GEOG_GEOMETRYTYPE", "CLR_ST_GEOG_ASGEOJSON", "CLR_FT_RRF" };
             foreach (var key in moved)

@@ -863,6 +863,13 @@ say.
 operator's own checker admits, so an operator whose checker refuses every profile is owed rather than placed over values
 it does not take. What it owes:
 
+- **Which types meet in a call.** The gate gives an operand every type its operator's checker admits, one operand varied
+  at a time, so two operands that both take an unusual type together are placed only where one profile gives both it; and
+  a scalar call reads the field of type `ANY`, which a checker admits to every family, only where no family is stated.
+- **The arities past an operator's two smallest** hold one call a reading. `LEAST` and `GREATEST` become a choice that
+  doubles with each operand, so every type at ten operands takes hours, and Calcite's simplifier overflows the stack,
+  which ends the process, over a text literal compared with two numbers or more, as `DECODE('x', 1, 2, 3, 4, 5) = 5`
+  does with no adapter in it.
 - **Calls of 111 operators.** 30 take no operand count from 0 to 10 that the probe tries: `IN`, `NOT IN` and the
   twelve quantified comparisons, which Calcite builds over a subquery or a list, `TABLE`, `VALUES`, `ESCAPE`, `CALL`,
   `NEW`, `NEXT_VALUE`, `CURRENT_VALUE`, the five pattern operators, the two polygon constructors, whose counts start

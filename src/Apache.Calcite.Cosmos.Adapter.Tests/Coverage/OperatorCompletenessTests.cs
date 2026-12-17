@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
+using Apache.Calcite.Cosmos.Adapter.Sql;
+
 using FluentAssertions;
 
 using Xunit;
@@ -177,6 +179,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// The gate's calls give an operand every type the row holds that its operator's checker admits and its inference
+        /// types, an equality's and a sum's second operand among them, but <c>ANY</c> beside a stated family, which every
+        /// family admits; and they ask each type test of the raw value at a path.
+        /// </summary>
+        [Fact]
+        public void TheGatesCallsGiveAnOperandEveryTypeItsCheckerAdmits()
+        {
+            var probe = new OperatorProbe();
+            static string TypeOf(org.apache.calcite.rex.RexNode node) => node.getType().getSqlTypeName().getName();
+            static System.Collections.Generic.List<org.apache.calcite.rex.RexNode> Operands(org.apache.calcite.rex.RexNode call) =>
+                [.. ((org.apache.calcite.rex.RexCall)call).getOperands().toArray().Cast<org.apache.calcite.rex.RexNode>()];
+            bool Typed(org.apache.calcite.sql.SqlOperator op, org.apache.calcite.rex.RexNode[] operands)
+            {
+                try
+                {
+                    return probe.Rex.makeCall(op, operands) is not null;
+                }
+                catch (System.Exception)
+                {
+                    return false;
+                }
+            }
+
+            foreach (var op in new org.apache.calcite.sql.SqlOperator[] { org.apache.calcite.sql.fun.SqlStdOperatorTable.EQUALS, org.apache.calcite.sql.fun.SqlStdOperatorTable.PLUS, org.apache.calcite.sql.fun.SqlStdOperatorTable.IS_NULL })
+            {
+                var arity = op.getOperandCountRange().getMin();
+                var calls = probe.Calls(op).Select(Operands).Where(c => c.Count == arity).ToList();
+                var admitted = Enumerable.Range(0, OperatorProbe.Row.Count).Where(ordinal => ordinal != OperatorProbe.Document && (op == org.apache.calcite.sql.fun.SqlStdOperatorTable.EQUALS || OperatorProbe.Row[ordinal].Type.getName() != "ANY"))
+                    .Select(ordinal => (Ordinal: ordinal, Operands: Enumerable.Repeat(probe.Ref(ordinal), arity).ToArray()))
+                    .Where(c => probe.Admits(op, c.Operands) && Typed(op, c.Operands)).Select(c => OperatorProbe.Row[c.Ordinal].Type.getName()).Distinct().ToList();
+                admitted.Should().HaveCountGreaterThan(7, op.getName());
+                for (var operand = 0; operand < arity; operand++)
+                    admitted.Except(calls.Select(c => TypeOf(c[operand]))).Should().BeEmpty($"{op.getName()}'s operand {operand}");
+            }
+
+            foreach (var test in new[] { CosmosOperators.IsDefined, CosmosOperators.IsArray, CosmosOperators.IsBool, CosmosOperators.IsNull, CosmosOperators.IsNumber, CosmosOperators.IsObject, CosmosOperators.IsPrimitive, CosmosOperators.IsString })
+                probe.Calls(test).Select(c => c.ToString()).Should().Contain($"{test.getName()}(JSON_VALUE($11, '$.r0'))");
+        }
+
+        /// <summary>
         /// The gate's profiles reach past what each budget and each modifier cuts: a call nested one level past the place
         /// depth and one past the narrow depth; an aggregate with each modifier SQL writes of one, <c>WITHIN DISTINCT</c>
         /// among them; the four literals the loader reads apart, each an operand of a number's call; and a call no connection
@@ -226,7 +268,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 var full = OperatorCompleteness.Run(true);
                 full.Declines.Should().BeEmpty();
                 Snapshot.Write(Path.Combine(folder, "operator-decisions-full.tsv"), OperatorCompleteness.FullHeader, OperatorCompleteness.FullTable(full.Lines));
-                report.Add($"gate's size: {full.Lines.Count} placed lines in {watch.Elapsed.TotalSeconds:F1} s");
+                var probe = new OperatorProbe();
+                var calls = Apache.Calcite.Cosmos.Adapter.Metadata.CosmosOperatorUniverse.All.Where(op => op is not org.apache.calcite.sql.SqlAggFunction && op.requiresOver() == false).Sum(op => probe.Calls(op).Count);
+                report.Add($"gate's size: {calls} scalar calls, {full.Lines.Count} placed lines in {watch.Elapsed.TotalSeconds:F1} s");
             }
 
             report.AddRange(small.Lines.Where(l => l.Position == "probe owed").Select(l => $"probe owed: {l.Key}: {l.Decision}"));

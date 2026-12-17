@@ -8227,7 +8227,7 @@ aggregate's with the rule's refusal; and beside them what conversion and plannin
 `operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes
 shows in its diff. The graph's generation is built before anything is asked, so a decline by the oracle's wait fails the
 test rather than enter the table. A sample is a call its operator's own checker admits, built over the row's fields of
-each type its operand families take and, at the gate, over the loader's literal classes: a double fraction no decimal
+each type its operand families take, one operand varied at a time, and, at the gate, over the loader's literal classes: a double fraction no decimal
 holds, negative zero, a `REAL` its float does not hold and a double past 2^96. An operator no profile builds an
 admitted call of is listed as owed, and a window function as computed in Calcite, since the adapter has no window node.
 `operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where it has no Cosmos

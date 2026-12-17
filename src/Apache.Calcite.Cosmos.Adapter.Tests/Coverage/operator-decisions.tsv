@@ -278,10 +278,10 @@ OR	0		a connection's planning				no call
 +#DATETIME_PLUS	0		probe owed				an operand of a family the probe holds no value of: DATETIME_INTERVAL
 +#DATETIME_PLUS	0		a connection's conversion				not written: an operand of a family the probe holds no value of: DATETIME_INTERVAL
 +#DATETIME_PLUS	0		a connection's planning				
-+#UNARY_PLUS	1	CAST(JSON_VALUE($11, '$.r0')):DECIMAL(19, 9)	comparand, a literal	read	unproven	not asked	computed in Calcite
-+#UNARY_PLUS	1	CAST(JSON_VALUE($11, '$.r0')):DECIMAL(19, 9)	IS NULL	read	unproven	not asked	computed in Calcite
++#UNARY_PLUS	1	CAST(JSON_VALUE($11, '$.n0')):DECIMAL(19, 9)	comparand, a literal	read	unproven	not asked	computed in Calcite
++#UNARY_PLUS	1	CAST(JSON_VALUE($11, '$.n0')):DECIMAL(19, 9)	IS NULL	read	unproven	not asked	computed in Calcite
 +#UNARY_PLUS	0		a connection's conversion				CAST(JSON_VALUE($, lit))
-+#UNARY_PLUS	0		a connection's planning				CAST($); JSON_VALUE($, lit)
++#UNARY_PLUS	0		a connection's planning				=(CAST($), lit); CAST($)
 INTERVAL	0		probe owed				an operand of a family the probe holds no value of: DATETIME_INTERVAL
 INTERVAL	0		a connection's conversion				not written: an operand of a family the probe holds no value of: DATETIME_INTERVAL
 INTERVAL	0		a connection's planning				
@@ -429,10 +429,10 @@ IS NOT JSON SCALAR	0		a connection's planning				IS NOT JSON SCALAR($)
 FORMAT JSON	1	FORMAT JSON($0)	IS NULL	opaque	not owned	refused: Unsupported function 'FORMAT JSON'.	computed in Calcite
 FORMAT JSON	0		a connection's conversion				FORMAT JSON($)
 FORMAT JSON	0		a connection's planning				FORMAT JSON($)
-JSON_TYPE#JSON_TYPE_OPERATOR	1	JSON_VALUE($11, '$.r0')	comparand, a literal	read	proved	not asked	sent
-JSON_TYPE#JSON_TYPE_OPERATOR	1	JSON_VALUE($11, '$.r0')	IS NULL	read	proved	not asked	sent
-JSON_TYPE#JSON_TYPE_OPERATOR	0		a connection's conversion				JSON_VALUE($, lit)
-JSON_TYPE#JSON_TYPE_OPERATOR	0		a connection's planning				JSON_VALUE($, lit)
+JSON_TYPE#JSON_TYPE_OPERATOR	1	CAST($0):VARCHAR	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked
+JSON_TYPE#JSON_TYPE_OPERATOR	1	CAST($0):VARCHAR	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
+JSON_TYPE#JSON_TYPE_OPERATOR	0		a connection's conversion				CAST($)
+JSON_TYPE#JSON_TYPE_OPERATOR	0		a connection's planning				CAST($)
 JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	1	JSON_TYPE($0)	comparand, a literal	opaque	not owned	refused: Unsupported function 'JSON_TYPE'.	computed in Calcite
 JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	1	JSON_TYPE($0)	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_TYPE'.	computed in Calcite
 JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	0		a connection's conversion				JSON_TYPE#SqlStdOperatorTable.JSON_TYPE($)
@@ -1339,8 +1339,18 @@ LISTAGG	0		a connection's planning, aggregate, grouped				LISTAGG($)
 LISTAGG	1	LISTAGG($0)	aggregate, ungrouped				computed in Calcite: an aggregate the rule does not read
 LISTAGG	0		a connection's conversion, aggregate, ungrouped				LISTAGG($)
 LISTAGG	0		a connection's planning, aggregate, ungrouped				LISTAGG($)
-FUSION	0		probe owed				no fields of the probe's row give a call Calcite's checker admits and its inference types
-INTERSECTION	0		probe owed				no fields of the probe's row give a call Calcite's checker admits and its inference types
+FUSION	1	FUSION($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
+FUSION	0		a connection's conversion, aggregate, grouped				FUSION($)
+FUSION	0		a connection's planning, aggregate, grouped				FUSION($); StringToNumber($)
+FUSION	1	FUSION($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
+FUSION	0		a connection's conversion, aggregate, ungrouped				FUSION($)
+FUSION	0		a connection's planning, aggregate, ungrouped				FUSION($); StringToNumber($)
+INTERSECTION	1	INTERSECTION($)	aggregate, grouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
+INTERSECTION	0		a connection's conversion, aggregate, grouped				INTERSECTION($)
+INTERSECTION	0		a connection's planning, aggregate, grouped				INTERSECTION($); StringToNumber($)
+INTERSECTION	1	INTERSECTION($)	aggregate, ungrouped, a call planning writes over an expression the probe's row does not hold				computed in Calcite: an aggregate the rule does not read
+INTERSECTION	0		a connection's conversion, aggregate, ungrouped				INTERSECTION($)
+INTERSECTION	0		a connection's planning, aggregate, ungrouped				INTERSECTION($); StringToNumber($)
 NEXT_VALUE	0		probe owed				no arity from 0 to 10 its count accepts
 NEXT_VALUE	0		a connection's conversion				not written: no arity from 0 to 10 its count accepts
 NEXT_VALUE	0		a connection's planning				
@@ -3801,14 +3811,13 @@ AGG_M2V	0		a connection's planning, aggregate, ungrouped
 $ANONYMOUS_ROW	2	ROW($0, 'x')	IS NULL	opaque	not owned	refused: Unsupported function 'ROW'.	computed in Calcite
 $ANONYMOUS_ROW	0		a connection's conversion				ROW($, lit)
 $ANONYMOUS_ROW	0		a connection's planning				ROW($, lit)
-$ANONYMOUS_ROW_NO_PARENTHESES	1	CAST($0):VARCHAR	comparand, a literal	opaque	not owned, weakened: IS_DEFINED(c.t0)	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked
-$ANONYMOUS_ROW_NO_PARENTHESES	1	CAST($0):VARCHAR	IS NULL	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite
-$ANONYMOUS_ROW_NO_PARENTHESES	0		a connection's conversion				CAST($)
-$ANONYMOUS_ROW_NO_PARENTHESES	0		a connection's planning				CAST($)
-CAST NOT NULL	1	CAST(JSON_VALUE($11, '$.t0')):VARCHAR	comparand, a literal	read	proved	not asked	sent
-CAST NOT NULL	1	CAST(JSON_VALUE($11, '$.t0')):VARCHAR	IS NULL	read	proved	not asked	sent
-CAST NOT NULL	0		a connection's conversion				CAST(JSON_VALUE($, lit))
-CAST NOT NULL	0		a connection's planning				=(CAST($), lit); CAST($)
+$ANONYMOUS_ROW_NO_PARENTHESES	0	$ANONYMOUS_ROW_NO_PARENTHESES()	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$ANONYMOUS_ROW_NO_PARENTHESES'.	computed in Calcite
+$ANONYMOUS_ROW_NO_PARENTHESES	0		a connection's conversion				no SQL: the parser refuses the probe's spelling: SqlParseException: Incorrect syntax near the keyword 'AS' at line 1, column 26.
+$ANONYMOUS_ROW_NO_PARENTHESES	0		a connection's planning				
+CAST NOT NULL	1	JSON_VALUE($11, '$.t0')	comparand, a literal	read	proved	not asked	sent
+CAST NOT NULL	1	JSON_VALUE($11, '$.t0')	IS NULL	read	proved	not asked	sent
+CAST NOT NULL	0		a connection's conversion				JSON_VALUE($, lit)
+CAST NOT NULL	0		a connection's planning				=($, lit)
 $CYCLE_PATH_CONTAINS	2	$CYCLE_PATH_CONTAINS($0, 'x')	conjunct, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$CYCLE_PATH_CONTAINS'.	computed in Calcite
 $CYCLE_PATH_CONTAINS	2	$CYCLE_PATH_CONTAINS($0, 'x')	NOT, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$CYCLE_PATH_CONTAINS'.	computed in Calcite
 $CYCLE_PATH_CONTAINS	2	$CYCLE_PATH_CONTAINS($0, 'x')	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function '$CYCLE_PATH_CONTAINS'.	computed in Calcite
