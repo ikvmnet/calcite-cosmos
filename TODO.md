@@ -3596,13 +3596,13 @@ across documents* and *A join of a container to itself* is the record.
 - **Selecting a sub-select's array and then its element fails** — *a failure as Calcite's own plan fails; new at build
   427.* Through the README's connection on an EN20261123 emulator, `SELECT * FROM (SELECT c."id", JSON_QUERY(c."DOC",
   '$.tags' RETURNING VARCHAR ARRAY) AS a FROM items AS c) AS v, UNNEST(v.a) AS u(t)` raises `InvalidCastException`,
-  `Flat3List` to `System.Object[]`, in the adapter's plan and in Calcite's own, whatever the elements. The uncollect
-  Calcite's decorrelation merges the traversal into then yields just the columns the statement selects, so it is the
-  plan's root, with no projection above it, and calcite-dotnet reads a root's row as an array where an uncollect's is a
-  list. The same columns named in that order, the `WITH` form, `LEFT JOIN … ON TRUE`, `WITH ORDINALITY`, two arrays, an
-  `ORDER BY` and a `FETCH FIRST` raise alike, and a `UNION ALL` of two raises `IllegalStateException`. Over strings,
-  selecting the element first or leaving the array out answers, as do a condition on the element alone, which keeps the
-  correlate, and every form with decorrelation skipped.
+  `Flat3List` to `System.Object[]`, in the adapter's plan and in Calcite's own, over elements that are strings. The
+  uncollect Calcite's decorrelation merges the traversal into then yields just the columns the statement selects, so it
+  is the plan's root, with no projection above it, and calcite-dotnet reads a root's row as an array where an
+  uncollect's is a list. The same columns named in that order, the `WITH` form, `LEFT JOIN … ON TRUE`, `WITH
+  ORDINALITY`, two arrays, an `ORDER BY` and a `FETCH FIRST` raise alike, and a `UNION ALL` of two raises
+  `IllegalStateException`. Over strings, selecting the element first or leaving the array out answers, as do a condition
+  on the element alone, which keeps the correlate, and every form with decorrelation skipped.
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it with
   no adapter. What closes it: calcite-dotnet reading the root's row as the root yields it, or the adapter binding the
   merged form (*A traversal Calcite's decorrelation merges is computed in process*).
@@ -3629,12 +3629,12 @@ across documents* and *A join of a container to itself* is the record.
   LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY`
   or a `WHERE` on the document, and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`. Other element types part as
   well: beside such a sub-query an `INTEGER ARRAY` holding `[1.5]` fails where Calcite answers 1, and `CAST(u.t AS
-  VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `1e300` prints `1E+300` where Calcite prints its digits. The cause: the
-  request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element type, and an
-  object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1). Calcite's
-  one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged traversal
-  render the element, and every form of it raises over an object where the array is. The fix reads such a column as
-  Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
+  VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `12.345` prints `12.345` where Calcite prints every digit of the double. The
+  cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element
+  type, and an object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1).
+  Calcite's one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged
+  traversal render the element, and every form of it raises over an object where the array is. The fix reads such a
+  column as Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
   collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's
   column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails
   rather than lies"; that change measures what Calcite's column holds over an object, and revises "an object gives a
