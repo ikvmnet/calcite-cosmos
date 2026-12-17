@@ -3623,22 +3623,22 @@ across documents* and *A join of a container to itself* is the record.
   (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess` pins three of these
   requests). Over `{"a":"1"}` where the array is, each that fails so, and the one-field correlates kept in process by a
   condition on the element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) =
-  2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN … ON u.t = '30'`), answer no row where
-  Calcite raises `InvalidCastException`. The one-field correlates Calcite keeps with no condition on the element answer
-  where Calcite raises there too, measured with nothing declared under both targets at builds 420 and 427: `CROSS JOIN
+  2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN … ON u.t = '30'`), answer as though the
+  document had no array where Calcite raises `InvalidCastException`. So do the one-field correlates Calcite keeps with
+  no condition on the element, measured with nothing declared under both targets at builds 420 and 427: `CROSS JOIN
   LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY`
-  or a `WHERE` on the document, which answer no row, and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`, which
-  answers its row with a count of 0. Other element types part as well: beside such a sub-query an `INTEGER ARRAY`
-  holding `[1.5]` fails where Calcite answers 1, and `CAST(u.t AS VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `1e300` prints
-  `1E+300` where Calcite prints its digits. The cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ?
-  c.tags : null)`, which is read to its element type, and an object as a null column (`DESIGN.md`, *A collection column
-  is read to its element type*; Chapter 11.1). Calcite's one-field correlate refused a non-string alike, but its
-  correlate of two fields or more and its merged traversal render the element, and every form of it raises over an
-  object where the array is. The fix reads such a column as Calcite holds the value `JSON_QUERY` returns in process;
-  `CosmosJson.CanRefuse` then answers otherwise for a collection, which moves plans, so it is a change of its own. Under
-  "fail like Calcite" it also changes Chapter 11.1's column, which Calcite answers over a `VARCHAR ARRAY` holding
-  numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails rather than lies"; that change measures what Calcite's column
-  holds over an object, and revises "an object gives a null column" to match.
+  or a `WHERE` on the document, and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`. Other element types part as
+  well: beside such a sub-query an `INTEGER ARRAY` holding `[1.5]` fails where Calcite answers 1, and `CAST(u.t AS
+  VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `1e300` prints `1E+300` where Calcite prints its digits. The cause: the
+  request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element type, and an
+  object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1). Calcite's
+  one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged traversal
+  render the element, and every form of it raises over an object where the array is. The fix reads such a column as
+  Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
+  collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's
+  column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails
+  rather than lies"; that change measures what Calcite's column holds over an object, and revises "an object gives a
+  null column" to match.
 - **An `UNNEST` of `StringToArray` fails through the README's connection** — *small, a failure where a planner a host
   builds answers; older, measured the same at build 420.* Through a connection that decorrelates, as the README's does,
   Calcite's decorrelation moves the array of `UNNEST("StringToArray"(JSON_QUERY(c."DOC", '$.tags'))) AS t` into a
