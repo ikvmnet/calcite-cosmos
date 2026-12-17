@@ -278,7 +278,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// the comparison over it costs nothing to make in process. Not a path whose typed reading can
         /// refuse a value (<see cref="CosmosJson.CanRefuse(org.apache.calcite.rel.type.RelDataType)"/>):
         /// carried, it is read for every row the service sends, where Calcite computes it only where the
-        /// residual reaches it, so it is read through the input it reads instead, the document.
+        /// residual reaches it, so it is read through the input it reads instead, the document. Nor the path a type test
+        /// reads, which its in-process body asks the document for (<see cref="CosmosTypeTestImplementor.IsTest"/>).
         /// </remarks>
         static void CollectPaths(CosmosRexTranslator translator, RexNode node, CosmosProjectSplitRule.ProjectionSplit split)
         {
@@ -302,7 +303,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 return;
             }
 
-            if (node is RexCall call)
+            if (node is RexCall call && CosmosTypeTestImplementor.IsTest(node) == false)
             {
                 var operands = call.getOperands();
                 for (var i = 0; i < operands.size(); i++)

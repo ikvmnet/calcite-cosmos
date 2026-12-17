@@ -2132,6 +2132,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A type test computed in process reads the document, its body asking it what the path holds: neither a projection's
+        /// split nor a projection moved beneath a residual filter hands it a column of its accessor's value.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT \"IS_OBJECT\"(JSON_QUERY(c.\"DOC\", '$.o')) AS \"b\" FROM products AS c")]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"n\" FROM products AS c WHERE INITCAP(c.\"id\") = 'A' OR \"IS_NUMBER\"(JSON_VALUE(c.\"DOC\", '$.o'))")]
+        public void ATypeTestComputedInProcessReadsTheDocument(string sql)
+        {
+            Render(FindCosmos(PlanToAsync(sql))).Should().Be("SELECT VALUE c FROM products c");
+        }
+
+        /// <summary>
         /// The same sub-expression written twice is one column.
         /// </summary>
         /// <remarks>

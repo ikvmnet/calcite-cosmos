@@ -51,6 +51,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             return name is not null && Bodies.ContainsKey(name);
         }
 
+        /// <summary>
+        /// Determines whether an expression is a call of one, which in process reads the document at the path its accessor
+        /// names, and so reads no column that holds the accessor's value.
+        /// </summary>
+        /// <param name="node">The expression.</param>
+        /// <returns><c>true</c> where it is.</returns>
+        public static bool IsTest(RexNode node) => node is RexCall call && Answers(Metadata.CosmosOperatorKey.Of(call.getOperator()));
+
         readonly string _name;
 
         /// <summary>

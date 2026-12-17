@@ -3566,6 +3566,11 @@ applied — IKVM maps Java's `equals` and `hashCode` onto the dictionary's — a
 another type is a column of its own (`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
 `CosmosDifferentialTests.TwoReadingsOfOnePathAnswerWhatCalciteAnswers`).
 
+**A type test is never taken apart.** The in-process body of `IS_DEFINED`, `IS_STRING` and the rest asks
+the document what the path holds, and a column of the accessor's value cannot say. So both rules leave
+the test above over the document, where they had given it the accessor's column and the statement failed
+(`CosmosPlannerTests.ATypeTestComputedInProcessReadsTheDocument`).
+
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
 a projected cast over a path now costs the scalar rather than the row — the case #125 restored
 correctness for and left the bytes of. And because the pushed half is now a `CosmosProject` binding a

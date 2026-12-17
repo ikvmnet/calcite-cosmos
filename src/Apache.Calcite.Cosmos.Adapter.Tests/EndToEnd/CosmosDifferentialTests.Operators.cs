@@ -248,6 +248,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Boxed, null, null, $"SELECT c.\"id\", {Value} = CAST('12.5' AS VARIANT) AS v{From}");
             yield return new(Boxed, null, null, $"SELECT c.\"id\", TYPEOF(CAST(c.\"DOC\" AS VARIANT)) AS v{From}");
             yield return new(Boxed, null, null, $"SELECT c.\"id\", CAST(JSON_VALUE(c.\"DOC\", '$.name') AS VARIANT) AS v{From}");
+
+            const string Tested = "a type test kept in process reads the document";
+            yield return new(Tested, null, null, $"SELECT c.\"id\", \"IS_OBJECT\"(JSON_QUERY(c.\"DOC\", '$.v')) AS v{From}");
+            yield return new(Tested, null, null, $"SELECT c.\"id\", INITCAP(JSON_VALUE(c.\"DOC\", '$.name')) || CAST(\"IS_DEFINED\"(JSON_QUERY(c.\"DOC\", '$.v')) AS VARCHAR) AS v{From}");
+            yield return new(Tested, null, null, $"SELECT JSON_VALUE(c.\"DOC\", '$.g') AS g{From} WHERE INITCAP(JSON_VALUE(c.\"DOC\", '$.name')) = 'Grape' OR \"IS_NUMBER\"(JSON_VALUE(c.\"DOC\", '$.v'))");
         }
 
         /// <summary>
@@ -344,7 +349,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
-        /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, and a text in a box.
+        /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box, and a
+        /// type test.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());
