@@ -203,18 +203,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// Through a connection that decorrelates, as the README's does, Calcite merges each traversal here written <c>AS
         /// u(t)</c> or <c>WITH ORDINALITY</c> with no condition on its element alone into one uncollect with pass-through
-        /// fields, over a projection holding the array, and plans no correlate. In a row of few fields that form yields
-        /// every element: a string or a null itself, and a number, a boolean, an object or an array the text of its Java
-        /// rendering, <c>30</c> as <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where
-        /// the correlate raises; <c>COUNT(*)</c> counts them, and only an object where the array is raises. Its row of seven
-        /// fields or more, here the key, the document, three columns, the array and the element, is a comparable list that
-        /// casts each field it reads, so reading one that is not <c>Comparable</c> raises <c>InvalidCastException</c>: an
-        /// object or an array element where it is read, while a number is still rendered and <c>COUNT(*)</c> answers;
-        /// written <c>WITH ORDINALITY</c>, the row is that wide with two columns. With the third column a <c>VARIANT</c>, as
-        /// a container's partition key column is, <c>SELECT *</c> raises where the column holds a value and answers where it
-        /// is null, and a window raises whatever it holds, since it copies every field, the array among them. A condition on
-        /// the element alone keeps the correlate, which answers, and so does each of these with decorrelation skipped, or
-        /// with two columns. No row names this form and nothing binds it: the binding sees through a correlate alone.
+        /// fields, over a projection holding the array, and plans no correlate. That form yields every element: a string or
+        /// a null itself, and a number, a boolean, an object or an array the text of its Java rendering, <c>30</c> as
+        /// <c>'30'</c>, <c>1e300</c> as <c>'1.0E300'</c> and <c>{"a":1}</c> as <c>'{a=1}'</c>, where the correlate raises.
+        /// <c>SELECT DISTINCT u.t</c> reads the value itself and raises on one that is no string; <c>COUNT(*)</c>
+        /// counts them all; each raises over an object where the array is. It yields the same in a row of seven fields or
+        /// more, here the key, the document, three columns, the array and the element, or written <c>WITH
+        /// ORDINALITY</c> two columns, the ordinal the seventh, each plan checked to pass that many fields through. Such a
+        /// row is a comparable list, which casts no field it reads (CALCITE-8026), but a key of seven fields or more, which
+        /// a grouping builds, casts each to <c>Comparable</c>. With the third column a <c>VARIANT</c>, as a container's
+        /// partition key column is, <c>SELECT *</c>, which reads it, and a window, which copies every field, the array among
+        /// them, answer the rows the correlate answers with decorrelation skipped, whether the column holds a value or null,
+        /// and as many with two columns; a condition on the element alone keeps the correlate. <c>SELECT DISTINCT *</c>
+        /// written <c>WITH ORDINALITY</c> groups every field but the array, seven, so it raises <c>InvalidCastException</c>
+        /// where the column holds a value, merged or over the correlate such a condition keeps, and with decorrelation
+        /// skipped the correlate answers; with two columns it groups six and answers. Where the statement selects just what
+        /// the form yields, a sub-select's array and then the element, the uncollect is the plan's root, and reading its row
+        /// raises <c>InvalidCastException</c>, where the element selected first answers, and the correlate answers both. No
+        /// row names this form and nothing binds it: the binding sees through a correlate alone.
         /// </summary>
         [Fact]
         public void ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement()
@@ -222,7 +228,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             using var connection = MaterialisedTable.Open();
             using var skipping = MaterialisedTable.Open(decorrelate: false);
             foreach (var type in Types)
-                foreach (var projection in new[] { Element, "COUNT(*)" })
+                foreach (var projection in new[] { Element, "COUNT(*)", "DISTINCT " + Element })
                     ShouldBeMerged(Planned(connection, projection, type), $"{projection} over RETURNING {type} ARRAY");
 
             foreach (var type in Types)
@@ -232,6 +238,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                     var table = Document($"{{\"tags\":[{element}]}}");
                     Run(connection, table, Element, type).Should().Equal([yielded], $"u.t over [{element}] as {type}");
                     Run(connection, table, "COUNT(*)", type).Should().Equal([1L], $"COUNT(*) over [{element}] as {type}");
+                    if (element == "null" || element.StartsWith('"'))
+                        Run(connection, table, "DISTINCT " + Element, type).Should().Equal([yielded], $"DISTINCT u.t over [{element}] as {type}");
+                    else
+                        Raised(() => Run(connection, table, "DISTINCT " + Element, type)).Should().BeOfType<InvalidCastException>($"DISTINCT u.t over [{element}] as {type}").Which.Message.Should().Contain("System.String", $"DISTINCT u.t over [{element}] as {type}");
                 }
 
                 var three = Document("{\"tags\":[\"1\",30,null]}");
@@ -250,57 +260,82 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             }
 
             // Rows of seven fields: the key, the document, three columns, the array and the element; with ordinality, two
-            // columns, the array, the element and the ordinal.
+            // columns, the array, the element and the ordinal. Each yields what a narrower row yields.
             foreach (var type in Types)
             {
-                foreach (var element in new[] { "{\"a\":1}", "[1]" })
+                foreach (var (element, yielded) in new[] { ("{\"a\":1}", "{a=1}"), ("[1]", "[1]"), ("30", "30") })
                 {
-                    var narrow = Columns($"{{\"tags\":[{element}]}}", 2);
-                    var wide = Columns($"{{\"tags\":[{element}]}}", 3);
-                    Run(connection, narrow, Element, type).Should().Equal([element == "[1]" ? "[1]" : "{a=1}"], $"u.t over [{element}] as {type} beside two columns");
-                    WideRowRaise(() => Run(connection, wide, Element, type), $"u.t over [{element}] as {type} beside three columns");
-                    Run(connection, wide, "COUNT(*)", type).Should().Equal([1L], $"COUNT(*) over [{element}] as {type} beside three columns");
-                    Run(connection, Columns($"{{\"tags\":[{element}]}}", 1), Element, type, ordinality: true).Should().Equal([element == "[1]" ? "[1]" : "{a=1}"], $"u.t over [{element}] as {type} with ordinality beside one column");
-                    WideRowRaise(() => Run(connection, narrow, Element, type, ordinality: true), $"u.t over [{element}] as {type} with ordinality beside two columns");
+                    var document = $"{{\"tags\":[{element}]}}";
+                    Run(connection, Columns(document, 2), Element, type).Should().Equal([yielded], $"u.t over [{element}] as {type} beside two columns");
+                    Run(connection, Columns(document, 3), Element, type).Should().Equal([yielded], $"u.t over [{element}] as {type} beside three columns");
+                    Run(connection, Columns(document, 3), "COUNT(*)", type).Should().Equal([1L], $"COUNT(*) over [{element}] as {type} beside three columns");
+                    Run(connection, Columns(document, 1), Element, type, ordinality: true).Should().Equal([yielded], $"u.t over [{element}] as {type} with ordinality beside one column");
+                    Run(connection, Columns(document, 2), Element, type, ordinality: true).Should().Equal([yielded], $"u.t over [{element}] as {type} with ordinality beside two columns");
                 }
 
-                Run(connection, Columns("{\"tags\":[30]}", 3), Element, type).Should().Equal(["30"], $"u.t over [30] as {type} beside three columns");
-                ShouldBeMerged(Planned(connection, Element, type, columns: 3), $"u.t over RETURNING {type} ARRAY beside three columns");
+                ShouldBeMerged(Planned(connection, Element, type, columns: 3), $"u.t over RETURNING {type} ARRAY beside three columns", passing: 6);
+                ShouldBeMerged(Planned(connection, Element, type, ordinality: true, columns: 2), $"u.t over RETURNING {type} ARRAY with ordinality beside two columns", passing: 5);
             }
 
-            // The third column a VARIANT, holding a value or null: SELECT * reads it, and a window copies every field.
+            // The third column a VARIANT, holding a value or null: SELECT * reads it, a window copies every field, and
+            // SELECT DISTINCT * written WITH ORDINALITY groups every field but the array, seven, each row's {v} the VARIANT.
             const string Tags = " AS \"x\", UNNEST(JSON_QUERY(\"x\".\"d\", '$.tags' RETURNING VARCHAR ARRAY)) AS \"u\"(\"t\")";
-            (string Name, string Sql, int Rows)[] statements =
+            const string Numbered = " AS \"x\", UNNEST(JSON_QUERY(\"x\".\"d\", '$.tags' RETURNING VARCHAR ARRAY)) WITH ORDINALITY AS \"u\"(\"t\", \"o\")";
+            const string Row = "0, {\"tags\":[\"x\",\"y\"]}, w, w, {v}, ";
+            (string Name, string Sql, string[] Rows)[] statements =
             [
-                ("SELECT *", "SELECT * FROM \"{0}\"" + Tags, 2),
-                ("ROW_NUMBER()", "SELECT \"x\".\"k\", \"u\".\"t\", ROW_NUMBER() OVER (PARTITION BY \"x\".\"k\" ORDER BY \"u\".\"t\") FROM \"{0}\"" + Tags, 2),
-                ("COUNT(*) OVER ()", "SELECT \"u\".\"t\", COUNT(*) OVER () FROM \"{0}\"" + Tags, 2),
-                ("SELECT * WHERE u.t = 'x'", "SELECT * FROM \"{0}\"" + Tags + " WHERE \"u\".\"t\" = 'x'", 1),
+                ("SELECT *", "SELECT * FROM \"{0}\"" + Tags, [Row + "x", Row + "y"]),
+                ("ROW_NUMBER()", "SELECT \"x\".\"k\", \"u\".\"t\", ROW_NUMBER() OVER (PARTITION BY \"x\".\"k\" ORDER BY \"u\".\"t\") FROM \"{0}\"" + Tags, ["0, x, 1", "0, y, 2"]),
+                ("COUNT(*) OVER ()", "SELECT \"u\".\"t\", COUNT(*) OVER () FROM \"{0}\"" + Tags, ["x, 2", "y, 2"]),
+                ("SELECT * WHERE u.t = 'x'", "SELECT * FROM \"{0}\"" + Tags + " WHERE \"u\".\"t\" = 'x'", [Row + "x"]),
+                ("SELECT DISTINCT * WITH ORDINALITY", "SELECT DISTINCT * FROM \"{0}\"" + Numbered, [Row + "x, 1", Row + "y, 2"]),
+                ("SELECT DISTINCT * WITH ORDINALITY WHERE u.t = 'x'", "SELECT DISTINCT * FROM \"{0}\"" + Numbered + " WHERE \"u\".\"t\" = 'x'", [Row + "x, 1"]),
             ];
 
             foreach (var value in new[] { "\"s\"", "7", null })
             {
                 foreach (var (name, sql, rows) in statements)
                 {
+                    var what = $"{name} beside a VARIANT holding {value ?? "null"}";
+                    var expected = rows.Select(r => r.Replace("{v}", value?.Trim('"') ?? "null", StringComparison.Ordinal)).ToList();
                     var kept = name.EndsWith("= 'x'", StringComparison.Ordinal);
                     var wide = string.Format(CultureInfo.InvariantCulture, sql, Variant(value, 2).AddTo(connection));
                     var plan = MaterialisedTable.Explain(connection, wide);
                     if (kept)
-                        ShouldBeTheCorrelate(plan, $"{name} beside a VARIANT holding {value ?? "null"}");
+                        ShouldBeTheCorrelate(plan, what);
                     else
-                        ShouldBeMerged(plan, $"{name} beside a VARIANT holding {value ?? "null"}");
-
-                    if (kept || (name == "SELECT *" && value is null))
-                        Rows(connection, wide).Should().HaveCount(rows, $"{name} beside a VARIANT holding {value ?? "null"}");
-                    else
-                        WideRowRaise(() => Rows(connection, wide), $"{name} beside a VARIANT holding {value ?? "null"}");
+                        ShouldBeMerged(plan, what, passing: 6);
 
                     var correlated = string.Format(CultureInfo.InvariantCulture, sql, Variant(value, 2).AddTo(skipping));
-                    ShouldBeTheCorrelate(MaterialisedTable.Explain(skipping, correlated), $"{name} beside a VARIANT holding {value ?? "null"}, not decorrelated");
-                    Rows(skipping, correlated).Should().HaveCount(rows, $"{name} beside a VARIANT holding {value ?? "null"}, not decorrelated");
+                    ShouldBeTheCorrelate(MaterialisedTable.Explain(skipping, correlated), $"{what}, not decorrelated");
+                    var answered = Rows(skipping, correlated);
+                    answered.Should().Equal(expected, $"{what}, not decorrelated");
 
-                    Rows(connection, string.Format(CultureInfo.InvariantCulture, sql, Variant(value, 1).AddTo(connection))).Should().HaveCount(rows, $"{name} beside a VARIANT holding {value ?? "null"} and one column");
+                    // Grouping seven fields builds a key that casts each to Comparable, which a VARIANT holding a value is not.
+                    if (name.StartsWith("SELECT DISTINCT", StringComparison.Ordinal) && value is not null)
+                        Raised(() => Rows(connection, wide)).Should().BeOfType<InvalidCastException>(what).Which.Message.Should().Contain("IComparable", what);
+                    else
+                        Rows(connection, wide).Should().Equal(answered, what);
+
+                    Rows(connection, string.Format(CultureInfo.InvariantCulture, sql, Variant(value, 1).AddTo(connection))).Should().HaveCount(rows.Length, $"{what} and one column");
                 }
+            }
+
+            // The uncollect the plan's root: a sub-select's columns, its array the last, and then the element.
+            const string Narrowed = " FROM (SELECT \"k\", JSON_QUERY(\"d\", '$.tags' RETURNING VARCHAR ARRAY) AS \"a\" FROM \"{0}\") AS \"x\", UNNEST(\"x\".\"a\") AS \"u\"(\"t\")";
+            foreach (var (selected, rows) in new[] { ("*", new[] { "0, [x, y], x", "0, [x, y], y" }), ("\"u\".\"t\", \"x\".*", ["x, 0, [x, y]", "y, 0, [x, y]"]) })
+            {
+                var what = $"SELECT {selected} over a sub-select's array";
+                var merged = string.Format(CultureInfo.InvariantCulture, $"SELECT {selected}{Narrowed}", Document("{\"tags\":[\"x\",\"y\"]}").AddTo(connection));
+                ShouldBeMerged(MaterialisedTable.Explain(connection, merged), what, passing: 2);
+                if (selected == "*")
+                    Raised(() => Rows(connection, merged)).Should().BeOfType<InvalidCastException>(what).Which.Message.Should().Contain("Object[]", what);
+                else
+                    Rows(connection, merged).Should().Equal(rows, what);
+
+                var correlated = string.Format(CultureInfo.InvariantCulture, $"SELECT {selected}{Narrowed}", Document("{\"tags\":[\"x\",\"y\"]}").AddTo(skipping));
+                ShouldBeTheCorrelate(MaterialisedTable.Explain(skipping, correlated), $"{what}, not decorrelated");
+                Rows(skipping, correlated).Should().Equal(rows, $"{what}, not decorrelated");
             }
         }
 
@@ -346,27 +381,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         }
 
         /// <summary>
-        /// Holds a plan to the form Calcite's decorrelation merges a traversal into: an uncollect with pass-through fields, and
-        /// no correlate.
+        /// Holds a plan to the form Calcite's decorrelation merges a traversal into: an uncollect with pass-through fields,
+        /// and no correlate; given <paramref name="passing"/>, the uncollect passes that many fields through, the array the
+        /// last, so its row holds them, the element and any ordinal.
         /// </summary>
-        static void ShouldBeMerged(string plan, string what) =>
+        static void ShouldBeMerged(string plan, string what, int passing = 0)
+        {
             plan.Should().Contain("ClrCursorUncollect(passthrough", $"{what} plans a merged uncollect: {plan}").And.NotContain("ClrCursorCorrelate", $"{what} plans no correlate: {plan}");
+            if (passing > 0)
+                plan.Should().Contain($"ClrCursorUncollect(passthrough=[{{{string.Join(", ", Enumerable.Range(0, passing))}}}]", $"{what} passes {passing} fields through: {plan}");
+        }
 
-        /// <summary>Holds an action to the merged form's wide row's raise: an <c>InvalidCastException</c> casting a field to <c>Comparable</c>.</summary>
-        static void WideRowRaise(Action action, string what) =>
-            Raised(action).Should().BeOfType<InvalidCastException>(what).Which.Message.Should().Contain("IComparable", what);
-
-        /// <summary>The rows a statement answers, each its values in column order, <c>null</c> for SQL null; a statement that fails throws.</summary>
-        static List<object?[]> Rows(DbConnection connection, string sql)
+        /// <summary>
+        /// The rows a statement answers, each its values as text in column order, <c>null</c> for SQL null and an array its
+        /// elements in brackets, in ordinal order; a statement that fails throws.
+        /// </summary>
+        static List<string> Rows(DbConnection connection, string sql)
         {
             using var command = connection.CreateCommand();
             command.CommandText = sql;
-            var rows = new List<object?[]>();
+            var rows = new List<string>();
             using var reader = command.ExecuteReader();
             while (reader.Read())
-                rows.Add(Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? null : reader.GetValue(i)).ToArray());
+                rows.Add(string.Join(", ", Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? "null" : Text(reader.GetValue(i)))));
 
-            return rows;
+            return [.. rows.Order(StringComparer.Ordinal)];
+
+            static string? Text(object value) => value is object?[] elements ? $"[{string.Join(", ", elements)}]" : Convert.ToString(value, CultureInfo.InvariantCulture);
         }
 
         /// <summary>
