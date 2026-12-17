@@ -870,12 +870,12 @@ it does not take. What it owes:
   doubles with each operand, so every type at ten operands takes hours, and Calcite's simplifier overflows the stack,
   which ends the process, over a text literal compared with two numbers or more, as `DECODE('x', 1, 2, 3, 4, 5) = 5`
   does with no adapter in it.
-- **Calls of 111 operators.** 30 take no operand count from 0 to 10 that the probe tries: `IN`, `NOT IN` and the
+- **Calls of 109 operators.** 30 take no operand count from 0 to 10 that the probe tries: `IN`, `NOT IN` and the
   twelve quantified comparisons, which Calcite builds over a subquery or a list, `TABLE`, `VALUES`, `ESCAPE`, `CALL`,
   `NEW`, `NEXT_VALUE`, `CURRENT_VALUE`, the five pattern operators, the two polygon constructors, whose counts start
   past 10, and Druid's `IN` and `NOT IN`. 10 state no operand families and no profile builds them: `DOT`, `COLON`,
   `$SLICE`, `$SCALAR_QUERY`, the three query constructors, SQL Server's `CONVERT`, `Reinterpret` and
-  `MAP_FROM_ENTRIES`. 66 refuse every profile over the row's values: the six set operators, which Calcite builds as no
+  `MAP_FROM_ENTRIES`. 64 refuse every profile over the row's values: the six set operators, which Calcite builds as no
   Rex call; the six multiset operators, `MEMBER OF`, the two `SUBMULTISET OF`s and `$ELEMENT_SLICE`, over a multiset;
   the seven period predicates, `OVERLAPS`, `CONTAINS`, `PRECEDES`, `SUCCEEDS`, their `IMMEDIATELY` forms and `EQUALS`,
   over a period; the twelve grouping and table functions of `TUMBLE`, `HOP` and `SESSION`; BigQuery's thirteen datetime
@@ -883,8 +883,8 @@ it does not take. What it owes:
   `DATETIME_SUB`, the four `_TRUNC`s and `FORMAT_TIMESTAMP`, over an interval, a time unit or a timestamp with a local
   time zone; the eight that take a time unit, `TIMESTAMPADD`, `TIMESTAMPDIFF`, `DATEADD`, `DATEDIFF`, `DATE_DIFF`,
   `TIME_DIFF`, `DATETIME_DIFF` and `TIMESTAMP_DIFF`; `MAP_CONTAINS_KEY`, over a map; `CODE_POINTS_TO_BYTES` and
-  `CODE_POINTS_TO_STRING`, over an integer array; `M2X`, over a measure; and six aggregates that type over none of the
-  row's fields, `PERCENTILE_CONT`, `PERCENTILE_DISC`, `FUSION`, `INTERSECTION`, `AGGREGATE` and `LITERAL_AGG`. 5 need an
+  `CODE_POINTS_TO_STRING`, over an integer array; `M2X`, over a measure; and four aggregates that type over none of the
+  row's fields, `PERCENTILE_CONT`, `PERCENTILE_DISC`, `AGGREGATE` and `LITERAL_AGG`. 5 need an
   operand of a family the probe holds no value of, an interval (the datetime `+`, `INTERVAL`) or a map (`MAP_ENTRIES`,
   `MAP_KEYS`, `MAP_VALUES`). The intervals, time units, periods, local-time-zone timestamps, integer arrays, maps and
   multisets are the profiles the pull request that builds every profile adds; an operator whose convertlet never hands
