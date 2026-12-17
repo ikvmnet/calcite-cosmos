@@ -3574,17 +3574,20 @@ across documents* and *A join of a container to itself* is the record.
   traversal does. Measured through the README's connection on an EN20261123 emulator beside Calcite's own plan, over
   containers declared and not where a document holds a partition key value. Both plans raise over `SELECT DISTINCT *` of
   a traversal written `WITH ORDINALITY`, also one written `LEFT JOIN … ON TRUE` or under `WHERE u.t = '1'`, which keeps
-  the correlate, and over `SELECT DISTINCT *` of the traversals of two arrays: the array Calcite's decorrelation puts
-  beside the row leaves the grouping seven fields of eight or more, and with decorrelation skipped each answers.
-  Decorrelated or not, both raise over an aggregate grouped by seven keys, the partition key's column or
-  `JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)` among them, with a traversal or without, and over an
-  `INTERSECT` of seven such columns planned as a grouping; an aggregate by six answers. A join on the partition key's
-  column raises too, a merge join, which sorts on it, whatever the number of its keys, and a hash join on seven. The two
-  plans part over declared paths: a `GROUP BY` of seven keys sent to the service answers where Calcite raises, and an
-  `INTERSECT` whose sides the service groups raises where Calcite groups nothing and answers.
-  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the
-  `DISTINCT` with no adapter, merged and over the correlate a condition on the element keeps. What closes it: a fix to
-  the key in Calcite or calcite-dotnet, which that test then shows; for the `DISTINCT` of the merged form alone, also
+  the correlate, and over `SELECT DISTINCT *` of the traversals of two arrays, or of one where the partition key has two
+  paths or more: the array Calcite's decorrelation puts beside the row leaves the grouping seven fields or more but not
+  the whole row, and with decorrelation skipped each answers. Decorrelated or not, both raise over an aggregate grouped
+  by seven keys, the partition key's column or `JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)` among them, with
+  a traversal or without, and over an `INTERSECT` of seven such columns planned as a grouping; an aggregate by six
+  answers, as does one over the container alone whose keys hold `id` and every partition key column, whose grouping
+  Calcite drops. A join on the partition key's column raises too, a merge join, which sorts on it, whatever the number
+  of its keys, and a hash join on seven. The two plans can part. Over declared paths a `GROUP BY` of seven keys sent to
+  the service answers where Calcite raises, and an `INTERSECT` whose sides the service groups raises where Calcite
+  groups nothing and answers. Over containers of thirty documents with nothing declared, an `INTERSECT` with a side the
+  adapter sends as a traversal, as one under `WHERE u.t = '1'`, groups nothing and answers where Calcite groups and
+  raises. `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures
+  the `DISTINCT` with no adapter, merged and over the correlate a condition on the element keeps. What closes it: a fix
+  to the key in Calcite or calcite-dotnet, which that test then shows; for the `DISTINCT` of the merged form alone, also
   the adapter binding that form (the entry above). Binding would answer where Calcite's merged plan fails, so whether
   "fail like Calcite" holds the adapter to this failure is decided with the binding, not assumed.
 - **Selecting a sub-select's array and then its element fails** — *a failure as Calcite's own plan fails; new at build
