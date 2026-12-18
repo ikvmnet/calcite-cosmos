@@ -2797,6 +2797,12 @@ across documents* and *A join of a container to itself* is the record.
   targets; selected alone, the item reads `"bikes"` in a box where Calcite's reads `'bikes'`. The proper fix is the
   read-back's, as above: read a `VARIANT` member selected through its path unboxed, as Calcite's `ITEM` holds it, or
   refuse that column until a row measures how Calcite's value reads back.
+- **The partition key's column rounds half up where it is cast** — *small, soundness; on `main`.* The reader boxes a key
+  holding a fraction with `HALF_UP` (`CosmosJson.GetVariant`), where every box Calcite makes rounds as its type system
+  does, toward zero, so `CAST(c."$.category" AS BIGINT)` over a stored 2.5 is 3 where a box Calcite made of 2.5 casts to
+  2. A box selected is made in process wherever the reader would read it back in another type
+  (`CosmosJson.ReadsBackInItsOwnBox`), so this is the key's column alone. The proper fix is the read-back's: make the box
+  with the type system's rounding mode.
 
 ---
 

@@ -64,6 +64,7 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **`ARRAY_SLICE`** | In process (Chapter 11.3). *A correctness choice: where the window does not lie within the array, Calcite answers an empty array and the service the part of the window that does.* |
 | **A remainder compared** (`MOD(n, 3) = 1`, `n % 3 = 1`) | In process, with at most the property's presence sent; a remainder selected is sent (Chapter 8.8). *A correctness choice: Calcite fails over a zero divisor, where the service drops the row, or keeps it beneath a `NOT`, and Azure takes the remainder of a number past 2^53 as a double's.* |
 | **A number's cast to text, or a text's to `VARIANT`, selected** | In process (Chapter 8.8). *A correctness choice: the service has the stored value, not its text.* |
+| **A number's cast to `VARIANT` selected, but a `BIGINT`'s** | In process (Chapter 8.8). *A correctness choice: Calcite's box holds the number's type, and the service's answer is read back as a `BIGINT` or a `DOUBLE`.* |
 | **`JSON_VALUE` or `JSON_QUERY` over `id`, over another column read as a string, or over an array's element** | In process (Chapter 8.8). *A correctness choice: Calcite parses the text as a document, where the service has the value.* |
 | **Spark's `REVERSE`** | In process (Appendix B). *Not done: it reverses an array too, and no run has measured it.* |
 | **Many library functions** | In process where Cosmos has no counterpart; some have one and are not mapped yet (Appendix B). |

@@ -3030,6 +3030,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 if (_guardNestedAccessors && (IsUndeclaredRendering(Operand(call, 0)) || _paths.IsDocument(Operand(call, 0))))
                     throw new CosmosTranslationException("A VARIANT box over a reading as text holds the text, where the service would send the value.");
 
+                // Selected, the box is the operand's type, and the column is read back in the box of its JSON kind: a whole
+                // number as a BIGINT, any other number as a DOUBLE, so an INTEGER, a DOUBLE or a DECIMAL box comes back as
+                // another, which no other box equals.
+                if (_guardNestedAccessors && Client.CosmosJson.ReadsBackInItsOwnBox(Operand(call, 0).getType()) == false)
+                    throw new CosmosTranslationException("A VARIANT box of a value of this type is read back in the box of its JSON kind, which is another type.");
+
                 Write(builder, Operand(call, 0));
                 return;
             }

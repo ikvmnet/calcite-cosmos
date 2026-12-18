@@ -2132,6 +2132,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// So is a selected box of a number that is no <c>BIGINT</c>: the column comes back in the box of its JSON kind, a
+        /// whole number a <c>BIGINT</c> and any other a <c>DOUBLE</c>, which equals no box of the number's own type.
+        /// </summary>
+        [Theory]
+        [InlineData("CAST(5 AS VARIANT)")]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) AS VARIANT)")]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.x' RETURNING DOUBLE) AS VARIANT)")]
+        public void ABoxOfANumberIsMadeInProcess(string box)
+        {
+            Plan(PlanToAsync($"SELECT {box} AS \"v\" FROM products AS c")).Should().StartWith("ClrCursorProject(v=[CAST(");
+        }
+
+        /// <summary>
         /// A type test computed in process reads the document, its body asking it what the path holds: neither a projection's
         /// split nor a projection moved beneath a residual filter hands it a column of its accessor's value.
         /// </summary>
