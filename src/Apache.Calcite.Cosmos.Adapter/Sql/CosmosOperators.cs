@@ -358,9 +358,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 ? SqlOperandCountRanges.from(min)
                 : SqlOperandCountRanges.between(min, max);
 
+            // Nullable, since each is undefined where it cannot convert what it is given, StringToArray('nope') among them,
+            // which reads back as null: declared NOT NULL, CARDINALITY over one computed in process read 0 there.
             return SqlBasicFunction.create(
                 name,
-                ReturnTypes.@explicit(SqlTypeName.ANY),
+                ReturnTypes.@explicit(SqlTypeName.ANY).andThen(SqlTypeTransforms.FORCE_NULLABLE),
                 OperandTypes.variadic(range),
                 SqlFunctionCategory.SYSTEM);
         }

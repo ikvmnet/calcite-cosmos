@@ -145,6 +145,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Parsing, null, null, $"SELECT c.\"id\"{From} WHERE {Parsed} IS NOT NULL", Stated: ["(\"o1\")", "(\"o2\")"]);
             yield return new(Parsing, null, null, $"SELECT c.\"id\"{From} WHERE {Parsed} IS NULL", Stated: ["(\"o3\")", "(\"o4\")", "(\"o5\")"]);
             yield return new(Parsing, null, null, $"SELECT c.\"id\", {Parsed} AS v{From}", Stated: ["(\"o1\", (\"x\", \"y\"))", "(\"o2\", ())", "(\"o3\", null)", "(\"o4\", null)", "(\"o5\", null)"]);
+            yield return new(Parsing, null, null, $"SELECT c.\"id\", CARDINALITY({Parsed}) AS v{From}", Stated: ["(\"o1\", 2)", "(\"o2\", 0)", "(\"o3\", null)", "(\"o4\", null)", "(\"o5\", null)"]);
 
             const string Windows = "ARRAY_SLICE answers an empty array over a window that does not lie within the array";
             foreach (var window in new[] { "0, 1", "0, 2", "1, 2", "2, 2" })
