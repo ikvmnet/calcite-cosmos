@@ -23,8 +23,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus.ProviderShaped
     /// twelve become twenty parameters, Calcite's threshold for planning an <c>IN</c> as a join.
     /// </para>
     /// <para>
-    /// <b>What it records today.</b> The graph admits no condition comparing with a cast parameter, and weakens those over the
-    /// view's columns; it reads no accessor under a strict path. The census records the gap, and the timing what these statements' first plans pay.
+    /// <b>What it records today.</b> The graph admits no condition comparing with a cast parameter, and weakens those over
+    /// the view's columns; it reads no accessor under a strict path. The census records the gap, and the timing what these
+    /// statements' first plans pay.
     /// </para>
     /// </remarks>
     internal static class ProviderStatements

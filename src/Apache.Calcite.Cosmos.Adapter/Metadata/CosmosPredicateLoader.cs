@@ -91,8 +91,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// The name a call of an operator is read by: its key (<see cref="CosmosOperatorKey.Of"/>), so that rows measured of
         /// one operator answer for it and for no other sharing its name. The concatenations are three keys of one name:
         /// MySQL's and BigQuery's <c>CONCAT</c>, null over a null, and PostgreSQL's and SQL Server's and Oracle's
-        /// two-argument one, which read a null as the empty string, the last null over two, each answered by rows of its own; checked arithmetic is
-        /// no plain operator, and a host's function named like a built-in is neither.
+        /// two-argument one, which read a null as the empty string, the last null over two, each answered by rows of its
+        /// own; checked arithmetic is no plain operator, and a host's function named like a built-in is neither.
         /// </summary>
         internal static string NameOf(SqlOperator op) => CosmosOperatorKey.Of(op);
 
@@ -692,11 +692,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// not read.
             /// </summary>
             /// <remarks>
-            /// Named by its operator's key (<see cref="NameOf"/>), so that what the theory knows of a function is what it knows of that operator. A
-            /// <c>TRIM</c>'s flag is spelled into the name, <c>TRIM BOTH</c>; a <c>CASE</c> is read as its conditions and its
-            /// arms (<see cref="SqlValue.Case"/>), whose characters are its arms'. A cast is read only from text to text, a
-            /// conversion being a function of its own. Read <paramref name="partial"/>ly, an operand that is no value is left
-            /// out rather than the call, and a <c>CASE</c> missing one is the call of its arms read.
+            /// Named by its operator's key (<see cref="NameOf"/>), so that what the theory knows of a function is what it
+            /// knows of that operator. A <c>TRIM</c>'s flag is spelled into the name, <c>TRIM BOTH</c>; a <c>CASE</c> is
+            /// read as its conditions and its arms (<see cref="SqlValue.Case"/>), whose characters are its arms'. A cast is
+            /// read only from text to text, a conversion being a function of its own. Read <paramref name="partial"/>ly, an
+            /// operand that is no value is left out rather than the call, and a <c>CASE</c> missing one is the call of its
+            /// arms read.
             /// </remarks>
             SqlValue? Computed(RexCall call, bool partial = false)
             {

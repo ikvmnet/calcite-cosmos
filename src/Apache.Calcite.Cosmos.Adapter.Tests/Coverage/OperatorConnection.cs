@@ -33,8 +33,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// The shape a connection delivers each of the probe's calls as (<c>DESIGN.md</c>, <i>An operator is known by what it
     /// is</i>): the call written as SQL over the probe's row, read off a Cosmos table as a model's view reads a document,
     /// then converted and planned by a real connection, with each function library its operator comes from, a conformance
-    /// that checks arithmetic for a checked operator, Calcite's geography functions and the adapter's own; what conversion wrote is read off <c>Hook.CONVERTED</c>, and what planning
-    /// chose off the nodes Volcano chose (<see cref="ChosenNodes"/>). The statement is explained, never run.
+    /// that checks arithmetic for a checked operator, Calcite's geography functions and the adapter's own; what
+    /// conversion wrote is read off <c>Hook.CONVERTED</c>, and what planning chose off the nodes Volcano chose
+    /// (<see cref="ChosenNodes"/>). The statement is explained, never run.
     /// </summary>
     /// <remarks>
     /// <para>

@@ -2761,25 +2761,23 @@ across documents* and *A join of a container to itself* is the record.
 - **A column that fails the statement over a row Calcite never computes it for** — *small, a failure where Calcite
   answers; found beside the fix above, and not yet fixed.* `CosmosProjectSplitRule` pushes the sub-expressions of a
   projection it cannot push whole, and each is computed and read for every row the service sends. Calcite computes a
-  `CASE` branch only where its condition holds, so
-  `CASE WHEN LOWER(JSON_VALUE(c."DOC", '$.e')) = 'x' THEN JSON_VALUE(c."DOC", '$.w' RETURNING BIGINT) END`
-  sends `(IS_NUMBER(c.w) ? c.w : null)` as a column, planned on 2026-10-20, and a 1E+19 at `w` would fail
-  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands are the same question,
-  and so is a call the service fails over: a remainder beneath `CASE WHEN m <> 0` over a stored zero, whose column is no
-  number, and `SQRT(n)` beneath `CASE WHEN n >= 0`, each a 400 on the emulator. Two more shapes compute such a call for
-  rows Calcite does not: `MAX(CASE WHEN n >= 0 THEN SQRT(n) END)`, which Calcite plans as `MAX(SQRT(n)) FILTER (WHERE
-  n >= 0)`, as it does an aggregate over a `CASE` with no other arm, so the call is sent bare; and
-  `SELECT SQRT(n) … WHERE INITCAP(g) = 'A'`, whose projection is sent beneath a filter kept in process and computed for the
-  rows the filter drops. A `CASE` the service is sent whole guards its arms on both emulators
-  (`CosmosDifferentialTests.AnOperatorOfASharedNameOrKindAnswersAsItself` asks one), and Azure's is owed a measurement.
-  The fix is the one above:
-  such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering graph's switch
-  (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS` holds that it is
-  never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once value positions
-  are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the set-aside cells the
-  strata use, and nothing added in C#; its gates are the statement and a document in the differential, recorded as a
-  divergence the day value positions open, source A sampling a branch's false condition beside a refusing reading, and
-  C6 running projections.
+  `CASE` branch only where its condition holds, so `CASE WHEN LOWER(JSON_VALUE(c."DOC", '$.e')) = 'x' THEN
+  JSON_VALUE(c."DOC", '$.w' RETURNING BIGINT) END` sends `(IS_NUMBER(c.w) ? c.w : null)` as a column, planned on
+  2026-10-20, and a 1E+19 at `w` would fail the statement where the condition is false and Calcite answers null.
+  `COALESCE`'s later operands are the same question, and so is a call the service fails over: a remainder beneath `CASE
+  WHEN m <> 0` over a stored zero, whose column is no number, and `SQRT(n)` beneath `CASE WHEN n >= 0`, each a 400 on
+  the emulator. Two more shapes compute such a call for rows Calcite does not: `MAX(CASE WHEN n >= 0 THEN SQRT(n) END)`,
+  which Calcite plans as `MAX(SQRT(n)) FILTER (WHERE n >= 0)`, as it does an aggregate over a `CASE` with no other arm,
+  so the call is sent bare; and `SELECT SQRT(n) … WHERE INITCAP(g) = 'A'`, whose projection is sent beneath a filter
+  kept in process and computed for the rows the filter drops. A `CASE` the service is sent whole guards its arms on both
+  emulators (`CosmosDifferentialTests.AnOperatorOfASharedNameOrKindAnswersAsItself` asks one), and Azure's is owed a
+  measurement. The fix is the one above: such a fragment, where a branch guards it and its reading can refuse, is not
+  pushed. The rendering graph's switch (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone,
+  `NoProjectionReachesS` holds that it is never asked of a projected expression, and the loader reads `CASE` as opaque.
+  Stage 3 owns it: once value positions are in the IR, a branch's fragment is read beneath its condition and
+  failure-free off it, with the set-aside cells the strata use, and nothing added in C#; its gates are the statement and
+  a document in the differential, recorded as a divergence the day value positions open, source A sampling a branch's
+  false condition beside a refusing reading, and C6 running projections.
 - **A selected `JSON_QUERY … RETURNING VARIANT ARRAY` is read back with its elements boxed** — *small, soundness; on
   `main`.* Calcite's `JSON_QUERY` holds each element of a `VARIANT ARRAY` in no box, and the reader returns a selected
   column of one with each element in a `VARIANT` box (`CosmosJson`'s collection reading). So where a plan selects the
@@ -4288,8 +4286,8 @@ across documents* and *A join of a container to itself* is the record.
   back, which the printer's round trip then holds.
 - **No function row names `ABS`, `CEIL`, `FLOOR` or `SIGN`** — *small, a measurement; run 1 measured the rows as they
   stood.* `CEIL` and `FLOOR` are opaque to S, and a conjunct holding one is the translator's whole; `ABS` and `SIGN` are
-  places S reads and declines, no row naming them. Each is a function row, Calcite's
-  measured here and the service's on each target.
+  places S reads and declines, no row naming them. Each is a function row, Calcite's measured here and the service's on
+  each target.
 - **A raw column against a text is overridden by name under the emulator rule** — *small.* The owner overrode 3 real
   pushes under `Emulator` of a raw column against a text by name under the emulator rule (2026-11-03): a *stopgap*. The
   shape is a pair since 3B, a raw value read through a column being of the column's type (DESIGN.md, *A raw value read

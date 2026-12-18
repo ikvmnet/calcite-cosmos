@@ -559,11 +559,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A remainder compared is computed in process under both targets, against a literal or a parameter, by a zero
-        /// divisor and over a <c>BIGINT</c> divisor, whose type the remainder takes, as the rows measured for the service's <c>%</c> say: they part from Calcite over
-        /// a number, and no key of a number has a magnitude yet, so the plan proves no form of one and sends only the path's
-        /// presence, which Calcite's null over an absent path implies. Selected, a remainder is still written as the
-        /// service's <c>%</c>, as every arithmetic operator in a column is until the column's own reading decides it
-        /// (<c>TODO.md</c>).
+        /// divisor and over a <c>BIGINT</c> divisor, whose type the remainder takes, as the rows measured for the service's
+        /// <c>%</c> say: they part from Calcite over a number, and no key of a number has a magnitude yet, so the plan
+        /// proves no form of one and sends only the path's presence, which Calcite's null over an absent path implies.
+        /// Selected, a remainder is still written as the service's <c>%</c>, as every arithmetic operator in a column is
+        /// until the column's own reading decides it (<c>TODO.md</c>).
         /// </summary>
         [Fact]
         public void ARemainderComparedIsComputedInProcessByTheRowsMeasuredForPercent()

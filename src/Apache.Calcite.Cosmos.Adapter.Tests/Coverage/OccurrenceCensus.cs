@@ -500,8 +500,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// The provider corpus's gap: how many of its filters' conditions compare with a parameter, every one of which the
-        /// provider casts, how many of those the rendering graph sent or was asked to admit, and how many it weakened, read off
-        /// the occurrences' reasons and decisions; a condition the planner added beside them, a weakening's presence test among them, holds none.
+        /// provider casts, how many of those the rendering graph sent or was asked to admit, and how many it weakened, read
+        /// off the occurrences' reasons and decisions; a condition the planner added beside them, a weakening's presence
+        /// test among them, holds none.
         /// </summary>
         public static string Gap(IEnumerable<Occurrence> occurrences)
         {

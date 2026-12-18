@@ -32,12 +32,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// numbers, the boolean and the datetimes typed, an array of strings, a geometry, the binaries, a UUID, a variant, an
     /// untyped value, an opaque one and the null type, and the document itself. The first operand of each family is the
     /// family's first field and the later ones literals of the family, each place's its own, so that a call reads a row; a
-    /// second profile reads a field for every operand; and where the checker states no families, profiles of one type each are tried in a fixed
-    /// order, each read both ways. The first profile <c>makeCall</c> accepts and the checker admits is the arity's sample.
-    /// <see cref="Calls"/> builds each profile over other readings of a field too: its accessor, the accessor's text cast to
-    /// its type as a provider writes it, and with no row, a literal and a parameter, bare or cast; it varies each operand
-    /// over every type its family accepts, one operand at a time, and puts each literal the loader reads apart (<see cref="Classes"/>) where an
-    /// approximate number stands. A cast is built as Calcite builds one, with its target type.
+    /// second profile reads a field for every operand; and where the checker states no families, profiles of one type each
+    /// are tried in a fixed order, each read both ways. The first profile <c>makeCall</c> accepts and the checker admits is
+    /// the arity's sample. <see cref="Calls"/> builds each profile over other readings of a field too: its accessor, the
+    /// accessor's text cast to its type as a provider writes it, and with no row, a literal and a parameter, bare or cast;
+    /// it varies each operand over every type its family accepts, one operand at a time, and puts each literal the loader
+    /// reads apart (<see cref="Classes"/>) where an approximate number stands. A cast is built as Calcite builds one, with
+    /// its target type.
     /// </para>
     /// <para>
     /// <b>What it cannot build</b> it says, with the reason: an operand of a family the row holds no value of (an interval,

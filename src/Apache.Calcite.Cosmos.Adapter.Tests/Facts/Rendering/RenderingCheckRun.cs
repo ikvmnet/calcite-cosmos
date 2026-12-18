@@ -258,8 +258,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var recorder = new RenderingRecorder();
             var queries = new List<(string? Where, int From, int To)>();
 
-            // The census and the count of registered expressions ride this pass (DESIGN.md, Differential testing): the occurrence capture armed while the
-            // statement plans, and for a corpus statement its planner's registrations counted.
+            // The census and the count of registered expressions ride this pass (DESIGN.md, Differential testing): the
+            // occurrence capture armed while the statement plans, and for a corpus statement its planner's registrations
+            // counted.
             var heard = new OccurrenceRecorder();
             var counter = input.Input == "corpus" ? new RegisteredExpressionCounter() : null;
             var (source, index) = input.Input == "partitions" ? ("c", int.Parse(input.Name, System.Globalization.CultureInfo.InvariantCulture)) : ("a", -1);

@@ -65,10 +65,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
         static readonly JsonClassMap Upper = new(HighBand, NonAsciiBand);
 
         /// <summary>
-        /// The functions, by the key the loader reads a call of each by (an operator's, or a trim's with its flag): the operands its value draws characters from,
-        /// by the loader's ordinals, <see cref="FunctionKey.Every"/> where it draws from each alike, as a function row names
-        /// every operand; and the rows of what it makes of each one's beyond keeping every class (<see cref="JsonClassMap"/>).
-        /// The root's data, assumed once a function, every function the theory reads among them.
+        /// The functions, by the key the loader reads a call of each by (an operator's, or a trim's with its flag): the
+        /// operands its value draws characters from, by the loader's ordinals, <see cref="FunctionKey.Every"/> where it
+        /// draws from each alike, as a function row names every operand; and the rows of what it makes of each one's beyond
+        /// keeping every class (<see cref="JsonClassMap"/>). The root's data, assumed once a function, every function the
+        /// theory reads among them.
         /// </summary>
         public static IReadOnlyList<(string Function, ValueSet<long> Draws, ValueSet<JsonClassMap> Maps)> Rows { get; } =
         [

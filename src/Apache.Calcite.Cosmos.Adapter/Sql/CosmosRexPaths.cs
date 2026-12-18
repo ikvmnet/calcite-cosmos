@@ -364,8 +364,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// A stored geography is written as <c>CLR_ST_GEOG_GEOMFROMGEOJSON</c> over the JSON text of the value at a document
         /// path, so the path is one level down. Over any other text — a <c>JSON_VALUE</c>, null over an object, or a stored
-        /// string, which Calcite parses — it reads no path. See DESIGN.md, <i>Spatial is reachable, and nothing but the operator's name says which
-        /// reading is meant</i>.
+        /// string, which Calcite parses — it reads no path. See DESIGN.md, <i>Spatial is reachable, and nothing but the
+        /// operator's name says which reading is meant</i>.
         /// </remarks>
         internal bool TryResolveGeography(RexNode node, out CosmosPath? path)
         {

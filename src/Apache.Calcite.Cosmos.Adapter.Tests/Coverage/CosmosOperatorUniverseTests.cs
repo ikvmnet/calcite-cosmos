@@ -632,10 +632,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// The probe keeps a call only where its operator's checker admits the operands' types, asked through Calcite's own
-        /// call binding with no coercion, so that no cell is frozen off a call no plan carries. Calcite's validator hands unary
-        /// minus no text but a text cast, and the probe freezes it over the row's integer; it takes <c>MEMBER OF</c> over a multiset
-        /// alone, and the probe, whose row holds none, keeps no call of it, and one of <c>FUSION</c> over the field of any type alone; and each call it keeps of an operator whose
-        /// cell this moved, a geography function's among them, is one the checker admits.
+        /// call binding with no coercion, so that no cell is frozen off a call no plan carries. Calcite's validator hands
+        /// unary minus no text but a text cast, and the probe freezes it over the row's integer; it takes <c>MEMBER OF</c>
+        /// over a multiset alone, and the probe, whose row holds none, keeps no call of it, and one of <c>FUSION</c> over
+        /// the field of any type alone; and each call it keeps of an operator whose cell this moved, a geography function's
+        /// among them, is one the checker admits.
         /// </summary>
         [Fact]
         public void TheProbeKeepsOnlyTheCallsItsOperatorsCheckerAdmits()
@@ -1024,7 +1025,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.LOG_POSTGRES)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
                 row => row.Candidate == CosmosFunctionCrossing.Shape && row.Template == "LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)");
 
-            // What Calcite computes, over 100 and 8: BigQuery's LOG as the service's, MySQL's with the base first, PostgreSQL's one operand in base 10.
+            // What Calcite computes, over 100 and 8: BigQuery's LOG as the service's, MySQL's with the base first,
+            // PostgreSQL's one operand in base 10.
             static object?[] Computed(string fun, string expression)
             {
                 using var connection = MaterialisedTable.Open(fun);
@@ -1225,8 +1227,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             FluentActions.Invoking(() => GeographyFunctions.FromGeoJson("{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[10,0],[10,10],[0,10]]]}")).Should().Throw<Exception>();
 
             // Each part is carried by every row of its operators that names its form, a composition's too where it names no
-            // operator, or, where it names no form, by every row of its operators that names no function, and names the row or page that records the service's side, a
-            // page the published list cites; or its Calcite side alone is witnessed above.
+            // operator, or, where it names no form, by every row of its operators that names no function, and names the row
+            // or page that records the service's side, a page the published list cites; or its Calcite side alone is
+            // witnessed above.
             var pages = CosmosFunctionCrossing.Published.Select(f => System.Text.RegularExpressions.Regex.Match(f.Reference, "^query/[a-z-]+").Value[6..])
                 .Concat(CosmosFunctionCrossing.Published.Select(f => f.Name.ToLowerInvariant().Replace('_', '-'))).ToHashSet(StringComparer.Ordinal);
             var witnessedAlone = new[] { "ABS", "AVG", "ARRAY_CONTAINS", "CLR_ST_GEOG_ASGEOJSON" };

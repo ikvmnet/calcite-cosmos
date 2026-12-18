@@ -8125,16 +8125,16 @@ under its own key with rows of its own. The remainder's rows, measured of `MOD` 
 under `MOD`, since Calcite converts SQL's `%` into `MOD` before any Rex is read and no plan carries `%`; `MOD` is
 spelled as the service's `%`, so a remainder compared is a place S reads, and declines while its rows say it parts from
 Calcite over a number. A remainder the translator writes, in a column, an order or a conjunct it keeps, is still the
-service's `%`, as `+` is there: the column bridge asks S's image only of a function rows
-name alone, and arithmetic's rows are typed (*Integer overflow is computed, not wrapped*). Each measurement's forms are
-held to convert to the operator its key names, under the library it was measured with. The strictness rows are keyed
-alike (*Strictness from rows*, above). The spelling table is keyed by operator, and the translator finds a function by
-its key: the checked sum, Spark's `REVERSE` and PostgreSQL's `POWER`, which no row measured, have no spelling and are
-computed in Calcite, and a host's function named like a built-in is the host's, which nothing spells, so a connection
-computes it with the host's body and sends the service no `REVERSE` of its own. The functions only the service computes,
-the adapter's own but the type tests, are `Bodiless` rows of the rendering definition, one a key beside the measured
-rows, and the split rule, the loader and the column gate ask whether an expression holds one through the key: a schema's
-wrapping of one is the operator it wraps, whatever case its name was written in. The theory reads none of them yet.
+service's `%`, as `+` is there: the column bridge asks S's image only of a function rows name alone, and arithmetic's
+rows are typed (*Integer overflow is computed, not wrapped*). Each measurement's forms are held to convert to the
+operator its key names, under the library it was measured with. The strictness rows are keyed alike (*Strictness from
+rows*, above). The spelling table is keyed by operator, and the translator finds a function by its key: the checked sum,
+Spark's `REVERSE` and PostgreSQL's `POWER`, which no row measured, have no spelling and are computed in Calcite, and a
+host's function named like a built-in is the host's, which nothing spells, so a connection computes it with the host's
+body and sends the service no `REVERSE` of its own. The functions only the service computes, the adapter's own but the
+type tests, are `Bodiless` rows of the rendering definition, one a key beside the measured rows, and the split rule, the
+loader and the column gate ask whether an expression holds one through the key: a schema's wrapping of one is the
+operator it wraps, whatever case its name was written in. The theory reads none of them yet.
 
 **An item is read at its own base, and an array only out of a fragment.** Path resolution (`Sql/CosmosRexPaths.cs`)
 knows two calls by identity. An item addresses an element or a member only where its operator is `ITEM` itself
@@ -8181,9 +8181,9 @@ key any rule finds a candidate Cosmos form for: the published function, operator
 translator writes for it, asked of the translator through the completeness probe's sample calls, each one its operator's
 checker admits, and frozen into the `today` column, so the crossing never reads a record of later decisions; the first
 enumeration of both surfaces, which asked the translator for each operator of Calcite's tables and set it beside the
-published list by hand, transcribed; and, for a key with a body and no candidate of its own, the candidates of a key that
-shares the method Calcite's implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over its
-own operands and so never a rename. A name gives a rename only where its operator computes the published function of
+published list by hand, transcribed; and, for a key with a body and no candidate of its own, the candidates of a key
+that shares the method Calcite's implementor binds, or a kind more telling than `OTHER_FUNCTION`, each unreviewed over
+its own operands and so never a rename. A name gives a rename only where its operator computes the published function of
 that name: the review gives none to the period `CONTAINS`, to MATCH_RECOGNIZE's pattern alternation `|`, to `SUBSTRING`,
 which counts from 1, to the datetime `+` and `-`, to the array constructors and Spark's `EXISTS`, which are no
 subqueries, or to the planar `ST_*` functions, another geometry, and gives each the form it computes where the service
@@ -8198,11 +8198,10 @@ Calcite raises. Their flags promise less than their names: `SAFE_OFFSET` raises 
 over a value that is not an array, so each element access carries those values as its caveat. A caveat is recorded where
 a review found a form holding over only part of what its operator takes, on Azure or on the emulator, and names the
 registry row or published page that records the service's side; one the first enumeration noted says what it noted, with
-neither. The crossing claims nothing where it records none: where
-each form holds is for the pull request that measures it to decide, by its rows. A key no rule reaches reads "none", not
-in the published list, with its latest revision. Rows that name a combination of operators rather than one,
-`STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor of a quotient, are compositions. Every published form
-is named by a row or says why no Calcite expression stands for it.
+neither. The crossing claims nothing where it records none: where each form holds is for the pull request that measures
+it to decide, by its rows. A key no rule reaches reads "none", not in the published list, with its latest revision. Rows
+that name a combination of operators rather than one, `STRINGEQUALS` for two `LOWER`s compared, `NUMBERBIN` for a floor
+of a quotient, are compositions. Every published form is named by a row or says why no Calcite expression stands for it.
 
 **A candidate is only a candidate.** Nothing is sent on the crossing. Each candidate row names the pull request whose
 measurements decide it, and until a measured row says a form answers as Calcite does, the spelling table and the
@@ -8233,29 +8232,29 @@ never a connection's refusal (`OperatorCompletenessTests.AConnectionDeliversWhat
 **What today's path decides for every operator is held to a snapshot** (`OperatorCompletenessTests`). Each operator's
 delivered calls are placed as a filter places a call, read by the production loader and asked of the rendering graph and
 the translator through the production statement of the planning form the filter rule asks, which takes apart a `CASE`
-whose arm raises nowhere, under a declaration that types each path the probe's row reads. At the
-pull request's size that is each scalar's smallest arity a connection delivers as a call, as a whole conjunct where it
-answers a boolean, beneath a `NOT`, as a comparand against a literal and beneath `IS NULL`, and each aggregate's first
-sample grouped and ungrouped. At the gate's it is every call the probe builds, also as a `CASE`'s condition and arms,
-against a parameter, beneath an `OR` beside a call of no Cosmos form, and nested one level past the place depth
+whose arm raises nowhere, under a declaration that types each path the probe's row reads. At the pull request's size
+that is each scalar's smallest arity a connection delivers as a call, as a whole conjunct where it answers a boolean,
+beneath a `NOT`, as a comparand against a literal and beneath `IS NULL`, and each aggregate's first sample grouped and
+ungrouped. At the gate's it is every call the probe builds, also as a `CASE`'s condition and arms, against a parameter,
+beneath an `OR` beside a call of no Cosmos form, and nested one level past the place depth
 (`RenderingTheory.PlaceDepth`) and one past the narrow depth (`RenderingBundle.NarrowDepth`); and every aggregate sample
-grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and
-`WITHIN DISTINCT`. Each line records, for each conjunct of the planning form, the loader's term, the graph's answer with
-the weakening it gives of one that stays in process, the translator's and the decision, sent, written by the translator,
+grouped and ungrouped, bare and with each modifier the probe builds: `FILTER`, `DISTINCT`, `WITHIN GROUP` and `WITHIN
+DISTINCT`. Each line records, for each conjunct of the planning form, the loader's term, the graph's answer with the
+weakening it gives of one that stays in process, the translator's and the decision, sent, written by the translator,
 rechecked over a weakening or computed in Calcite, the row's boolean a `CASE` placed beside the call marked where it
 stands apart; an aggregate's with the rule's refusal; and beside them what conversion and planning wrote. The snapshot,
-`Tests/Coverage/operator-decisions.tsv` and at the gate
-`operator-decisions-full.tsv`, is all the test asserts until the graph reads every operator: a decision a commit changes
-shows in its diff. The graph's generation is built before anything is asked, so a decline by the oracle's wait fails the
-test rather than enter the table. A sample is a call its operator's own checker admits, built over the row's fields of
-each type its operand families take, one operand varied at a time, and, at the gate, over the loader's literal classes:
-a double fraction no decimal holds, negative zero, a `REAL` its float does not hold and a double past 2^96. An operator
-no profile builds an admitted call of is listed as owed, and a window function as computed in Calcite, since the adapter
-has no window node. `operator-measurements.tsv` is computed from the crossing: for each key, Calcite's rows alone where
-it has no Cosmos form, and otherwise the rows of each function a candidate names, or of the value as stored where a
-candidate names none, with the pull request that measures them. The probe's row holds a field, a literal and a parameter
-of every type the adapter reads a document's value as (`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over
-Calcite's own list) but a map and a multiset, whose profiles a later pull request brings (`OperatorProbe.Owed`).
+`Tests/Coverage/operator-decisions.tsv` and at the gate `operator-decisions-full.tsv`, is all the test asserts until the
+graph reads every operator: a decision a commit changes shows in its diff. The graph's generation is built before
+anything is asked, so a decline by the oracle's wait fails the test rather than enter the table. A sample is a call its
+operator's own checker admits, built over the row's fields of each type its operand families take, one operand varied at
+a time, and, at the gate, over the loader's literal classes: a double fraction no decimal holds, negative zero, a `REAL`
+its float does not hold and a double past 2^96. An operator no profile builds an admitted call of is listed as owed, and
+a window function as computed in Calcite, since the adapter has no window node. `operator-measurements.tsv` is computed
+from the crossing: for each key, Calcite's rows alone where it has no Cosmos form, and otherwise the rows of each
+function a candidate names, or of the value as stored where a candidate names none, with the pull request that measures
+them. The probe's row holds a field, a literal and a parameter of every type the adapter reads a document's value as
+(`CosmosReadableTypes`, computed from `CosmosJson.CanRead` over Calcite's own list) but a map and a multiset, whose
+profiles a later pull request brings (`OperatorProbe.Owed`).
 
 **Every place C# decides on an expression is listed, with what becomes of it** (`Tests/Coverage/rex-deciders.tsv`,
 `RexDecidersTests`). What is true is for the graph to prove, and C# reads inputs into facts, decides what is legal,
@@ -10436,10 +10435,10 @@ the operand; and each case is declined under every set it asks.
   answers it by G8's form, the comparand's casts read as terms whose meaning S's rules and rows derive (*The comparand's
   casts are S's*, below), and the guard is gone.
 - **The PostgreSQL, SQL Server and Oracle `CONCAT`** (item 3), `CONCAT_FUNCTION_WITH_NULL` and `CONCAT2`, which read a
-  null as empty, were loaded as `CONCAT`, whose rows answer `Same` over a null. Each is read by its own key now
-  (*An operator is known by what it is*), and has rows of its own: `CONCAT`'s over a string, spelled as the service's
-  `CONCAT`, and `Undefined` over a null, an absent path, an object and an array. Their Azure rows are run 1's `CONCAT(c.v, "z")`
-  lines judged against Calcite's own, as they share the service's spelling.
+  null as empty, were loaded as `CONCAT`, whose rows answer `Same` over a null. Each is read by its own key now (*An
+  operator is known by what it is*), and has rows of its own: `CONCAT`'s over a string, spelled as the service's
+  `CONCAT`, and `Undefined` over a null, an absent path, an object and an array. Their Azure rows are run 1's
+  `CONCAT(c.v, "z")` lines judged against Calcite's own, as they share the service's spelling.
 - **`REPLACE` of a search holding U+0000** (item 4) and **of a replacement that is no string** (found beside item 6).
   `REPLACE` was keyed on its subject alone. Its search and replacement are keyed now (F2, ordinals 1 and 2): on the
   emulator from its 2026-11-06 record (`Runs/Emulator/2026-11-06-EN20261019.tsv`, both releases alike), an empty search
@@ -13075,35 +13074,33 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   changed; it does not say what was left in process, or why. The census walks every chosen plan of its sources and
   records each call node of each expression, a ranked search's score, a traversal's array and a window's calls among
   them, which Calcite's own shuttle does not visit: its position, its operator's key, arity and depth, and the decision
-  that survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where the
-  graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite otherwise,
-  with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's refusal, or none
-  heard. An acceptance is no reason: an expression every site that asked accepted gives its node's, an input computed
-  in Calcite, named, a refusal of an expression beside it, which keeps the node whole in process, or that no site
-  refused it. A weakening the split sends is no conjunct of the statement: the split tells the capture each weakening it
-  pushes and the condition of the filter it pushes it in, and the census leaves out of a filter the plan chose each
-  conjunct told as a weakening of that filter. A lookup join's key equality is rechecked: the
-  restriction is sent with each batch's keys and the equality
-  compared again as the join pairs each row, as the lookup join rule tells it of the join it converts; a join the rule
-  declined is computed in Calcite with the reason its key had no restriction. The sites tell a capture
-  (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a test arms it for its flow, so planning is unchanged.
-  Planning rewrites a residual after the split left it: the simplifier drops casts and writes a path equal to itself as
-  a test that it is not null, and a rule moves it above a projection. So a conjunct in process is matched to the ones
-  the split weakened after both are simplified, every cast left out, over its own input and over the input of each
-  projection beneath it; and to what a site was asked of with every cast left out. On every run the census rides the
-  rendering check's one pass over the digests' statements and the partition run's first 200, beside the count of the
-  expressions each corpus statement registers (`RegisteredExpressionsTests`), and that check's pass over the
-  differential's statements with parameters (`RenderingCheckRun.WithParameters`); it plans the digests' date
-  casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways it reads an
-  entity, over a model view and over the document, its traversals over the view alone, since through the document a
-  provider reads an array as JSON text, which is no collection. Its gap counts the provider's conditions that compare
-  with a cast parameter, how many of them the rendering graph sent or was asked to admit, and how many it weakened. Its
-  table,
-  `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so a decision a commit
-  changes for any occurrence, what the loader dropped and the translator refused among them, shows in its diff. At the
-  gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite planned on an emulator
-  with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes its chosen nodes'
-  occurrences, and the provider corpus explained through a connection.
+  that survived planning, a filter's conjunct sent where the rendering graph printed it, written by the translator where
+  the graph admitted the translator's text, rechecked where the split sent its weakening, and computed in Calcite
+  otherwise, with the reason its sites gave: the graph's verdict, the translator's refusal, the aggregate rule's
+  refusal, or none heard. An acceptance is no reason: an expression every site that asked accepted gives its node's, an
+  input computed in Calcite, named, a refusal of an expression beside it, which keeps the node whole in process, or that
+  no site refused it. A weakening the split sends is no conjunct of the statement: the split tells the capture each
+  weakening it pushes and the condition of the filter it pushes it in, and the census leaves out of a filter the plan
+  chose each conjunct told as a weakening of that filter. A lookup join's key equality is rechecked: the restriction is
+  sent with each batch's keys and the equality compared again as the join pairs each row, as the lookup join rule tells
+  it of the join it converts; a join the rule declined is computed in Calcite with the reason its key had no
+  restriction. The sites tell a capture (`Metadata/CosmosOccurrenceCapture.cs`) that is inert unless a test arms it for
+  its flow, so planning is unchanged. Planning rewrites a residual after the split left it: the simplifier drops casts
+  and writes a path equal to itself as a test that it is not null, and a rule moves it above a projection. So a conjunct
+  in process is matched to the ones the split weakened after both are simplified, every cast left out, over its own
+  input and over the input of each projection beneath it; and to what a site was asked of with every cast left out. On
+  every run the census rides the rendering check's one pass over the digests' statements and the partition run's first
+  200, beside the count of the expressions each corpus statement registers (`RegisteredExpressionsTests`), and that
+  check's pass over the differential's statements with parameters (`RenderingCheckRun.WithParameters`); it plans the
+  digests' date casts, and the provider corpus once: the shapes a provider that casts its parameters submits, both ways
+  it reads an entity, over a model view and over the document, its traversals over the view alone, since through the
+  document a provider reads an array as JSON text, which is no collection. Its gap counts the provider's conditions that
+  compare with a cast parameter, how many of them the rendering graph sent or was asked to admit, and how many it
+  weakened. Its table, `Tests/Coverage/occurrence-decisions.tsv`, is the snapshot `EveryOccurrenceIsRecorded` holds, so
+  a decision a commit changes for any occurrence, what the loader dropped and the translator refused among them, shows
+  in its diff. At the gate `WriteOccurrenceDecisions` adds the full sources: the partition run's 1,000, the suite
+  planned on an emulator with `COSMOS_OCCURRENCE_CAPTURE` naming a file, to which every planner of the process writes
+  its chosen nodes' occurrences, and the provider corpus explained through a connection.
 - **An operator of a shared name or kind is asked through a connection**
   (`CosmosDifferentialTests.AnOperatorOfASharedNameOrKindAnswersAsItself`). The corpus plans through no connection, and
   several operators that share their name or kind with one the adapter writes come only from a library or a conformance

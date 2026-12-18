@@ -540,8 +540,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// The service adds, subtracts and multiplies integers exactly while the result fits int64, past 2^31 and 2^53,
         /// and in doubles past it, where Calcite's INTEGER and BIGINT wrap; it divides in doubles; a result JSON cannot
-        /// hold, an infinity, fails the statement projected and is a number in a <c>WHERE</c>; and over anything but a number each is undefined. Then each typed
-        /// operator against Calcite's, as the row records or better.
+        /// hold, an infinity, fails the statement projected and is a number in a <c>WHERE</c>; and over anything but a
+        /// number each is undefined. Then each typed operator against Calcite's, as the row records or better.
         /// </summary>
         [Fact, CosmosPins("Service.IntegerArithmeticIsExactWithinLong")]
         public async Task IntegerArithmeticIsExactWithinLong()

@@ -41,12 +41,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <item><b>By name:</b> a rename to the published function, operator or keyword whose name is the key's name part,
     /// matched without case, as the service matches a name, but where the review finds the operator computes another
     /// function under that name (<see cref="OtherMeanings"/>).</item>
-    /// <item><b>Today's spelling:</b> the older translator is asked to write the key's sample calls (<see cref="OperatorProbe"/>),
-    /// a filter where the call answers a boolean, then a value, a projection and a rank, and the first text it writes
-    /// is frozen into the key's <c>today</c> column, with the published names it holds as a candidate, a rename only
-    /// where it applies one name to the call's own operands in order; an aggregate is asked of
+    /// <item><b>Today's spelling:</b> the older translator is asked to write the key's sample calls
+    /// (<see cref="OperatorProbe"/>), a filter where the call answers a boolean, then a value, a projection and a rank, and
+    /// the first text it writes is frozen into the key's <c>today</c> column, with the published names it holds as a
+    /// candidate, a rename only where it applies one name to the call's own operands in order; an aggregate is asked of
     /// <c>CosmosAggregate.CanImplement</c>, grouped and not. A key whose write is wrong today has no such candidate. A key
-    /// the committed crossing holds keeps its frozen cell and the candidates it gave, so only a new key is asked, and one whose cell says no sample built.</item>
+    /// the committed crossing holds keeps its frozen cell and the candidates it gave, so only a new key is asked, and one
+    /// whose cell says no sample built.</item>
     /// <item><b>Transcribed:</b> the rows the first enumeration of both surfaces gave, which asked the older translator for
     /// each operator of Calcite's tables and set it beside the published list by hand, and the rows a review of that list
     /// adds, each naming which of the two it came from.</item>
