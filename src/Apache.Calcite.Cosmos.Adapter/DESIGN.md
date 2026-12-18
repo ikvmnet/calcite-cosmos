@@ -13188,9 +13188,8 @@ beneath a filter it is stacked on, likewise, only where the transpose carries th
 in any form of it the set holds, its reduction to a `SEARCH` among them
 (`CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteOverAViewsReadingBeneathAFilterTheTransposeCarriesOnceReduced`).
 A collection is held as Calcite holds it and refuses nothing (`CosmosJson.CanRefuse`), so this pair
-and the residual projection select it beneath the condition as any reading that cannot refuse: a
-`VARCHAR ARRAY` a traversal above reads answers as Calcite over `[1]` in a document the condition
-drops
+and the residual projection select it beneath the condition as any reading that cannot refuse, and a
+traversal above a `VARCHAR ARRAY` answers as Calcite over `[1]` in a document the condition drops
 (`CosmosConnectionPlanningTests.AnArrayATraversalReadsBeneathAConditionKeptInProcessAnswersAsCalcite`).
 So a filter over a projection is weakened as any other is, where these allow: over a view that
 renames the document, `INITCAP` of its name sends `IS_DEFINED(c.name)`
