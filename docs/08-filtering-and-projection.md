@@ -55,7 +55,7 @@ each is sent as the weakening proved for it and rechecked.
 | --- | --- |
 | `=`, `<>`, `<`, `<=`, `>`, `>=` | the same operators (`<>` as `!=`) — subject to 8.3 |
 | `AND`, `OR`, `NOT` | the same, with guards that keep SQL's three-valued logic (8.4) |
-| `+`, `-`, `*`, `%`, unary `-` | the same; compared in a filter, all but the unary minus run in process (8.8) |
+| `+`, `-`, `*`, `%`, unary `-` | the same; compared in a filter, in process (8.8), but in a condition the adapter's older writer keeps whole, which a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand makes one (Chapter 23) |
 | `/` | the same, where Calcite computes the quotient as a `DOUBLE`; an integer or `DECIMAL` division runs in process |
 | `x IS NULL` | `(NOT IS_DEFINED(x) OR IS_NULL(x))`, and over an accessor whatever else it reads as null (8.4) |
 | `x IS NOT NULL` | `(IS_DEFINED(x) AND NOT IS_NULL(x))`, likewise |
@@ -541,21 +541,21 @@ string that compares so with the value, as against text a number renders as (8.3
 `(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
 condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
 through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `FLOOR`, a `CASE` whose
-value is compared or tested — is the exception, written whole as the adapter wrote it before (Chapter 23).
-So a comparison the plan cannot prove is computed in process where it was sent: a `REAL` one over a
-property that may hold a number, which Calcite compares as floats where the service compares the double it
-is sent, and which fails as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or
-`FLOAT` one over a property that may hold an integer past 2^53, which Calcite reads as its double; a
-`TINYINT` one, which Calcite compares as an unsigned byte, failing as Calcite does since
-`RETURNING TINYINT` boxes no number, but an equality over a property the schema declares an integer, a
-number whose `minimum` is 0 or more or something other than a number; arithmetic over a number, or a
-numeric function of one, as against a literal (8.8); on Azure, `REVERSE` of a property compared with one,
-but an ordering beneath `AND` and `OR` alone (Appendix B); the document column, `DOC`, compared with one,
-whose text the service holds no expression of (Chapter 7.2); a `BIGINT` one over a property that may hold a
-number past 2^53, which the plan does not yet prove; a `VARIANT` one, the partition key column's, which
-Calcite fails to compile as an ordering and, as an equality, compares otherwise than the service through
-Calcite's own driver; an array, a multiset or a map ordered against one; and a calendar date read through a
-plain cast (Chapter 15.3).
+value is compared or tested, a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand of
+arithmetic — is the exception, written whole as the adapter wrote it before (Chapter 23). So a comparison
+the plan cannot prove is computed in process where it was sent: a `REAL` one over a property that may hold a
+number, which Calcite compares as floats where the service compares the double it is sent, and which fails
+as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or `FLOAT` one over a
+property that may hold an integer past 2^53, which Calcite reads as its double; a `TINYINT` one, which
+Calcite compares as an unsigned byte, failing as Calcite does since `RETURNING TINYINT` boxes no number, but
+an equality over a property the schema declares an integer, a number whose `minimum` is 0 or more or
+something other than a number; arithmetic over a number, or a numeric function of one, as against a literal
+(8.8); on Azure, `REVERSE` of a property compared with one, but an ordering beneath `AND` and `OR` alone
+(Appendix B); the document column, `DOC`, compared with one, whose text the service holds no expression of
+(Chapter 7.2); a `BIGINT` one over a property that may hold a number past 2^53, which the plan does not yet
+prove; a `VARIANT` one, the partition key column's, which Calcite fails to compile as an ordering and, as an
+equality, compares otherwise than the service through Calcite's own driver; an array, a multiset or a map
+ordered against one; and a calendar date read through a plain cast (Chapter 15.3).
 
 **A number is sent as one Cosmos reads as itself.** Cosmos reads a number written with a decimal point
 as a double, and keeps a stored integer exact. So a whole number beyond 2^53
@@ -734,11 +734,12 @@ the call guards it only where the service is sent the whole `CASE`.
 so the two disagree once a result passes about two billion. A filter over such arithmetic is computed
 in process, against a literal or a parameter, the plan not yet proving that a sum stays within its type,
 so it keeps what Calcite keeps; a selected product is pushed, and fails the statement, not being an
-`INTEGER`. A unary minus is sent in a filter too, wrong over the least value of its type alone, and a
-result past 2^53 is a double's, whose last digits may differ from Calcite's `BIGINT`. If your data can
-get there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value
-`RETURNING BIGINT` pushes the same way, but in process it fails for every value within an `INTEGER`'s
-range (Chapter 7).
+`INTEGER`. A unary minus takes the condition it stands in to the service whole, as a `CARDINALITY` or a
+`COALESCE` or `CASE` among the operands does (8.3), with every sum, product and remainder in it: such a
+filter is wrong over the least value of a type and wherever the arithmetic leaves its type, and answers
+where Calcite fails at a zero divisor. If your data can get there, make an operand a `DOUBLE` —
+`CAST(100000000 AS DOUBLE)`. Reading the value `RETURNING BIGINT` pushes the same way, but in process it
+fails for every value within an `INTEGER`'s range (Chapter 7).
 
 ---
 

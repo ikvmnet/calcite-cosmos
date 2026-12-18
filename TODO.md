@@ -3524,18 +3524,21 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text, a function the plan does not read such as `FLOOR`, a `CASE` whose value is compared)
-  or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
-  rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
-  translator refuses, a parse among them, takes its conjunct into process whole. The partition key's `VARIANT` ordered
-  against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's declaration proves its order — under
-  `Production` where it holds no string or only characters below U+D800, under `Emulator` where it holds no string —
-  though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=` is sent under both sets whatever the
-  key's declaration, and through Calcite's own driver, which hands the bind the value as it came, the service keeps the
-  documents holding it where Calcite keeps none. On Azure `REVERSE` of a property compared with a parameter is sent:
-  `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds a character beyond U+FFFF, where Calcite
-  keeps the document reversed to it, and no other comparison with such a value is vouched for
-  (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  `TRY_CAST`, geography, full text, a function the plan does not read such as `FLOOR`, a `CASE` whose value is compared,
+  a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand of arithmetic) or a `UUID` cast compared with
+  a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a
+  correctness fix where the conjunct is its own is written in it as before; a term the translator refuses, a parse among
+  them, takes its conjunct into process whole. So a remainder or a sum compared in such a conjunct is the service's:
+  `MOD(-j, k) = 1` is sent as `(((-c.j) % c.k) = @p0)` and answers where Calcite fails at a zero divisor, and `-(j * 2)
+  = 2` drops a `j` of 2147483647 that Calcite keeps; measuring the unary minus would let the graph read it and decline
+  it. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's
+  declaration proves its order — under `Production` where it holds no string or only characters below U+D800, under
+  `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=`
+  is sent under both sets whatever the key's declaration, and through Calcite's own driver, which hands the bind the
+  value as it came, the service keeps the documents holding it where Calcite keeps none. On Azure `REVERSE` of a
+  property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds
+  a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison with such a value
+  is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
