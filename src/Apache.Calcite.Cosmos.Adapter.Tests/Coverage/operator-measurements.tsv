@@ -408,7 +408,7 @@ IS_OBJECT	rename	Calcite's, the emulator's and the probe account's rows of IS_OB
 IS_PRIMITIVE	rename	Calcite's, the emulator's and the probe account's rows of IS_PRIMITIVE	PR 6
 IS_STRING	rename	Calcite's, the emulator's and the probe account's rows of IS_STRING	PR 6
 ITEM	shape	Calcite's, the emulator's and the probe account's rows of .property, [index]	PR 6
-JSON_ARRAY	none	Calcite's alone: no Cosmos form	
+JSON_ARRAY	shape	Calcite's, the emulator's and the probe account's rows of [array]	PR 7
 JSON_ARRAYAGG_ABSENT_ON_NULL	none	Calcite's alone: no Cosmos form	
 JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	none	Calcite's alone: no Cosmos form	
 JSON_DEPTH#SqlStdOperatorTable.JSON_DEPTH	none	Calcite's alone: no Cosmos form	
@@ -461,7 +461,7 @@ LOGICAL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's row
 LOWER	rename	Calcite's, the emulator's and the probe account's rows of LOWER	PR 6
 LPAD	none	Calcite's alone: no Cosmos form	
 LTRIM	rename	Calcite's, the emulator's and the probe account's rows of LTRIM	PR 6
-MAP#MAP	none	Calcite's alone: no Cosmos form	
+MAP#MAP	shape	Calcite's, the emulator's and the probe account's rows of {object}	PR 7
 MAP#MAP_VALUE_CONSTRUCTOR	shape	Calcite's, the emulator's and the probe account's rows of {object}	PR 7
 MAP_CONCAT	none	Calcite's alone: no Cosmos form	
 MAP_CONTAINS_KEY	none	Calcite's alone: no Cosmos form	

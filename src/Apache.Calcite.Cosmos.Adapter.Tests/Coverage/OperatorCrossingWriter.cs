@@ -171,6 +171,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             // An array literal, written as JSON.
             new(["@SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR"], Shape, "[array]", "[$0, $1]", "PR 7", Enumeration),
             new(["@SqlLibraryOperators.ARRAY"], Shape, "[array]", "[$0, $1]", "PR 7", Review),
+            new(["JSON_ARRAY"], Shape, "[array]", "[$0, $1]", "PR 7", Review, "only where no operand is null: Calcite leaves a null out by default"),
 
             // What a review of the published list finds a form for.
             new(["LOG2"], Shape, "LOG", "LOG($0, 2)", "PR 7", Review),
@@ -201,7 +202,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["POSITION"], Shape, "INDEX_OF, +", "+(INDEX_OF($1, $0), 1)", "PR 7", Review, "two operands only: the template drops the start and the occurrence Calcite's POSITION also takes"),
             new(["STRPOS", "INSTR"], Shape, "INDEX_OF, +", "+(INDEX_OF($0, $1), 1)", "PR 7", Review, "two operands only, the string first: Calcite converts a call to POSITION, its operands swapped, before Rex"),
             new(["REPEAT"], Rename, "REPLICATE", "", "PR 6", Review),
-            new(["@SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR", "JSON_OBJECT"], Shape, "{object}", "{$0: $1}", "PR 7", Review),
+            new(["@SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR", "@SqlLibraryOperators.MAP", "JSON_OBJECT"], Shape, "{object}", "{$0: $1}", "PR 7", Review),
             new(["@SqlStdOperatorTable.BETWEEN"], Shape, "BETWEEN", "BETWEEN($0, $1, $2)", "PR 7", Enumeration),
             new(["@SqlStdOperatorTable.NOT_BETWEEN"], Shape, "NOT, BETWEEN", "NOT(BETWEEN($0, $1, $2))", "PR 7", Enumeration),
             new(["@SqlStdOperatorTable.DOT"], Shape, ".property", "$0.$1", "PR 6", Review),

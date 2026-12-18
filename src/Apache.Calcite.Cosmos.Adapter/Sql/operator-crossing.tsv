@@ -141,7 +141,7 @@ JSON_VALUE	shape	.property	JSON_VALUE($0, '$.p') -> $0.p		writes (value): c.r0	i
 JSON_QUERY	shape	.property	JSON_QUERY($0, '$.p') -> $0.p		writes (value): c.q	itself	PR 6	today's spelling
 JSON_OBJECT	shape	{object}	{$0: $1}		refuses: Unsupported function 'JSON_OBJECT'.	no SQL: InvalidCastException: Unable to cast object of type 'org.apache.calcite.sql.SqlIdentifier' to type 'org.apache.calcite.sql.SqlLiteral'.	PR 7	review of the published list
 JSON_OBJECTAGG_NULL_ON_NULL	none			not in the published list, 2026-11-17	refuses: CosmosAggregate.CanImplement admits none of its samples, grouped or not	JSON_OBJECTAGG_NULL_ON_NULL($, $); JSON_TYPE#JSON_TYPE_OPERATOR($)		generated
-JSON_ARRAY	none			not in the published list, 2026-11-17	refuses: Unsupported function 'JSON_ARRAY'.	JSON_ARRAY(lit)		generated
+JSON_ARRAY	shape	[array]	[$0, $1]	only where no operand is null: Calcite leaves a null out by default	refuses: Unsupported function 'JSON_ARRAY'.	JSON_ARRAY(lit)	PR 7	review of the published list
 JSON_DEPTH#SqlStdOperatorTable.JSON_DEPTH	none			not in the published list, 2026-11-17	refuses: Unsupported function 'JSON_DEPTH'.	itself		first enumeration of both surfaces
 JSON_LENGTH#SqlStdOperatorTable.JSON_LENGTH	none			not in the published list, 2026-11-17	refuses: Unsupported function 'JSON_LENGTH'.	itself		first enumeration of both surfaces
 JSON_KEYS#SqlStdOperatorTable.JSON_KEYS	none			not in the published list, 2026-11-17	refuses: Unsupported function 'JSON_KEYS'.	itself		first enumeration of both surfaces
@@ -551,7 +551,7 @@ CONCAT_WS#CONCAT_WS_POSTGRESQL	none			not in the published list, 2026-11-17	refu
 CONCAT_WS#CONCAT_WS_MSSQL	none			not in the published list, 2026-11-17	refuses: Unsupported function 'CONCAT_WS'.	itself		generated
 CONCAT_WS#CONCAT_WS_SPARK	none			not in the published list, 2026-11-17	refuses: Unsupported function 'CONCAT_WS'.	=(CAST(CONCAT_WS#CONCAT_WS_SPARK($)), lit); CONCAT_WS#CONCAT_WS_SPARK($)		generated
 ARRAY#ARRAY	shape	[array]	[$0, $1]		refuses: Unsupported function 'ARRAY'.	itself	PR 7	review of the published list
-MAP#MAP	none			not in the published list, 2026-11-17	refuses: Unsupported function 'MAP'.	itself		generated
+MAP#MAP	shape	{object}	{$0: $1}		refuses: Unsupported function 'MAP'.	itself	PR 7	review of the published list
 ARRAY_APPEND	none			not in the published list, 2026-11-17	refuses: Unsupported function 'ARRAY_APPEND'.	itself		first enumeration of both surfaces
 EXISTS#SqlLibraryOperators.EXISTS	shape	EXISTS, FROM ... IN	EXISTS(SELECT VALUE x FROM x IN $0 WHERE $1(x))		refuses: Unsupported function 'EXISTS'.	fails to convert: AssertionError: not a query: ROW(`p`.`x0`, 1)	PR 17	review of the published list
 ARRAY_COMPACT	none			not in the published list, 2026-11-17	refuses: Unsupported function 'ARRAY_COMPACT'.	itself		first enumeration of both surfaces
