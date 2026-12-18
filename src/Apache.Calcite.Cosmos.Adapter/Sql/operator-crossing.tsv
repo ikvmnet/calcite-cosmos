@@ -136,7 +136,7 @@ MAP#MAP_VALUE_CONSTRUCTOR	shape	{object}	{$0: $1}		refuses: Unsupported function
 UNNEST	shape	JOIN ... IN, FROM ... IN	inner: JOIN x IN $0		writes (traversal): JOIN x IN $0, an inner traversal without ordinality, by CosmosUnnestRule		PR 6	Rel/Convert/CosmosUnnestRule.cs:138
 UNNEST	shape	JOIN ... IN (subquery)	left: JOIN x IN (a subquery that keeps a document whose array is empty)		refuses (traversal): a left traversal, by CosmosUnnestRule		PR 7	review of the published list
 UNNEST	none		with ordinality	Cosmos has no way to surface an element's position	refuses (traversal): a traversal with ordinality, by CosmosUnnestRule			Rel/Convert/CosmosUnnestRule.cs:92
-JSON_EXISTS	shape	IS_DEFINED	JSON_EXISTS($0, 'strict $.p') -> IS_DEFINED($0.p)	in strict mode only: a lax path unwraps an array on its way, which IS_DEFINED does not	refuses: Unsupported function 'JSON_EXISTS'.	itself	PR 7	review of the published list
+JSON_EXISTS	shape	IS_DEFINED	JSON_EXISTS($0, '$.p') -> IS_DEFINED($0.p)	only where the path holds no JSON null, which Calcite reads as absent and IS_DEFINED as present; in strict mode an absent path is an error, which the ON ERROR clause answers	refuses: Unsupported function 'JSON_EXISTS'.	itself	PR 7	review of the published list
 JSON_VALUE	shape	.property	JSON_VALUE($0, '$.p') -> $0.p		writes (value): c.r0	itself	PR 6	today's spelling
 JSON_QUERY	shape	.property	JSON_QUERY($0, '$.p') -> $0.p		writes (value): c.q	itself	PR 6	today's spelling
 JSON_OBJECT	shape	{object}	{$0: $1}		refuses: Unsupported function 'JSON_OBJECT'.	no SQL: InvalidCastException: Unable to cast object of type 'org.apache.calcite.sql.SqlIdentifier' to type 'org.apache.calcite.sql.SqlLiteral'.	PR 7	review of the published list

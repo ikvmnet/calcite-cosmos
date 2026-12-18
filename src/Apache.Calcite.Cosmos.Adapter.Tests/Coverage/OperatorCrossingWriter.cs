@@ -205,7 +205,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["@SqlStdOperatorTable.BETWEEN"], Shape, "BETWEEN", "BETWEEN($0, $1, $2)", "PR 7", Enumeration),
             new(["@SqlStdOperatorTable.NOT_BETWEEN"], Shape, "NOT, BETWEEN", "NOT(BETWEEN($0, $1, $2))", "PR 7", Enumeration),
             new(["@SqlStdOperatorTable.DOT"], Shape, ".property", "$0.$1", "PR 6", Review),
-            new(["JSON_EXISTS"], Shape, "IS_DEFINED", "JSON_EXISTS($0, 'strict $.p') -> IS_DEFINED($0.p)", "PR 7", Review, "in strict mode only: a lax path unwraps an array on its way, which IS_DEFINED does not"),
+            new(["JSON_EXISTS"], Shape, "IS_DEFINED", "JSON_EXISTS($0, '$.p') -> IS_DEFINED($0.p)", "PR 7", Review, "only where the path holds no JSON null, which Calcite reads as absent and IS_DEFINED as present; in strict mode an absent path is an error, which the ON ERROR clause answers"),
             new(["IS NOT DISTINCT FROM"], Shape, "=", "=($0, $1)", "PR 7", Review, "the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined"),
             new(["IS DISTINCT FROM"], Shape, "NOT, =", "NOT(=($0, $1))", "PR 7", Review, "the service's = answers true for null = null, as this does, and undefined over an absent operand, so only where both are defined"),
             new(["TRIM"], Shape, "LTRIM, RTRIM", "TRIM(LEADING ' ' FROM $0) -> LTRIM($0); TRIM(TRAILING ' ' FROM $0) -> RTRIM($0)", "PR 7", Review),
