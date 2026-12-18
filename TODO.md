@@ -2998,13 +2998,15 @@ across documents* and *A join of a container to itself* is the record.
 - **A `BIGINT` compared with a fraction raises near its limit** — *small.* Calcite raises comparing 2^63 − 1 in a
   `BIGINT` column with `42.5`, where it compares 2^53 + 1. Neither mode of `IrEval` models it, and nothing it is held
   to reaches it; the typed orderings over number cells should.
-- **A `VARIANT`'s numeric equality is exact in type** — *small; RU, never rows.* `"$.pk" = CAST(42 AS VARIANT)` is
-  false of a stored 42 in process, which reads it as a `BIGINT`; the service keeps it. The translator does not write it
-  as `c.pk = 42`: in a filter it is computed in process with at most the path's presence sent, and selected the box is
-  made in process (`CosmosJson.ReadsBackInItsOwnBox`). A computed number in a box is compared in process too, beneath
-  a cast that converts nothing or in a `CASE`'s arm (`CosmosRexTranslator.IsBoxOfAComputedNumber`): the loader reads no
-  place in the box of a call, so the conjunct is opaque to the graph, and the older writer refuses it. Read as a place,
-  the graph could send the path's presence.
+- **A `VARIANT`'s numeric equality is exact in type** — *small; RU, and rows in a condition kept whole; on `main`.*
+  `"$.pk" = CAST(42 AS VARIANT)` is false of a stored 42 in process, which reads it as a `BIGINT`; the service keeps it.
+  The translator does not write it as `c.pk = 42` where the conjunct is its own: in a filter it is computed in process
+  with at most the path's presence sent, but in a condition the older writer keeps whole it is sent, and keeps the
+  documents Calcite drops (*A conjunct the translator keeps still sends what the rendering graph declines elsewhere*).
+  Selected, the box is made in process (`CosmosJson.ReadsBackInItsOwnBox`). A computed number in a box is compared in
+  process too, beneath a cast that converts nothing or in a `CASE`'s arm (`CosmosRexTranslator.IsBoxOfAComputedNumber`):
+  the loader reads no place in the box of a call, so the conjunct is opaque to the graph, and the older writer refuses
+  it. Read as a place, the graph could send the path's presence.
 - **A filter over `RETURNING VARIANT` runs in process** — *small; RU, never rows.* The loader reads `JSON_VALUE …
   RETURNING VARIANT` as a `RETURNING` of `VARIANT` (`typed:VARIANT`), whose value no row measures, so S proves nothing
   over it and Calcite evaluates every filter over it: a comparison, a null test and a type test. Calcite holds what it
@@ -3542,10 +3544,12 @@ across documents* and *A join of a container to itself* is the record.
   declaration proves its order — under `Production` where it holds no string or only characters below U+D800, under
   `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=`
   is sent under both sets whatever the key's declaration, and through Calcite's own driver, which hands the bind the
-  value as it came, the service keeps the documents holding it where Calcite keeps none. On Azure `REVERSE` of a
-  property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds
-  a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison with such a value
-  is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  value as it came, the service keeps the documents holding it where Calcite keeps none; so is one with a number cast to
+  `VARIANT`: `c."$.category" = CAST(42 AS VARIANT) OR FLOOR(x) = 1` is sent as `((c.category = @p0) OR (FLOOR(c.x) =
+  @p1))` and keeps a stored 42, where Calcite compares a `BIGINT`'s box with an `INTEGER`'s and drops it. On Azure
+  `REVERSE` of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where
+  the value holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison
+  with such a value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
