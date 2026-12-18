@@ -39,10 +39,12 @@ the element is written as a `WHERE` after the `JOIN`, which is exactly traverse-
 element itself is selected, it is added to the object the statement returns.
 
 `JSON_VALUE` or `JSON_QUERY` over the element reads a string as a document, as Calcite does, and is
-computed in process; over an element that is no string, an object among them, the statement fails, as
-it fails in Calcite, whichever type the array is read as, and so does a type test such as `IS_DEFINED`
-over it. Over an array of objects read `RETURNING ANY ARRAY`, a member taken with a subscript and
-compared as text, or tested for null, is sent to the service:
+computed in process, as is a type test such as `IS_DEFINED` over it; over an element that is no string,
+an object among them, the statement fails where Calcite fails. Over an array read `RETURNING VARIANT
+ARRAY`, such a call or test in a condition fails even over a string, where Calcite answers: the adapter
+holds the element in a `VARIANT` box where Calcite holds its text. Selected, it answers; in a condition,
+read the array `RETURNING ANY ARRAY`. Over an array of objects read `RETURNING ANY ARRAY`, a member taken
+with a subscript and compared as text, or tested for null, is sent to the service:
 
 ```sql
 SELECT c."id"

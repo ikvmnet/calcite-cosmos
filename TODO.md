@@ -2810,6 +2810,12 @@ across documents* and *A join of a container to itself* is the record.
   `s` above 0 is refused (`CosmosJson.ReadsBackAtItsScale`) and computed over the documents read. The proper fix is the
   reader's: set such a column's scale from its type, though not a `JSON_VALUE … RETURNING DECIMAL`'s, which Calcite
   returns at the stored number's own digits (`DESIGN.md`, *The document column*).
+- **An accessor in a condition over a `VARIANT` array's element fails** — *small, a failure where Calcite answers.*
+  Over `UNNEST(JSON_QUERY(c."DOC", '$.lines' RETURNING VARIANT ARRAY)) AS e(v)`, `JSON_VALUE(e.v, '$.a') IS NOT NULL`
+  and a type test over it fail, even over a string, casting a `VariantNonNull` to text, where Calcite answers: the array
+  a condition reads is sent, and the reader boxes each element (`CosmosJson.GetVariant`), where Calcite's `JSON_QUERY`
+  holds the raw value. Selected, the document is read whole and Calcite answers. `CosmosDifferentialTests` holds the
+  failure. The proper fix is the reader's: give a `VARIANT` array's elements as Calcite holds them.
 
 ---
 

@@ -84,7 +84,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <param name="Raises">Whether Calcite fails on it, over these documents.</param>
         /// <param name="Stated">The rows it answers, for a function the service alone computes, of which Calcite holds no answer.</param>
         /// <param name="Ordered">Whether the statement orders its rows, which are then compared in their order.</param>
-        sealed record OperatorStatement(string Shared, string? Fun, string? Conformance, string Sql, bool Raises = false, string[]? Stated = null, bool Ordered = false);
+        /// <param name="Fails">The failure the adapter's reading is known to raise where Calcite answers, pinned until it is fixed.</param>
+        sealed record OperatorStatement(string Shared, string? Fun, string? Conformance, string Sql, bool Raises = false, string[]? Stated = null, bool Ordered = false, string? Fails = null);
 
         static IEnumerable<OperatorStatement> OperatorStatements()
         {
@@ -243,6 +244,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))");
             }
 
+            const string Boxes = "an accessor in a condition over a VARIANT array's element fails, since the reader boxes the text Calcite's holds bare";
+            const string Elements = " FROM \"operators\" AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.lines' RETURNING VARIANT ARRAY)) AS e(v)";
+            const string Unboxed = "InvalidCastException: Unable to cast object of type 'org.apache.calcite.runtime.variant.VariantNonNull' to type 'System.String'.";
+            yield return new(Boxes, null, null, $"SELECT c.\"id\", JSON_VALUE(e.v, '$.a') AS a{Elements}");
+            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE JSON_VALUE(e.v, '$.a') IS NOT NULL", Fails: Unboxed);
+            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))", Fails: Unboxed);
+
             const string Boxed = "a VARIANT box over a text holds the text";
             const string Value = "CAST(JSON_VALUE(c.\"DOC\", '$.v') AS VARIANT)";
             yield return new(Boxed, null, null, $"SELECT c.\"id\", {Value} AS v{From}");
@@ -370,7 +378,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
         /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box and a
         /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a decimal at its
-        /// scale, and a type test.
+        /// scale, and a type test. An accessor in a condition over an element of a <c>VARIANT</c> array fails where Calcite
+        /// answers, and is held to the failure it raises, so that the reader's fix shows here.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());
@@ -405,8 +414,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
                 var difference = statement.Raises
                     ? Failure(pushed) == Failure(oracle) ? null : $"{statement.Sql}\n  pushed: {Failure(pushed) ?? "[" + string.Join("; ", pushed.Rows!) + "]"} where Calcite fails: {Failure(oracle)}"
-                    : Refines(statement.Sql, statement.Ordered, oracle, pushed);
-                TestContext.Current.TestOutputHelper?.WriteLine($"{(difference is null ? "alike" : "APART")}{(statement.Raises ? ", Calcite failing: " + Failure(oracle) : "")}: {statement.Sql}\n  sent: {string.Join(" || ", sent)}");
+                    : statement.Fails is { } fails
+                        ? Failure(pushed) == fails ? null : $"{statement.Sql}\n  pushed: {Failure(pushed) ?? "[" + string.Join("; ", pushed.Rows!) + "]"} where it is known to fail: {fails}"
+                        : Refines(statement.Sql, statement.Ordered, oracle, pushed);
+                TestContext.Current.TestOutputHelper?.WriteLine($"{(difference is null ? "alike" : "APART")}{(statement.Raises ? ", Calcite failing: " + Failure(oracle) : "")}{(statement.Fails is null ? "" : ", known to fail")}: {statement.Sql}\n  sent: {string.Join(" || ", sent)}");
                 if (sent.Count == 0)
                     wrong.Add($"{statement.Shared}: {statement.Sql}\n  reached no service, so this asks nothing: {pushed.Raised}");
                 else if (difference is not null)
