@@ -3451,7 +3451,7 @@ stopped holding; the question is now asked of the two texts directly.
 **Under the emulator the functions that compute an array, and a comparison of two, run in process.**
 The emulator prints an integer written in [2^63, 2^64) as a double inside the array `ARRAY_CONCAT`,
 `SETUNION` or `ARRAY_SLICE` computes, where a document and a path's array print it as written, and
-`SETUNION`, `SETINTERSECT` and `!=` between two arrays compare it as that double, so each would answer
+`SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as that double, so each would answer
 other rows than Calcite (`CosmosRexTranslator.RequireArraysAsStored`, `ComputedArrayServiceTests`).
 Azure stores such an integer as a double, so there both plans read the double.
 

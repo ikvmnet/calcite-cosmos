@@ -172,7 +172,7 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 `ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process. On the
 emulator those three, `ARRAY_SLICE` and a comparison of two arrays run in process: it prints an
 integer written in [2^63, 2^64) as a double inside the arrays the functions compute, and compares it
-as one in any array.
+as one where two arrays are compared.
 
 ## 11.5 An empty array constant
 

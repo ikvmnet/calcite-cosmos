@@ -2813,7 +2813,7 @@ across documents* and *A join of a container to itself* is the record.
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
   on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
   the document. `ARRAY_CONCAT`, `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute,
-  and `SETUNION`, `SETINTERSECT` and `!=` between two arrays compare it as its double, so under the
+  and `SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as its double, so under the
   emulator those four and a comparison of two arrays are computed in process
   (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
   integers. No other integer prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read
