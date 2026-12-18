@@ -253,6 +253,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             const string M = "JSON_VALUE(c.\"DOC\", '$.m' RETURNING INTEGER)";
             yield return new(Numbered, null, null, $"SELECT c.\"id\", TYPEOF(CAST({M} AS VARIANT)) AS v{From}");
             yield return new(Numbered, null, null, $"SELECT c.\"id\", TYPEOF(CAST(5 AS VARIANT)) AS v{From}");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({M} + 1 AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({M} * 2 AS VARIANT) <> CAST(4E0 AS VARIANT)");
 
             const string Tested = "a type test kept in process reads the document";
             yield return new(Tested, null, null, $"SELECT c.\"id\", \"IS_OBJECT\"(JSON_QUERY(c.\"DOC\", '$.v')) AS v{From}");
@@ -355,7 +357,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
         /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box and a
-        /// number in one, and a type test.
+        /// number in one, compared as well, and a type test.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());

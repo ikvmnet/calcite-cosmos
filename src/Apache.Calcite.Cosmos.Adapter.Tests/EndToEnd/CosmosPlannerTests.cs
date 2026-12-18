@@ -2145,6 +2145,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A comparison with a computed number in a box is made in process: Calcite compares the boxes' types, and the
+        /// service, sent the number bare, would compare the values alone.
+        /// </summary>
+        [Theory]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(MOD(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 3) AS VARIANT) <> CAST(1E0 AS VARIANT)")]
+        public void AComparisonWithABoxOfAComputedNumberIsMadeInProcess(string condition)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE {condition}");
+
+            Plan(best).Should().Contain("ClrCursorFilter(condition=[", Render(FindCosmos(best)));
+        }
+
+        /// <summary>
         /// A type test computed in process reads the document, its body asking it what the path holds: neither a projection's
         /// split nor a projection moved beneath a residual filter hands it a column of its accessor's value.
         /// </summary>

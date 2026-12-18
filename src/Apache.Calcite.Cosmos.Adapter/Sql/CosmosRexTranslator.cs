@@ -3117,6 +3117,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var left = Operand(call, 0);
             var right = Operand(call, 1);
 
+            // Calcite compares two VARIANT boxes by their types as well as their values, and a number the service computes
+            // carries no type: CAST(1 + j AS VARIANT) equals no BIGINT box, and a remainder in one still raises at a zero
+            // divisor. Written bare, the comparison is the service's over the values.
+            if (IsBoxOfAComputedNumber(left) || IsBoxOfAComputedNumber(right))
+                throw new CosmosTranslationException("A comparison with a computed number in a VARIANT box compares the box's type, which the service does not hold.");
+
             // An instant read out of a path, against a parameter: written in the path's own spelling
             // when the value arrives. See TryWriteStoredInstantParameter.
             if (TryInstantParameter(right) is org.apache.calcite.rex.RexDynamicParam onRight && TryWriteStoredInstantParameter(builder, left, onRight, op))
@@ -4044,6 +4050,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <summary>What Calcite's <c>LIKE</c> reads each unit of a pattern as, the rows of the definition S is defined from (<c>likeunits</c>, G7).</summary>
         Eggnog.ValueSet<Apache.Calcite.Cosmos.Facts.Rendering.LikeUnit> CalciteLikeUnits =>
             Eggnog.ValueSet.From(System.Linq.Enumerable.Select(Rendering.LikeUnits, u => u.Unit));
+
+        /// <summary>
+        /// Determines whether an expression is a number boxed as a <c>VARIANT</c> that is computed: neither a literal, a
+        /// parameter, an input nor a path's value.
+        /// </summary>
+        bool IsBoxOfAComputedNumber(RexNode node) =>
+            StripVariantCoercion(node) is RexCall computed && ReferenceEquals(computed, node) == false
+            && SqlTypeName.NUMERIC_TYPES.contains(computed.getType()?.getSqlTypeName())
+            && _paths.TryResolvePath(computed, out _) == false;
 
         /// <summary>
         /// Determines whether an expression is a rendering of a path not declared a string, one whose text may be a
