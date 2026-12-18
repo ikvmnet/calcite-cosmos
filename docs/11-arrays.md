@@ -38,6 +38,23 @@ The traversal and a predicate over the element are both evaluated by the service
 the element is written as a `WHERE` after the `JOIN`, which is exactly traverse-then-filter. When the
 element itself is selected, it is added to the object the statement returns.
 
+`JSON_VALUE` or `JSON_QUERY` over the element reads a string as a document, as Calcite does, and is
+computed in process; over an element that is no string, an object among them, the statement fails, as
+it fails in Calcite, whichever type the array is read as, and so does a type test such as `IS_DEFINED`
+over it. Over an array of objects read `RETURNING ANY ARRAY`, a member taken with a subscript and
+compared as text, or tested for null, is sent to the service:
+
+```sql
+SELECT c."id"
+FROM "orders" AS c,
+     UNNEST(JSON_QUERY(c."DOC", '$.lines' RETURNING ANY ARRAY)) AS e("v")
+WHERE CAST(e."v"['sku'] AS VARCHAR) = 'x'
+→ SELECT VALUE { "id": c.id, … } FROM orders c JOIN t0 IN c.lines WHERE (t0.sku = @p0)
+```
+
+Calcite's own subscript fails over such an element, an object's included, so these statements answer
+where Calcite would fail; a member cast to a number is computed in process, and fails.
+
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
 beside the traversal, as Calcite's own rule moves it, and its conditions on the document are sent,

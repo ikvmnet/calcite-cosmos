@@ -4703,11 +4703,12 @@ JSON before reading the path out of it, and the service has the value. Measured 
 where Calcite cannot parse `Trail Blazer` and answers null for each — and the case it means, a document
 stored inside a string, is the mirror: Calcite reads the nested property and the service's path is
 undefined. So is `id`, and so is an array's element, whichever type `JSON_QUERY … RETURNING … ARRAY`
-gives it: Calcite parses the element's string, and the service has the element. An accessor reads through
-the container's document or a plain `JSON_QUERY`, whose text is the fragment's and parses back to the
-fragment the nested path addresses, and through nothing else (`CosmosRexPaths.IsDocument`); a geography's
-constructor asks the same of its text. And a `JSON_VALUE` at a query's own root, `JSON_VALUE(JSON_QUERY(DOC,
-'$.name'), '$')`, names no path: the query is null over a scalar, so the value is null whatever is stored
+gives it: Calcite parses the element's string, and fails the statement where the element is no string, an
+object among them, and the service has the element. An accessor reads through the container's document or
+a plain `JSON_QUERY`, whose text is the fragment's and parses back to the fragment the nested path
+addresses, and through nothing else (`CosmosRexPaths.IsDocument`); a geography's constructor asks the
+same of its text. And a `JSON_VALUE` at a query's own root, `JSON_VALUE(JSON_QUERY(DOC, '$.name'), '$')`,
+names no path: the query is null over a scalar, so the value is null whatever is stored
 (`CosmosPlannerTests.AnAccessorOverAnElementOrAQuerysRootReadsNoPath`).
 
 #### A position belongs to a predicate
