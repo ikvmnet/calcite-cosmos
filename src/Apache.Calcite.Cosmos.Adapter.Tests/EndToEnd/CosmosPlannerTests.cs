@@ -2391,8 +2391,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// The same line the guard draws at the service, drawn here instead because both operands are
         /// known: a text accessor answers only a primitive, an array <c>RETURNING</c> null over a
         /// scalar. An object and an array holding a number are Calcite's to compute
-        /// (<see cref="AConstantArrayTheServiceWouldAnswerOtherwiseIsComputedInProcess"/>). A wildcard or
-        /// a descent is refused, as it is over a document column — one grammar, not two.
+        /// (<see cref="AConstantTheServiceWouldAnswerOtherwiseOrCannotBindIsComputedInProcess"/>).
+        /// A wildcard or a descent is refused, as it is over a document column — one grammar, not two.
         /// </remarks>
         [Fact]
         public void AConstantAccessorIsComputedRatherThanAddressed()
@@ -2431,7 +2431,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData(@"JSON_QUERY('[{""\ud800"":""a""}]', '$' RETURNING VARCHAR ARRAY)")]
         [InlineData(@"JSON_VALUE('{""v"":""\ud800""}', '$.v')")]
         [InlineData(@"JSON_VALUE('{""v"":""a"",""\ud800"":1}', '$.v')")]
-        public void AConstantArrayTheServiceWouldAnswerOtherwiseIsComputedInProcess(string constant)
+        public void AConstantTheServiceWouldAnswerOtherwiseOrCannotBindIsComputedInProcess(string constant)
         {
             var best = PlanToAsync($"SELECT {constant} AS \"a\" FROM products AS c");
 
