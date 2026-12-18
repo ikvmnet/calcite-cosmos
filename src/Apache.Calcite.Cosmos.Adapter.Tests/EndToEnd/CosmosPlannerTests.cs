@@ -2146,11 +2146,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A comparison with a computed number in a box is made in process: Calcite compares the boxes' types, and the
-        /// service, sent the number bare, would compare the values alone.
+        /// service, sent the number bare, would compare the values alone. Beneath a <c>COALESCE</c> too, whose arm asserts
+        /// the box is not null with a cast of its own.
         /// </summary>
         [Theory]
         [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
         [InlineData("CAST(MOD(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 3) AS VARIANT) <> CAST(1E0 AS VARIANT)")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(5 AS BIGINT) AS VARIANT)")]
         public void AComparisonWithABoxOfAComputedNumberIsMadeInProcess(string condition)
         {
             var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE {condition}");

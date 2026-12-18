@@ -392,6 +392,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
+        /// Sees through every cast that converts nothing, returning the value underneath: the box Calcite's coercion puts
+        /// around a value compared with a <c>VARIANT</c> (<see cref="StripVariantCoercion"/>), and a cast that differs from
+        /// its operand only in nullability (<see cref="IsNullabilityAssertion"/>).
+        /// </summary>
+        /// <remarks>
+        /// Calcite expands <c>COALESCE(x, y)</c> into <c>CASE(IS NOT NULL(x), CAST(x):T NOT NULL, y)</c> and pushes a
+        /// comparison into the arm, so what the comparison reads in the arm is <c>x</c> beneath that assertion, a box
+        /// beneath it where <c>x</c> was one. Each question a comparison asks of what it compares is asked of the value.
+        /// </remarks>
+        internal static RexNode StripCoercions(RexNode node)
+        {
+            while (true)
+            {
+                var stripped = StripVariantCoercion(node);
+                if (ReferenceEquals(stripped, node) && node is RexCall call && IsNullabilityAssertion(call))
+                    stripped = Operand(call, 0);
+
+                if (ReferenceEquals(stripped, node))
+                    return node;
+
+                node = stripped;
+            }
+        }
+
+        /// <summary>
         /// Recognizes an array subscript and converts it to the service's origin, from the item operator's own.
         /// </summary>
         /// <remarks>

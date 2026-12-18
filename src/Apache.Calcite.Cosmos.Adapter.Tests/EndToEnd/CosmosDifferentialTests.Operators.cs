@@ -257,6 +257,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Numbered, null, null, $"SELECT c.\"id\", TYPEOF(CAST(5 AS VARIANT)) AS v{From}");
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({M} + 1 AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({M} * 2 AS VARIANT) <> CAST(4E0 AS VARIANT)");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE COALESCE(CAST({M} + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE COALESCE(CAST({M} + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(4 AS BIGINT) AS VARIANT)");
 
             const string Scaled = "a DECIMAL keeps the trailing zeros of its scale";
             yield return new(Scaled, null, null, $"SELECT q.i, CAST(q.w AS VARCHAR) AS v FROM (SELECT c.\"id\" AS i, 7.50 AS w{From} ORDER BY c.\"id\" FETCH FIRST 3 ROWS ONLY) AS q");
@@ -362,7 +364,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
         /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box and a
-        /// number in one, compared as well, a decimal at its scale, and a type test.
+        /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a decimal at its scale, and a type test.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());

@@ -4061,10 +4061,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Determines whether an expression is a number boxed as a <c>VARIANT</c> that is computed: neither a literal, a
         /// parameter, an input nor a path's value.
         /// </summary>
-        bool IsBoxOfAComputedNumber(RexNode node) =>
-            StripVariantCoercion(node) is RexCall computed && ReferenceEquals(computed, node) == false
-            && SqlTypeName.NUMERIC_TYPES.contains(computed.getType()?.getSqlTypeName())
-            && _paths.TryResolvePath(computed, out _) == false;
+        /// <remarks>
+        /// Beneath every cast that converts nothing, and in any arm of a <c>CASE</c>: a <c>COALESCE</c> of a box is a
+        /// <c>CASE</c> whose arm is the box beneath Calcite's assertion that it is not null, itself a <c>VARIANT</c> cast, and
+        /// Calcite compares the <c>CASE</c> whole or pushes the comparison into its arms, as its build has it.
+        /// </remarks>
+        bool IsBoxOfAComputedNumber(RexNode node)
+        {
+            if (node.getType()?.getSqlTypeName() != SqlTypeName.VARIANT)
+                return false;
+
+            var value = StripCoercions(node);
+            if (value is RexCall choice && KindOf(choice) == nameof(SqlKind.__Enum.CASE))
+            {
+                var count = choice.getOperands().size();
+                for (var i = 1; i < count; i += 2)
+                    if (IsBoxOfAComputedNumber(Operand(choice, i)))
+                        return true;
+
+                return IsBoxOfAComputedNumber(Operand(choice, count - 1));
+            }
+
+            return value is RexCall computed && ReferenceEquals(computed, node) == false
+                && SqlTypeName.NUMERIC_TYPES.contains(computed.getType()?.getSqlTypeName())
+                && _paths.TryResolvePath(computed, out _) == false;
+        }
 
         /// <summary>
         /// Determines whether an expression is a rendering of a path not declared a string, one whose text may be a

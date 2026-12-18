@@ -2985,9 +2985,10 @@ across documents* and *A join of a container to itself* is the record.
 - **A `VARIANT`'s numeric equality is exact in type** — *small; RU, never rows.* `"$.pk" = CAST(42 AS VARIANT)` is
   false of a stored 42 in process, which reads it as a `BIGINT`; the service keeps it. The translator does not write it
   as `c.pk = 42`: in a filter it is computed in process with at most the path's presence sent, and selected the box is
-  made in process (`CosmosJson.ReadsBackInItsOwnBox`). A computed number in a box is compared in process too
-  (`CosmosRexTranslator.IsBoxOfAComputedNumber`): the loader reads no place in the box of a call, so the conjunct is
-  opaque to the graph, and the older writer refuses it. Read as a place, the graph could send the path's presence.
+  made in process (`CosmosJson.ReadsBackInItsOwnBox`). A computed number in a box is compared in process too, beneath
+  a cast that converts nothing or in a `CASE`'s arm (`CosmosRexTranslator.IsBoxOfAComputedNumber`): the loader reads no
+  place in the box of a call, so the conjunct is opaque to the graph, and the older writer refuses it. Read as a place,
+  the graph could send the path's presence.
 - **A filter over `RETURNING VARIANT` runs in process** — *small; RU, never rows.* The loader reads `JSON_VALUE …
   RETURNING VARIANT` as a `RETURNING` of `VARIANT` (`typed:VARIANT`), whose value no row measures, so S proves nothing
   over it and Calcite evaluates every filter over it: a comparison, a null test and a type test. Calcite holds what it
