@@ -3031,10 +3031,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // point-read and fact extractors take the literal out of it.
             if (call.getOperands().size() == 1 && call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
             {
-                // Selected, the box holds the text Calcite reads, and the column would bring back the value the service
-                // holds: a stored 5 for '5'.
+                // Selected, the box holds the text Calcite reads, or the query or the document as Calcite read it, and the
+                // column would bring back the value the service holds: a stored 5 for '5'.
                 if (_guardNestedAccessors && (IsUndeclaredRendering(Operand(call, 0)) || _paths.IsDocument(Operand(call, 0))))
-                    throw new CosmosTranslationException("A VARIANT box over a reading as text holds the text, where the service would send the value.");
+                    throw new CosmosTranslationException("A VARIANT box over a reading as text, a query or the document holds what Calcite read, where the service would send the stored value.");
 
                 // Selected, the box is the operand's type, and the column is read back in the box of its JSON kind: a whole
                 // number as a BIGINT, any other number as a DOUBLE, so an INTEGER, a DOUBLE or a DECIMAL box comes back as
