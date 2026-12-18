@@ -3151,9 +3151,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // asked of it. Asked of the box, they saw no rendering: measured over the typed container,
             // `label = CAST('30' AS VARIANT)` pushed as `c.label = '30'` and lost the stored number 30,
             // which Calcite renders as '30' and keeps. Which is also the shape of an accessor compared
-            // with a promoted column, the validator boxing the accessor.
-            var leftValue = StripVariantCoercion(left);
-            var rightValue = StripVariantCoercion(right);
+            // with a promoted column, the validator boxing the accessor. And beneath the assertion that it is not null
+            // which a COALESCE's arm puts around it (StripCoercions): measured over a path nothing declares,
+            // `COALESCE(s, '') LIKE '5%'` and `COALESCE(s, '') = '5'` were sent comparing the raw value in the arm and
+            // lost a stored 5, which Calcite renders as '5' and keeps.
+            var leftValue = StripCoercions(left);
+            var rightValue = StripCoercions(right);
 
             if (KindOf(call) == nameof(SqlKind.__Enum.EQUALS))
             {
@@ -3257,8 +3260,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         (Metadata.CosmosOrderOperand Left, Metadata.CosmosOrderOperand Right) OrderOperands(RexNode left, RexNode right)
         {
-            left = StripVariantCoercion(left);
-            right = StripVariantCoercion(right);
+            left = StripCoercions(left);
+            right = StripCoercions(right);
 
             // A rendering compared with text is compared as text, in Calcite. Compared with a number it is not
             // Calcite's comparison at all — the validator compares text with text — but a bound on the raw value
@@ -4090,14 +4093,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <summary>
         /// Determines whether an expression is a rendering of a path not declared a string, one whose text may be a
         /// number's or a boolean's — itself, or one boxed as a <c>VARIANT</c> and cast back to text, the two coercions a
-        /// string operator's subject is unwrapped from before it is written.
+        /// string operator's subject is unwrapped from before it is written; and beneath a cast that converts nothing, the
+        /// assertion that it is not null a <c>COALESCE</c>'s arm puts around it among them (<see cref="StripCoercions"/>).
         /// </summary>
         bool IsUndeclaredRendering(RexNode node)
         {
+            node = StripCoercions(node);
             if (_paths.IsTextRendering(node))
                 return IsDeclaredString(node) == false;
 
-            var stripped = StripVariantCoercion(StripTextCoercion(node));
+            var stripped = StripCoercions(StripTextCoercion(node));
             return _paths.IsTextRendering(stripped) && IsDeclaredString(stripped) == false;
         }
 

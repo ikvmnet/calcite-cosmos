@@ -1554,6 +1554,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A comparison Calcite pushes into a <c>COALESCE</c>'s arm is read as it is without the <c>COALESCE</c>, under both
+        /// targets: the arm asserts its operand is not null with a cast that converts nothing, and beneath it a rendering of a
+        /// path nothing declares compared as text, and a computed number in a <c>VARIANT</c> box compared by the box's type,
+        /// are no comparison the service makes.
+        /// </summary>
+        /// <remarks>
+        /// Sent in the arm, each compared the raw value: <c>STARTSWITH(c.s, @p0)</c> lost a stored 5, which Calcite renders
+        /// as <c>'5'</c> and keeps, and <c>((c.n + @p1) = @p2)</c> kept the <c>INTEGER</c> box of 5, which Calcite finds
+        /// equal to no <c>BIGINT</c>'s.
+        /// </remarks>
+        [Theory]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') LIKE '5%'", "STARTSWITH(c.s")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') LIKE '%5'", "(c.s LIKE @")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') NOT LIKE '5%'", "STARTSWITH(c.s")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') = '5'", "(c.s = @")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') IN ('5', '6')", "(c.s = @")]
+        [InlineData("COALESCE(JSON_QUERY(c.\"DOC\", '$.s'), '') = '[5]'", "(c.s = @")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.j' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)", ") = @")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.j' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(5 AS BIGINT) AS VARIANT)", ") != @")]
+        public void AComparisonInACoalescesArmIsReadAsItIsWithoutIt(string condition, string compared)
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                Sends($"SELECT c.\"id\" FROM items AS c WHERE {condition}", false, Schema, target, null).Should().NotContain(compared, $"{target}: {condition}");
+        }
+
+        /// <summary>
         /// <see cref="CosmosDeclaredFactPlanningTests.AConditionKeptAboveTheHalfSentIsNotSplitAgain"/> through this
         /// connection: each plans within the same bound, declared and not, under both targets.
         /// </summary>

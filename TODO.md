@@ -3150,20 +3150,10 @@ across documents* and *A join of a container to itself* is the record.
   `WriteLike`. It moves projection plans, so it is a pull request of its own, with a planning test and a differential
   case over a declared enum holding `"a\nb"`, and a string beside `"axb"`, for the `CASE`, the bare column and
   `NOT LIKE`.
-- **A range over a `COALESCE` of a path nothing declares drops numbers on Azure, and an equality on both targets** —
-  *small, a wrong answer; on `main`.*
-  `SELECT c."id" FROM products AS c WHERE COALESCE(JSON_VALUE(c."DOC", '$.s'), 'q') <= 'a'`, reduced to
-  `CASE(IS NOT NULL(JSON_VALUE(…)), <=(CAST(JSON_VALUE(…)):VARCHAR NOT NULL, 'a'), FALSE)`, is sent under Azure's plan
-  as exact, `((IS_DEFINED(c.s) AND NOT IS_NULL(c.s) AND IS_PRIMITIVE(c.s)) ? (c.s <= @p0) : @p1)`, whose arm compares
-  the raw value, which the service leaves undefined over a number, so a document holding `5` at `s` is dropped where
-  Calcite compares its text `'5'` and keeps it; so are the same beside an `OR`, under a case fold and over a view.
-  `JSON_VALUE(c."DOC", '$.s') <= 'a'` alone is sent `(c.s <= @p0) OR IS_NUMBER(c.s)` and answers right, as does the
-  Emulator's plan, which sends the path's presence and rechecks. The arm's cast differs from the accessor in
-  nullability alone, so the fix reads it as the accessor's text, as the comparison without the `COALESCE` is read.
-  Measured offline against Calcite in process over the same documents, through the connection the README opens.
-  An equality with a text a number or a boolean renders as parts on both targets: `COALESCE(…, 'z') = '5'` sends
-  `(c.s = @p0)` in the arm, which a stored `5` does not meet, so it drops the document Calcite keeps, and its `<>` keeps
-  the one Calcite drops.
+- ~~**A comparison in a `COALESCE`'s arm over a path nothing declares compares the raw value**~~ — *done, 2026-12-18.*
+  The arm's cast differs from the accessor in nullability alone, and the translator now reads through it, so a range,
+  an equality, `IN`, `LIKE`, `NOT LIKE` and a compared `JSON_QUERY` fragment there are read as without the `COALESCE`
+  (`CosmosRexShapes.StripCoercions`).
 - **A selected `JSON_VALUE` of a constant document fails the statement over a number or a boolean** — *small, a failure
   where Calcite answers; on `main`.* `SELECT JSON_VALUE('{"a":5}', '$.a')` binds the number `5` as its column
   (`CosmosRexTranslator.TryWriteConstantAccessor`), and the reader, which is told a string, refuses it. The proper fix
