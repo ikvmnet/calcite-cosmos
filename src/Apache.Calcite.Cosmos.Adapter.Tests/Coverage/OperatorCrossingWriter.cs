@@ -120,7 +120,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["REGEXP_EXTRACT"], Shape, "REGEXEXTRACT", "", "PR 7", Enumeration, Dialect),
             new(["REGEXP_EXTRACT_ALL"], Shape, "REGEXEXTRACTALL", "", "PR 7", Enumeration, Dialect),
             new(["@SqlLibraryOperators.REGEXP_REPLACE_2", "@SqlLibraryOperators.REGEXP_REPLACE_3", "@SqlLibraryOperators.REGEXP_REPLACE_4", "@SqlLibraryOperators.REGEXP_REPLACE_5", "@SqlLibraryOperators.REGEXP_REPLACE_5_ORACLE", "@SqlLibraryOperators.REGEXP_REPLACE_6", "@SqlLibraryOperators.REGEXP_REPLACE_BIG_QUERY_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_3", "@SqlLibraryOperators.REGEXP_REPLACE_PG_4"], Shape, "REGEXREPLACE, REGEXREPLACEALL", "", "PR 7", Enumeration, "REGEXREPLACE for the first match and REGEXREPLACEALL for every one, as the occurrence operand says; " + Dialect),
-            new(["SUBSTRING_INDEX"], Shape, "SUBSTRINGBEFORE, SUBSTRINGAFTER, LASTSUBSTRINGBEFORE, LASTSUBSTRINGAFTER", "", "PR 7", Enumeration, "only at a count of 1 or -1, whose sign picks the pair"),
+            new(["SUBSTRING_INDEX"], Shape, "SUBSTRINGBEFORE, LASTSUBSTRINGAFTER", "SUBSTRING_INDEX($0, $1, 1) -> SUBSTRINGBEFORE($0, $1); SUBSTRING_INDEX($0, $1, -1) -> LASTSUBSTRINGAFTER($0, $1)", "PR 7", Enumeration, "SUBSTRINGBEFORE at a count of 1, LASTSUBSTRINGAFTER at -1, and neither at another count"),
             new(["IS_INF"], Shape, "NOT, IS_FINITE_NUMBER", "NOT(IS_FINITE_NUMBER($0))", "PR 7", Enumeration, "only over a number"),
             new(["IS_NAN"], Shape, "IS_FINITE_NUMBER", "", "PR 7", Enumeration, "as its negation, with a type test beside it"),
             new(["MEMBER OF"], Shape, "ARRAY_CONTAINS", "ARRAY_CONTAINS($1, $0)", "PR 6", Enumeration),

@@ -781,7 +781,7 @@ ST_ZMAX	none	Calcite's alone: no Cosmos form
 ST_ZMIN	none	Calcite's alone: no Cosmos form	
 SUBMULTISET OF	none	Calcite's alone: no Cosmos form	
 SUBSTRING	shape	Calcite's, the emulator's and the probe account's rows of -, SUBSTRING	PR 6
-SUBSTRING_INDEX	shape	Calcite's, the emulator's and the probe account's rows of LASTSUBSTRINGAFTER, LASTSUBSTRINGBEFORE, SUBSTRINGAFTER, SUBSTRINGBEFORE	PR 7
+SUBSTRING_INDEX	shape	Calcite's, the emulator's and the probe account's rows of LASTSUBSTRINGAFTER, SUBSTRINGBEFORE	PR 7
 SUM	rename	Calcite's, the emulator's and the probe account's rows of SUM	PR 12
 SYSDATE	none	Calcite's alone: no Cosmos form	
 SYSTEM_USER	none	Calcite's alone: no Cosmos form	
