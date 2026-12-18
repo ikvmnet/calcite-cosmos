@@ -310,7 +310,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
         /// <summary>
         /// Determines whether an expression is a document an accessor reads through: the container's, the JSON text of the
-        /// value at a path, or the array that text parses to, which is read as the path wherever it stands (TODO.md).
+        /// value at a path, or the array that text parses to, which is read as the path wherever a path is read: a null test,
+        /// a member, an accessor over it (TODO.md).
         /// </summary>
         internal bool IsDocument(RexNode node)
         {

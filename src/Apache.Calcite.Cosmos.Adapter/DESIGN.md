@@ -4706,10 +4706,11 @@ undefined. So is `id`, and so is an array's element, whichever type `JSON_QUERY 
 gives it: Calcite parses the element's string, and fails the statement where the element is no string, an
 object among them, and the service has the element. An accessor reads through the container's document or
 a plain `JSON_QUERY`, whose text is the fragment's and parses back to the fragment the nested path
-addresses, and through nothing else (`CosmosRexPaths.IsDocument`); a geography's constructor asks the
-same of its text. And a `JSON_VALUE` at a query's own root, `JSON_VALUE(JSON_QUERY(DOC, '$.name'), '$')`,
-names no path: the query is null over a scalar, so the value is null whatever is stored
-(`CosmosPlannerTests.AnAccessorOverAnElementOrAQuerysRootReadsNoPath`).
+addresses, and through nothing else but `StringToArray` over one (`CosmosRexPaths.IsDocument`; `TODO.md`,
+*`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read*); a geography's
+constructor asks the same of its text. And a `JSON_VALUE` at a query's own root,
+`JSON_VALUE(JSON_QUERY(DOC, '$.name'), '$')`, names no path: the query is null over a scalar, so the
+value is null whatever is stored (`CosmosPlannerTests.AnAccessorOverAnElementOrAQuerysRootReadsNoPath`).
 
 #### A position belongs to a predicate
 
@@ -8148,7 +8149,7 @@ only where it is the adapter's operator, however a schema declared it, over a pl
 (`CosmosRexShapes.IsArrayFromJson`): where the path holds an array the fragment's text is that array, and the service's
 `StringToArray` is undefined over one. Over a scalar or an object the composition is null and the path is not, so its
 `IS NOT NULL`, read as the path's presence, keeps those documents and its `IS NULL` drops them, and a member of it is
-the object's (`TODO.md`, *`StringToArray` over `JSON_QUERY` is read as the path wherever it stands*). Over a
+the object's (`TODO.md`, *`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read*). Over a
 `JSON_VALUE`, null over an array, it is the service's function, which parses the string the path holds, and so it is
 over a `JSON_QUERY` returning an array type, the array itself rather than its text, over which the function is
 undefined. It is no address over either, so an `UNNEST` of it traverses nothing at the service. Over a `JSON_VALUE` read

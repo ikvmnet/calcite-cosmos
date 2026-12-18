@@ -225,13 +225,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Where the path holds an array the composition is that array, and the service's <c>StringToArray</c> is
         /// <c>undefined</c> over one, so the composition is elided. Over a scalar or an object it is null and the path is
         /// not, so its <c>IS NOT NULL</c>, read as the path's presence, keeps those documents and its <c>IS NULL</c> drops
-        /// them (TODO.md, <i>A test of <c>StringToArray</c> over <c>JSON_QUERY</c> is read as the path's</i>). Only over a
-        /// <c>JSON_QUERY</c> read as text, whose text is the fragment's, as <c>TryJsonQueryProjection</c> tells it apart. One
-        /// whose <c>RETURNING</c> names an array type is the array itself, over which the function is <c>undefined</c>, and a
-        /// <c>JSON_VALUE</c>'s text is a scalar's and null over an array: over either the caller means the function, which
-        /// parses a string, and a path holding an array is <c>undefined</c> to it. By both operators' identities, wherever
-        /// <c>StringToArray</c> was declared: a host's function of either name is the host's. See DESIGN.md, <i>An operator
-        /// is known by what it is, and what Cosmos offers for it</i>.
+        /// them (TODO.md, <i><c>StringToArray</c> over <c>JSON_QUERY</c> is read as the path wherever a path is read</i>).
+        /// Only over a <c>JSON_QUERY</c> read as text, whose text is the fragment's, as <c>TryJsonQueryProjection</c> tells
+        /// it apart. One whose <c>RETURNING</c> names an array type is the array itself, over which the function is
+        /// <c>undefined</c>, and a <c>JSON_VALUE</c>'s text is a scalar's and null over an array: over either the caller
+        /// means the function, which parses a string, and a path holding an array is <c>undefined</c> to it. By both
+        /// operators' identities, wherever <c>StringToArray</c> was declared: a host's function of either name is the
+        /// host's. See DESIGN.md, <i>An operator is known by what it is, and what Cosmos offers for it</i>.
         /// </remarks>
         internal static bool IsArrayFromJson(RexCall call)
         {
