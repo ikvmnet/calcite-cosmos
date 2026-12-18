@@ -769,6 +769,13 @@ is not offered, and one thing that cannot be fixed here at all.
   subscript, the index less the operator's own offset, answers as Calcite does wherever the value is proved an array
   and the index within it, which the crossing records as each one's candidate under that caveat. Proving it needs the
   element facts of section 6 (*Facts about array elements*) and a fact of an array's length.
+- **A member of an array's element answers where Calcite fails over an element that is no object** — *small, an
+  answer where Calcite fails; on `main`.* Over `UNNEST(JSON_QUERY(c."DOC", '$.lines' RETURNING ANY ARRAY)) AS e(v)`,
+  `CAST(e.v['sku'] AS VARCHAR) = 'x'` and a null test of the member are sent as `t0.sku`, which reads nothing over a
+  string or a number element, where Calcite's subscript fails (`NoSuchFieldException`); over an object both answer
+  alike, and a member compared with text that spells a number or a boolean, or cast to a number, is computed in
+  process. Measured on the emulator at build 449. The fix sends the member only where every element is proved an
+  object (section 6, *Facts about array elements*), and computes it in process otherwise.
 - **`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read** — *small, and the fix lands when the
   graph reads the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array
   where the path holds one, and null over a scalar, where `JSON_QUERY` is null

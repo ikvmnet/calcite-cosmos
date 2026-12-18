@@ -44,7 +44,8 @@ an object among them, the statement fails where Calcite fails. Over an array rea
 ARRAY`, such a call or test in a condition fails even over a string, where Calcite answers: the adapter
 holds the element in a `VARIANT` box where Calcite holds its text. Selected, it answers; in a condition,
 read the array `RETURNING ANY ARRAY`. Over an array of objects read `RETURNING ANY ARRAY`, a member taken
-with a subscript and compared as text, or tested for null, is sent to the service:
+with a subscript and compared with text that spells no number or boolean, or tested for null, is sent
+to the service:
 
 ```sql
 SELECT c."id"
@@ -54,8 +55,9 @@ WHERE CAST(e."v"['sku'] AS VARCHAR) = 'x'
 → SELECT VALUE { "id": c.id, … } FROM orders c JOIN t0 IN c.lines WHERE (t0.sku = @p0)
 ```
 
-Calcite's own subscript fails over such an element, an object's included, so these statements answer
-where Calcite would fail; a member cast to a number is computed in process, and fails.
+Calcite's subscript answers over an object element and fails over one that is a string or a number, so
+there these statements answer where Calcite fails. A member compared with text that spells a number or a
+boolean, or cast to a number, is computed in process and answers or fails as Calcite does.
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
