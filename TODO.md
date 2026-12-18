@@ -2894,6 +2894,16 @@ across documents* and *A join of a container to itself* is the record.
   9223372036854775807. Where only some documents hold such an element, that is a refinement; where a declaration puts
   one in every document, Calcite fails every row and the adapter answers. Why Calcite's cast converts over its own
   `JSON_QUERY`'s list and not over the adapter's column is not yet known.
+- **`MEMBER OF` a typed collection is sent as `ARRAY_CONTAINS`, which equates what Calcite tells apart** — *small,
+  soundness; older than the held reading, which does not change it.* `SELECT JSON_VALUE(c."DOC", '$.id') FROM items AS c
+  WHERE CAST(1 AS BIGINT) MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING BIGINT MULTISET)` sends `WHERE
+  ARRAY_CONTAINS(c.tags, @p0)` and keeps `{"tags":[1]}`, which Calcite drops: its `MEMBER OF` compares the needle, a
+  `Long`, with the element it holds, an `Integer`, by Java's `equals`. A `DOUBLE` needle keeps `[1]` and `[1.0]` alike,
+  and 9.223372036854775808E18 keeps `[9223372036854775808]`, which Calcite holds as a `BigInteger`; `NOT (… MEMBER OF
+  …)` drops what Calcite keeps, a projected `MEMBER OF` answers true where Calcite answers false, and a null needle
+  drops `[1,"x",null]`, which Calcite keeps. Measured under both targets' plans on EN20261123. The proper fix is the
+  operator's: `MEMBER OF` is sent only where the needle cannot be null and is of the Java class Calcite holds every
+  element the array may hold in.
 - **An item of the partition key's column is read back in a `VARIANT` box** — *small, soundness; on `main`.*
   `c."$.category"['a']` addresses the path `c.category.a`, and the reader returns a selected column of it in a `VARIANT`
   box where Calcite's `ITEM` over the key's column holds the member in none. So `SELECT c."id", c."$.category"['a'] AS
