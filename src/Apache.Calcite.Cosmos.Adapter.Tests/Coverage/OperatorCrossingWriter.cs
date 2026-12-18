@@ -271,7 +271,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         const string Prefix = "only over a literal pattern with no escape whose one wildcard is a trailing %";
 
         /// <summary>The caveat of a match regardless of case, which Calcite makes over ASCII's letters alone.</summary>
-        const string AsciiCase = "only over strings whose cased letters are ASCII: there the service ignores case as Calcite does (Service.CaseMappingIsSimple), and beyond it Calcite's match regards case and the service's is unmeasured";
+        const string AsciiCase = "only over strings whose cased letters are ASCII: there the service ignores case as Calcite does, and beyond it Calcite's match regards case and the service's is measured only over U+00DF, U+FB00 and U+212A, which it leaves as they are (Service.CaseMappingIsSimple)";
 
         /// <summary>
         /// Where a published form holds over part of what an operator takes, as the registry's rows and the published pages
