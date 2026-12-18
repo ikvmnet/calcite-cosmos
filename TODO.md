@@ -2813,10 +2813,11 @@ across documents* and *A join of a container to itself* is the record.
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
   on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
   the document. `ARRAY_CONCAT`, `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute,
-  and `SETUNION` and `SETINTERSECT` compare it as its double, so under the emulator those four are
-  computed in process (`CosmosRexTranslator.RequireArrayPrintsAsStored`), a bridge until Stage 3's rows
-  for them hold such integers. No other integer prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and
-  2^64 each read back one way. Azure stores every integer written outside int64 as a double and prints it one
+  and `SETUNION`, `SETINTERSECT` and `!=` between two arrays compare it as its double, so under the
+  emulator those four and a comparison of two arrays are computed in process
+  (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
+  integers. No other integer prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read
+  back one way. Azure stores every integer written outside int64 as a double and prints it one
   way, whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree
   (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly
   this now: it is named only where reading each printing as the double it stands for leaves the rows

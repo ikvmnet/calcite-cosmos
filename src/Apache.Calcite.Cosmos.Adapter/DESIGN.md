@@ -3448,12 +3448,12 @@ was not `Typed`, which was a proxy for "the rendering is not the path" and held 
 column was also the only rendered one. An array column is guarded and read by its type, so the proxy
 stopped holding; the question is now asked of the two texts directly.
 
-**Under the emulator the functions that compute an array run in process.** The emulator prints an
-integer written in [2^63, 2^64) as a double inside the array `ARRAY_CONCAT`, `SETUNION` or
-`ARRAY_SLICE` computes, where a document and a path's array print it as written, and `SETUNION` and
-`SETINTERSECT` compare it as that double, so each would answer other rows than Calcite
-(`CosmosRexTranslator.RequireArrayPrintsAsStored`, `ComputedArrayServiceTests`). Azure stores such an
-integer as a double, so there both plans read the double.
+**Under the emulator the functions that compute an array, and a comparison of two, run in process.**
+The emulator prints an integer written in [2^63, 2^64) as a double inside the array `ARRAY_CONCAT`,
+`SETUNION` or `ARRAY_SLICE` computes, where a document and a path's array print it as written, and
+`SETUNION`, `SETINTERSECT` and `!=` between two arrays compare it as that double, so each would answer
+other rows than Calcite (`CosmosRexTranslator.RequireArraysAsStored`, `ComputedArrayServiceTests`).
+Azure stores such an integer as a double, so there both plans read the double.
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against

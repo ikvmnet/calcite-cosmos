@@ -332,11 +332,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// The emulator prints an integer in [2^63, 2^64) as written where a path's array is projected, as in the document
         /// read whole, and as its double inside the array <c>ARRAY_CONCAT</c>, <c>SETUNION</c> or <c>ARRAY_SLICE</c>
-        /// computes; <c>SETUNION</c> and <c>SETINTERSECT</c> compare it as its double, so 2^63 and 2^63 + 1 are one element.
+        /// computes; <c>SETUNION</c>, <c>SETINTERSECT</c> and a comparison of two arrays compare it as its double, so 2^63 and
+        /// 2^63 + 1 are one element.
         /// </summary>
         /// <remarks>
-        /// Why the translator computes the four in process under the emulator alone
-        /// (<c>CosmosRexTranslator.RequireArrayPrintsAsStored</c>): Azure stores the double, and prints it one way.
+        /// Why the translator computes the four and the comparison in process under the emulator alone
+        /// (<c>CosmosRexTranslator.RequireArraysAsStored</c>): Azure stores the double, and prints it one way.
         /// </remarks>
         [Fact]
         public async Task TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble()
@@ -360,6 +361,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
             (await Of("one", "ARRAY_LENGTH(SETUNION(c.tags, c.more))")).Should().Be("1");
             (await Of("one", "ARRAY_LENGTH(SETINTERSECT(c.tags, c.more))")).Should().Be("1");
+            (await Of("one", "c.tags = c.more")).Should().Be("true");
         }
 
         /// <summary>

@@ -170,8 +170,9 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 `CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT`,
 `ARRAY_INTERSECT` and `ARRAY_UNION` push between two paths but not against an **array literal** —
 `ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process. On the
-emulator those three and `ARRAY_SLICE` run in process: it prints an integer written in [2^63, 2^64)
-as a double inside the arrays they compute, and compares it as one.
+emulator those three, `ARRAY_SLICE` and a comparison of two arrays run in process: it prints an
+integer written in [2^63, 2^64) as a double inside the arrays the functions compute, and compares it
+as one in any array.
 
 ## 11.5 An empty array constant
 

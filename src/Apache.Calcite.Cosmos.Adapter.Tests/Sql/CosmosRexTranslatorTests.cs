@@ -913,13 +913,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         [Fact]
         public void TheArrayFunctionsAreComputedInProcessUnderTheEmulatorAlone()
         {
-            CosmosRexTranslator For(CosmosServiceTarget target)
-            {
-                _parameters = new CosmosParameterList();
-                var container = TestReasoning.Bind(new CosmosContainerMetadata("names").WithServiceTarget(target));
-                return TranslatorRendering.Translator(_rex, _fields, _parameters, container.Facts.Declared, null, container);
-            }
-
             var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
             RexNode[] arrays =
             [
@@ -936,6 +929,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                     act.Should().Throw<CosmosTranslationException>(asked.ToString()).WithMessage("*computed in process under the emulator*");
                     CanTranslate(For(CosmosServiceTarget.Azure), asked).Should().BeTrue(asked.ToString());
                 }
+        }
+
+        /// <remarks>
+        /// The emulator compares such an integer as its double inside an array too: <c>c.tags = c.more</c> is true over
+        /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c>, which Calcite holds apart
+        /// (<see cref="Measurements.CosmosStoredValueMeasurementTests"/>). So a comparison of two arrays is refused for an
+        /// emulator's container, in a condition and in a value, and the inequality translates for Azure's.
+        /// </remarks>
+        [Fact]
+        public void AComparisonOfTwoArraysIsComputedInProcessUnderTheEmulatorAlone()
+        {
+            RexNode Held(string path) => _rex.makeCall(
+                _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(SqlTypeName.BIGINT), -1), true),
+                SqlStdOperatorTable.JSON_QUERY,
+                Of(Ref(2, SqlTypeName.VARCHAR), Str(path),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+
+            var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, Held("$.tags"), Held("$.more"));
+            var equal = Call(SqlStdOperatorTable.EQUALS, Held("$.tags"), Held("$.more"));
+            var chosen = Call(SqlStdOperatorTable.CASE, unequal, Str("y"), Str("n"));
+
+            foreach (var condition in new[] { unequal, equal })
+            {
+                var act = () => For(CosmosServiceTarget.Emulator).Translate(condition);
+                act.Should().Throw<CosmosTranslationException>(condition.ToString()).WithMessage("*between arrays is computed in process under the emulator*");
+            }
+
+            var value = () => For(CosmosServiceTarget.Emulator).TranslateValue(chosen);
+            value.Should().Throw<CosmosTranslationException>().WithMessage("*between arrays is computed in process under the emulator*");
+
+            For(CosmosServiceTarget.Azure).Translate(unequal).Should().EndWith("(c.tags != c.more))");
+            For(CosmosServiceTarget.Azure).TryTranslateValue(chosen, out _).Should().BeTrue();
+        }
+
+        /// <summary>A translator over a container served by this target, its declaration empty.</summary>
+        CosmosRexTranslator For(CosmosServiceTarget target)
+        {
+            _parameters = new CosmosParameterList();
+            var container = TestReasoning.Bind(new CosmosContainerMetadata("names").WithServiceTarget(target));
+            return TranslatorRendering.Translator(_rex, _fields, _parameters, container.Facts.Declared, null, container);
         }
 
         /// <remarks>

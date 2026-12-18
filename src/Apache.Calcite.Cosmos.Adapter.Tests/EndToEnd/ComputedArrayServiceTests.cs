@@ -27,9 +27,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 {
 
     /// <summary>
-    /// <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c>, <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> over arrays the emulator
-    /// stores, holding integers from 2^63 to 2^64, answer as Calcite's own plan does: the emulator prints such an integer as
-    /// its double in the arrays it computes, so they are computed in process
+    /// <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c>, <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c>, and a comparison of two
+    /// arrays, over arrays the emulator stores, holding integers from 2^63 to 2^64, answer as Calcite's own plan does: the
+    /// emulator prints such an integer as its double in the arrays it computes, and compares it as one, so they are computed
+    /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
     /// Service-gated, in a database of its own.
     /// </summary>
@@ -61,6 +62,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) > 0",
         ];
 
+        /// <summary>The comparisons of the two arrays, written as the statements above are.</summary>
+        static readonly string[] Comparisons =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE {TAGS} <> {MORE}",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE {TAGS} = {MORE}",
+            "SELECT t.\"i\" FROM (SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TAGS} AS \"a\", {MORE} AS \"b\" FROM {T} AS c) AS t WHERE t.\"a\" <> t.\"b\"",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} <> {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+        ];
+
         readonly Fixture _service;
 
         public ComputedArrayServiceTests(Fixture service) => _service = service;
@@ -75,10 +85,40 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData("DOUBLE")]
         public void AnArrayComputedOfIntegersPastLongAnswersAsCalcitesOwnPlan(string element)
         {
+            var sent = new List<string>();
+
+            Disagreements(element, Statements, sent).Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains("ARRAY_CONCAT(", StringComparison.Ordinal) == false && s.Contains("ARRAY_SLICE(", StringComparison.Ordinal) == false
+                && s.Contains("SETUNION(", StringComparison.Ordinal) == false && s.Contains("SETINTERSECT(", StringComparison.Ordinal) == false, "the four are computed in process");
+        }
+
+        /// <summary>
+        /// A comparison of the two arrays, in a condition, through a view and in a column, over each document alone, answers
+        /// through a connection the rows Calcite's own plan answers over the same document's text, and is not sent:
+        /// <c>[9223372036854775808]</c> and <c>[9223372036854775809]</c> differ in Calcite and are equal at the emulator.
+        /// </summary>
+        [Theory]
+        [InlineData("VARCHAR")]
+        [InlineData("BIGINT")]
+        [InlineData("DOUBLE")]
+        public void ArraysOfIntegersPastLongComparedAnswerAsCalcitesOwnPlan(string element)
+        {
+            var sent = new List<string>();
+
+            Disagreements(element, Comparisons, sent).Should().BeEmpty();
+            sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"=\s*\(?(IS_ARRAY\()?c\.more") == false, "the comparison is computed in process");
+        }
+
+        /// <summary>
+        /// Each statement, over each document alone, through a connection and through Calcite's own plan over the same
+        /// document's text: where the two answer otherwise, or raise otherwise. Skips without an emulator.
+        /// </summary>
+        List<string> Disagreements(string element, string[] statements, List<string> sent)
+        {
             if (_service.Unavailable is not null)
                 Assert.Skip("This needs a service. " + _service.Unavailable);
             if (_service.Containers.Count == 0)
-                Assert.Skip("This service is not an emulator: the four functions are sent to it, and it stores such an integer as a double.");
+                Assert.Skip("This service is not an emulator: the four functions and the comparison are sent to it, and it stores such an integer as a double.");
 
             string Over(string sql, string table, string document) => sql
                 .Replace("{TAGS}", $"JSON_QUERY(c.{{D}}, '$.tags' RETURNING {element} ARRAY)", StringComparison.Ordinal)
@@ -86,7 +126,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .Replace("{D}", $"\"{document}\"", StringComparison.Ordinal).Replace("{T}", $"\"{table}\"", StringComparison.Ordinal);
 
             var wrong = new List<string>();
-            var sent = new List<string>();
             foreach (var container in _service.Containers)
             {
                 using var source = Open(new RecordingExecutor(new CosmosQueryExecutor(container), sent));
@@ -96,7 +135,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 using var calcite = MaterialisedTable.Open("all");
                 var oracle = MaterialisedTable.Of([stored]).AddTo(calcite);
 
-                foreach (var sql in Statements)
+                foreach (var sql in statements)
                 {
                     var answered = Outcome(adapter, Over(sql, "items", "DOC"));
                     var expected = Outcome(calcite, Over(sql, oracle, "d"));
@@ -106,9 +145,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 }
             }
 
-            wrong.Should().BeEmpty();
-            sent.Should().OnlyContain(s => s.Contains("ARRAY_CONCAT(", StringComparison.Ordinal) == false && s.Contains("ARRAY_SLICE(", StringComparison.Ordinal) == false
-                && s.Contains("SETUNION(", StringComparison.Ordinal) == false && s.Contains("SETINTERSECT(", StringComparison.Ordinal) == false, "the four are computed in process");
+            return wrong;
         }
 
         /// <summary>A connection over a container as the table <c>items</c>, its service the emulator, with every function library.</summary>
