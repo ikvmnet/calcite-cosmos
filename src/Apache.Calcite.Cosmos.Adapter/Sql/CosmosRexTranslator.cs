@@ -1999,6 +1999,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException(
                     $"A projection typed '{node.getType()}' has no Cosmos JSON reading, so pushing it would render a column that cannot be read back.");
 
+            // A DECIMAL of a scale is Calcite's at that scale, 7.00 for CAST(7 AS DECIMAL(12, 2)), and the service sends the
+            // number back without its trailing zeros, which the reader keeps as it reads them: 7, whose text is '7'.
+            if (reading == CosmosReading.Typed && Client.CosmosJson.ReadsBackAtItsScale(node.getType()) == false)
+                throw new CosmosTranslationException(
+                    $"A projection typed '{node.getType()}' is read back without the trailing zeros of its scale, which the service does not send.");
+
             return expression;
         }
 

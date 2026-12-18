@@ -1314,6 +1314,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             return new java.math.BigDecimal(value.GetRawText());
         }
 
+        /// <summary>
+        /// Determines whether a value of a type the service computes is read back as Calcite holds it, at its scale: a
+        /// <c>DECIMAL</c> of a scale above zero, or a collection of one, is not, the service writing 7.00 as 7 and
+        /// <see cref="GetDecimal"/> keeping the digits it reads.
+        /// </summary>
+        /// <param name="type">The column's type.</param>
+        /// <returns><c>false</c> where the scale is lost.</returns>
+        public static bool ReadsBackAtItsScale(org.apache.calcite.rel.type.RelDataType? type) =>
+            type is null
+            || (type.getSqlTypeName() == SqlTypeName.DECIMAL ? type.getScale() <= 0 : type.getComponentType() is not { } element || ReadsBackAtItsScale(element));
+
         static org.apache.calcite.avatica.util.ByteString GetBinary(JsonElement value)
         {
             // JSON has no binary type; base64 in a string is the encoding Cosmos and every JSON API use.

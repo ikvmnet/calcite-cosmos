@@ -2159,6 +2159,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A <c>DECIMAL</c> of a scale is made in process where it is selected: the service sends 7.00 back as 7.
+        /// </summary>
+        [Theory]
+        [InlineData("CAST(7 AS DECIMAL(12, 2))")]
+        [InlineData("7.50")]
+        public void ADecimalOfAScaleIsMadeInProcess(string value)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\", {value} AS \"v\" FROM products AS c");
+
+            Plan(best).Should().StartWith("ClrCursorProject(", Render(FindCosmos(best)));
+        }
+
+        /// <summary>
         /// A type test computed in process reads the document, its body asking it what the path holds: neither a projection's
         /// split nor a projection moved beneath a residual filter hands it a column of its accessor's value.
         /// </summary>

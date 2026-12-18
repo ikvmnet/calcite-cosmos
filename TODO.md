@@ -2803,6 +2803,11 @@ across documents* and *A join of a container to itself* is the record.
   2. A box selected is made in process wherever the reader would read it back in another type
   (`CosmosJson.ReadsBackInItsOwnBox`), so this is the key's column alone. The proper fix is the read-back's: make the box
   with the type system's rounding mode.
+- **A selected `DECIMAL` of a scale is made in process** — *small; RU, never rows.* The service sends `7.50` back as
+  `7.5`, and the reader keeps the digits it reads (`CosmosJson.GetDecimal`), so a projection typed `DECIMAL(p, s)` with
+  `s` above 0 is refused (`CosmosJson.ReadsBackAtItsScale`) and computed over the documents read. The proper fix is the
+  reader's: set such a column's scale from its type, though not a `JSON_VALUE … RETURNING DECIMAL`'s, which Calcite
+  returns at the stored number's own digits (`DESIGN.md`, *The document column*).
 
 ---
 
