@@ -32,7 +32,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// emulator prints such an integer as its double in the arrays it computes, and compares it as one, so they are computed
     /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
-    /// Service-gated, in a database of its own.
+    /// So does a slice the service answers otherwise, under either target. Service-gated, in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
     {
@@ -60,6 +60,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) AS \"n\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_UNION({TAGS}, {MORE})) = 1",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) > 0",
+        ];
+
+        /// <summary>The two arrays of each document a slice's window passes the end of.</summary>
+        static readonly (string Tags, string More)[] Windowed =
+        [
+            ("[\"a\",\"b\",\"c\"]", "[\"c\",\"b\"]"),
+            ("[\"a\"]", "[]"),
+            ("[1,2,1]", "[2,1]"),
+        ];
+
+        /// <summary>The slices, written as the statements above are.</summary>
+        static readonly string[] Windows =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, 5) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 1, 5) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 2, 2) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, 1) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, -1, 1) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, -1) AS \"a\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_SLICE({TAGS}, 1, 5)) = 2",
         ];
 
         /// <summary>The comparisons of the two arrays, written as the statements above are.</summary>
@@ -110,15 +130,41 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// Each statement, over each document alone, through a connection and through Calcite's own plan over the same
-        /// document's text: where the two answer otherwise, or raise otherwise. Skips without an emulator.
+        /// A slice whose window does not lie within the array, over each document alone, answers through a connection under
+        /// either target the rows Calcite's own plan answers over the same document's text, or raises as it does, and is not
+        /// sent: over <c>["a","b","c"]</c> Calcite's slice from 1 for 5 is empty and the service's <c>["b","c"]</c>, and
+        /// from -1 Calcite's fails and the service's answers <c>["c"]</c>.
         /// </summary>
-        List<string> Disagreements(string element, string[] statements, List<string> sent)
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure)]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        public void ASliceAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        {
+            var sent = new List<string>();
+
+            Disagreements("VARCHAR", Windows, sent, _service.Windowed, target).Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains("ARRAY_SLICE(", StringComparison.Ordinal) == false, "a slice is computed in process");
+        }
+
+        /// <summary>
+        /// Each statement, over each document alone, through a connection under the emulator's target and through Calcite's
+        /// own plan over the same document's text: where the two answer otherwise, or raise otherwise. Skips without an
+        /// emulator.
+        /// </summary>
+        List<string> Disagreements(string element, string[] statements, List<string> sent) =>
+            Disagreements(element, statements, sent, _service.Containers, CosmosServiceTarget.Emulator);
+
+        /// <summary>
+        /// Each statement, over each document of <paramref name="containers"/> alone, through a connection under <paramref
+        /// name="target"/> and through Calcite's own plan over the same document's text: where the two answer otherwise, or
+        /// raise otherwise. Skips without an emulator.
+        /// </summary>
+        List<string> Disagreements(string element, string[] statements, List<string> sent, List<Container> containers, CosmosServiceTarget target)
         {
             if (_service.Unavailable is not null)
                 Assert.Skip("This needs a service. " + _service.Unavailable);
-            if (_service.Containers.Count == 0)
-                Assert.Skip("This service is not an emulator: the four functions and the comparison are sent to it, and it stores such an integer as a double.");
+            if (containers.Count == 0)
+                Assert.Skip("This service is not an emulator: the functions and the comparison are sent to it, and it stores such an integer as a double.");
 
             string Over(string sql, string table, string document) => sql
                 .Replace("{TAGS}", $"JSON_QUERY(c.{{D}}, '$.tags' RETURNING {element} ARRAY)", StringComparison.Ordinal)
@@ -126,9 +172,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .Replace("{D}", $"\"{document}\"", StringComparison.Ordinal).Replace("{T}", $"\"{table}\"", StringComparison.Ordinal);
 
             var wrong = new List<string>();
-            foreach (var container in _service.Containers)
+            foreach (var container in containers)
             {
-                using var source = Open(new RecordingExecutor(new CosmosQueryExecutor(container), sent));
+                using var source = Open(new RecordingExecutor(new CosmosQueryExecutor(container), sent), target);
                 using var adapter = source.OpenConnection();
                 var stored = Rows(adapter, "SELECT c.\"DOC\" FROM \"items\" AS c").Single();
 
@@ -148,10 +194,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             return wrong;
         }
 
-        /// <summary>A connection over a container as the table <c>items</c>, its service the emulator, with every function library.</summary>
-        static DbDataSource Open(ICosmosQueryExecutor executor)
+        /// <summary>A connection over a container as the table <c>items</c>, its service the target's, with every function library.</summary>
+        static DbDataSource Open(ICosmosQueryExecutor executor, CosmosServiceTarget target)
         {
-            var table = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])).WithServiceTarget(CosmosServiceTarget.Emulator), executor);
+            var table = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])).WithServiceTarget(target), executor);
             var builder = new CalciteConnectionStringBuilder
             {
                 Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",
@@ -217,17 +263,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             internal List<Container> Containers { get; } = [];
 
+            /// <summary>A container for each of <see cref="ComputedArrayServiceTests.Windowed"/>.</summary>
+            internal List<Container> Windowed { get; } = [];
+
             protected override async Task Seed(Database database, CancellationToken token)
             {
                 if (CosmosEmulator.ServiceTarget != CosmosServiceTarget.Emulator)
                     return;
 
-                foreach (var ((tags, more), i) in Arrays.Select((a, i) => (a, i)))
+                await Write(database, "items", "f", Arrays, Containers, token);
+                await Write(database, "windows", "w", ComputedArrayServiceTests.Windowed, Windowed, token);
+            }
+
+            /// <summary>Writes each document's two arrays alone in a container of its own.</summary>
+            static async Task Write(Database database, string name, string prefix, (string Tags, string More)[] arrays, List<Container> containers, CancellationToken token)
+            {
+                foreach (var ((tags, more), i) in arrays.Select((a, i) => (a, i)))
                 {
-                    var container = (await database.CreateContainerIfNotExistsAsync(new ContainerProperties("items" + i, "/category"), cancellationToken: token)).Container;
-                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes($$"""{"id":"f{{i}}","category":"c","tags":{{tags}},"more":{{more}}}"""));
+                    var container = (await database.CreateContainerIfNotExistsAsync(new ContainerProperties(name + i, "/category"), cancellationToken: token)).Container;
+                    using var stream = new MemoryStream(Encoding.UTF8.GetBytes($$"""{"id":"{{prefix}}{{i}}","category":"c","tags":{{tags}},"more":{{more}}}"""));
                     using var written = (await container.UpsertItemStreamAsync(stream, new PartitionKey("c"), cancellationToken: token)).EnsureSuccessStatusCode();
-                    Containers.Add(container);
+                    containers.Add(container);
                 }
             }
 

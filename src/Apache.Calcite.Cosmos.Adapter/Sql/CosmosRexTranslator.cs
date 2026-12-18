@@ -405,18 +405,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Refuses <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c>, <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c>, and a comparison of
-        /// two arrays, under the emulator, which prints and compares an integer written in [2^63, 2^64) otherwise inside
-        /// those arrays than in the document.
+        /// Refuses <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and <c>ARRAY_INTERSECT</c>, and a comparison of two arrays, under
+        /// the emulator, which prints and compares an integer written in [2^63, 2^64) otherwise inside those arrays than in
+        /// the document.
         /// </summary>
         /// <remarks>
-        /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c>,
-        /// <c>SETUNION</c> and <c>ARRAY_SLICE</c> print it as its double, and <c>SETUNION</c>, <c>SETINTERSECT</c> and a
-        /// comparison of two arrays compare it as its double, so 2^63 and 2^63 + 1 are one element
-        /// (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the document, where it is a <c>BigInteger</c>, so
-        /// each is computed in process there, over the arrays the service returns as stored. Azure stores such an integer as a
-        /// double, so nothing changes under its set. A bridge, by the operator's identity and the operands' type, until Stage 3
-        /// measures these functions and comparisons over integers in [2^63, 2^64).
+        /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c> and
+        /// <c>SETUNION</c> print it as its double, and <c>SETUNION</c>, <c>SETINTERSECT</c> and a comparison of two arrays
+        /// compare it as its double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>).
+        /// Calcite reads the document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays
+        /// the service returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A
+        /// bridge, by the operator's identity and the operands' type, until Stage 3 measures these functions and comparisons
+        /// over integers in [2^63, 2^64). <c>ARRAY_SLICE</c> is computed in process under every set
+        /// (<see cref="CosmosFunctionSpellings.DirectFunctions"/>).
         /// </remarks>
         void RequireArraysAsStored(RexCall call)
         {
@@ -425,7 +426,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             var function = call.getOperator();
             if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION)
-                || ReferenceEquals(function, SqlLibraryOperators.ARRAY_INTERSECT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_SLICE))
+                || ReferenceEquals(function, SqlLibraryOperators.ARRAY_INTERSECT))
                 throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
 
             if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Any(i => SqlTypeUtil.isCollection(Operand(call, i).getType())))
@@ -4287,9 +4288,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 case "SUBSTRING":
                     WriteSubstring(builder, call);
                     return;
-                case "ARRAY_SLICE":
-                    WriteArraySlice(builder, call);
-                    return;
                 case "POSITION":
                     WritePosition(builder, call);
                     return;
@@ -4562,47 +4560,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var text = new StringBuilder();
             Write(text, node);
             return text.ToString();
-        }
-
-        /// <summary>
-        /// Writes <c>ARRAY_SLICE</c>, which needs no adjustment.
-        /// </summary>
-        /// <remarks>
-        /// Both take <c>(array, start, length)</c> and both count from zero, so the operands are
-        /// written through unchanged. This was emitted as <c>start - 1</c> on the premise that
-        /// Calcite's origin is one, the way SQL's <c>SUBSTRING</c> is — measured, it is not, and the
-        /// adjustment moved the window one element to the left. Over <c>["outdoor", "steel"]</c>,
-        /// <c>ARRAY_SLICE(tags, 1, 1)</c> is <c>["steel"]</c> and the shifted form returned
-        /// <c>["outdoor"]</c>, and <c>ARRAY_SLICE(tags, 2, 1)</c> is empty where the shifted form
-        /// returned an element.
-        /// <para>
-        /// The differential corpus carries both of those, which is what said so. It carried them
-        /// before this was written, and could not observe them while its oracle was inert.
-        /// </para>
-        /// <para>
-        /// The two-argument form is accepted because Cosmos accepts it — the rest of the array —
-        /// though the library's counterpart takes exactly three, so no SQL statement produces it
-        /// today.
-        /// </para>
-        /// </remarks>
-        void WriteArraySlice(StringBuilder builder, RexCall call)
-        {
-            var operands = call.getOperands();
-            if (operands.size() is not (2 or 3))
-                throw new CosmosTranslationException("ARRAY_SLICE takes an array, a start, and an optional length.");
-
-            builder.Append("ARRAY_SLICE(");
-            Write(builder, Operand(call, 0));
-            builder.Append(", ");
-            Write(builder, Operand(call, 1));
-
-            if (operands.size() == 3)
-            {
-                builder.Append(", ");
-                Write(builder, Operand(call, 2));
-            }
-
-            builder.Append(')');
         }
 
         /// <summary>

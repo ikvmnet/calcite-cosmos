@@ -840,15 +840,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
-        /// Both count from zero, so nothing is shifted. This was emitted as <c>start - 1</c> on the
-        /// premise that Calcite's origin is one, the way SQL's <c>SUBSTRING</c> is — measured against
-        /// the differential corpus, it is not, and the adjustment returned the wrong element.
+        /// Over a window that does not lie within the array Calcite's answers an empty array, where the service's clips
+        /// the window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.
+        /// Over a negative start or length Calcite's fails, where the service's answers. So it is computed in process under
+        /// every target, as a value and inside a condition.
         /// </remarks>
         [Fact]
-        public void ArraySliceSharesCosmosOriginAndIsNotShifted()
+        public void ArraySliceIsComputedInProcess()
         {
-            Translate(Call(SqlLibraryOperators.ARRAY_SLICE, Ref(2, SqlTypeName.ANY), Num(1), Num(2)))
-                .Should().Be("ARRAY_SLICE(c, @p0, @p1)");
+            CanTranslate(Translator(), Call(SqlLibraryOperators.ARRAY_SLICE, Ref(2, SqlTypeName.ANY), Num(1), Num(2))).Should().BeFalse();
+
+            var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
+            var slice = Call(SqlLibraryOperators.ARRAY_SLICE, held, Num(1), Num(5));
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var asked in new[] { slice, Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CARDINALITY, slice), Num(2)) })
+                    CanTranslate(For(target), asked).Should().BeFalse($"{asked} under {target}");
         }
 
         /// <remarks>
@@ -908,7 +914,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// The emulator prints an integer written in [2^63, 2^64) as its double in the arrays these compute, and compares it
         /// as its double in the set functions, where the document holds it as written
         /// (<see cref="Measurements.CosmosStoredValueMeasurementTests"/>). So they are refused for an emulator's container,
-        /// as a value and inside a condition, and translate for Azure's.
+        /// as a value and inside a condition, and translate for Azure's. <c>ARRAY_SLICE</c> is refused for both
+        /// (<see cref="ArraySliceIsComputedInProcess"/>).
         /// </remarks>
         [Fact]
         public void TheArrayFunctionsAreComputedInProcessUnderTheEmulatorAlone()
@@ -919,7 +926,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 Call(SqlLibraryOperators.ARRAY_CONCAT, held, held),
                 Call(SqlLibraryOperators.ARRAY_UNION, held, held),
                 Call(SqlLibraryOperators.ARRAY_INTERSECT, held, held),
-                Call(SqlLibraryOperators.ARRAY_SLICE, held, Num(0), Num(1)),
             ];
 
             foreach (var array in arrays)

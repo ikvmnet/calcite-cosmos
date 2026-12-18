@@ -100,8 +100,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // SQL repeats a string with REPEAT and Cosmos with REPLICATE. Same arguments, same order,
             // same meaning.
             ["REPEAT"] = ("REPLICATE", 2, 2),
-            // The array functions, mapped from their SQL counterparts. These three agree outright, and
-            // so does ARRAY_SLICE, which the translator writes: both count from zero.
+            // The array functions, mapped from their SQL counterparts. ARRAY_SLICE is not one: over a
+            // window that does not lie within the array Calcite's answers an empty array, and over a
+            // negative start or length it fails, where the service's clips the window.
             ["ARRAY_CONCAT"] = ("ARRAY_CONCAT", 2, int.MaxValue),
             ["ARRAY_INTERSECT"] = ("SETINTERSECT", 2, 2),
             ["ARRAY_UNION"] = ("SETUNION", 2, 2),

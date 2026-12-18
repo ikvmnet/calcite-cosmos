@@ -157,7 +157,6 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT(a, b, …)` |
 | `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
-| `ARRAY_SLICE(a, start, length)` | `ARRAY_SLICE(a, start, length)` — both count from zero |
 | `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY` |
 
 ```sql
@@ -169,8 +168,10 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 
 `CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT`,
 `ARRAY_INTERSECT` and `ARRAY_UNION` push between two paths but not against an **array literal** —
-`ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process. On the
-emulator those three, `ARRAY_SLICE` and a comparison of two arrays run in process: it prints an
+`ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process.
+`ARRAY_SLICE` runs in process: where its window does not lie within the array, Calcite answers an
+empty array and the service the part of the window that does, and over a negative start or length
+Calcite fails. On the emulator those three and a comparison of two arrays run in process: it prints an
 integer written in [2^63, 2^64) as a double inside the arrays the functions compute, and compares it
 as one where two arrays are compared.
 

@@ -58,6 +58,7 @@ deliberate choice, or work not done yet. The open work is tracked in
 | **Subqueries** (`EXISTS`, `IN (SELECT …)`, scalar subqueries) | In process. *Cosmos subqueries are document-scoped; mapping the item-scoped forms is not done.* |
 | **Temporal functions** (`EXTRACT`, `TIMESTAMPADD`, …) | In process. *Not done — needs the stored shape.* |
 | **Array literals** (`ARRAY['a','b']`) | Not rendered, so functions taking one stay in process. *Not done.* |
+| **`ARRAY_SLICE`** | In process (Chapter 11.4). *A correctness choice: where the window does not lie within the array, Calcite answers an empty array and the service the part of the window that does.* |
 | **Many library functions** | In process where Cosmos has no counterpart; some have one and are not mapped yet (Appendix B). |
 | **`IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of** | In process. *Not measured.* |
 | **Partition routing from parameters** | Only literal partition key values route a statement; a parameter does not. *Not done.* |

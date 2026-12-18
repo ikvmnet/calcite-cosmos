@@ -2814,20 +2814,21 @@ across documents* and *A join of a container to itself* is the record.
   on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
   the document. `ARRAY_CONCAT`, `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute,
   and `SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as its double, so under the
-  emulator those four and a comparison of two arrays are computed in process
-  (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
-  integers. No other integer prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read
-  back one way. Azure stores every integer written outside int64 as a double and prints it one
-  way, whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree
-  (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly
-  this now: it is named only where reading each printing as the double it stands for leaves the rows
-  agreeing, the projected printing being the one the service answers when the yardstick asks it
-  (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row held any number past
-  2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed: what still gives
-  EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*, the statement of
-  `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and in the tests
-  `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and `CosmosKeyComparerTests`
-  hold to it, and remarks in `CosmosStoredValueMeasurementTests` and `CosmosDeclaredFactPlanningTests`.
+  emulator `ARRAY_CONCAT`, `ARRAY_UNION`, `ARRAY_INTERSECT` and a comparison of two arrays are computed in
+  process (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
+  integers, and `ARRAY_SLICE` is under every target. No other integer prints two ways on it: 2^53 + 1,
+  2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure stores every integer written outside int64 as
+  a double and prints it one way, whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so
+  there the two plans agree (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double
+  printed two ways* is exactly this now: it is named only where reading each printing as the double it
+  stands for leaves the rows agreeing, the projected printing being the one the service answers when the
+  yardstick asks it (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row
+  held any number past 2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed:
+  what still gives EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*,
+  the statement of `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and
+  in the tests `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and
+  `CosmosKeyComparerTests` hold to it, and remarks in `CosmosStoredValueMeasurementTests` and
+  `CosmosDeclaredFactPlanningTests`.
 
   The adapter's own wrong value beside it is fixed: `RETURNING BIGINT` over Azure's
   `9.223372036854776E+18` answered `9223372036854775807`, `CosmosJson.GetInteger` letting the double 2^63
