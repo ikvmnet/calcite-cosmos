@@ -3571,6 +3571,13 @@ the document what the path holds, and a column of the accessor's value cannot sa
 the test above over the document, where they had given it the accessor's column and the statement failed
 (`CosmosPlannerTests.ATypeTestComputedInProcessReadsTheDocument`).
 
+**And its document is read as text, as Calcite's accessor reads it.** The implementor passed the
+document a type test asks of as it found it, and an element of an `ANY` or `VARIANT` array, or a
+`RETURNING VARIANT`, is an `Object`, which no body takes, so the statement failed to prepare. It is
+converted to text, as Calcite's `JSON_VALUE` converts it: the test answers over a string and fails as
+Calcite fails over anything else, and over a `VARIANT` array's element, which the reader boxes, over a
+string too (*Reading a value back*).
+
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
 a projected cast over a path now costs the scalar rather than the row — the case #125 restored
 correctness for and left the bytes of. And because the pushed half is now a `CosmosProject` binding a
@@ -4695,6 +4702,26 @@ set and lost the array and the object. Each now asks of what is in the box, thro
 Selected, the box is the value: one over a path read as text holds the text, and the service would hand
 back the number stored there, so it is made in process unless the path is known to hold a string
 (`CosmosPlannerTests.ABoxOverATextIsMadeOverTheText`).
+
+**Nor is an assertion that a value is not null.** Calcite expands `COALESCE(x, y)` into `CASE WHEN x IS
+NOT NULL THEN CAST(x AS T NOT NULL) ELSE y END`, and a connection's simplification pushes a comparison
+into the arm, whose cast changes nullability alone. The translator's reading tests asked their questions
+of that cast, so over a path nothing declares the arm compared the raw value:
+`COALESCE(JSON_VALUE(c."DOC", '$.s'), '') LIKE '5%'` sent `STARTSWITH(c.s, @p0)` there and lost a stored
+5, whose text Calcite matches, and a range, an equality, `IN`, `NOT LIKE` and a compared `JSON_QUERY`
+fragment lost or kept documents alike. `CosmosRexShapes.StripCoercions` sees through both casts, and
+each reading test asks of what is beneath, so the arm is read as the comparison without the `COALESCE`
+is.
+
+**A box holds its value's type, and the service's value holds none.** Calcite compares two boxes' types
+before their values: `CAST(m + 1 AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)` is false where `m +
+1` is the `INTEGER` 4, and the service, sent the bare comparison, compared the numbers and kept the row.
+A comparison with a computed number in a box is made in process
+(`CosmosRexTranslator.IsBoxOfAComputedNumber`), seen beneath every cast that converts nothing and in
+each arm of a `CASE`, a `COALESCE`'s among them. A box selected is read back by its JSON kind (*Reading
+a value back*), so it is made in process unless the reader gives back the box Calcite made. The first
+refuses by a type's name, and both are the older writer's: the rex inventory files the first as a defect
+that leaves with it.
 
 **And the document an accessor reads through has to be a document.** `TryResolveJsonPath` took any base
 that resolved, a text `JSON_VALUE` among them, and its value is a rendering: Calcite parses the text as
@@ -6128,6 +6155,21 @@ only where what is known of the rows says the path holds a string, the declarati
 kind that declares it, the service ordering the stored value rather than its text; a `RETURNING` likewise
 only where the rows are known to hold its type (*Ordering a sort key the way it reads*). This waits on an
 upstream Calcite decision about a canonical variant order; see #165.
+
+**What the reader cannot give back as Calcite holds it is made in process.** `GetVariant` boxes by JSON
+kind, a whole number as a `BIGINT` and a fraction as a `DOUBLE`, where Calcite's box holds the type it
+boxed, so a number's box selected is made in process unless the number is a `BIGINT`
+(`CosmosJson.ReadsBackInItsOwnBox`). It rounds a fraction half up where Calcite's type system rounds
+toward zero, so the partition key's column and a box of a `VARIANT` or an `ANY` value, which are still
+read so, cast to an integer otherwise than Calcite's (`TODO.md`). The service sends `7.50` back as
+`7.5`, and the reader keeps the digits it reads, so a `DECIMAL` of a scale selected is made in process
+(`CosmosJson.ReadsBackAtItsScale`). And it boxes each element of a `VARIANT` array, where Calcite's
+`JSON_QUERY` holds the raw value, so an accessor or a type test in a condition over one, which reads it
+as text, fails where Calcite answers. Each is a limit of the reader, and goes with the reader's pull
+request. The service's conversions, `ToString`, `StringToNumber`, `StringToBoolean`, `StringToArray`,
+`StringToObject` and `ObjectToArray`, are typed nullable, each being undefined where it cannot convert,
+which the reader gives as null: typed `NOT NULL`, Calcite computed over one as over a value never null,
+and `CARDINALITY` of one read 0.
 
 **Only declared or guaranteed paths may be promoted. Never a sampled one.** Sampling a
 container to guess its shape is fine as an opt-in convenience for projection ergonomics, but it
