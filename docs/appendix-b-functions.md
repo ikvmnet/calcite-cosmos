@@ -129,7 +129,8 @@ In process each takes apart the `JSON_VALUE` or `JSON_QUERY` it is given and ask
 holds at that path, as the service does, so a predicate using one can be split and rechecked. It asks
 whatever the accessor returns — `IS_NUMBER(JSON_VALUE(c."DOC", '$.price'))` is true of a stored `30`,
 whose text is a string — but the statement fails wherever the accessor fails, as `RETURNING INTEGER`
-does over a stored `true` and `RETURNING DOUBLE` over a stored `30` (Chapter 7.4).
+does over a stored `true` and `RETURNING DOUBLE` over a stored `30` (Chapter 7.4), and as an accessor
+over an array's element does where the element is no string (Chapter 11.2).
 
 Over anything else Calcite has no body for a test, and fails it on every row with *… is evaluated by the
 service and has no in-process body*: a promoted column such as `c."$.category"` or `c."id"`, the

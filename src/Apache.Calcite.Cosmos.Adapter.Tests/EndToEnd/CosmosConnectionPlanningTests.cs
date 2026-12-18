@@ -1513,9 +1513,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A type test of an item of a <c>JSON_VALUE … RETURNING VARIANT</c>, or of an accessor over one, fails through this
+        /// A type test of an item of a <c>JSON_VALUE … RETURNING VARIANT</c>, or of an accessor over one, answers through this
         /// connection as Calcite's own does over the same documents: Calcite has a body for a type test only of
-        /// <c>JSON_VALUE</c> or <c>JSON_QUERY</c> of a path, and nothing of it is sent.
+        /// <c>JSON_VALUE</c> or <c>JSON_QUERY</c> of a path, so a test of an item fails and a test of an accessor asks what
+        /// the accessor reads, null where the property holds an object; nothing of either is sent.
         /// </summary>
         /// <remarks>
         /// Resolved to the path beneath, the item was sent as the service's test of that path, <c>IS_DEFINED(c.x.a)</c>, and
@@ -1524,10 +1525,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// a <c>VALUES</c> list, which no rule of the adapter reads.
         /// </remarks>
         [Theory]
-        [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""")]
-        [InlineData("IS_NUMBER({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""")]
-        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""")]
-        public void ATypeTestOfAnItemOfAReturningVariantFailsAsCalcitesOwnOverTheSameDocuments(string test, string document)
+        [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
+        [InlineData("IS_NUMBER({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
+        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""", "rows ")]
+        public void ATypeTestOverAReturningVariantAnswersAsCalcitesOwnOverTheSameDocuments(string test, string document, string answer)
         {
             static string Run(string sql, ICosmosQueryExecutor executor)
             {
@@ -1548,7 +1549,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var adapter = Run($"SELECT c.\"id\" FROM \"items\" AS c WHERE {condition}", new Rel.Convert.CosmosToClrCursorConverterTests.SelectingExecutor(document));
             var calcite = Run($"SELECT c.\"id\" FROM (VALUES ('x1', '{document}')) AS c(\"id\", \"DOC\") WHERE {condition}", new NoExecutor());
 
-            calcite.Should().Be("fails to implement", "Calcite has a body for a type test only of a path");
+            calcite.Should().Be(answer, "Calcite has a body for a type test only of an accessor of a path, which reads what the accessor reads");
             adapter.Should().Be(calcite, document);
         }
 

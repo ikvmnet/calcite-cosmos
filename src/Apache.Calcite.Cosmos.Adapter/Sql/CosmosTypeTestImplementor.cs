@@ -108,7 +108,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // translateList rather than translate: the single-operand form is protected, and this is
             // the accessible way to ask the translator for an operand's expression.
             var translated = translator.translateList(java.util.Collections.singletonList(accessor.getOperands().get(0)));
-            var document = (Expression)translated.get(0);
+            // Read as Calcite's own JSON_VALUE reads it, as text: an element of an ANY or VARIANT ARRAY that is an object or
+            // a number fails the cast, as the accessor over it does.
+            var document = Expressions.convert_((Expression)translated.get(0), (java.lang.Class)typeof(string));
 
             return Expressions.call(
                 (java.lang.Class)typeof(CosmosFunctionBodies),

@@ -264,12 +264,12 @@ false even where the category is `"bikes"`, where the service's `c.category = "b
 item of it is null there too: `['a']` of it is null over `{"a": 1}`, where the service's `c.category.a`
 is 1. So every filter over it runs in process, a comparison, a null test and a type test such as
 `IS_STRING` alike, as does a comparison or a null test of an item of it, and the answer is Calcite's;
-a type test of an item of it, or of an accessor over it, fails, as one of anything but `JSON_VALUE` or
-`JSON_QUERY` of a path does (Chapter 23). Nothing is sent for it; the other conditions of the filter
-still are. In a select list it is computed in process from the document too, and so is anything read
-through it; read through a connection, such a column fails where the property holds a scalar, as
-Calcite's own `JSON_VALUE … RETURNING VARIANT` does, the value being in no `VARIANT` box, and is null
-where it holds an array or an object.
+a type test of an item of it fails, as one of anything but `JSON_VALUE` or `JSON_QUERY` of a path does
+(Chapter 23), and one of an accessor over it asks what the accessor reads (Appendix B.5). Nothing is
+sent for it; the other conditions of the filter still are. In a select list it is computed in process
+from the document too, and so is anything read through it; read through a connection, such a column
+fails where the property holds a scalar, as Calcite's own `JSON_VALUE … RETURNING VARIANT` does, the
+value being in no `VARIANT` box, and is null where it holds an array or an object.
 
 ### `CAST` to text: exact
 

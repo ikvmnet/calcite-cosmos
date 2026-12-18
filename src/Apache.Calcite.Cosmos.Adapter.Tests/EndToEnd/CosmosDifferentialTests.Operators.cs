@@ -239,6 +239,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$.a') IS NOT NULL");
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$.a') IS NULL");
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE JSON_VALUE(e.v, '$') = 'x'");
+                yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))");
             }
 
             const string Boxed = "a VARIANT box over a text holds the text";
