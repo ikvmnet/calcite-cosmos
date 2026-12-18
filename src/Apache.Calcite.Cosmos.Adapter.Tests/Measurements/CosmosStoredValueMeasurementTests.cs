@@ -336,9 +336,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// 2^63 + 1 are one element.
         /// </summary>
         /// <remarks>
-        /// Why the translator computes <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c>, <c>ARRAY_INTERSECT</c> and the comparison in
-        /// process under the emulator alone (<c>CosmosRexTranslator.RequireArraysAsStored</c>): Azure stores the double, and
-        /// prints it one way.
+        /// Why the translator computes <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and the comparison in process under the
+        /// emulator alone (<c>CosmosRexTranslator.RequireArraysAsStored</c>): Azure stores the double, and prints it one way.
         /// </remarks>
         [Fact]
         public async Task TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble()

@@ -32,7 +32,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// emulator prints such an integer as its double in the arrays it computes, and compares it as one, so they are computed
     /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
-    /// So does a slice the service answers otherwise, under either target. Service-gated, in a database of its own.
+    /// So do a slice and an intersection the service answers otherwise, under either target. Service-gated, in a database of
+    /// its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
     {
@@ -62,16 +63,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) > 0",
         ];
 
-        /// <summary>The two arrays of each document a slice's window passes the end of.</summary>
-        static readonly (string Tags, string More)[] Windowed =
+        /// <summary>The two arrays of each document: a slice's window passes the end of one, or Calcite and the service order their intersection otherwise.</summary>
+        static readonly (string Tags, string More)[] Placed =
         [
             ("[\"a\",\"b\",\"c\"]", "[\"c\",\"b\"]"),
             ("[\"a\"]", "[]"),
             ("[1,2,1]", "[2,1]"),
+            ("[\"c\",\"a\",\"b\"]", "[\"b\",\"a\"]"),
+            ("[{\"b\":1,\"a\":2},{\"a\":2,\"b\":1}]", "[{\"a\":2,\"b\":1}]"),
         ];
 
-        /// <summary>The slices, written as the statements above are.</summary>
-        static readonly string[] Windows =
+        /// <summary>The slices and the intersection, written as the statements above are.</summary>
+        static readonly string[] Placings =
         [
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, 5) AS \"a\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 1, 5) AS \"a\" FROM {T} AS c",
@@ -80,6 +83,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, -1, 1) AS \"a\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, -1) AS \"a\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_SLICE({TAGS}, 1, 5)) = 2",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_INTERSECT({TAGS}, {MORE}) AS \"a\" FROM {T} AS c",
         ];
 
         /// <summary>The comparisons of the two arrays, written as the statements above are.</summary>
@@ -130,20 +134,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A slice whose window does not lie within the array, over each document alone, answers through a connection under
-        /// either target the rows Calcite's own plan answers over the same document's text, or raises as it does, and is not
-        /// sent: over <c>["a","b","c"]</c> Calcite's slice from 1 for 5 is empty and the service's <c>["b","c"]</c>, and
-        /// from -1 Calcite's fails and the service's answers <c>["c"]</c>.
+        /// A slice whose window does not lie within the array, and an intersection, over each document alone, answer through
+        /// a connection under either target the rows Calcite's own plan answers over the same document's text, or raise as it
+        /// does, and are not sent: over <c>["a","b","c"]</c> Calcite's slice from 1 for 5 is empty and the service's
+        /// <c>["b","c"]</c>, from -1 Calcite's fails and the service's answers <c>["c"]</c>, and with <c>["b","a"]</c>
+        /// Calcite's intersection of <c>["c","a","b"]</c> is <c>["a","b"]</c> and the service's <c>["b","a"]</c>.
         /// </summary>
         [Theory]
         [InlineData(CosmosServiceTarget.Azure)]
         [InlineData(CosmosServiceTarget.Emulator)]
-        public void ASliceAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        public void ASliceOrAnIntersectionAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
         {
             var sent = new List<string>();
 
-            Disagreements("VARCHAR", Windows, sent, _service.Windowed, target).Should().BeEmpty();
-            sent.Should().OnlyContain(s => s.Contains("ARRAY_SLICE(", StringComparison.Ordinal) == false, "a slice is computed in process");
+            Disagreements("VARCHAR", Placings, sent, _service.Placed, target).Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains("ARRAY_SLICE(", StringComparison.Ordinal) == false && s.Contains("SETINTERSECT(", StringComparison.Ordinal) == false,
+                "a slice and an intersection are computed in process");
         }
 
         /// <summary>
@@ -263,8 +269,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             internal List<Container> Containers { get; } = [];
 
-            /// <summary>A container for each of <see cref="ComputedArrayServiceTests.Windowed"/>.</summary>
-            internal List<Container> Windowed { get; } = [];
+            /// <summary>A container for each of <see cref="ComputedArrayServiceTests.Placed"/>.</summary>
+            internal List<Container> Placed { get; } = [];
 
             protected override async Task Seed(Database database, CancellationToken token)
             {
@@ -272,7 +278,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     return;
 
                 await Write(database, "items", "f", Arrays, Containers, token);
-                await Write(database, "windows", "w", ComputedArrayServiceTests.Windowed, Windowed, token);
+                await Write(database, "placed", "p", ComputedArrayServiceTests.Placed, Placed, token);
             }
 
             /// <summary>Writes each document's two arrays alone in a container of its own.</summary>

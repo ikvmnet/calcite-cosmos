@@ -155,7 +155,6 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `CARDINALITY(a)` | `ARRAY_LENGTH(a)` |
 | `x MEMBER OF a` | `ARRAY_CONTAINS(a, x)` |
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT(a, b, …)` |
-| `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
 | `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY` |
 
@@ -166,12 +165,13 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 → WHERE (ARRAY_CONTAINS(c.tags, @p0) AND (ARRAY_LENGTH(c.tags) > @p1))
 ```
 
-`CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT`,
-`ARRAY_INTERSECT` and `ARRAY_UNION` push between two paths but not against an **array literal** —
-`ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process.
-`ARRAY_SLICE` runs in process: where its window does not lie within the array, Calcite answers an
-empty array and the service the part of the window that does, and over a negative start or length
-Calcite fails. On the emulator those three and a comparison of two arrays run in process: it prints an
+`CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT` and
+`ARRAY_UNION` push between two paths but not against an **array literal** — `ARRAY['x', 'y']` does
+not render yet, so a comparison with a constant set stays in process. `ARRAY_SLICE` and
+`ARRAY_INTERSECT` run in process: where a slice's window does not lie within the array, Calcite
+answers an empty array and the service the part of the window that does, and over a negative start
+or length Calcite fails; Calcite's intersection keeps the first array's order, the service's the
+shorter array's. On the emulator those two and a comparison of two arrays run in process: it prints an
 integer written in [2^63, 2^64) as a double inside the arrays the functions compute, and compares it
 as one where two arrays are compared.
 

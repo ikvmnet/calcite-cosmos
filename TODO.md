@@ -893,9 +893,8 @@ that rewrites them before the translator sees them — they look missing in the 
 `ROUND` pushes at one argument and not two, which is Cosmos's arity rather than an omission. The
 numeric probes first ran over `CAST(JSON_VALUE(…) AS INTEGER)` and declined *for the cast*, which is
 section 6's subject and not the function's — every row below was re-run over an accessor that renders
-on its own. And `ARRAY_CONCAT`, `ARRAY_UNION` and `ARRAY_INTERSECT` decline against an array
-**literal** while pushing against two paths, which is a gap in one rendering rather than three
-functions.
+on its own. And `ARRAY_CONCAT` and `ARRAY_UNION` decline against an array **literal** while
+pushing against two paths, which is a gap in one rendering rather than two functions.
 
 **Renames — a row in `DirectFunctions` and nothing else.** *Small, each.* The Cosmos function takes
 the same arguments in the same order and means the same thing; what is missing is the entry.
@@ -964,8 +963,8 @@ aggregate set is `AVG`, `COUNT`, `MAX`, `MIN` and `SUM`, and nothing there accum
 
 **Not a function, and it blocks a family.** *Small, and it is the cheapest thing here.* An **array
 literal** does not render — measured, `ARRAY['x','y']` declines — so `ARRAY_CONCAT(<path>, ARRAY[…])`,
-`SETINTERSECT`, `SETUNION` and an `ARRAY_CONTAINS` against a constant set all decline for the operand
-rather than for themselves. Cosmos writes one as JSON, `["x","y"]`, so this is a rendering and a null
+`SETUNION` and an `ARRAY_CONTAINS` against a constant set all decline for the operand rather than for
+themselves. Cosmos writes one as JSON, `["x","y"]`, so this is a rendering and a null
 question and nothing more.
 
 **Cosmos has it and Calcite has no spelling for it**, so reaching these means declaring an operator in
@@ -2814,21 +2813,21 @@ across documents* and *A join of a container to itself* is the record.
   on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
   the document. `ARRAY_CONCAT`, `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute,
   and `SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as its double, so under the
-  emulator `ARRAY_CONCAT`, `ARRAY_UNION`, `ARRAY_INTERSECT` and a comparison of two arrays are computed in
-  process (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
-  integers, and `ARRAY_SLICE` is under every target. No other integer prints two ways on it: 2^53 + 1,
-  2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure stores every integer written outside int64 as
-  a double and prints it one way, whole or projected (`Service.IntegerOutsideLongIsStoredAsADouble`), so
-  there the two plans agree (`reports/verify-bytes.md` §1). The `ORDER BY` yardstick's family *a double
-  printed two ways* is exactly this now: it is named only where reading each printing as the double it
-  stands for leaves the rows agreeing, the projected printing being the one the service answers when the
-  yardstick asks it (`DESIGN.md`, *Differential testing*). It used to be named wherever a differing row
-  held any number past 2^53, which could have hidden a real difference anywhere in [2^53, 2^63). Owed:
-  what still gives EN20260907's printing alone — chapters 9 and 22, `DESIGN.md`'s *Reading a value back*,
-  the statement of `Service.IntegerOutsideLongIsStoredAsADouble` and `CosmosServiceOrder`'s remarks, and
-  in the tests `ServiceOrderModel`'s emulator printer, which `CosmosServiceOrderModelTests` and
-  `CosmosKeyComparerTests` hold to it, and remarks in `CosmosStoredValueMeasurementTests` and
-  `CosmosDeclaredFactPlanningTests`.
+  emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a comparison of two arrays are computed in process
+  (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
+  integers, and `ARRAY_SLICE` and `ARRAY_INTERSECT` are under every target. No other integer prints two
+  ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure stores every integer
+  written outside int64 as a double and prints it one way, whole or projected
+  (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree (`reports/verify-bytes.md`
+  §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly this now: it is named only
+  where reading each printing as the double it stands for leaves the rows agreeing, the projected printing
+  being the one the service answers when the yardstick asks it (`DESIGN.md`, *Differential testing*). It
+  used to be named wherever a differing row held any number past 2^53, which could have hidden a real
+  difference anywhere in [2^53, 2^63). Owed: what still gives EN20260907's printing alone — chapters 9 and
+  22, `DESIGN.md`'s *Reading a value back*, the statement of `Service.IntegerOutsideLongIsStoredAsADouble`
+  and `CosmosServiceOrder`'s remarks, and in the tests `ServiceOrderModel`'s emulator printer, which
+  `CosmosServiceOrderModelTests` and `CosmosKeyComparerTests` hold to it, and remarks in
+  `CosmosStoredValueMeasurementTests` and `CosmosDeclaredFactPlanningTests`.
 
   The adapter's own wrong value beside it is fixed: `RETURNING BIGINT` over Azure's
   `9.223372036854776E+18` answered `9223372036854775807`, `CosmosJson.GetInteger` letting the double 2^63

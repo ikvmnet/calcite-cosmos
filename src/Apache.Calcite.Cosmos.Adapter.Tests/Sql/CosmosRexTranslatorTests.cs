@@ -903,19 +903,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             Translate(Call(SqlLibraryOperators.ARRAY_CONCAT, Ref(2, SqlTypeName.ANY), Ref(2, SqlTypeName.ANY)))
                 .Should().Be("ARRAY_CONCAT(c, c)");
 
-            Translate(Call(SqlLibraryOperators.ARRAY_INTERSECT, Ref(2, SqlTypeName.ANY), Ref(2, SqlTypeName.ANY)))
-                .Should().Be("SETINTERSECT(c, c)");
-
             Translate(Call(SqlLibraryOperators.ARRAY_UNION, Ref(2, SqlTypeName.ANY), Ref(2, SqlTypeName.ANY)))
                 .Should().Be("SETUNION(c, c)");
         }
 
         /// <remarks>
+        /// Calcite's intersection keeps the first array's order and its element of two equal, where the service's keeps the
+        /// shorter array's: over <c>["c", "a", "b"]</c> and <c>["b", "a"]</c> Calcite answers <c>["a", "b"]</c> and the
+        /// service <c>["b", "a"]</c>. So it is computed in process under every target, as a value and inside a condition.
+        /// </remarks>
+        [Fact]
+        public void ArrayIntersectIsComputedInProcess()
+        {
+            var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
+            var intersection = Call(SqlLibraryOperators.ARRAY_INTERSECT, held, held);
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var asked in new[] { intersection, Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CARDINALITY, intersection), Num(1)) })
+                    CanTranslate(For(target), asked).Should().BeFalse($"{asked} under {target}");
+        }
+
+        /// <remarks>
         /// The emulator prints an integer written in [2^63, 2^64) as its double in the arrays these compute, and compares it
-        /// as its double in the set functions, where the document holds it as written
+        /// as its double in the set function, where the document holds it as written
         /// (<see cref="Measurements.CosmosStoredValueMeasurementTests"/>). So they are refused for an emulator's container,
-        /// as a value and inside a condition, and translate for Azure's. <c>ARRAY_SLICE</c> is refused for both
-        /// (<see cref="ArraySliceIsComputedInProcess"/>).
+        /// as a value and inside a condition, and translate for Azure's. <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are
+        /// refused for both (<see cref="ArrayIntersectIsComputedInProcess"/>, <see cref="ArraySliceIsComputedInProcess"/>).
         /// </remarks>
         [Fact]
         public void TheArrayFunctionsAreComputedInProcessUnderTheEmulatorAlone()
@@ -925,7 +937,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             [
                 Call(SqlLibraryOperators.ARRAY_CONCAT, held, held),
                 Call(SqlLibraryOperators.ARRAY_UNION, held, held),
-                Call(SqlLibraryOperators.ARRAY_INTERSECT, held, held),
             ];
 
             foreach (var array in arrays)

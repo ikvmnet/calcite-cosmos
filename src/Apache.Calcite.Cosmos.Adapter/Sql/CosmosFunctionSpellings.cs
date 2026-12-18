@@ -102,9 +102,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             ["REPEAT"] = ("REPLICATE", 2, 2),
             // The array functions, mapped from their SQL counterparts. ARRAY_SLICE is not one: over a
             // window that does not lie within the array Calcite's answers an empty array, and over a
-            // negative start or length it fails, where the service's clips the window.
+            // negative start or length it fails, where the service's clips the window. Nor is
+            // ARRAY_INTERSECT: Calcite's keeps the first array's order and elements, where the
+            // service's keeps the shorter array's.
             ["ARRAY_CONCAT"] = ("ARRAY_CONCAT", 2, int.MaxValue),
-            ["ARRAY_INTERSECT"] = ("SETINTERSECT", 2, 2),
             ["ARRAY_UNION"] = ("SETUNION", 2, 2),
             // Under its own name, and this one is not an index origin: a regular expression dialect
             // is a semantic difference a query cannot see. Cosmos documents PCRE with constructs it

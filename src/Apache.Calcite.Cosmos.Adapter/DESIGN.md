@@ -3455,7 +3455,8 @@ The emulator prints an integer written in [2^63, 2^64) as a double inside the ar
 other rows than Calcite (`CosmosRexTranslator.RequireArraysAsStored`, `ComputedArrayServiceTests`).
 Azure stores such an integer as a double, so there both plans read the double. `ARRAY_SLICE` runs in
 process under every target: over a window that does not lie within the array Calcite's answers an
-empty array, and over a negative start or length it fails, where the service's clips the window.
+empty array, and over a negative start or length it fails, where the service's clips the window. So
+does `ARRAY_INTERSECT`: Calcite's keeps the first array's order, the service's the shorter array's.
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against

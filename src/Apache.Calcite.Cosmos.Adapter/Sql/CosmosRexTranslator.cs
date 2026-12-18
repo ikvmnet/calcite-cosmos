@@ -405,18 +405,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Refuses <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and <c>ARRAY_INTERSECT</c>, and a comparison of two arrays, under
-        /// the emulator, which prints and compares an integer written in [2^63, 2^64) otherwise inside those arrays than in
-        /// the document.
+        /// Refuses <c>ARRAY_CONCAT</c> and <c>ARRAY_UNION</c>, and a comparison of two arrays, under the emulator, which
+        /// prints and compares an integer written in [2^63, 2^64) otherwise inside those arrays than in the document.
         /// </summary>
         /// <remarks>
         /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c> and
-        /// <c>SETUNION</c> print it as its double, and <c>SETUNION</c>, <c>SETINTERSECT</c> and a comparison of two arrays
-        /// compare it as its double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>).
-        /// Calcite reads the document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays
-        /// the service returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A
-        /// bridge, by the operator's identity and the operands' type, until Stage 3 measures these functions and comparisons
-        /// over integers in [2^63, 2^64). <c>ARRAY_SLICE</c> is computed in process under every set
+        /// <c>SETUNION</c> print it as its double, and <c>SETUNION</c> and a comparison of two arrays compare it as its
+        /// double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the
+        /// document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays the service
+        /// returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the
+        /// operator's identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
+        /// [2^63, 2^64). <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are computed in process under every set
         /// (<see cref="CosmosFunctionSpellings.DirectFunctions"/>).
         /// </remarks>
         void RequireArraysAsStored(RexCall call)
@@ -425,8 +424,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return;
 
             var function = call.getOperator();
-            if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION)
-                || ReferenceEquals(function, SqlLibraryOperators.ARRAY_INTERSECT))
+            if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION))
                 throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
 
             if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Any(i => SqlTypeUtil.isCollection(Operand(call, i).getType())))

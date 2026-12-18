@@ -112,7 +112,6 @@ These are the service's own, with nothing of Calcite's to agree with, and are wr
 | --- | --- | --- |
 | `CARDINALITY(arr)` | `ARRAY_LENGTH` | not over a `MAP` |
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT` | not against an array literal; in process on the emulator |
-| `ARRAY_INTERSECT(a, b)` | `SETINTERSECT` | not against an array literal; in process on the emulator |
 | `ARRAY_UNION(a, b)` | `SETUNION` | not against an array literal; in process on the emulator |
 | `UNNEST(arr)` | `JOIN t IN arr` | Chapter 11 |
 
