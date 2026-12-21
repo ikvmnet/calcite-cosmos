@@ -168,12 +168,12 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
 `CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT` and
 `ARRAY_UNION` push between two paths but not against an **array literal** — `ARRAY['x', 'y']` does
 not render yet, so a comparison with a constant set stays in process. `ARRAY_SLICE` and
-`ARRAY_INTERSECT` run in process: where a slice's window does not lie within the array, Calcite
-answers an empty array and the service the part of the window that does, and over a negative start
+`ARRAY_INTERSECT` run in process: where a slice's window passes the end of the array, Calcite
+answers an empty array and the service the part of the window within it, and over a negative start
 or length Calcite fails; Calcite's intersection keeps the first array's order, the service's the
-shorter array's. On the emulator those two and a comparison of two arrays run in process: it prints an
-integer written in [2^63, 2^64) as a double inside the arrays the functions compute, and compares it
-as one where two arrays are compared.
+shorter array's. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a comparison of two arrays run in
+process too: it prints an integer written in [2^63, 2^64) as a double inside the arrays they compute,
+and compares it as one where two arrays are compared.
 
 ## 11.5 An empty array constant
 

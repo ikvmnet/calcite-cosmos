@@ -964,8 +964,8 @@ aggregate set is `AVG`, `COUNT`, `MAX`, `MIN` and `SUM`, and nothing there accum
 **Not a function, and it blocks a family.** *Small, and it is the cheapest thing here.* An **array
 literal** does not render — measured, `ARRAY['x','y']` declines — so `ARRAY_CONCAT(<path>, ARRAY[…])`,
 `SETUNION` and an `ARRAY_CONTAINS` against a constant set all decline for the operand rather than for
-themselves. Cosmos writes one as JSON, `["x","y"]`, so this is a rendering and a null
-question and nothing more.
+themselves. Cosmos writes one as JSON, `["x","y"]`, so this is a rendering and a null question and
+nothing more.
 
 **Cosmos has it and Calcite has no spelling for it**, so reaching these means declaring an operator in
 `CosmosOperators` the way `IS_DEFINED` and `ToString` already are — a feature rather than a pushdown,
@@ -2815,9 +2815,9 @@ across documents* and *A join of a container to itself* is the record.
   and `SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as its double, so under the
   emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a comparison of two arrays are computed in process
   (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
-  integers, and `ARRAY_SLICE` and `ARRAY_INTERSECT` are under every target. No other integer prints two
-  ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure stores every integer
-  written outside int64 as a double and prints it one way, whole or projected
+  integers, and `ARRAY_SLICE` and `ARRAY_INTERSECT` are computed in process under every target. No other
+  integer prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure
+  stores every integer written outside int64 as a double and prints it one way, whole or projected
   (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree (`reports/verify-bytes.md`
   §1). The `ORDER BY` yardstick's family *a double printed two ways* is exactly this now: it is named only
   where reading each printing as the double it stands for leaves the rows agreeing, the projected printing

@@ -3454,9 +3454,11 @@ The emulator prints an integer written in [2^63, 2^64) as a double inside the ar
 `SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as that double, so each would answer
 other rows than Calcite (`CosmosRexTranslator.RequireArraysAsStored`, `ComputedArrayServiceTests`).
 Azure stores such an integer as a double, so there both plans read the double. `ARRAY_SLICE` runs in
-process under every target: over a window that does not lie within the array Calcite's answers an
-empty array, and over a negative start or length it fails, where the service's clips the window. So
-does `ARRAY_INTERSECT`: Calcite's keeps the first array's order, the service's the shorter array's.
+process under every target: over a window that passes the array's end Calcite's answers an empty
+array where the service's clips the window, and over a negative start or length Calcite's fails where
+the service's answers, counting a negative start from the end. So does `ARRAY_INTERSECT`: Calcite's
+keeps the first array's order, the service's the shorter array's. Each is pinned live under both
+targets (`ComputedArrayServiceTests`).
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against
