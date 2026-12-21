@@ -15917,131 +15917,53 @@ DESC	comparand, a parameter, a call the probe wrote no statement of	opaque	not o
 DESC	conjunct, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESC'.	computed in Calcite	6
 DESC	nested past the narrow depth, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESC'.	computed in Calcite	1
 DESC	nested past the place depth, a call the probe wrote no statement of	opaque	not owned	refused: UPPER is computed in process: S gives it no image over what the facts hold of its operands.	computed in Calcite	1
-DESCRIPTOR	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-DESCRIPTOR	IS NULL	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	303
-DESCRIPTOR	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	106
-DESCRIPTOR	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	23
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($)	41
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $)	47
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit)	79
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit), ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit), lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($))	13
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), CAST($))	16
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit)	26
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST($), lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?))	21
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), CAST(?))	24
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit)	40
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(JSON_VALUE($, lit))	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(JSON_VALUE($, lit), lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit)	25
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit)	51
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's conversion				fails to convert: SqlValidatorException: Illegal use of dynamic parameter	106
-DESCRIPTOR	a connection's conversion				no SQL: AssertionError: cannot convert TIMESTAMP_TZ literal to class org.apache.calcite.util.TimestampString	7
-DESCRIPTOR	a connection's conversion				no SQL: NullReferenceException: Object reference not set to an instance of an object.	4
-DESCRIPTOR	a connection's conversion				no SQL: UnsupportedOperationException: Unsupported type when convertTypeToSpec: ANY	4
-DESCRIPTOR	a connection's conversion				no SQL: UnsupportedOperationException: Unsupported type when convertTypeToSpec: OTHER	4
-DESCRIPTOR	a connection's conversion				no SQL: the call reads o0, a field of type OTHER, which no SQL type spells	4
-DESCRIPTOR	a connection's planning					129
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($)	2
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, $)	4
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit)	4
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				CAST($); DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR($)	29
-DESCRIPTOR	a connection's planning				DESCRIPTOR($); JSON_VALUE($, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, $)	35
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit)	57
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit); JSON_VALUE($, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR($, lit, lit, lit, lit, lit, lit, lit, lit, lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit), ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit), lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST($))	22
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST($), CAST($))	23
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST($), lit)	42
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?))	21
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), CAST(?))	24
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit)	40
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST(?), lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
+DESCRIPTOR	IS NULL	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	57
+DESCRIPTOR	IS NULL, a call no connection delivers	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	17
+DESCRIPTOR	IS NULL, a call no connection delivers	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	151
+DESCRIPTOR	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	17
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($)	22
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $)	25
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR($, $, $, $, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit)	1
+DESCRIPTOR	a connection's conversion				DESCRIPTOR(lit, lit)	1
+DESCRIPTOR	a connection's conversion				fails to convert: SqlValidatorException: The argument of DESCRIPTOR must be a simple identifier	168
+DESCRIPTOR	a connection's conversion				no SQL: AssertionError: cannot convert TIMESTAMP_TZ literal to class org.apache.calcite.util.TimestampString	5
+DESCRIPTOR	a connection's conversion				no SQL: NullReferenceException: Object reference not set to an instance of an object.	3
+DESCRIPTOR	a connection's conversion				no SQL: UnsupportedOperationException: Unsupported type when convertTypeToSpec: ANY	3
+DESCRIPTOR	a connection's conversion				no SQL: UnsupportedOperationException: Unsupported type when convertTypeToSpec: OTHER	3
+DESCRIPTOR	a connection's conversion				no SQL: the call reads o0, a field of type OTHER, which no SQL type spells	3
+DESCRIPTOR	a connection's planning					185
+DESCRIPTOR	a connection's planning				DESCRIPTOR($)	15
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $)	18
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR($, $, $, $, $, $, $, $, $, $)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST($))	6
+DESCRIPTOR	a connection's planning				DESCRIPTOR(CAST($), CAST($))	6
 DESCRIPTOR	a connection's planning				DESCRIPTOR(StringToNumber($))	1
 DESCRIPTOR	a connection's planning				DESCRIPTOR(StringToNumber($), StringToNumber($))	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(StringToNumber($), lit)	2
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit)	25
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit)	51
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit, lit, lit, lit, lit, lit, lit, lit, lit)	1
-DESCRIPTOR	beneath an OR	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-DESCRIPTOR	beneath an OR	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	303
-DESCRIPTOR	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	106
-DESCRIPTOR	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	23
-DESCRIPTOR	comparand, a parameter	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	2
-DESCRIPTOR	comparand, a parameter	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	303
-DESCRIPTOR	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	106
-DESCRIPTOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	23
+DESCRIPTOR	a connection's planning				DESCRIPTOR(lit)	1
+DESCRIPTOR	a connection's planning				DESCRIPTOR(lit, lit)	1
+DESCRIPTOR	beneath an OR	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	57
+DESCRIPTOR	beneath an OR, a call no connection delivers	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	17
+DESCRIPTOR	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	151
+DESCRIPTOR	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	17
+DESCRIPTOR	comparand, a parameter	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	57
+DESCRIPTOR	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	17
+DESCRIPTOR	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	151
+DESCRIPTOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	17
 DESCRIPTOR	nested past the narrow depth	opaque	not owned	refused: Unsupported function 'DESCRIPTOR'.	computed in Calcite	1
 DIFFERENCE	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
 DIFFERENCE	IS NULL	opaque	not owned	refused: Unsupported function 'DIFFERENCE'.	computed in Calcite	42
