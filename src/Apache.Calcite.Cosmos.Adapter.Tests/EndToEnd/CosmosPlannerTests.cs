@@ -2147,13 +2147,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// A comparison with a computed number in a box is made in process: Calcite compares the boxes' types, and the
         /// service, sent the number bare, would compare the values alone. Beneath a <c>COALESCE</c> too, whose arm asserts
-        /// the box is not null with a cast of its own.
+        /// the box is not null with a cast of its own; and a box of a numeric <c>COALESCE</c>, <c>NULLIF</c> or <c>CASE</c>,
+        /// each a computed number, compared with a box or with a column.
         /// </summary>
         [Theory]
         [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
         [InlineData("CAST(MOD(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 3) AS VARIANT) <> CAST(1E0 AS VARIANT)")]
         [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
         [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(COALESCE(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 0) AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(NULLIF(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 0) AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(CASE WHEN c.\"id\" > 'd05' THEN JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) ELSE 0 END AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(COALESCE(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 0) AS VARIANT) = c.\"$.category\"")]
+        [InlineData("COALESCE(CAST(CASE WHEN c.\"id\" > 'd05' THEN JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) ELSE 0 END AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
         public void AComparisonWithABoxOfAComputedNumberIsMadeInProcess(string condition)
         {
             var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE {condition}");

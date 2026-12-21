@@ -267,6 +267,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({M} * 2 AS VARIANT) <> CAST(4E0 AS VARIANT)");
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE COALESCE(CAST({M} + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE COALESCE(CAST({M} + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(4 AS BIGINT) AS VARIANT)");
+            const string Chosen = $"CASE WHEN {M} > 2 THEN {M} ELSE 0 END";
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST(COALESCE({M}, 0) AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST(NULLIF({M}, 0) AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Chosen} AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
+            yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE COALESCE(CAST({Chosen} AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
 
             const string Coalesced = "a COALESCE's arm compares the text a rendering holds";
             const string Text = "COALESCE(JSON_VALUE(c.\"DOC\", '$.v'), '')";

@@ -4065,9 +4065,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// parameter, an input nor a path's value.
         /// </summary>
         /// <remarks>
-        /// Beneath every cast that converts nothing, and in any arm of a <c>CASE</c>: a <c>COALESCE</c> of a box is a
-        /// <c>CASE</c> whose arm is the box beneath Calcite's assertion that it is not null, itself a <c>VARIANT</c> cast, and
-        /// Calcite compares the <c>CASE</c> whole or pushes the comparison into its arms, as its build has it.
+        /// Beneath every cast that converts nothing, and in any arm of a <c>CASE</c> of boxes: a <c>COALESCE</c> of a box is
+        /// a <c>VARIANT</c> <c>CASE</c> whose arm is the box beneath Calcite's assertion that it is not null, itself a
+        /// <c>VARIANT</c> cast, and Calcite compares the <c>CASE</c> whole or pushes the comparison into its arms, as its
+        /// build has it. A <c>CASE</c> of numbers in a box, a numeric <c>COALESCE</c> or <c>NULLIF</c> among them, is a
+        /// computed number like any other call.
         /// </remarks>
         bool IsBoxOfAComputedNumber(RexNode node)
         {
@@ -4075,7 +4077,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return false;
 
             var value = StripCoercions(node);
-            if (value is RexCall choice && KindOf(choice) == nameof(SqlKind.__Enum.CASE))
+            if (value is RexCall choice && KindOf(choice) == nameof(SqlKind.__Enum.CASE) && choice.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
             {
                 var count = choice.getOperands().size();
                 for (var i = 1; i < count; i += 2)
