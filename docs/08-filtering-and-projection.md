@@ -734,12 +734,10 @@ the call guards it only where the service is sent the whole `CASE`.
 so the two disagree once a result passes about two billion. A filter over such arithmetic is computed
 in process, against a literal or a parameter, the plan not yet proving that a sum stays within its type,
 so it keeps what Calcite keeps; a selected product is pushed, and fails the statement, not being an
-`INTEGER`. A unary minus takes the condition it stands in to the service whole, as a function such as
-`FLOOR` does, or a `CARDINALITY` or a `COALESCE` or `CASE` among the operands (8.7), with every sum,
-product and remainder in it: such a filter is wrong over the least value of a type and wherever the
-arithmetic leaves its type, and answers where Calcite fails at a zero divisor. If your data can get
-there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value `RETURNING BIGINT`
-pushes the same way, but in process it fails for every value within an `INTEGER`'s range (Chapter 7).
+`INTEGER`. A condition the adapter's older writer keeps whole (8.7) takes its arithmetic to the
+service, and parts from Calcite where a result leaves its type. If your data can get there, make an
+operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value `RETURNING BIGINT` pushes the same
+way, but in process it fails for every value within an `INTEGER`'s range (Chapter 7).
 
 ---
 
