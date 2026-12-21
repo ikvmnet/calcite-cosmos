@@ -3168,10 +3168,6 @@ across documents* and *A join of a container to itself* is the record.
   `WriteLike`. It moves projection plans, so it is a pull request of its own, with a planning test and a differential
   case over a declared enum holding `"a\nb"`, and a string beside `"axb"`, for the `CASE`, the bare column and
   `NOT LIKE`.
-- ~~**A comparison in a `COALESCE`'s arm over a path nothing declares compares the raw value**~~ — *done, 2026-12-18.*
-  The arm's cast differs from the accessor in nullability alone, and the translator now reads through it, so a range,
-  an equality, `IN`, `LIKE`, `NOT LIKE` and a compared `JSON_QUERY` fragment there are read as without the `COALESCE`
-  (`CosmosRexShapes.StripCoercions`).
 - **A selected `JSON_VALUE` of a constant document fails the statement over a number or a boolean** — *small, a failure
   where Calcite answers; on `main`.* `SELECT JSON_VALUE('{"a":5}', '$.a')` binds the number `5` as its column
   (`CosmosRexTranslator.TryWriteConstantAccessor`), and the reader, which is told a string, refuses it. The proper fix
