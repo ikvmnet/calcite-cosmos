@@ -14,6 +14,7 @@ using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
 using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
 using Apache.Calcite.Cosmos.Adapter.Tests.Measurements;
+using Apache.Calcite.Cosmos.Facts;
 using Apache.Calcite.Data;
 using Apache.Calcite.Extensions.Runtime;
 
@@ -32,8 +33,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// emulator prints such an integer as its double in the arrays it computes, and compares it as one, so they are computed
     /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
-    /// So do a slice and an intersection the service answers otherwise, under either target. Service-gated, in a database of
-    /// its own.
+    /// So do a slice, an intersection and an ordering of two arrays the service answers otherwise, under either target.
+    /// Service-gated, in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
     {
@@ -63,7 +64,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) > 0",
         ];
 
-        /// <summary>The two arrays of each document: a slice's window passes the end of one, or Calcite and the service order their intersection otherwise.</summary>
+        /// <summary>The two arrays of each document: a slice's window passes the end of one, or Calcite and the service order their intersection, or the two, otherwise.</summary>
         static readonly (string Tags, string More)[] Placed =
         [
             ("[\"a\",\"b\",\"c\"]", "[\"c\",\"b\"]"),
@@ -84,6 +85,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_SLICE({TAGS}, 0, -1) AS \"a\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_SLICE({TAGS}, 1, 5)) = 2",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", ARRAY_INTERSECT({TAGS}, {MORE}) AS \"a\" FROM {T} AS c",
+        ];
+
+        /// <summary>The orderings of the two arrays, and of one with a constant, in a value, written as the statements above are.</summary>
+        static readonly string[] Orderings =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} <= {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} > {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} >= {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < JSON_QUERY('[\"b\"]', '$' RETURNING VARCHAR ARRAY) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
         ];
 
         /// <summary>The comparisons of the two arrays, written as the statements above are.</summary>
@@ -153,6 +164,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// An ordering of the two arrays, and of one with a constant, in a value, under a declaration of two arrays, over each
+        /// document alone, answers through a connection under either target the rows Calcite's own plan answers over the same
+        /// document's text, and is not sent: over <c>["a","b","c"]</c> beside <c>["c","b"]</c> Calcite's <c>&lt;</c> is
+        /// true, and the service took the else arm.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure)]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        public void AnOrderingOfTwoArraysAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        {
+            var sent = new List<string>();
+
+            Disagreements("VARCHAR", Orderings, sent, _service.Placed, target, declared: true).Should().BeEmpty();
+            sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"null\)\s*[<>]") == false, "the ordering is computed in process");
+        }
+
+        /// <summary>
         /// Each statement, over each document alone, through a connection under the emulator's target and through Calcite's
         /// own plan over the same document's text: where the two answer otherwise, or raise otherwise. Skips without an
         /// emulator.
@@ -167,10 +195,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// Each statement, over each document of <paramref name="containers"/> alone, through a connection under <paramref
-        /// name="target"/> and through Calcite's own plan over the same document's text: where the two answer otherwise, or
-        /// raise otherwise. Skips without a service.
+        /// name="target"/>, its paths <c>tags</c> and <c>more</c> declared arrays where <paramref name="declared"/> says so,
+        /// and through Calcite's own plan over the same document's text: where the two answer otherwise, or raise otherwise.
+        /// Skips without a service.
         /// </summary>
-        List<string> Disagreements(string element, string[] statements, List<string> sent, List<Container> containers, CosmosServiceTarget target)
+        List<string> Disagreements(string element, string[] statements, List<string> sent, List<Container> containers, CosmosServiceTarget target, bool declared = false)
         {
             if (_service.Unavailable is not null)
                 Assert.Skip("This needs a service. " + _service.Unavailable);
@@ -183,7 +212,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var wrong = new List<string>();
             foreach (var container in containers)
             {
-                using var source = Open(new RecordingExecutor(new CosmosQueryExecutor(container), sent), target);
+                using var source = Open(new RecordingExecutor(new CosmosQueryExecutor(container), sent), target, declared);
                 using var adapter = source.OpenConnection();
                 var stored = Rows(adapter, "SELECT c.\"DOC\" FROM \"items\" AS c").Single();
 
@@ -204,9 +233,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>A connection over a container as the table <c>items</c>, its service the target's, with every function library.</summary>
-        static DbDataSource Open(ICosmosQueryExecutor executor, CosmosServiceTarget target)
+        static DbDataSource Open(ICosmosQueryExecutor executor, CosmosServiceTarget target, bool declared)
         {
-            var table = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("items", ["/category"])).WithServiceTarget(target), executor);
+            var metadata = new CosmosContainerMetadata("items", ["/category"]);
+            if (declared)
+                metadata = metadata.WithFacts(new[] { "tags", "more" }.Select(name => JsonFactRule.Unconditional(new JsonFact(JsonDocumentPath.Root.Property(name), new JsonClaim.OfType(JsonType.Array)))));
+
+            var table = new CosmosTable(TestReasoning.Bind(metadata).WithServiceTarget(target), executor);
             var builder = new CalciteConnectionStringBuilder
             {
                 Model = "inline:{\"version\":\"1.0\",\"defaultSchema\":\"adhoc\",\"schemas\":[{\"name\":\"adhoc\"}]}",

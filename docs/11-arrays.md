@@ -171,9 +171,11 @@ not render yet, so a comparison with a constant set stays in process. `ARRAY_SLI
 `ARRAY_INTERSECT` run in process: where a slice's window passes the end of the array, Calcite
 answers an empty array and the service the part of the window within it, and over a negative start
 or length Calcite fails; Calcite's intersection keeps the first array's order, the service's the
-shorter array's. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a comparison of two arrays run in
-process too: it prints an integer written in [2^63, 2^64) as a double inside the arrays they compute,
-and compares it as one where two arrays are compared.
+shorter array's. So does `<`, `<=`, `>` or `>=` of an array: Calcite compares two arrays element by
+element, and the service holds no such comparison true. On the emulator `ARRAY_CONCAT`,
+`ARRAY_UNION` and every comparison of two arrays run in process too: it prints an integer written in
+[2^63, 2^64) as a double inside the arrays they compute, and compares it as one where two arrays are
+compared.
 
 ## 11.5 An empty array constant
 

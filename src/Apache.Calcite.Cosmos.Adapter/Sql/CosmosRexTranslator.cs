@@ -3354,6 +3354,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <c>CASE</c>, a cast of a constant or one that hands its operand through, and a path of a type no comparison
         /// here reads, an instant among them: read by its type, with every other JSON type in its null class where the
         /// type admits a null (<see cref="Metadata.CosmosOrderOperandKind.Expression"/>).</description></item>
+        /// <item><description><b>An array <c>RETURNING</c> is the array, not its text</b> (<see cref="IsRendering"/>), so it
+        /// is one of those, and refused: read as the stored value, <c>CASE WHEN tags &lt; more</c> under a declaration of
+        /// two arrays was sent, and the service took the else arm on every row, where Calcite compares the two
+        /// lists.</description></item>
         /// </list>
         /// </remarks>
         /// <param name="node">The side.</param>
@@ -3371,7 +3375,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is org.apache.calcite.rex.RexDynamicParam)
                 return Metadata.CosmosOrderOperand.ForParameter(type);
 
-            if (_paths.IsTextRendering(node))
+            if (IsRendering(node))
             {
                 var at = _paths.TryResolvePath(node, out var rendered) ? DocumentOf(rendered) : null;
                 return text
