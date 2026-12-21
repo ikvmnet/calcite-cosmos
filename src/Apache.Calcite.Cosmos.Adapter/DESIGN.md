@@ -3576,7 +3576,7 @@ document a type test asks of as it found it, and an element of an `ANY` or `VARI
 `RETURNING VARIANT`, is an `Object`, which no body takes, so the statement failed to prepare. It is
 converted to text, as Calcite's `JSON_VALUE` converts it: the test answers over a string and fails as
 Calcite fails over anything else, and over a `VARIANT` array's element, which the reader boxes, over a
-string too (*Reading a value back*).
+string too (*Promoted columns*).
 
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
 a projected cast over a path now costs the scalar rather than the row — the case #125 restored
@@ -4718,8 +4718,8 @@ before their values: `CAST(m + 1 AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT
 1` is the `INTEGER` 4, and the service, sent the bare comparison, compared the numbers and kept the row.
 A comparison with a computed number in a box is made in process
 (`CosmosRexTranslator.IsBoxOfAComputedNumber`), seen beneath every cast that converts nothing and in
-each arm of a `CASE`, a `COALESCE`'s among them. A box selected is read back by its JSON kind (*Reading
-a value back*), so it is made in process unless the reader gives back the box Calcite made. The first
+each arm of a `CASE`, a `COALESCE`'s among them. A box selected is read back by its JSON kind (*Promoted
+columns*), so it is made in process unless the reader gives back the box Calcite made. The first
 refuses by a type's name, and both are the older writer's: the rex inventory files the first as a defect
 that leaves with it.
 
