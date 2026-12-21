@@ -157,20 +157,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// own plan over the same document's text: where the two answer otherwise, or raise otherwise. Skips without an
         /// emulator.
         /// </summary>
-        List<string> Disagreements(string element, string[] statements, List<string> sent) =>
-            Disagreements(element, statements, sent, _service.Containers, CosmosServiceTarget.Emulator);
+        List<string> Disagreements(string element, string[] statements, List<string> sent)
+        {
+            if (_service.Unavailable is null && CosmosEmulator.ServiceTarget != CosmosServiceTarget.Emulator)
+                Assert.Skip("This service is not an emulator: the functions and the comparison are sent to it, and it stores such an integer as a double.");
+
+            return Disagreements(element, statements, sent, _service.Containers, CosmosServiceTarget.Emulator);
+        }
 
         /// <summary>
         /// Each statement, over each document of <paramref name="containers"/> alone, through a connection under <paramref
         /// name="target"/> and through Calcite's own plan over the same document's text: where the two answer otherwise, or
-        /// raise otherwise. Skips without an emulator.
+        /// raise otherwise. Skips without a service.
         /// </summary>
         List<string> Disagreements(string element, string[] statements, List<string> sent, List<Container> containers, CosmosServiceTarget target)
         {
             if (_service.Unavailable is not null)
                 Assert.Skip("This needs a service. " + _service.Unavailable);
-            if (containers.Count == 0)
-                Assert.Skip("This service is not an emulator: the functions and the comparison are sent to it, and it stores such an integer as a double.");
 
             string Over(string sql, string table, string document) => sql
                 .Replace("{TAGS}", $"JSON_QUERY(c.{{D}}, '$.tags' RETURNING {element} ARRAY)", StringComparison.Ordinal)
@@ -261,7 +264,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         }
 
-        /// <summary>A database of its own, with a container for each document, on an emulator alone.</summary>
+        /// <summary>A database of its own, with a container for each document, those holding integers past long on an emulator alone.</summary>
         public sealed class Fixture : CosmosEvalServiceTests.Fixture
         {
 
@@ -274,10 +277,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             protected override async Task Seed(Database database, CancellationToken token)
             {
-                if (CosmosEmulator.ServiceTarget != CosmosServiceTarget.Emulator)
-                    return;
+                if (CosmosEmulator.ServiceTarget == CosmosServiceTarget.Emulator)
+                    await Write(database, "items", "f", Arrays, Containers, token);
 
-                await Write(database, "items", "f", Arrays, Containers, token);
                 await Write(database, "placed", "p", ComputedArrayServiceTests.Placed, Placed, token);
             }
 
