@@ -6165,8 +6165,8 @@ read so, cast to an integer otherwise than Calcite's (`TODO.md`). The service se
 `7.5`, and the reader keeps the digits it reads, so a `DECIMAL` of a scale selected is made in process
 (`CosmosJson.ReadsBackAtItsScale`). And it boxes each element of a `VARIANT` array, where Calcite's
 `JSON_QUERY` holds the raw value, so an accessor or a type test in a condition over one, which reads it
-as text, fails where Calcite answers. Each is a limit of the reader, and goes with the reader's pull
-request. The service's conversions, `ToString`, `StringToNumber`, `StringToBoolean`, `StringToArray`,
+as text, fails where Calcite answers. Each is a limit of the reader, and `TODO.md` records its fix. The
+service's conversions, `ToString`, `StringToNumber`, `StringToBoolean`, `StringToArray`,
 `StringToObject` and `ObjectToArray`, are typed nullable, each being undefined where it cannot convert,
 which the reader gives as null: typed `NOT NULL`, Calcite computed over one as over a value never null,
 and `CARDINALITY` of one read 0.
