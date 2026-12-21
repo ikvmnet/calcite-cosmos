@@ -450,9 +450,9 @@ a repair:
   projected comparison is a shape someone writes.
 - **Integer overflow** — *a decision, recorded*. Pushed, and computed rather than wrapped; see
   *Verified against the emulator* in `DESIGN.md`. A declared numeric range could prove an integer sum
-  fits, and let the adapter decline only the arithmetic that might not. A selected comparison with such a sum in a
-  `VARIANT` box is made in process over the sum the service selects, so it fails where the sum leaves `INTEGER`:
-  `CAST(j * 2 AS VARIANT) = CAST(5 AS VARIANT)` over a `j` of 2147483647, which `main` sent and answered.
+  fits, and let the adapter decline only the arithmetic that might not. A selected comparison with such
+  a sum in a `VARIANT` box is made in process over the sum the service selects, so it fails where the
+  sum leaves `INTEGER`: `CAST(j * 2 AS VARIANT) = CAST(5 AS VARIANT)` over a `j` of 2147483647.
 
 *Settled after that review,* by the review of the predicate oracle's gate: `RETURNING DECIMAL` parses a
 stored string — `"2"`, `" 2 "` and `"2.0"` are each 2 to it — where every other numeric and boolean
