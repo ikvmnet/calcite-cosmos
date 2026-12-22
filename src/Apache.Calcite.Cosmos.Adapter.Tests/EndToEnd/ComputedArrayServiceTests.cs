@@ -34,7 +34,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
     /// So do a slice, an intersection, an ordering of two arrays and a comparison of two in <c>VARIANT</c> boxes, which the
-    /// service answers otherwise, under either target.
+    /// service answers otherwise, under either target, and a comparison of an array's <c>VARIANT</c> box with the box of a
+    /// plain <c>JSON_QUERY</c> or of a number, on either side.
     /// Service-gated, in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
