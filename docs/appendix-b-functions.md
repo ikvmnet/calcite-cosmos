@@ -11,7 +11,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 
 | SQL | Cosmos SQL | notes |
 | --- | --- | --- |
-| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process, a stopgap (Chapter 11.4); between two arrays, in process on the emulator |
+| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process (Chapter 11.4); between two arrays, in process on the emulator |
 | `AND` `OR` `NOT` | `AND` `OR` `NOT` | with null guards |
 | `+` `-` `*` `%`, unary `-` | the same | not with a decimal fraction (`price * 1.1`), which Calcite computes exactly and Cosmos in doubles; integer overflow is computed rather than wrapped (Chapter 8) |
 | `/` | `/` | a `DOUBLE` quotient only; an integer or `DECIMAL` division stays in process |
@@ -24,6 +24,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `COALESCE`, `NULLIF`, `NVL`, `NVL2`, `IFNULL`, `IF` | via `CASE` | Calcite expands them first |
 | `CAST(x AS VARCHAR)` | dropped in a comparison over a document value; read as text in a projection | unsized `VARCHAR` only, in both: a length truncates |
 | `CAST(x AS <number>)` | in a filter, the comparison over a stored number plus a recheck (`INTEGER`, `BIGINT`, `DOUBLE`; against a literal past 2^53 the property's presence), exact over a path declared an integer, and nothing for `SMALLINT`, `TINYINT`, `REAL`, `FLOAT` or `DECIMAL(p, s)`; in process in a projection | Chapter 8 |
+| `CAST(x AS VARIANT)` | `x` | over an array, a multiset or a map, in process, and so whatever holds the box (Chapter 11.4) |
 | `CAST(x AS UUID)`; `CAST(x AS DATE)` or `AS TIMESTAMP` over a calendar date | the path, where the container declares the stored form | a date's cast compared with a parameter (Chapter 15.3), a parse to `TIMESTAMP`/`DATE` (`PARSE_DATETIME`, `CAST … FORMAT`) and a cast to `TIME` stay in process; Chapters 14, 15 |
 | `arr[n]` | `arr[n-1]` | SQL is one-based |
 | `x MEMBER OF arr` | `ARRAY_CONTAINS(arr, x)` | |

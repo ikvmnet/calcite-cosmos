@@ -3459,18 +3459,33 @@ array where the service's clips the window, and over a negative start or length 
 the service's answers, counting a negative start from the end. So does `ARRAY_INTERSECT`: Calcite's
 keeps the first array's order, the service's the shorter array's. So does `<`, `<=`, `>` or `>=` of an
 array: Calcite compares two arrays element by element, and the service holds no such comparison true
-(`CosmosRexTranslator.OrderOperand`). So does any comparison of an array in a `VARIANT` box: Calcite's
-box keeps the array's declared type, which the service, comparing the arrays beneath, does not see, so
-`[1]` boxed as an `INTEGER ARRAY` and as a `BIGINT ARRAY` are unequal in Calcite and equal at the
-service. The box is sought through every cast to `VARIANT` above it, since Calcite boxes a box again:
-pushing a comparison of two `COALESCE`s of boxes into the arms of a `CASE`, its simplifier casts each
-box to `VARIANT NOT NULL`, and a refusal that looked one cast deep sent `c.tags = c.more` there. Each
-is pinned live under both targets (`ComputedArrayServiceTests`). Refusing a comparison of a boxed
-array is a stopgap under every target, by the operands' shape and type, and a box selected as a column
-is not covered (`TODO.md`, *A projected array in a `VARIANT` box is read back unlike Calcite's box*).
-The proper fix retires it: `WriteCast` writing no `VARIANT` box over a collection, so that Calcite
-boxes the array it holds and whatever stands above the box, a comparison or a column, is computed in
-process with it. That fix is a pull request of its own, after the one that brought the refusal.
+(`CosmosRexTranslator.OrderOperand`). Each is pinned live under both targets
+(`ComputedArrayServiceTests`).
+
+**An array, a multiset or a map cast to `VARIANT` is Calcite's to box.** Calcite's box keeps the
+collection's declared type, which the service does not see, so `[1]` boxed as an `INTEGER ARRAY` and
+as a `BIGINT ARRAY` are unequal in Calcite and equal at the service, and a box written as the array
+beneath it was selected as that array and read back with no declared type. So `WriteCast`, which
+writes any other cast to `VARIANT` as the value beneath it, writes none over a collection: the request
+carries the collection as a column, Calcite boxes the list it holds, and whatever holds the box, a
+comparison, a `COALESCE`, a `CASE`, a selected column, a grouping key, is computed in process with
+Calcite's own box. No shape above the cast needs a rule of its own. Calcite boxes a box again where it
+converts a `COALESCE` of a box, to `CASE(IS NOT NULL(box), CAST(box):VARIANT NOT NULL, …)`, and in a
+condition moves a comparison of two such `COALESCE`s into the `CASE`'s arms; either way the outer cast
+writes the box beneath it, which is refused. A null test of the box is still sent, beneath it, since
+the box is null exactly where the collection is. Measured under both targets on both emulator
+releases, beside Calcite's own plan over each document alone, 47 shapes over the boxes of two
+collections — every comparison, `COALESCE` and `CASE`, one level and nested, in a condition and in a
+value, a box of a box, a selected box, a view, a `WITH`, a self-join, a grouping, a `DISTINCT`, an
+ordering and an item — over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN` and `ANY` arrays,
+multisets and maps, and over arrays absent, null, empty, of objects and of numbers past 2^63, each
+answers as Calcite does or raises as it does, but for three readings that are not the box's. Over an
+object where an array is, the adapter reads null where Calcite fails, as a collection's guard always
+has; a null test of an `ANY ARRAY`'s box is answered where Calcite fails every statement reading one;
+and a number's box beside the collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back
+as a 64-bit integer where Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a
+scalar is read back as its JSON kind*). The shapes are pinned live under both targets
+(`ComputedArrayServiceTests`).
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against
