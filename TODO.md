@@ -3014,7 +3014,8 @@ across documents* and *A join of a container to itself* is the record.
   with at most the path's presence sent, but in a condition the older writer keeps whole it is sent, and keeps the
   documents Calcite drops (*A conjunct the translator keeps still sends what the rendering graph declines elsewhere*).
   Selected, the box is made in process (`CosmosJson.ReadsBackInItsOwnBox`). A computed number in a box is compared in
-  process too, beneath a cast that converts nothing or in a `CASE`'s arm (`CosmosRexTranslator.IsBoxOfAComputedNumber`):
+  process too, beneath a cast that converts nothing or in an arm of a `CASE` of boxes, a numeric `CASE`, `COALESCE` or
+  `NULLIF` in a box being one itself (`CosmosRexTranslator.IsBoxOfAComputedNumber`):
   the loader reads no place in the box of a call, so the conjunct is opaque to the graph, and the older writer refuses
   it. Read as a place, the graph could send the path's presence.
 - **A filter over `RETURNING VARIANT` runs in process** — *small; RU, never rows.* The loader reads `JSON_VALUE …

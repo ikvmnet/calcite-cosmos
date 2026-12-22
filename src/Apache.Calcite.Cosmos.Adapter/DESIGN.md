@@ -4735,7 +4735,8 @@ before their values: `CAST(m + 1 AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT
 1` is the `INTEGER` 4, and the service, sent the bare comparison, compared the numbers and kept the row.
 A comparison with a computed number in a box is made in process
 (`CosmosRexTranslator.IsBoxOfAComputedNumber`), seen beneath every cast that converts nothing and in
-each arm of a `CASE`, a `COALESCE`'s among them. A box selected is read back by its JSON kind (*Promoted
+each arm of a `CASE` of boxes, a `COALESCE` of boxes among them; a numeric `CASE`, `COALESCE` or `NULLIF` in a box is
+itself a computed number. A box selected is read back by its JSON kind (*Promoted
 columns*), so it is made in process unless the reader gives back the box Calcite made. The first
 refuses by a type's name, and both are the older writer's: the rex inventory files the first as a defect
 that leaves with it.
