@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using Apache.Calcite.Cosmos.Adapter.Metadata;
 using Apache.Calcite.Cosmos.Adapter.Sql;
@@ -336,6 +337,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             CosmosPartitionKeyExtractor.TryExtractWholePartition(Eq(Ref(1), _rex.makeExactLiteral(new java.math.BigDecimal("5.5"))), Fields, null, fraction, "c", out var half)
                 .Should().BeTrue("the one value the declaration admits whose double is 5.5's is 5.5");
             half.Should().Equal(5.5d);
+        }
+
+        // ── Through a query of the document ───────────────────────────────────────
+
+        RexNode Accessor(org.apache.calcite.sql.SqlOperator accessor, RexNode document, string path) => _rex.makeCall(
+            _types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), accessor, java.util.Arrays.asList(document, Str(path)));
+
+        /// <summary>
+        /// A <c>JSON_VALUE</c> that adds no step to a <c>JSON_QUERY</c> pins no key: the query is null over a scalar and the
+        /// value null over an object or an array, so it is null whatever the key holds, and no route, read or partition's
+        /// delete answers for it. Beneath a step it is the key, as before.
+        /// </summary>
+        /// <remarks>
+        /// Read as the key, <c>JSON_VALUE(JSON_QUERY(DOC, '$.k'), '$') = 'x'</c> was routed to partition <c>x</c> and, beside
+        /// an id, read as a point read: measured on the emulator, each returned the documents there where Calcite's plan
+        /// returns none, and a <c>DELETE</c> so written removed them (<c>CosmosComposedAccessorTests</c>).
+        /// </remarks>
+        [Fact]
+        public void AValueAtAQuerysRootPinsNoKey()
+        {
+            var container = Container("/category");
+            var atRoot = Eq(Accessor(SqlStdOperatorTable.JSON_VALUE, Accessor(SqlStdOperatorTable.JSON_QUERY, Text(0), "$.category"), "$"), Str("bikes"));
+            var read = And(atRoot, Eq(Ref(3), Str("a")));
+
+            Extract(atRoot, container, out _).Should().BeFalse("the value is null whatever the key holds");
+            ExtractPrefix(atRoot, container, out _).Should().BeFalse();
+            CosmosPartitionKeyExtractor.TryExtractWholePartition(atRoot, Fields, null, container, "c", out _).Should().BeFalse();
+            CosmosPartitionKeyExtractor.TryExtractPointRead(read, Fields, null, container, "c", out _, out _).Should().BeFalse();
+            CosmosPartitionKeyExtractor.PointReadConjuncts(read, Fields, null, container, "c").Select(c => c.Pins).Should().Equal(false, true);
+
+            var stepped = Eq(Accessor(SqlStdOperatorTable.JSON_VALUE, Accessor(SqlStdOperatorTable.JSON_QUERY, Text(0), "$"), "$.category"), Str("bikes"));
+            CosmosPartitionKeyExtractor.TryExtractWholePartition(stepped, Fields, null, container, "c", out var values).Should().BeTrue("beneath a step it is the key's");
+            values.Should().Equal("bikes");
         }
 
         // ── Under the emulator ────────────────────────────────────────────────────
