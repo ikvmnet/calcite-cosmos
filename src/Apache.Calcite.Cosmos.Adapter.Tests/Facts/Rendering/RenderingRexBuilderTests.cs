@@ -576,11 +576,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// conjunct's own accessors and held to the round trip under its set, at the import of the bundle it was read from, a
         /// string's characters as <see cref="Ordered"/> keeps them, and printed as the filter beneath prints it (line 13,
         /// h15). Where S leaves the implication of what is sent unproven, documents judge it: source A's over that bundle
-        /// widened to every path the conjunct reads (<see cref="Importing"/>), mixed and each value apart, and those drawn for
-        /// what is sent (<see cref="DrawnFor"/>), each by IrEval wherever it models every reading and by Calcite in process
-        /// wherever the conjunct compiles alone (<see cref="InProcess"/>), which also judges that bundle's values two places
-        /// at a time (<see cref="RenderingDocumentSampler.Pairs"/>): a witness of either fails it, and so does no document
-        /// keeping a row its conjunct keeps, in process and drawn for what is sent where the conjunct holds an opaque term.
+        /// widened to every path the conjunct reads (<see cref="Importing"/>), those an opaque term of it reads among them but
+        /// no binding field one reads, mixed and each value apart, and those drawn for what is sent (<see cref="DrawnFor"/>),
+        /// each by IrEval wherever it models every reading and by Calcite in process wherever the conjunct compiles alone
+        /// (<see cref="InProcess"/>), which also judges that bundle's values two places at a time
+        /// (<see cref="RenderingDocumentSampler.Pairs"/>): a witness of either fails it, and so does no document keeping a row
+        /// its conjunct keeps, in process and drawn for what is sent where the conjunct holds an opaque term.
         /// One holding a test of a path written over a field or a call, read back as that node's test, which S declines
         /// beneath, is counted apart: production does not push it; and one read back over a reading of an element the
         /// readings of an index do not name as of a path, which S declines beneath (h15b).
@@ -633,9 +634,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 // its documents say nothing of the rows that term keeps. Calcite in process judges the weakening's own documents
                 // for witnesses alone, their kept rows not counted, so that they can fail a weakening and pass none: drawn over
                 // every path the conjunct reads, each path an opaque term of it was read as reading among them, as the printer
-                // reads them, since the bundle imports nothing of a path read only inside one; and, past the mixed and those
-                // apart, each two places' values set together, since a CASE whose condition reads one place and whose arm reads
-                // another may keep a row only where both are set.
+                // reads them, since the bundle imports nothing of a path read only inside one, though no binding field one
+                // reads, which is no such path; and, past the mixed and those apart, each two places' values set together, since
+                // a CASE whose condition reads one place and whose arm reads another may keep a row only where both are set.
                 string? Witness(ServiceForm sent, SqlPredicate read)
                 {
                     if (w.Claim is null)

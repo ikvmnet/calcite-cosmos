@@ -10630,7 +10630,9 @@ nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath
 implication unproven, documents judge it: source A's, drawn from the weakening's bundle and for the form sent
 (`DrawnFor`), mixed and each value set alone beside the others at their first. The bundle's are drawn over every path
 its conjunct reads, each path an opaque term of it was read as reading among them, as the printer reads them, a path
-the bundle imports nothing of, one read only inside an opaque term, taken as anything. IrEval judges each where it
+the bundle imports nothing of, one read only inside an opaque term, taken as anything. A binding field an opaque term
+reads is no such path: where only that term reads one, `c.id` in partitions 416, no document drawn sets it, and the
+conjunct is judged in process on no document. IrEval judges each where it
 models every reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those
 drawn from the weakening's bundle for witnesses alone, so that they can fail a weakening and pass none, and beside them
 the bundle's values two places at a time, set together beside the others at their first: a `CASE` whose condition

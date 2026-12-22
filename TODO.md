@@ -5363,11 +5363,12 @@ across documents* and *A join of a container to itself* is the record.
   at the gate's size, weakenings planted with `G13`'s dropped disjunct passed line 13 though a wider draw (512 of source
   A's documents, each value apart and each pair of places) finds such a row, partition 147's
   `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}`, three places set, and 267's
-  `{"metadata":true,"price":"30"}`, two; whether line 13's pairs now catch 267's was not measured. Line 13's own
-  documents set a binding field a conjunct reads only through an opaque term (`c.id` in partition 416), but those drawn
-  for the form sent, whose kept rows count, do not, so such a conjunct keeps no row on a counted document, and one
-  reaching line 13's witness fails. Drawing three places set together, or two in the other judges, or apart in lines 1,
-  2 and 1c, multiplies their documents further, which wants measuring.
+  `{"metadata":true,"price":"30"}`, two; whether line 13's pairs now catch 267's was not measured. Neither line 13's own
+  documents nor those drawn for the form sent set a binding field a conjunct reads only through an opaque term (`c.id`
+  in partition 416): the own are drawn over the paths that term was read as reading, and a binding field is none of
+  them. So such a conjunct is judged in process on no document, and one reaching line 13's witness fails. Drawing
+  three places set together, or two in the other judges, or apart in lines 1, 2 and 1c, multiplies their documents
+  further, which wants measuring.
 - **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
   `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
   first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,
