@@ -769,6 +769,12 @@ is not offered, and one thing that cannot be fixed here at all.
   subscript, the index less the operator's own offset, answers as Calcite does wherever the value is proved an array
   and the index within it, which the crossing records as each one's candidate under that caveat. Proving it needs the
   element facts of section 6 (*Facts about array elements*) and a fact of an array's length.
+- **MySQL's `CONCAT` of one or two operands fails in process** — *small, a failure of the CLR runtime's compilation;
+  on `main`.* The CLR runtime does not compile Calcite's body for it (*No coercion operator is defined between types
+  'System.String' and 'System.String[]'*), so Calcite's own plan fails wherever the call is computed. The Production plan
+  sends the two-operand form, `CONCAT(c.s, c.t)`, compared, tested for null or selected, and such a statement answers
+  where Calcite fails; the emulator's plan sends neither form, and the Production plan sends no one-operand form, so the
+  statement fails there as Calcite's does. Measured on the emulator at build 465. The fix is in that compilation.
 - **A member of an array's element answers where Calcite fails over an element that is no object** — *small, an
   answer where Calcite fails; on `main`.* Over `UNNEST(JSON_QUERY(c."DOC", '$.lines' RETURNING ANY ARRAY)) AS e(v)`,
   a member compared by `=` or `IN` with text that spells no number or boolean, `CAST(e.v['sku'] AS VARCHAR) = 'x'`,
