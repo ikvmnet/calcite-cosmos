@@ -983,6 +983,43 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
+        /// Calcite's box keeps the array's declared type, which the service does not see: <c>[1]</c> boxed as an
+        /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite, and <c>c.tags != c.more</c> dropped the
+        /// document. Under the emulator the box hid the array from the comparison refused there, and over
+        /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c> boxed as two <c>BIGINT ARRAY</c>s the emulator
+        /// dropped it too. So a <c>&lt;&gt;</c> of a boxed array, and the <c>NOT IN</c> Calcite plans as two, are refused
+        /// under every target, in a condition and in a value.
+        /// </remarks>
+        [Fact]
+        public void AComparisonOfAnArrayInAVariantBoxIsComputedInProcess()
+        {
+            RexNode Boxed(SqlTypeName element, string path) => _rex.makeCast(
+                _types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true),
+                _rex.makeCall(
+                    _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(element), -1), true),
+                    SqlStdOperatorTable.JSON_QUERY,
+                    Of(Ref(2, SqlTypeName.VARCHAR), Str(path),
+                        _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                        _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                        _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL))));
+
+            foreach (var element in new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT })
+            {
+                var tags = Boxed(element, "$.tags");
+                var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.more"));
+                var notIn = Call(SqlStdOperatorTable.AND, unequal, Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.o")));
+
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                    foreach (var condition in new[] { unequal, notIn })
+                    {
+                        var act = () => For(target).Translate(condition);
+                        act.Should().Throw<CosmosTranslationException>($"{condition} under {target}").WithMessage("*in a VARIANT box is computed in process*");
+                        For(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, condition, Str("y"), Str("n")), out _).Should().BeFalse($"{condition} in a value under {target}");
+                    }
+            }
+        }
+
+        /// <remarks>
         /// The service orders no two arrays as Calcite compares two lists: under a declaration of two arrays,
         /// <c>CASE WHEN tags &lt; more</c> was sent, and over <c>["a","b"]</c> beside <c>["b","a"]</c> the service took
         /// the else arm where Calcite takes the then arm. So an ordering comparison of an array, with another or with a

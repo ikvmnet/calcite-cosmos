@@ -405,10 +405,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Refuses <c>ARRAY_CONCAT</c> and <c>ARRAY_UNION</c>, and a comparison of two arrays, under the emulator, which
-        /// prints and compares an integer written in [2^63, 2^64) otherwise inside those arrays than in the document.
+        /// Refuses a comparison of an array in a <c>VARIANT</c> box; and <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and a
+        /// comparison of two arrays under the emulator, which prints and compares an integer written in [2^63, 2^64)
+        /// otherwise inside those arrays than in the document.
         /// </summary>
         /// <remarks>
+        /// <para>
+        /// Calcite's box keeps the array's declared type, which the service does not see, the box being written as the array
+        /// beneath it (<see cref="WriteCast"/>): <c>[1]</c> boxed as an <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c>
+        /// are unequal in Calcite and equal at the service. So such a comparison is computed in process under every set.
+        /// </para>
+        /// <para>
         /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c> and
         /// <c>SETUNION</c> print it as its double, and <c>SETUNION</c> and a comparison of two arrays compare it as its
         /// double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the
@@ -417,19 +424,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// operator's identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
         /// [2^63, 2^64). <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are computed in process under every set
         /// (<see cref="CosmosFunctionSpellings.DirectFunctions"/>).
+        /// </para>
         /// </remarks>
         void RequireArraysAsStored(RexCall call)
         {
+            var function = call.getOperator();
+            if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Select(i => Operand(call, i)).Any(IsBoxedArray))
+                throw new CosmosTranslationException($"{function.getName()} of an array in a VARIANT box is computed in process: Calcite's box keeps the array's declared type, which the service does not see.");
+
             if (Rendering.Serves[Set].Contains(Apache.Calcite.Cosmos.Facts.Rendering.RenderingTarget.Emulator) == false)
                 return;
 
-            var function = call.getOperator();
             if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION))
                 throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
 
             if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Any(i => SqlTypeUtil.isCollection(Operand(call, i).getType())))
                 throw new CosmosTranslationException($"{function.getName()} between arrays is computed in process under the emulator, which compares an integer from 2^63 to 2^64 in an array as a double, where the document holds it as written.");
         }
+
+        /// <summary>Determines whether an expression is an array cast to <c>VARIANT</c>.</summary>
+        static bool IsBoxedArray(RexNode node) => StripVariantCoercion(node) is var under && ReferenceEquals(under, node) == false && SqlTypeUtil.isCollection(under.getType());
 
         /// <summary>
         /// Refuses a call within an expression that S gives no image, where its rows name it (<see cref="RequireImaged"/>): what

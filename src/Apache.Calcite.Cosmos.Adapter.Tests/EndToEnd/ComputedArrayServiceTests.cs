@@ -33,7 +33,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// emulator prints such an integer as its double in the arrays it computes, and compares it as one, so they are computed
     /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
-    /// So do a slice, an intersection and an ordering of two arrays the service answers otherwise, under either target.
+    /// So do a slice, an intersection, an ordering of two arrays and a comparison of two in <c>VARIANT</c> boxes, which the
+    /// service answers otherwise, under either target.
     /// Service-gated, in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
@@ -64,7 +65,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CARDINALITY(ARRAY_INTERSECT({TAGS}, {MORE})) > 0",
         ];
 
-        /// <summary>The two arrays of each document: a slice's window passes the end of one, or Calcite and the service order their intersection, or the two, otherwise.</summary>
+        /// <summary>The two arrays of each document, over which Calcite and the service answer otherwise: a slice whose window passes the end of one, their intersection's order, their ordering, or their comparison in boxes of two types.</summary>
         static readonly (string Tags, string More)[] Placed =
         [
             ("[\"a\",\"b\",\"c\"]", "[\"c\",\"b\"]"),
@@ -72,6 +73,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ("[1,2,1]", "[2,1]"),
             ("[\"c\",\"a\",\"b\"]", "[\"b\",\"a\"]"),
             ("[{\"b\":1,\"a\":2},{\"a\":2,\"b\":1}]", "[{\"a\":2,\"b\":1}]"),
+            ("[1]", "[1]"),
         ];
 
         /// <summary>The slices and the intersection, written as the statements above are.</summary>
@@ -97,6 +99,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < JSON_QUERY('[\"b\"]', '$' RETURNING VARCHAR ARRAY) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
         ];
 
+        /// <summary>The comparisons of an <c>INTEGER ARRAY</c> and the other array in <c>VARIANT</c> boxes, written as the statements above are.</summary>
+        static readonly string[] Boxings =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) <> CAST({MORE} AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) NOT IN (CAST({MORE} AS VARIANT), CAST({TAGS} AS VARIANT))",
+        ];
+
         /// <summary>The comparisons of the two arrays, written as the statements above are.</summary>
         static readonly string[] Comparisons =
         [
@@ -104,6 +113,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE {TAGS} = {MORE}",
             "SELECT t.\"i\" FROM (SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TAGS} AS \"a\", {MORE} AS \"b\" FROM {T} AS c) AS t WHERE t.\"a\" <> t.\"b\"",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} <> {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST({TAGS} AS VARIANT) <> CAST({MORE} AS VARIANT)",
         ];
 
         readonly Fixture _service;
@@ -128,9 +138,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A comparison of the two arrays, in a condition, through a view and in a column, over each document alone, answers
-        /// through a connection the rows Calcite's own plan answers over the same document's text, and is not sent:
-        /// <c>[9223372036854775808]</c> and <c>[9223372036854775809]</c> differ in Calcite and are equal at the emulator.
+        /// A comparison of the two arrays, in a condition, through a view, in a column and in <c>VARIANT</c> boxes, over each
+        /// document alone, answers through a connection the rows Calcite's own plan answers over the same document's text,
+        /// and is not sent: <c>[9223372036854775808]</c> and <c>[9223372036854775809]</c> differ in Calcite and are equal at
+        /// the emulator.
         /// </summary>
         [Theory]
         [InlineData("VARCHAR")]
@@ -178,6 +189,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             Disagreements("VARCHAR", Orderings, sent, _service.Placed, target, declared: true).Should().BeEmpty();
             sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"null\)\s*[<>]") == false, "the ordering is computed in process");
+        }
+
+        /// <summary>
+        /// A comparison of an <c>INTEGER ARRAY</c> and a <c>BIGINT ARRAY</c> in <c>VARIANT</c> boxes, in a condition, over
+        /// each document alone, answers through a connection under either target the rows Calcite's own plan answers over the
+        /// same document's text, and is not sent: Calcite's box keeps the declared type, so over <c>[1]</c> beside
+        /// <c>[1]</c> the two boxes are unequal, and the service's arrays equal.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure)]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        public void TwoArraysInBoxesOfTwoTypesComparedAnswerAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        {
+            var sent = new List<string>();
+
+            Disagreements("BIGINT", Boxings, sent, _service.Placed, target).Should().BeEmpty();
+            sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"=\s*\(?(IS_ARRAY\()?c\.(more|tags)") == false, "the comparison is computed in process");
         }
 
         /// <summary>
