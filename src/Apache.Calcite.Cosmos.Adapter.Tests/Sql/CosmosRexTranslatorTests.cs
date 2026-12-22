@@ -989,9 +989,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c> boxed as two <c>BIGINT ARRAY</c>s the emulator
         /// dropped it too. So a <c>&lt;&gt;</c> of a boxed array, and the <c>NOT IN</c> Calcite plans as two of them, are
         /// refused under every target, in a condition and in a value, and so are an <c>=</c> and the <c>IN</c> Calcite plans
-        /// as two of them. So is either with the array's box on one side alone, on the right and on the left, beside the box
-        /// of a plain <c>JSON_QUERY</c> or of a number: a refusal that asked one side alone passed every row with a box on
-        /// both, and one that asked an inequality alone passed every row while the rows held inequalities alone.
+        /// as two of them. So is a <c>&lt;&gt;</c> or an <c>=</c> with the array's box on one side alone, on the right and on
+        /// the left, beside the box of a plain <c>JSON_QUERY</c> or of a number: a refusal that asked one side alone passed
+        /// every row with a box on both, and one that asked an inequality alone passed every row while the rows held
+        /// inequalities alone.
         /// </remarks>
         [Fact]
         public void AComparisonOfAnArrayInAVariantBoxIsComputedInProcess()
