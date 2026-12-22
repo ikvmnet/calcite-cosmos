@@ -44,10 +44,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// <c>$ref</c>, an <c>if</c>/<c>then</c> and its <c>else</c>, two levels down, a <c>dependentSchemas</c>, an
     /// <c>else</c>, a <c>then</c> whose <c>if</c> reads a value and one whose <c>if</c> requires a child, and a
     /// discriminated union, each within an untyped <c>p</c>, and an object alone as the control; the cases the
-    /// measurements ran are among them as they ran them. Calcite's answer is its own plan over a table of the same documents, which no rule of the
-    /// adapter reads. Offline each request is answered over the documents as the service answers it on the target
-    /// (<see cref="DocumentRequests"/>); on an account the service answers, and a <c>COALESCE</c>, a <c>COUNT</c>
-    /// and a <c>DELETE</c>, which that model does not answer, are asked too.
+    /// measurements ran are among them as they ran them. Calcite's answer is its own plan over a table of the same
+    /// documents, which no rule of the adapter reads. Offline each request is answered over the documents as the
+    /// service answers it on the target (<see cref="DocumentRequests"/>); on an account the service answers, and a
+    /// <c>COALESCE</c>, a <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
     /// </para>
     /// </remarks>
     public class CosmosRequiredChildTests : IClassFixture<CosmosRequiredChildTests.Fixture>
