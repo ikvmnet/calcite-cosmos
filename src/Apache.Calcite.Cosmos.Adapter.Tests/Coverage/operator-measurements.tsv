@@ -325,7 +325,7 @@ DATE_SUB#DATE_SUB_SPARK	stored-form rewrite	Calcite's, the emulator's and the pr
 DATE_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
 DAYNAME	none	Calcite's alone: no Cosmos form	
 DAYOFMONTH	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
-DAYOFYEAR	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+DAYOFYEAR	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of +, DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART	PR 8
 DEFAULT	none	Calcite's alone: no Cosmos form	
 DEGREES	rename	Calcite's, the emulator's and the probe account's rows of DEGREES	PR 6
 DENSE_RANK	none	Calcite's alone: no Cosmos form	
@@ -519,7 +519,7 @@ POSIX REGEX CASE SENSITIVE	shape	Calcite's, the emulator's and the probe account
 POW	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
 POWER#POWER	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
 POWER#POWER_PG	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
-QUARTER	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+QUARTER	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of +, /, DATETIMEPART, FLOOR	PR 8
 RADIANS	rename	Calcite's, the emulator's and the probe account's rows of RADIANS	PR 6
 RAND	shape	Calcite's, the emulator's and the probe account's rows of RAND	PR 7
 RANDOM	shape	Calcite's, the emulator's and the probe account's rows of RAND	PR 7
@@ -838,7 +838,7 @@ VARIANTNULL	none	Calcite's alone: no Cosmos form
 VAR_POP	rewrite	Calcite's, the emulator's and the probe account's rows of *, COUNT, SUM	PR 12
 VAR_SAMP	rewrite	Calcite's, the emulator's and the probe account's rows of *, COUNT, SUM	PR 12
 VECTORDISTANCE	rename	Calcite's, the emulator's and the probe account's rows of VECTORDISTANCE	PR 6
-WEEK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+WEEK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of %, +, -, /, DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART, FLOOR, IIF	PR 8
 XMLTRANSFORM	none	Calcite's alone: no Cosmos form	
 YEAR	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
 ^	rename	Calcite's, the emulator's and the probe account's rows of ^	PR 6

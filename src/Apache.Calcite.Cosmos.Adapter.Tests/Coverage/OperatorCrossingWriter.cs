@@ -135,10 +135,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["RAND", "RANDOM"], Shape, "RAND", "RAND()", "PR 7", Enumeration, "only where a plan may draw it at the service: it is not deterministic, so a push moves where its value is drawn"),
 
             // Over a declared stored form.
-            new(["@SqlStdOperatorTable.EXTRACT", "DATE_PART", "DATEPART"], StoredFormRewrite, "DATETIMEPART", "DATETIMEPART(unit, $1), $0 the unit", "PR 8", Enumeration),
+            new(["@SqlStdOperatorTable.EXTRACT", "DATE_PART", "DATEPART"], StoredFormRewrite, "DATETIMEPART", "DATETIMEPART(unit, $1), $0 the unit", "PR 8", Enumeration, DatePartUnits),
             .. new[] { ("YEAR", "yyyy"), ("MONTH", "mm"), ("DAYOFMONTH", "dd"), ("HOUR", "hh"), ("MINUTE", "mi"), ("SECOND", "ss") }.Select(part =>
                 new Transcribed([part.Item1], StoredFormRewrite, "DATETIMEPART", $"DATETIMEPART('{part.Item2}', $0)", "PR 8", Enumeration)),
-            new(["QUARTER", "WEEK", "DAYOFYEAR"], StoredFormRewrite, "DATETIMEPART", "", "PR 8", Enumeration),
+            new(["QUARTER"], StoredFormRewrite, "DATETIMEPART, FLOOR, +, /", "FLOOR((DATETIMEPART('mm', $0) + 2) / 3)", "PR 8", Enumeration),
+            new(["DAYOFYEAR"], StoredFormRewrite, "DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART, +", "DATETIMEDIFF('dd', DATETIMEFROMPARTS(DATETIMEPART('yyyy', $0), 1, 1), $0) + 1", "PR 8", Enumeration),
+            new(["WEEK"], StoredFormRewrite, "DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART, FLOOR, IIF, +, -, /, %", "", "PR 8", Enumeration, "as the ISO 8601 week Calcite computes: the days since the Monday of the week holding 4 January, divided by 7 and floored, plus 1, a date before that Monday in the previous year's last week and one from the next year's such Monday in week 1, each Monday found from the day of the week of 4 January, counted from a Monday the statement writes: the service's DATETIMEPART reads no week and no day of the week (query/datetimepart, 2025-11-21)"),
             new(["TIMESTAMPADD", "DATEADD"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD(unit, $1, $2), $0 the unit", "PR 8", Enumeration),
             new(["@SqlLibraryOperators.DATE_ADD", "DATETIME_ADD", "TIMESTAMP_ADD"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD(unit, n, $0), $1 an interval of n units", "PR 8", Enumeration),
             new(["@SqlLibraryOperators.DATE_SUB", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD(unit, -n, $0), $1 an interval of n units", "PR 8", Enumeration),
@@ -327,6 +329,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>The caveat of a function the service takes over two operands or more, where Calcite's takes one too.</summary>
         static string TwoOrMore(string function) =>
             $"with two operands or more: the service's {function} takes two or more (query/{function.ToLowerInvariant().Replace('_', '-')}, 2025-11-21), where Calcite's also takes one";
+
+        /// <summary>The caveat of a date part the statement names, which the service reads at its own units alone.</summary>
+        const string DatePartUnits = "only at a year, a month, a day, an hour, a minute or a second: the service's DATETIMEPART reads no quarter, week, day of the year or day of the week and is undefined at a unit it does not name (query/datetimepart, 2025-11-21), and at a millisecond, a microsecond or a nanosecond Calcite counts the seconds of the minute too, 12130 milliseconds at 12.130 seconds, where the page shows the service's part only at a zero second";
 
         /// <summary>The caveat of a case mapping, which the service makes simply.</summary>
         const string CaseMapping = "only over a string whose cased letters are ASCII: beyond it the service leaves letters Java's full mapping changes, U+017F and U+212A among them though their simple mapping is their full one (Service.CaseMappingIsSimple), where Calcite maps by Java's full mapping (Calcite.CaseMappingIsJavasFullMapping)";
