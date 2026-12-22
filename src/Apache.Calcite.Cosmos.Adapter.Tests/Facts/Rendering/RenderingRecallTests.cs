@@ -228,7 +228,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>A part of a case's text, offered at an atom of its path at a position.</summary>
         internal sealed record Piece(SqlPredicate Atom, string Path, RenderPosition Position, ServiceForm Form);
 
-        /// <summary>A database of its own, named by the framework, holding the differential's products and typed documents.</summary>
+        /// <summary>A database of its own, holding the differential's products and typed documents.</summary>
         public class Fixture : CosmosEvalServiceTests.Fixture
         {
 
