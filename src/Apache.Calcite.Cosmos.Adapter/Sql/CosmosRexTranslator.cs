@@ -405,20 +405,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Refuses a comparison of an array in a <c>VARIANT</c> box; and <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and a
-        /// comparison of two arrays under the emulator, which prints and compares an integer written in [2^63, 2^64)
-        /// otherwise inside those arrays than in the document.
+        /// Refuses <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and a comparison of two arrays under the emulator, which prints
+        /// and compares an integer written in [2^63, 2^64) otherwise inside those arrays than in the document.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Calcite's box keeps the array's declared type, which the service does not see, the box being written as the array
-        /// beneath it (<see cref="WriteCast"/>): <c>[1]</c> boxed as an <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c>
-        /// are unequal in Calcite and equal at the service. So such a comparison is computed in process under every set.
-        /// A stopgap under every set, by the operands' shape and type: the proper fix is <see cref="WriteCast"/> writing
-        /// no <c>VARIANT</c> box over a collection, so that Calcite boxes the array it holds and a comparison above the
-        /// box is computed in process with it, which mends a box selected as a column too (<c>TODO.md</c>, <i>A projected
-        /// array in a <c>VARIANT</c> box is read back unlike Calcite's box</i>). That fix is a pull request of its own,
-        /// after the one that brought this refusal, and it retires the refusal.
+        /// A comparison of two arrays in <c>VARIANT</c> boxes is not one of two arrays here, its operands being
+        /// <c>VARIANT</c>s. It needs no refusal of its own under any set: <see cref="WriteCast"/> writes no box over a
+        /// collection, so it is computed in process with Calcite's own boxes.
         /// </para>
         /// <para>
         /// The emulator keeps an integer written in [2^63, 2^64) as written, and a path's array prints it so.
@@ -434,13 +428,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void RequireArraysAsStored(RexCall call)
         {
-            var function = call.getOperator();
-            if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Select(i => Operand(call, i)).Any(IsBoxedArray))
-                throw new CosmosTranslationException($"{function.getName()} of an array in a VARIANT box is computed in process: Calcite's box keeps the array's declared type, which the service does not see.");
-
             if (Rendering.Serves[Set].Contains(Apache.Calcite.Cosmos.Facts.Rendering.RenderingTarget.Emulator) == false)
                 return;
 
+            var function = call.getOperator();
             if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION))
                 throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
 
@@ -448,21 +439,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException($"{function.getName()} between arrays is computed in process under the emulator, which compares an integer from 2^63 to 2^64 in an array as a double, where the document holds it as written.");
         }
 
-        /// <summary>Determines whether an expression is an array cast to <c>VARIANT</c>, through every such cast above it.</summary>
-        /// <remarks>
-        /// Calcite boxes a box again: pushing a comparison of two <c>COALESCE</c>s of boxes into the arms of a <c>CASE</c>,
-        /// its simplifier casts each box to <c>VARIANT NOT NULL</c>, so one cast beneath lies a <c>VARIANT</c>, not the
-        /// array. Asked one cast deep, the refusal passed such a comparison and <see cref="WriteCast"/> wrote both casts away,
-        /// so <c>c.tags = c.more</c> was sent and kept <c>[1]</c> beside <c>[1]</c> where Calcite drops it.
-        /// </remarks>
-        static bool IsBoxedArray(RexNode node)
-        {
-            var under = node;
-            while (StripVariantCoercion(under) is var next && ReferenceEquals(next, under) == false)
-                under = next;
-
-            return ReferenceEquals(under, node) == false && SqlTypeUtil.isCollection(under.getType());
-        }
+        /// <summary>
+        /// Determines whether a type is one Calcite boxes as a collection: an array, a multiset or a map, whose
+        /// <c>VARIANT</c> box keeps the declared type (<see cref="WriteCast"/>).
+        /// </summary>
+        static bool IsCollection(org.apache.calcite.rel.type.RelDataType? type) => type is not null && (SqlTypeUtil.isCollection(type) || SqlTypeUtil.isMap(type));
 
         /// <summary>
         /// Refuses a call within an expression that S gives no image, where its rows name it (<see cref="RequireImaged"/>): what
@@ -3139,8 +3120,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // `category = 'bikes'`, the very statement the ANY-typed column produced before the literal
             // was coerced. StripVariantCoercion is the reading side of the same shape, where the
             // point-read and fact extractors take the literal out of it.
+            //
+            // But not a box over an array, a multiset or a map. Calcite's box keeps the collection's
+            // declared type, which the service does not see: [1] boxed as an INTEGER ARRAY and as a
+            // BIGINT ARRAY are unequal in Calcite and equal at the service, and a box written as the
+            // array beneath it was selected as that array and read back with no declared type. So the
+            // cast is Calcite's, over the collection the request carries as a column, and whatever
+            // holds the box -- a comparison, a COALESCE, a CASE, a column -- is computed in process
+            // with Calcite's own box. A box of a box, which Calcite writes where a COALESCE of a box
+            // is expanded, writes the box beneath it, and is refused there.
             if (call.getOperands().size() == 1 && call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
             {
+                if (IsCollection(Operand(call, 0).getType()))
+                    throw new CosmosTranslationException("A cast of an array, a multiset or a map to VARIANT is computed in process: Calcite's box keeps the collection's declared type, which the service does not see.");
+
                 Write(builder, Operand(call, 0));
                 return;
             }
