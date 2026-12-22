@@ -188,10 +188,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         };
 
         /// <summary>
-        /// The conditions asked offline, <c>{q}</c> the child, <c>{parent}</c> its parent's path and <c>{k}</c> the
-        /// discriminator, each read from the document <c>{d}</c>: those of the measurements that found the claim, one of each
-        /// kind beside them, three that show the parent a value, of which only the equality to a text shows the adapter it
-        /// is not null, and one that shows a child of the parent there.
+        /// The conditions asked offline, <c>{q}</c> the child, <c>{child}</c> the child's path, <c>{parent}</c> its parent's
+        /// path and <c>{k}</c> the discriminator, each read from the document <c>{d}</c>: those of the measurements that
+        /// found the claim, one of each kind beside them, three that show the parent a value, of which only the equality to a
+        /// text shows the adapter it is not null, and one that shows a child of the parent there.
         /// </summary>
         public static TheoryData<string, string> Offline =>
         [
