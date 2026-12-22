@@ -3005,6 +3005,17 @@ is read. While the two were one call, a selected cast of `RETURNING ANY` to text
 array where Calcite answers null, and its null test was the raw value's
 (`CosmosPlannerTests.AFilterOverAReturningAnyIsCalcites`, `CosmosPlannerTests.AColumnOverAReturningAnyIsCalcites`).
 
+**Nor a `JSON_QUERY` typed `ANY` or `VARIANT`.** Calcite's `JSON_QUERY` under either answers the object or the array at
+the path and null over every scalar, so it is no stored value either, though its null test reads the path's kind and an
+item of it the member stored. Only its type is the stored value's, and each reader that took the type for the value sent
+the path: a cast of it to text compared as `c.x = @p0`, at the id and the partition key too, and selected as `c.x` read
+as text; a cast of it to a declared boolean as `c.x`; and an ordering of it against a number as `c.x > @p0`; each kept a
+stored scalar Calcite reads as null. A value of either type is the stored one where it is a column, the raw accessor or
+an item (`CosmosRexShapes.IsStoredDocumentValue`), which each of those readers asks; a `JSON_QUERY` against a number is
+the fragment it answers (`CosmosRexTranslator.OrderOperand`); and the raw value at a path a `JSON_QUERY` reads is the
+raw accessor over its document and path (`RenderingRexBuilder.RawValue`).
+`CosmosPlannerTests.AFilterOverAJsonQueryTypedAsADocumentValueIsCalcites`.
+
 **The bare accessor is that cast with nothing written, and it had been pushed as the path.** SQL:2016
 casts the scalar `JSON_VALUE` finds to the returning type, and Calcite does: measured,
 `JSON_VALUE(doc, '$.x') = '30'` keeps the document storing the number 30, because the number arrives
@@ -13177,8 +13188,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   `CASE` that guards a remainder. `AStoredGeographyAnswersAsCalcites` asks the same of a geography stored as GeoJSON, and
   `AReadingThroughAConnectionAnswersAsCalcites` of an order over a column selected twice, an accessor over a query's text
   or an array's element, one in a condition over a `VARIANT` array's element, held to the failure it raises, a text and a
-  number in a `VARIANT` box, a `RETURNING ANY` wherever it is read, a `COALESCE`'s arm over a rendering, a decimal at its
-  scale and a type test computed in process.
+  number in a `VARIANT` box, a `RETURNING ANY` and a `JSON_QUERY` typed `ANY` or `VARIANT` wherever it is read, a
+  `COALESCE`'s arm over a rendering, a decimal at its scale and a type test computed in process.
 
 ---
 

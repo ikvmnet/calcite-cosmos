@@ -3279,6 +3279,58 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A <c>JSON_QUERY</c> typed <c>ANY</c> or <c>VARIANT</c> is null over every scalar and the structure over an array or an
+        /// object, so of the value at the path no more is sent for it than its null test reads, the path's kind: a cast of it to
+        /// text compared, tested or listed, at the id and the partition key too, a cast of it to a boolean, and a comparison
+        /// of it with a number.
+        /// </summary>
+        /// <remarks>
+        /// Its type is the stored value's, and the readers that took the type for the value sent the path: <c>CAST(… AS
+        /// VARCHAR) = 'bikes'</c> as <c>c.category = @p0</c> and <c>= 'p1'</c> over the id as <c>c.id = @p0</c>, the cast to a
+        /// declared boolean as <c>c.flag</c>, and <c>&gt; 2</c> as <c>c.category &gt; @p0</c>, each keeping a stored scalar
+        /// Calcite reads as null (<c>CosmosRexShapes.IsStoredDocumentValue</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("ANY", "$.category", "CAST({0} AS VARCHAR) = 'bikes'")]
+        [InlineData("ANY", "$.category", "CAST({0} AS VARCHAR) IN ('bikes', 'tools')")]
+        [InlineData("ANY", "$.id", "CAST({0} AS VARCHAR) = 'p1'")]
+        [InlineData("ANY", "$.category", "{0} > 2")]
+        [InlineData("ANY", "$.category", "{0} <= 2")]
+        [InlineData("VARIANT", "$.category", "CAST({0} AS VARCHAR) = 'bikes'")]
+        [InlineData("VARIANT", "$.category", "CAST({0} AS VARCHAR) IN ('bikes', 'tools')")]
+        [InlineData("VARIANT", "$.id", "CAST({0} AS VARCHAR) = 'p1'")]
+        public void AFilterOverAJsonQueryTypedAsADocumentValueIsCalcites(string returning, string path, string filter)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE " + string.Format(filter, $"JSON_QUERY(c.\"DOC\", '{path}' RETURNING {returning})"));
+            var sent = Render(FindCosmos(best));
+            var where = sent.Contains(" WHERE ", StringComparison.Ordinal) ? sent[(sent.IndexOf(" WHERE ", StringComparison.Ordinal) + 7)..] : "";
+
+            System.Text.RegularExpressions.Regex.Replace(where, @"IS_(ARRAY|OBJECT|DEFINED|NULL)\(c\.\w+\)", "").Should().NotMatchRegex(@"c\.(category|id)\b", "no more of the path is sent than its kind: " + Plan(best));
+            Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A column casting a <c>JSON_QUERY</c> typed <c>ANY</c> to text, or reading that cast, is computed in process: the
+        /// text of a scalar is no text Calcite's column holds.
+        /// </summary>
+        /// <remarks>
+        /// It was rendered as the path read as text (<c>CosmosRexTranslator.TryRenderedTextOperand</c>), which carries a stored
+        /// string, number or boolean where Calcite's column is null.
+        /// </remarks>
+        [Theory]
+        [InlineData("CAST({0} AS VARCHAR)")]
+        [InlineData("COALESCE(CAST({0} AS VARCHAR), 'none')")]
+        [InlineData("UPPER(CAST({0} AS VARCHAR))")]
+        [InlineData("CAST({0} AS VARCHAR) || 'x'")]
+        public void AColumnOverAJsonQueryTypedAnyIsCalcites(string column)
+        {
+            var best = PlanToAsync($"SELECT {string.Format(column, "JSON_QUERY(c.\"DOC\", '$.category' RETURNING ANY)")} AS \"v\" FROM products AS c");
+
+            Render(FindCosmos(best)).Should().NotContain("c.category", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().MatchRegex("ClrCursor(Project|Calc)", "the column is Calcite's to compute: " + Plan(best));
+        }
+
+        /// <summary>
         /// A <c>RETURNING VARIANT</c>, or an item of one, is no raw value, whether a view's column holds it or a filter over the
         /// view reads it from the view's document, so nothing derived through it drops a document Calcite keeps: each form the
         /// split rule pushes of a filter over the view, read beneath the view as the filter rule reads it there, is judged on

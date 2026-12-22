@@ -297,6 +297,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Returned, null, null, $"SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.tags' RETURNING ANY)[1] AS v{From}");
             yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {Any} > 2", Raises: true);
 
+            const string Structured = "a JSON_QUERY typed ANY or VARIANT is null over every scalar";
+            foreach (var returning in new[] { "ANY", "VARIANT" })
+            {
+                string Query(string path) => $"JSON_QUERY(c.\"DOC\", '{path}' RETURNING {returning})";
+                yield return new(Structured, null, null, $"SELECT c.\"id\", CAST({Query("$.name")} AS VARCHAR) AS v{From}");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Query("$.name")} AS VARCHAR) = 'Apple'");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Query("$.name")} AS VARCHAR) IN ('Apple', 'grape')");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE NOT (CAST({Query("$.name")} AS VARCHAR) <> 'Apple')");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Query("$.id")} AS VARCHAR) = 'o1'");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Query("$.category")} AS VARCHAR) IN ('a', 'b')");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Query("$.b")} AS BOOLEAN)");
+                yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Query("$.b")} AS BOOLEAN) IS NOT NULL");
+            }
+
+            const string QueriedAny = "JSON_QUERY(c.\"DOC\", '$.v' RETURNING ANY)";
+            yield return new(Structured, null, null, $"SELECT c.\"id\"{From} WHERE JSON_QUERY(c.\"DOC\", '$.n' RETURNING ANY) > 2");
+            yield return new(Structured, null, null, $"SELECT c.\"id\", CAST({QueriedAny} AS VARCHAR) AS v{From}");
+            yield return new(Structured, null, null, $"SELECT c.\"id\", UPPER(CAST({QueriedAny} AS VARCHAR)) AS v{From}");
+            yield return new(Structured, null, null, $"SELECT CAST({QueriedAny} AS VARCHAR) AS v, COUNT(*) AS n{From} GROUP BY CAST({QueriedAny} AS VARCHAR)");
+
             const string Coalesced = "a COALESCE's arm compares the text a rendering holds";
             const string Text = "COALESCE(JSON_VALUE(c.\"DOC\", '$.v'), '')";
             foreach (var condition in new[] { $"{Text} LIKE '12%'", $"{Text} LIKE '%.5'", $"{Text} NOT LIKE 'te%'", $"{Text} = '12.5'", "COALESCE(JSON_QUERY(c.\"DOC\", '$.v'), '') = '[1]'" })
@@ -407,7 +427,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
         /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box and a
         /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a
-        /// <c>RETURNING ANY</c> selected, cast, grouped, tested, compared and subscripted, a decimal at its scale, and a type
+        /// <c>RETURNING ANY</c> selected, cast, grouped, tested, compared and subscripted, a <c>JSON_QUERY</c> typed <c>ANY</c>
+        /// or <c>VARIANT</c> cast to text and to a boolean and compared, at the id and the partition key too, a decimal at its scale, and a type
         /// test. An accessor in a condition over an element of a <c>VARIANT</c> array fails where Calcite
         /// answers, and is held to the failure it raises, so that the reader's fix shows here.
         /// </summary>

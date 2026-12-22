@@ -343,16 +343,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Determines whether an expression is a document value that a cast to text renders rather than converts.
         /// </summary>
         /// <remarks>
-        /// A column typed <c>ANY</c> or <c>VARIANT</c>, or a plain <c>JSON_VALUE</c> of a character type, whose width no run
-        /// time applies. A converting <c>RETURNING</c> and <c>JSON_QUERY</c> are refused. See DESIGN.md, <i>Casts over document
-        /// values</i>.
+        /// A stored value (<see cref="IsStoredDocumentValue"/>), or a plain <c>JSON_VALUE</c> of a character type, whose width
+        /// no run time applies. A converting <c>RETURNING</c> and <c>JSON_QUERY</c> are refused. See DESIGN.md, <i>Casts over
+        /// document values</i>.
         /// </remarks>
         internal static bool IsRenderedDocumentValue(RexNode operand)
         {
-            if (IsDocumentValueType(operand.getType()?.getSqlTypeName()))
+            if (IsStoredDocumentValue(operand))
                 return true;
 
             return IsTextJsonValue(operand) && IsPlainJsonValue(operand);
+        }
+
+        /// <summary>
+        /// Determines whether an expression is typed as a document value and is the value the service stores at its path: a
+        /// column, the adapter's raw accessor, or an item over a value.
+        /// </summary>
+        /// <remarks>
+        /// A statement's own SQL/JSON accessor typed <c>ANY</c> or <c>VARIANT</c> is not, whatever its <c>RETURNING</c>: it is
+        /// Calcite's accessor, which answers null over an object or an array as <c>JSON_VALUE</c> and over every scalar as
+        /// <c>JSON_QUERY</c> (<c>CosmosPlannerTests.AFilterOverAReturningAnyIsCalcites</c>). Only its type is the stored
+        /// value's, so a reader that took the type for the value sent the path where Calcite reads null. An item over a
+        /// <c>JSON_QUERY</c> is a member of the structure it answers, which is the member stored. See DESIGN.md, <i>Casts over
+        /// document values</i>.
+        /// </remarks>
+        internal static bool IsStoredDocumentValue(RexNode node)
+        {
+            return IsDocumentValueType(node.getType()?.getSqlTypeName()) && IsJsonQuery(node) == false && (IsJsonValue(node) == false || IsRawAccessor(node));
         }
 
         /// <summary>
@@ -360,8 +377,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// A promoted declared-path column is typed <c>VARIANT</c>, and the adapter's raw accessor <c>ANY</c>
-        /// (<see cref="IsRawAccessor"/>); both say "the value the service holds". A statement's <c>RETURNING ANY</c> is typed
-        /// <c>ANY</c> too, and is no path (<see cref="IsAnyReturningJsonValue"/>). See DESIGN.md, <i>Promoted columns</i>.
+        /// (<see cref="IsRawAccessor"/>); both say "the value the service holds". A statement's own accessor is typed so too,
+        /// and is not that value (<see cref="IsStoredDocumentValue"/>). See DESIGN.md, <i>Promoted columns</i>.
         /// </remarks>
         internal static bool IsDocumentValueType(SqlTypeName? name)
         {

@@ -1955,11 +1955,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (type?.getSqlTypeName() != SqlTypeName.VARCHAR || type.getPrecision() != org.apache.calcite.rel.type.RelDataType.PRECISION_NOT_SPECIFIED)
                 return null;
 
-            // A JSON_VALUE of any type is no raw value a projection renders: a statement's RETURNING
-            // ANY is null over an object or an array, and the adapter's raw accessor is written in no
-            // projection.
+            // A SQL/JSON accessor of any type is no raw value a projection renders: a statement's
+            // RETURNING ANY is null over an object or an array as JSON_VALUE and over every scalar as
+            // JSON_QUERY, and the adapter's raw accessor is written in no projection.
             var operand = Operand(call, 0);
-            if (operand.getType()?.getSqlTypeName() != SqlTypeName.ANY || IsJsonValue(operand))
+            if (operand.getType()?.getSqlTypeName() != SqlTypeName.ANY || IsJsonValue(operand) || IsJsonQuery(operand))
                 return null;
 
             return operand;
@@ -3324,10 +3324,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is org.apache.calcite.rex.RexDynamicParam)
                 return Metadata.CosmosOrderOperand.ForParameter(type);
 
+            // A JSON_QUERY typed ANY or VARIANT is the fragment against a number too: it is Calcite's accessor, compared as the
+            // statement wrote it and null over every scalar, and no bound the split rule names.
             if (_paths.IsTextRendering(node))
             {
                 var at = _paths.TryResolvePath(node, out var rendered) ? DocumentOf(rendered) : null;
-                return text
+                return text || IsDocumentValueType(type)
                     ? Metadata.CosmosOrderOperand.ForPath(at, SqlTypeName.VARCHAR, _paths.IsScalarRendering(node) ? CosmosReading.Text : CosmosReading.JsonText)
                     : Metadata.CosmosOrderOperand.ForPath(at, SqlTypeName.ANY, CosmosReading.Typed);
             }

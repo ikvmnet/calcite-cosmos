@@ -294,6 +294,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             Translate(Call(SqlStdOperatorTable.IS_NULL, raw)).Should().Be("(NOT IS_DEFINED(c.x) OR IS_NULL(c.x))");
         }
 
+        /// <remarks>
+        /// A <c>JSON_QUERY</c> typed <c>ANY</c> or <c>VARIANT</c> is Calcite's accessor, null over every scalar, so it is no
+        /// stored value, though its null test reads the path's kind: a cast of it to text is no rendering, compared or
+        /// selected, and a comparison of it with a number no bound on the raw value. While its type was taken for the value,
+        /// each was sent as the path, keeping a stored scalar Calcite reads as null. The raw value at its path is the
+        /// adapter's raw accessor over its document and its path.
+        /// </remarks>
+        [Fact]
+        public void AJsonQueryTypedAsADocumentValueIsNoStoredValue()
+        {
+            foreach (var type in new[] { SqlTypeName.ANY, SqlTypeName.VARIANT })
+            {
+                var x = _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(type), true), SqlStdOperatorTable.JSON_QUERY, Of(Ref(2, SqlTypeName.VARCHAR), Str("$.x")));
+                var text = _rex.makeCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), x);
+
+                CosmosRexShapes.IsStoredDocumentValue(x).Should().BeFalse(type.getName());
+                CosmosRexShapes.TryTextCastValue(text).Should().BeNull("a cast of it to text is no rendering of the path, " + type.getName());
+                CosmosRexTranslator.TryRenderedTextOperand(text).Should().BeNull("nor one a projection renders, " + type.getName());
+                CosmosRexTranslator.TryTextCastOperand(text, Str("bikes")).Should().BeNull("nor one a comparison reads, " + type.getName());
+                ((System.Action)(() => Translate(Call(SqlStdOperatorTable.GREATER_THAN, x, Num(2))))).Should().Throw<CosmosTranslationException>(type.getName());
+                Translate(Call(SqlStdOperatorTable.IS_NOT_NULL, x)).Should().Be("(IS_DEFINED(c.x) AND NOT IS_NULL(c.x) AND (IS_OBJECT(c.x) OR IS_ARRAY(c.x)))", "its null test reads the path's kind, " + type.getName());
+
+                var raw = RenderingRexBuilder.RawValue(_rex, x);
+                CosmosRexShapes.IsRawAccessor(raw).Should().BeTrue("the raw value at its path is the adapter's, " + type.getName());
+                ((RexCall)raw!).getOperands().size().Should().Be(2);
+                Translate(Call(SqlStdOperatorTable.IS_NULL, raw)).Should().Be("(NOT IS_DEFINED(c.x) OR IS_NULL(c.x))");
+            }
+
+            CosmosRexShapes.IsStoredDocumentValue(RawOf("$.x")).Should().BeTrue();
+            CosmosRexShapes.IsStoredDocumentValue(Ref(1, SqlTypeName.VARIANT)).Should().BeTrue();
+        }
+
     }
 
 }
