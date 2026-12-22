@@ -2283,13 +2283,6 @@ in this path model. `minimum`, `maxLength` and the rest are bounds, and no claim
 about an interval — adding one means adding the rule that reads it at the same time. A `$ref`'s
 sibling keywords are dropped, which is Draft 7's rule and conservative under 2020-12.
 
-### A nullability claim — *small, and it would recover a common case*
-
-`{"type": ["string", "null"]}` and OpenAPI 3.0's `nullable: true` both state nothing today, because
-`OfType` would be a claim a stored null violates. Both are extremely common, and both would be
-readable as a type plus a nullability claim rather than as nothing. What is missing is the claim, and
-a consumer that cares about the difference.
-
 ### A point read on a discriminated container — *done, by #92 rather than by anything here*
 
 Written down because this branch's design note called it blocked and it is not. A point read applies
