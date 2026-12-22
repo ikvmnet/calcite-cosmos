@@ -414,6 +414,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Calcite's box keeps the array's declared type, which the service does not see, the box being written as the array
         /// beneath it (<see cref="WriteCast"/>): <c>[1]</c> boxed as an <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c>
         /// are unequal in Calcite and equal at the service. So such a comparison is computed in process under every set.
+        /// A stopgap under every set, by the operands' shape and type: the proper fix is <see cref="WriteCast"/> writing
+        /// no <c>VARIANT</c> box over a collection, so that Calcite boxes the array it holds and a comparison above the
+        /// box is computed in process with it, which mends a box selected as a column too (<c>TODO.md</c>, <i>A projected
+        /// array in a <c>VARIANT</c> box is read back unlike Calcite's box</i>). That fix is a pull request of its own,
+        /// after the one that brought this refusal, and it retires the refusal.
         /// </para>
         /// <para>
         /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c> and

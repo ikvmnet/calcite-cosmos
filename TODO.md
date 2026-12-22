@@ -2891,7 +2891,9 @@ across documents* and *A join of a container to itself* is the record.
   back with no declared type, and on the emulator an integer past long as a double. A comparison of such boxes is
   computed in process (`CosmosRexTranslator.RequireArraysAsStored`), but over the boxes the service selected. The
   proper fix is `WriteCast` writing a `VARIANT` box as the value beneath it only where that value is no collection, so
-  that Calcite boxes the array it holds; measured so, every such cell agrees.
+  that Calcite boxes the array it holds; measured so, every such cell agrees. It also retires that refusal, of any
+  comparison with a boxed array, a stopgap under every target by the operands' shape and type, since no comparison
+  above such a box could then be sent. The fix is a pull request of its own, after the one that brought the refusal.
 - **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
   '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
   string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`

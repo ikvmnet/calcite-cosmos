@@ -11,7 +11,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 
 | SQL | Cosmos SQL | notes |
 | --- | --- | --- |
-| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process; between two arrays, in process on the emulator |
+| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process, a stopgap (Chapter 11.4); between two arrays, in process on the emulator |
 | `AND` `OR` `NOT` | `AND` `OR` `NOT` | with null guards |
 | `+` `-` `*` `%`, unary `-` | the same | not with a decimal fraction (`price * 1.1`), which Calcite computes exactly and Cosmos in doubles; integer overflow is computed rather than wrapped (Chapter 8) |
 | `/` | `/` | a `DOUBLE` quotient only; an integer or `DECIMAL` division stays in process |

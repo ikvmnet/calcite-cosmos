@@ -174,9 +174,11 @@ or length Calcite fails; Calcite's intersection keeps the first array's order, t
 shorter array's. So does `<`, `<=`, `>` or `>=` of an array: Calcite compares two arrays element by
 element, and the service holds no such comparison true. So does any comparison of an array cast to
 `VARIANT`: Calcite's box keeps the array's declared type, so `[1]` as an `INTEGER ARRAY` and as a
-`BIGINT ARRAY` are unequal. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and every comparison of
-two arrays run in process too: it prints an integer written in [2^63, 2^64) as a double inside the
-arrays they compute, and compares it as one where two arrays are compared.
+`BIGINT ARRAY` are unequal. That rule is a stopgap, until the cast of an array to `VARIANT` is itself
+computed in process; a comparison above the cast then runs in process with it, needing no rule of
+its own. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and every comparison of two arrays run in
+process too: it prints an integer written in [2^63, 2^64) as a double inside the arrays they
+compute, and compares it as one where two arrays are compared.
 
 ## 11.5 An empty array constant
 

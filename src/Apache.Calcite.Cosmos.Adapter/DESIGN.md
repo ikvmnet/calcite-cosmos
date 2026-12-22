@@ -3462,8 +3462,13 @@ array: Calcite compares two arrays element by element, and the service holds no 
 (`CosmosRexTranslator.OrderOperand`). So does any comparison of an array in a `VARIANT` box: Calcite's
 box keeps the array's declared type, which the service, comparing the arrays beneath, does not see, so
 `[1]` boxed as an `INTEGER ARRAY` and as a `BIGINT ARRAY` are unequal in Calcite and equal at the
-service. A box selected as a column is not covered (`TODO.md`, *A projected array in a `VARIANT` box is
-read back unlike Calcite's box*). Each is pinned live under both targets (`ComputedArrayServiceTests`).
+service. Each is pinned live under both targets (`ComputedArrayServiceTests`). Refusing a comparison
+of a boxed array is a stopgap under every target, by the operands' shape and type, and a box selected
+as a column is not covered (`TODO.md`, *A projected array in a `VARIANT` box is read back unlike
+Calcite's box*). The proper fix retires it: `WriteCast` writing no `VARIANT` box over a collection, so
+that Calcite boxes the array it holds and whatever stands above the box, a comparison or a column, is
+computed in process with it. That fix is a pull request of its own, after the one that brought the
+refusal.
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against
