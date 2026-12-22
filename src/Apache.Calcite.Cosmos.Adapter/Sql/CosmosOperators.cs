@@ -178,9 +178,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </para>
         /// <para>
         /// It prints as <c>JSON_VALUE</c>, and Calcite takes it to equal its own, as it takes any two operators of one
-        /// class and name: wherever Calcite evaluates one, it evaluates it with <c>JSON_VALUE</c>'s implementor. No
-        /// operator table holds it, so the validator never resolves it and the universe does not hold it. See DESIGN.md,
-        /// <i>An operator is known by what it is, and what Cosmos offers for it</i>.
+        /// class, name and kind: wherever Calcite evaluates one, it evaluates it with <c>JSON_VALUE</c>'s implementor. No
+        /// operator table lists it, so the validator never resolves it; the universe holds it as Calcite's <c>JSON_VALUE</c>
+        /// (<see cref="Metadata.CosmosOperatorUniverse.HeldAs"/>), so it keys as that operator without being listed in
+        /// <c>All</c>, and only its identity tells it apart (<see cref="CosmosRexShapes.IsRawAccessor"/>). See
+        /// DESIGN.md, <i>An operator is known by what it is, and what Cosmos offers for it</i>.
         /// </para>
         /// </remarks>
         internal static readonly SqlFunction RawAccessor = new org.apache.calcite.sql.fun.SqlJsonValueFunction("JSON_VALUE");

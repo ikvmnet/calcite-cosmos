@@ -38,6 +38,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// call carries either, since a plan's traversal and its ordinality are the <c>Uncollect</c>'s, so it is left out
     /// rather than held, and <c>UNNEST</c>'s key and the count stay those of the operator the table lists.
     /// </para>
+    /// <para>
+    /// <b>And one of the adapter's is held, not listed.</b> The adapter's raw accessor (<c>CosmosOperators.RawAccessor</c>)
+    /// is in no table, and is <c>JSON_VALUE</c> by the same equality, so it is held as <c>JSON_VALUE</c>
+    /// (<see cref="HeldAs"/>) and not listed: <see cref="All"/> and the count of 988 do not change.
+    /// </para>
     /// </remarks>
     internal static class CosmosOperatorUniverse
     {
