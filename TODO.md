@@ -263,6 +263,14 @@ document column, or a second filter conjoining into the `WHERE`. The rows are ri
 planner compares a route it will not take. Asking the walk whether the filter's input wrote a `WHERE`,
 and whether the projection above reads every column as its path, would price what runs.
 
+### A container whose name is no identifier fails every query — *small*
+
+A query names its container in its `FROM` as the container is spelt (`CosmosQueryBuilder.WriteFrom`),
+and Cosmos SQL reads that name as an identifier, so every query of a container named `object-or-null`
+is refused with *incorrect syntax near '-'* (SC1001) by the SDK's query plan before it is sent. A
+container's name may hold a hyphen, and a query is sent to its container whatever its `FROM` calls it,
+so a name the adapter chooses would serve there.
+
 ### The sample against SQL Server — *small*
 
 Apache.Calcite 2.0.0-pre.3 fixed the ADO.NET adapter against SQL Server
