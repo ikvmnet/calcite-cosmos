@@ -840,8 +840,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
-        /// Over a window that does not lie within the array Calcite's answers an empty array, where the service's clips
-        /// the window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.
+        /// Over a window that passes the array's end Calcite's answers an empty array, where the service's clips the
+        /// window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.
         /// Over a negative start or length Calcite's fails, where the service's answers. So it is computed in process under
         /// every target, as a value and inside a condition.
         /// </remarks>
