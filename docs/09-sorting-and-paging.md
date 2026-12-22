@@ -92,9 +92,8 @@ whose indexing policy has:
 and is evaluated in process on one that does not. A single-property sort needs no composite index: the
 service serves it from the range index every path has by default.
 
-If a multi-key sort matters, add the composite index to the container. The Cosmos emulator ignores
-composite indexes entirely — it discards them on create and accepts any multi-key sort — so verify this
-against a real account (Appendix E).
+If a multi-key sort matters, add the composite index to the container. The Cosmos emulator accepts
+any multi-key sort, so verify this against a real account (Appendix E).
 
 **A key the `WHERE` pins is not sent, and nor is a key repeated.** A key that is one value over every
 row the statement reads orders nothing, so
