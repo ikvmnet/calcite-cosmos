@@ -62,13 +62,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         /// <summary>
-        /// The database this fixture builds, named per target framework for the reason
-        /// <c>CosmosQueryExecutorTests</c> gives: every framework runs at once against one account.
+        /// The database this fixture builds, named by <see cref="CosmosEmulator.DatabaseName"/>.
         /// </summary>
-        static readonly string DatabaseName = "calcite_cosmos_conn_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("conn");
 
         static CosmosClient? _client;
+        static Database? _made;
         static string? _initializationFailure;
 
         static async Task ClassInitialize()
@@ -96,6 +95,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var client = new CosmosClient(Endpoint, Key, options);
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 var properties = new ContainerProperties("products", "/category");
 
@@ -185,10 +185,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
         }
 
         static void RequireService()

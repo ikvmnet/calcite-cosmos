@@ -395,6 +395,65 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// A <c>REAL</c> column beside an approximate literal, a <c>DOUBLE</c>, compares as Calcite widens it, to a double, where
+        /// beside an exact literal the literal is cast to <c>REAL</c> (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>): a stored
+        /// 3.4028235677973366E+38, the float's rounding midpoint, is read as the float Infinity, which is unequal to
+        /// 1.7976931348623157E+308 though that literal's float is Infinity too; a stored 1E+30 is read as the float nearest it,
+        /// unequal to the literal 1E+30; and a stored 0.1 is equal to the literal 0.1, which is cast to the same float.
+        /// </summary>
+        [Fact]
+        public void ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt()
+        {
+            J[] values = [new J.Huge(3.4028235677973366e38), new J.Huge(3.4028234663852886e38), new J.Huge(1e30), new J.Num(0.1m), new J.Num(1.5m)];
+            (string Literal, string Sql)[] literals = [(Of(1.7976931348623157e308), "1.7976931348623157E308"), (Of(1e30), "1.0E30"), (Of(0.1m), "0.1")];
+            var asked = literals.SelectMany(l => new[] { "=", "<>" }.Select(op => (Ir: new SqlPredicate.Compare(op, new SqlValue.Typed(Declaration.A, "REAL"), new SqlValue.Literal(l.Literal)), Sql: $"\"v\" {op} {l.Sql}"))).ToArray();
+            var world = new World(0);
+            string Evaluated(SqlPredicate p) => string.Concat(values.Select(v => Letter(IrEval.Truth(p,
+                new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }), world, IrEval.TypedAs.Column))));
+
+            using var connection = MaterialisedTable.Open();
+            var answered = MaterialisedTable.Of(SqlTypeName.REAL, values.Select(Documents.Json)).Ask(connection, [.. asked.Select(a => a.Sql)]);
+            Assert.Equal(new[] { "FFFFF", "TTTTT", "FFFFF", "TTTTT", "FFFTF", "TTTFT" }, answered);
+            Assert.Equal(answered, asked.Select(a => Evaluated(a.Ir)));
+        }
+
+        /// <summary>
+        /// An <c>IN</c> list holding an approximate literal is one <c>DOUBLE</c>, to which Calcite widens the column and every
+        /// element, where a list of exact literals is compared as each literal is beside the column: a stored 0.1 is in
+        /// <c>REAL</c> <c>(0.1, 1.5)</c> and not in <c>(0.1, 1.0E30)</c>, whose 0.1 is no float; a <c>BIGINT</c> 2^53 is in
+        /// <c>(2^53 + 1, 1.0E30)</c>, whose first element's double is 2^53; an <c>INTEGER</c> 30 is in
+        /// <c>(30.00000000000000001, 1.0E30)</c>; and a <c>DECIMAL</c> 2.7 is in <c>(2.7, 1.0E30)</c>, where beside exact
+        /// literals alone 2.5 is compared as 2.
+        /// </summary>
+        [Fact]
+        public void AListHoldingAnApproximateLiteralComparesDoublesAsCalciteTypesIt()
+        {
+            (string Type, J[] Values, (decimal[] Exact, double[] Approximate, string Sql, string Answered)[] Lists)[] columns =
+            [
+                ("REAL", [new J.Huge(3.4028235677973366e38), new J.Huge(1e30), new J.Num(0.1m), new J.Num(1.5m), new J.Num(30m)],
+                [([0.1m], [1e30], "0.1, 1.0E30", "FFFFF"), ([1.5m], [1e30], "1.5, 1.0E30", "FFFTF"), ([30m], [1e30], "30, 1.0E30", "FFFFT"), ([0.1m, 1.5m], [], "0.1, 1.5", "FFTTF")]),
+                ("BIGINT", [new J.Num(9007199254740992m), new J.Num(9007199254740993m), new J.Num(30m)],
+                [([9007199254740993m], [1e30], "9007199254740993, 1.0E30", "TTF"), ([30.00000000000000001m], [1e30], "30.00000000000000001, 1.0E30", "FFT"), ([9007199254740993m, 1m], [], "9007199254740993, 1", "FTF")]),
+                ("INTEGER", [new J.Num(30m), new J.Num(31m)],
+                [([30.00000000000000001m], [1e30], "30.00000000000000001, 1.0E30", "TF"), ([30.5m, 31m], [], "30.5, 31", "FT")]),
+                ("DECIMAL", [new J.Num(2.7m), new J.Num(2.5m), new J.Num(2m), new J.Num(3m)],
+                [([2.7m], [1e30], "2.7, 1.0E30", "TFFF"), ([2.5m], [1e30], "2.5, 1.0E30", "FTFF"), ([2.5m, 3m], [], "2.5, 3", "FFTT")]),
+            ];
+
+            var world = new World(0);
+            using var connection = MaterialisedTable.Open();
+            foreach (var (type, values, lists) in columns)
+            {
+                var table = MaterialisedTable.Of(SqlTypeName.valueOf(type), values.Select(Documents.Json));
+                var answered = table.Ask(connection, [.. lists.Select(l => $"\"v\" IN ({l.Sql})")]);
+                Assert.Equal(lists.Select(l => l.Answered), answered);
+                Assert.Equal(answered, lists.Select(l => string.Concat(values.Select(v => Letter(IrEval.Truth(
+                    new SqlPredicate.In(new SqlValue.Typed(Declaration.A, type), ValueSet.From(l.Exact.Select(Of).Concat(l.Approximate.Select(Of)))),
+                    new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }), world, IrEval.TypedAs.Column))))));
+            }
+        }
+
+        /// <summary>
         /// The element a <c>VARCHAR</c> traversal yields, read by the evaluator over the rows a document joins
         /// (<see cref="IrEval.Joined"/>) as Calcite's traversal yields them in process: each test of its text, and each cast
         /// of it, answers row by row what Calcite answers, or raises where Calcite's statement fails; the traversal raises

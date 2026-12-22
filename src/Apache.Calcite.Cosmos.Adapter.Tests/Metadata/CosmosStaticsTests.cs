@@ -145,7 +145,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             ("Adapter.Rel.CosmosTableModify", ["NullableMethod", "WriteAsyncMethod", "WriteMethod"], Infra, Reflection),
 
             ("Adapter.Sql.CosmosAxiomRows", ["Declared", "Owed", "Targets"], StaticFact, "the registry's rows owed a target, the functions declared beside the measured, and the targets"),
-            ("Adapter.Sql.CosmosAxioms", ["All", "Bands", "Cases", "CastOfRaw", "Edges", "Family", "NoTruth", "Orders", "Pairs", "Parameters", "Spelling", "Stored", "Strings", "Today"], StaticFact, "the measured registry, the bands its string rows are keyed by, a reader its rows name, the parameters' classes and orders it states and the dates it was measured on"),
+            ("Adapter.Sql.CosmosAxioms", ["All", "Bands", "Cases", "CastOfRaw", "Edges", "Family", "IntegerTypes", "NoTruth", "NumberFirstUnits", "Orders", "Pairs", "Parameters", "Spelling", "Stored", "Strings", "Today"], StaticFact, "the measured registry, the bands its string rows are keyed by, a reader its rows name, the parameters' classes and orders it states, the integer types and the units its mode rows name, and the dates it was measured on"),
             ("Adapter.Sql.CosmosOperators", ["FullTextContains", "FullTextContainsAll", "FullTextContainsAny", "FullTextScore", "Instance", "IsArray", "IsBool", "IsDefined", "IsNull", "IsNumber", "IsObject", "IsPrimitive", "IsString", "ObjectToArray", "Own", "RegexMatch", "Rrf", "ServiceOnly", "StringToArray", "StringToBoolean", "StringToNumber", "StringToObject", "ToStringFunction", "VectorDistance"], StaticFact, "the adapter's operators and their table"),
             ("Adapter.Sql.CosmosFunctionSpellings", ["ConcatenatedStored", "DirectFunctions", "PatternedStored", "RepeatedStored", "ReplacedStored", "Searched", "SearchedFor", "Spellings"], StaticFact, "the functions spelled as they are, the spellings S chooses among, and the legality the rows do not carry"),
             ("Adapter.Sql.CosmosRawColumn", ["Literals"], StaticFact, "the classes a literal is of, beside which a raw column may be compared"),
@@ -183,6 +183,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             ("Facts.Rendering.RawAnswer", ["Fails", "OnTheCell", "Unanswered"], StaticFact, "the answers a raw rule states, and the lattice's top"),
             ("Facts.Rendering.RawColumnRows", ["None"], StaticFact, "no column"),
             ("Facts.Rendering.RawTruths", ["AnswerUnion", "Empty", "Union"], StaticFact, "the raw union's lattices and its bottom"),
+            ("Facts.Rendering.ReadingMode", ["BooleanPoint", "ByDouble", "ByFloat", "ByValue", "DecimalColumn", "IntBox", "LongBox", "ParsesDecimal", "RaisesOverDigits", "ReadsTimestamp", "Saturates"], StaticFact, "the modes a row may state that carry no magnitude and no units, immutable"),
             ("Facts.Rendering.ReadingRows", ["None"], StaticFact, "a reading no row names"),
             ("Facts.Rendering.ReadingTable", ["Empty", "Union"], StaticFact, "the readings' lattice and its bottom"),
             ("Facts.Rendering.ReaderEdgesTable", ["CastTargets", "Readings"], StaticFact, "each reading's edges, and a cast's by its target type"),

@@ -2228,7 +2228,7 @@ join emits, at the batch size it emits, and the measurement is what says the fea
 improvement rather than a scan with a large predicate bolted on.
 
 Also measured: the index metrics header carries **JSON**, not the prose the documentation shows. The
-prose is what the portal renders. The emulator's EN20261123 answers every statement that asks by the
+prose is what the portal renders. From EN20261123 the emulator answers every statement that asks by the
 header the SDK sends (`x-ms-cosmos-populateindexmetrics-V2`) with
 `{"Utilized":{"SingleIndexes":[],"CompositeIndexes":[]},"Potential":{…}}`, naming no index for any; its
 releases before answer that header with nothing.
@@ -2240,8 +2240,7 @@ container is served. So `CosmosContainerMetadata.IsSortSupported` is refusing ex
 service refuses, and the guard costs no pushdown that was ever available.
 
 This is the third case where the emulator's answer was the wrong one, and it is why it could not be
-settled until now: the emulator discards composite indexes on create, reporting none on the create
-response and none on a subsequent read, and then accepts the multi-key form regardless.
+settled until now: the emulator accepts the multi-key form without a composite index.
 
 **The document count lags, and by more than a moment.** A container read reports `documentsCount` in
 its `x-ms-resource-usage` header — on Azure only when the read asks for it, with
@@ -2257,8 +2256,8 @@ contents.
 
 **And the emulator reports none before EN20261123.** On those releases `documentsCount` is zero for every
 container — zero for `links` holding 200 documents that had been there for days. So every plan measured on
-them is planned at zero rows, unless something stops it. EN20261123 reports the count exactly and at once,
-and `documentsSize` in whole kilobytes, rounded down. So a plan there is
+them is planned at zero rows, unless something stops it. From EN20261123 it reports the count exactly and
+at once, and `documentsSize` in whole kilobytes, rounded down. So a plan there is
 made at the few rows a test container holds, and a test of a plan's shape has to hold enough of them
 (`CosmosConnectionEmptySideTests` holds Calcite's hundred).
 
@@ -2459,16 +2458,11 @@ This is also why only `id`, `_ts` and `_etag` are declared non-nullable. A parti
 declared but a document may still omit it, and typing such a column non-nullable licences the
 planner to rewrite `COUNT(x)` into `COUNT(*)` on a guarantee the data does not provide.
 
-**The emulator does not implement composite indexes at all.** A container created with one
-composite index reports zero on both the create response and a subsequent read, while excluded
-paths in the same policy survive — so the definition is silently discarded rather than rejected.
-Consistently, multi-key `ORDER BY` was accepted on containers with no composite index,
-cross-partition, with mixed directions, and even on a path explicitly excluded from the index.
+**The emulator does not enforce composite indexes.** Multi-key `ORDER BY` was accepted on
+containers with no composite index, cross-partition, with mixed directions, and even on a path
+explicitly excluded from the index.
 
-This contradicts the documented service behaviour. The composite index guard is retained on the
-strength of the documentation; **the emulator can verify neither the guard nor the metadata
-round-trip**, and both should be re-checked against a real account before the adapter is relied
-on.
+This contradicts the documented service behaviour, so **the emulator cannot verify the guard**.
 
 ---
 
@@ -3460,10 +3454,10 @@ the row model rather than a pending item.
 `COALESCE` and `NULLIF` need no entry — the validator expands both to `CASE` before a `RexCall`
 exists. Several plausible additions are deliberately absent: `LOG(x, base)` and `SQUARE` are not in
 Calcite's standard table, so nothing can produce them; `CBRT` is, and Cosmos has no counterpart.
-`IS DISTINCT FROM` is declined because reproducing its null semantics over a property that may be
-*undefined* needs a Cosmos behaviour that has not been measured, and a wrong answer is worse than a
-refused pushdown. The `IS TRUE` / `IS FALSE` family was declined for the same reason, and now has
-that behaviour measured over the one operand it is written for — the next section.
+The `IS TRUE` / `IS FALSE` family was declined because reproducing its null semantics over a property
+that may be *undefined* needed a Cosmos behaviour not then measured, and a wrong answer is worse than
+a refused pushdown; it now has that behaviour measured over the one operand it is written for — the
+next section.
 
 #### A cast to a boolean is the stored boolean, where the schema says so
 
@@ -3562,18 +3556,20 @@ down as its own column, the compact JSON arrives as Calcite would have computed 
 above over exactly that. The split does not weaken that refusal; it supplies the one thing the refusal
 said was missing.
 
-**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression written twice
-is one column, and what decides "the same" is the node's operator, operands and type. It was the
-digest, `ToString`, which prints no type: the text accessor, `RETURNING INTEGER` and
-`RETURNING DECIMAL` over one path all print `JSON_VALUE($0, '$.price')`, so the second reading the walk
-found was rebased onto the first one's column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2`
-beside the same path `RETURNING INTEGER` answered 12 for a price of 25, where Calcite answers 12.5,
-with no error; the text accessor beside the integer one failed to implement, its column handed to an
-expression typed for the other. `CosmosProjectResidualRule` shares the index and the rebase, and
-matched a residual filter's path to a projected column the same way. Both now key a fragment by the
-node itself, as the predicate loader numbers its opaque terms and the filter split counts what it has
-applied — IKVM maps Java's `equals` and `hashCode` onto the dictionary's — and a reading of a path as
-another type is a column of its own (`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
+**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression found twice by
+the walk is one column (a column pushed whole is sent again as another's fragment: `TODO.md`, *The
+projection split sends a column it pushes whole again as another column's fragment*), and what decides
+"the same" is the node's operator, operands and type. It was the digest, `ToString`, which prints no
+type: the text accessor, `RETURNING INTEGER` and `RETURNING DECIMAL` over one path all print
+`JSON_VALUE($0, '$.price')`, so the second reading the walk found was rebased onto the first one's
+column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2` beside the same path `RETURNING INTEGER`
+answered 12 for a price of 25, where Calcite answers 12.5, with no error; the text accessor beside the
+integer one failed to implement, its column handed to an expression typed for the other.
+`CosmosProjectResidualRule` shares the index and the rebase, and matched a residual filter's path to a
+projected column the same way. Both now key a fragment by the node itself, as the predicate loader
+numbers its opaque terms and the filter split counts what it has applied — IKVM maps Java's `equals` and
+`hashCode` onto the dictionary's — and a reading of a path as another type is a column of its own
+(`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
 `CosmosDifferentialTests.TwoReadingsOfOnePathAnswerWhatCalciteAnswers`).
 
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
@@ -4458,8 +4454,8 @@ as before.
   unit — at the first unit two strings differ in, a unit below U+D800 is below every surrogate and every unit from
   U+E000 under both rules;
 - a number strictly within ±2^53, which is read back as itself, and past which every value — an int64 the service
-  orders exactly, or a double printed as another integer — reads back on the same side. Strictly, because a service
-  comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
+  orders exactly, or a double, however a release prints it projected — reads back on the same side. Strictly, because
+  a service comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
 - a value the key reads as null, which R3 has already placed alike in both orders: exactly before the last key, where
   R3 makes the null class one tie class at the service, and as a refinement on the last, where a tie of Calcite's is
   free and the service may order undefined below null.
@@ -9156,8 +9152,8 @@ the loader asks. No plan moves: nothing in planning had read any of it since g18
 
 **Where its decisions are now.**
 - **The window** is `PredicateAtom`'s numeric cast: loosened by the same whole unit, a side stated only where the cast's
-  saturation limit fails the comparison, and none around a bound where a double's unit is whole
-  (`Renderings.DoubleUnitFrom`). S states it and never writes it, a listed loss (O7) until Stage 3's guarded spelling.
+  saturation limit fails the comparison, and none around a bound where a double's unit is whole (`RoundsFrom`, as the
+  cast's rows state it). S states it and never writes it, a listed loss (O7) until Stage 3's guarded spelling.
 - **The constant a conversion is compared with** is the loader's alone, read through the casts around it, a `DECIMAL`
   its whole digits do not fit refused, so a literal Calcite raises on is no constant to S either. K's window and the
   loader read it through one method, so J's bound and S's atom could not part on it; now the loader alone reads it.
@@ -9268,14 +9264,14 @@ key worse than the row, never one that answers better.
 `CosmosAxiomRows.ReadColumns`, beside the measured rows rather than among them, since a measured key has no column and
 S's licence reads every `Calcite` row. h12 moved the union over them into S and deleted the host table.
 
-**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by
-line with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and
-EN20261123's 24, each of letters its `UPPER` or `LOWER` leaves as Azure does and the two before it map); a row measured on
-the emulator since 2026-11-02 has lines there, and no function outcome claims Azure until a run record holds it. CI
-reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness probe logs it in place of the
-endpoint; a release a record names must answer each line as its own line holds it, or, where it has none, as
-EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the pinning tests ask, and
-a new release that parts is named where it does. A release no record names is held to none.
+**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by line
+with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and the 24
+of EN20261123 and of EN20261202, each of letters its `UPPER` or `LOWER` leaves as Azure does and EN20261019 and
+EN20260907 map); a row measured on the emulator since 2026-11-02 has lines there, and no function outcome claims Azure
+until a run record holds it. CI reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness
+probe logs it in place of the endpoint; a release a record names must answer each line as its own line holds it, or,
+where it has none, as EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the
+pinning tests ask, and a new release that parts is named where it does. A release no record names is held to none.
 `CosmosEvalServiceTests.EveryStageThreeFormIsKeptAsCosmosEvalSays` holds `CosmosEval`'s ternary, element and
 two-path forms to the service (line 4b), as the reader's forms are held beside them.
 
@@ -11460,11 +11456,168 @@ three classes alone, no truth answer or kept set narrower than before: the casts
 (23,430); and the rests of an atom whose reader is a body that raises, which now cite the row naming its evaluator
 (154), where a body is never an atom's reader.
 
-**What stays C#.** `Reading.Named`'s binding, and each evaluator's evaluation of one atom on cells. What `Typed` and
-`NumberCast` do with the type a row names, which compare doubles, floats or booleans and which parse saturates, rounds
-or parses a decimal, and where `Text` places a number's rendering, are still theirs: a bridge until their own pull
-request, which the audit's plan puts before 3B closes (`TODO.md`, *The typed and parse evaluators read their type as
-C#*).
+**What stays C#.** `Reading.Named`'s binding, and each evaluator's evaluation of one atom on cells, as the modes its
+rows state say (next).
+
+### How an evaluator reads a value is its rows'
+
+Which evaluator reads a reading is its rows' (above), and so is how it reads a value: how a number is read and compared,
+what `RETURNING` raises over, how a cast parses, where a number's rendering is placed, and where a double's units part
+from the digits. `Typed` and `NumberCast` chose each of these by the name of the type their row names or by its limit,
+and `Text` by a constant, so a row naming `NumberCast` of another target, or a type spelled with its precision, would
+have been evaluated silently wrong. Each is a mode now, a row the evaluator reads as a parameter, pinned by the
+measurement of a row of its reading, and no evaluator reads a type by its name or chooses a mode by its limit.
+
+**The rows.** A `Calcite` or `Service` row states the modes its measurement shows of an evaluator of a SQL type
+(`CosmosAxiom.Modes`, each a `CosmosEvaluatorMode`), which `CosmosAxiomRows.ReadEvaluatorModes` reads. A mode is keyed
+by the evaluator and the type's whole spelling together, never by the type alone, since `Typed` and `NumberCast` both
+evaluate `INTEGER`, `BIGINT` and `DOUBLE` and read each otherwise. `ReadCalciteEvaluators` gives the evaluator it reads
+for a reading every mode stated of that evaluator of that type, so the two rows naming a typed reading's evaluator still
+name one value. A mode (`ReadingMode`) is one of eleven kinds (`ReadingModeKind`) and carries one of the ways and boxes
+it names and no other, a whole magnitude or a range of units, so every mode a row can state is one an evaluator reads,
+spelled one way:
+- `NumberReads`, how a number is read and compared: by its value within the type's range under the four integer types'
+  typed readings and the text's casts to `INTEGER` and `BIGINT`; by its double under `DOUBLE`'s and `FLOAT`'s and the
+  cast to `DOUBLE`; by its float under `REAL`'s.
+- `NumberBox`, the box `RETURNING` reads a number in, raising over a number the reader holds in another: an int's under
+  `INTEGER`, a long's under `BIGINT`. `TINYINT` and `SMALLINT` state none, so their `RETURNING` raises over every
+  number. It is a kind of its own, not a way of `NumberReads`, since an integer type's `RETURNING` reads a number both
+  by its value and in a box, and an evaluator reads one mode of a kind.
+- `BooleanPoint`, `BOOLEAN`'s: a boolean compared as itself.
+- `RaisesOverDigits`, `DOUBLE`'s: its `RETURNING` raises over a number the service returns as digits alone. Any other
+  `RETURNING` that states no box raises over every number, `FLOAT`'s among them.
+- `Saturates`, the casts to `INTEGER` and `BIGINT`: the rendering parsed as an integer within the type, raising past it
+  and over any other text; and `ReadsTimestamp`, the cast to `BIGINT`'s: text shaped as a timestamp read as one.
+- `ParsesDecimal`, `RETURNING DECIMAL`'s: the rendering parsed as a decimal, a literal compared with it cast to scale
+  zero; and `DecimalColumn` beside it, the `DECIMAL` column's answer, since the loader writes both as one reading.
+- `RoundsFrom`, every number cast's: 2^52, from which a double's unit in the last place is whole, so that no window a
+  unit wide holds around a bound there, and a stored integer is read as the emulator may return one written with a
+  point, as its double.
+- `ExactTo`, the integer types' typed readings' and the decimal parse's: 2^53, up to which a double holds every integer,
+  past which a number's double and its digits part.
+- `FirstUnits`, the text's and the raw value's cast to text: a number's rendering starts with a unit from `+` to `9`,
+  which places it against a string.
+
+An evaluator's spelling reads its modes after its kinds:
+`NumberCast(BIGINT){integer}[NumberReads=value,Saturates,RoundsFrom=4503599627370496,ReadsTimestamp]`.
+
+**The pins.** No row and no measurement is new. Each mode is stated on a row of its reading whose measurement shows it,
+and is pinned as that row is:
+- `Calcite.ColumnReadsWholeNumbersAsItsType`, over all eight typed columns and `DECIMAL`'s: how each reads a number, the
+  boolean point, the boxes (`RETURNING INTEGER` raises over 42.0 and `RETURNING BIGINT` over 42), the exact integers
+  (9007199254740993.0 is 2^53 under `BIGINT`) and the `DECIMAL` column;
+- `Calcite.ScalarsCompareByValue`: how the readings it orders read their numbers and the boolean point, the boxes,
+  `RETURNING DOUBLE` answering a number written with a point, and the integer casts' parse within the type, raising
+  over 2147483648 and 9223372036854775808;
+- `Calcite.ReturningAsserts` beside `Service.IntegralNumbersReadBackAsHeld`: `RETURNING DOUBLE` raising over 30, which
+  the service returns as digits;
+- `Calcite.CastOfTheAccessorParsesTheRendering`: the parse within the type, `BIGINT`'s timestamp read and the double's
+  parse; and `Calcite.ReturningDecimalParsesTheRendering`: the decimal's;
+- `Calcite.JsonValueRendersScalarsAsText` and `Calcite.CastOfARawValueToText`, each beside
+  `Calcite.TextOrderIsByCodeUnit`: the first units;
+- `Service.IntegralNumbersReadBackAsHeld`: where every parse rounds from, since the emulator returns a number written
+  with a point as its double and from 2^52 every double is whole, so a parse may read a stored fraction as a whole
+  number; and the decimal parse's exact integers.
+
+A reading's rests are what they were, the rows naming it and its evaluator among them: the rows stating its modes are
+not added, which would change what a rule reads.
+
+**No mode is wider than its type's reading was.** `FLOAT`'s `RETURNING` is read as raising over every number, though its
+measurement shows it answering numbers written with a point, as `DOUBLE`'s does: widening a mode changes what a cell
+answers, and comes apart (`TODO.md`, *`RETURNING FLOAT` is read as raising over every number*).
+
+**What carries them.** The modes travel in the evaluator's value (`ReadingEvaluator.Modes`), which `calciteevaluator`
+holds and its rules carry unchanged, so no rule is added or changed, and both graphs read a reading's modes through
+`readerrows` as they read its evaluator. `ReadingEvaluator.CompareTo` and `ToString` read every mode, mode by mode: a
+set keeps one of two values that compare equal, so a mode left out would merge two evaluators `ReadingRows.Join` must
+refuse, and the theory's digest reads the spelling.
+
+**What an evaluator reads.** `Reading.Named` gives `Text`, `RawText`, `Typed` and `NumberCast` the modes their rows
+state, and `Typed` and `NumberCast` their type's limits (`PredicateAtom.IntegerLimits`), where the row is read: the one
+place beneath `PredicateAtom.Reading` that reads a type, so that the limits keep one source until a type's range is read
+from Calcite's type system (`TODO.md`, *A type's limits are a C# table*). Each evaluator applies its modes to the
+concrete value, which is one atom's evaluation on cells. `Typed` reads a number by the way its rows state, applying the
+limits only where that way is the value within the type, and reads the box `RETURNING` reads in, the boolean point, the
+raise over digits and the exact integers. `NumberCast` parses as its one parse says, applying the limits under a parse
+within the type; reads which numbers a side of a pair holds by value where its rows read a number so (`NumbersOn`,
+`ReadsNoNumberOf`); compares doubles under a double's parse; cuts its window, and reads a stored integer as its double,
+from `RoundsFrom`; settles a decimal's equal doubles below `ExactTo`; and reads a timestamp's text and the `DECIMAL`
+column where its rows state them. `Text` places a number's rendering by `FirstUnits`. A mode left unstated decides less
+wherever it narrows: with no exact integers equal doubles settle nothing, with no first units a rendering is placed on
+no side of a non-empty string, and with no box `RETURNING` raises anywhere. The timestamp read and the `DECIMAL` column
+are a target's measured facts, not narrowings, so a new target's rows state them wherever its measurement shows them.
+
+**Rows an evaluator cannot be read from fail the run.** Where the readings rule reads an evaluator for a reading
+(`ReadingRows.EvaluatedBy`), rows the evaluator cannot be read from fail the run in both graphs, as two evaluators for
+one reading do (`ReadingRows.Join`), rather than be evaluated as though they said less (`ReadingEvaluator.Unreadable`):
+- an evaluator of a type no row states a mode of. A mode is matched by the type's whole spelling, so an evaluator of
+  `DECIMAL(19, 4)` is given no other type's modes, `DECIMAL`'s included;
+- two modes of one kind;
+- a mode the evaluator has no reading for beside the others its rows state, such as a parse stated of a typed reading, a
+  way of reading a number stated of the text, a float's way stated of a cast, a cast's timestamp read beside a double's
+  parse, which returns through the double first, exact integers beside neither a typed reading by value nor a
+  decimal's parse, a raise over digits beside a box, which reads the digits it would raise over, or a way of reading a
+  number, a box or a boolean point stated of a typed reading whose type holds no such value;
+- a typed reading of a type that holds numbers whose rows state no way of reading one: with a box or a boolean point
+  alone it would answer a raise alone over a number its column reads;
+- a number cast whose rows state no parse or two, a parse being within the type, of a double or of a decimal;
+- a number cast whose rows state no `RoundsFrom`: the service's read-back holds under every parse, so such a cast is a
+  row written wrong, not a target that does not round.
+
+`EvaluatedBy` builds the evaluator there too (`PredicateAtom.BuildEvaluator`), so a mode read within the range of a type
+no range is given for fails where the rows are read, not at a statement's first evaluation.
+
+**What went.** Every string literal naming a SQL type in the evaluators' bodies: `Typed`'s type and its tests in
+`KeptEqual`, `ReadsAsItself`, `OrderOn`, `NullOn`, `Number`, `Raises` and `Reads`, and `NumberCast`'s choice of its
+parse by its target's name; both evaluators' calls to `IntegerLimits`; the timestamp read chosen by a long's limit; and
+the 2^53 written into `ReadsAsItself` and `Rendered`, `Renderings.DoubleUnitFrom`, which the window and the pointed
+sides read, and `Text.FirstUnit`'s `+` and `9`. The registry test's guard that a number cast names `DECIMAL`, `INTEGER`,
+`BIGINT` or `DOUBLE` alone went with them: a target's parse is what its rows state.
+
+**What stays.** The evaluators, each evaluating one atom on cells. The int range within which a number is boxed as an
+int, the long's ceiling (`Renderings.LongCeiling`) and the magnitude below which the service returns a whole number as
+its digits (`Renderings.DigitsBelow`) are a box's and the service's, the same whatever the type.
+`PathCell.OwnDoubles`, 2^53, is still read beside the rows that state it, where a cell's integers are each their own
+double: where no evaluator is, and by a pair atom's order of two scalars (`PathCell.Pair.Compared`).
+`CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds it equal to every row stating it (`TODO.md`, *A constant stands
+beside the rows that state it*).
+
+**What holds it.** `EvaluatorModesTests.NoEvaluatorReadsATypeByName` reads, with `System.Reflection.Metadata`, the
+method bodies of `PredicateAtom.Reading` and of every type nested in it, the compiler's closures and state machines
+among them, and fails on a string literal that is a `SqlTypeName`'s name, case for case, or holds one between colons
+as a reader's name does, on a read of a `SqlTypeName` member, and on a call to `IntegerLimits` from any member but
+`Reading.Named`, directly or through a method outside the evaluators. Before the modes were rows it named eight methods
+and the two calls, and a literal planted in an evaluator's body, or in a lambda inside it, fails it.
+`EvaluatorModesTests.EveryModeIsARow` holds that:
+- every mode is read: each evaluator a row states modes of, with any one mode taken away, or with its magnitude or units
+  moved, answers or keeps otherwise on some atom, or fails the reading of its rows;
+- a number cast reads a stored integer as its double from its own `RoundsFrom`: moved past 2^53, the casts to `DECIMAL`
+  and `BIGINT` answer otherwise on the integers between, not only keep otherwise;
+- a mode left unstated decides less: every proper subset of those modes the reading accepts answers every truth the
+  whole set answers and keeps every value it keeps, but where it leaves out the timestamp read or the `DECIMAL` column;
+- each evaluator answers as its modes: given another evaluator's modes and kinds, it answers as that one does over
+  values both types' ranges hold;
+- an evaluator of a target no row of the registry names reads its modes from its rows: casts to `SMALLINT` and to
+  `FLOAT` built from rows the test writes answer as Calcite does in process over strings of digits at and past
+  `SMALLINT`'s edges and across a double's units, hold Calcite's answer over every other value, and keep every value
+  Calcite gives a truth on; named as `INTEGER`'s cast instead, which gives `SMALLINT` `INTEGER`'s limits and `FLOAT`
+  `INTEGER`'s parse, they answer otherwise than Calcite;
+- a type is matched by its whole spelling: a cast to `DECIMAL(19, 4)` whose rows restate `DECIMAL`'s modes answers and
+  keeps as `DECIMAL`'s evaluator, and is never compared with Calcite, whose answers under a scale no row states; one
+  with no mode row fails the reading in both graphs;
+- each refusal above fails with its reason.
+
+`CosmosAxiomsTests.TheModesRowsReadBackAsWritten` states every evaluator's modes and the rows each rests on, and holds
+`PathCell.OwnDoubles`, the one constant left beside them, equal to every `ExactTo` row.
+`ReadingEvaluatorTests.EachReadingCarriesTheModesItsEvaluatorsRowsState` holds that every reading carries, in both
+graphs, exactly the modes stated of its evaluator and type; `TwoEvaluatorsCompareEqualOnlyWhereTheyAreEqual` that two
+evaluators apart in one mode are two; and `RenderingGraphTests` that a definition apart in a mode alone has a digest of
+its own. `IrEval`, which the cells are held to, widens a reading beside an approximate literal, or in a list holding
+one, to a double as Calcite does (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`
+and `AListHoldingAnApproximateLiteralComparesDoublesAsCalciteTypesIt`), which shows the cells' own answer for a `REAL`
+there to read the stored spelling (`TODO.md`, *A `REAL` compared with a literal spelled approximately reads the stored
+spelling*). Every plan digest is byte-equal at both sizes, both targets and both frameworks, and neither graph's rules
+changed.
 
 ### What the re-audit moved into rules
 
@@ -12544,15 +12697,23 @@ a property compared with a parameter (*A function compared with a parameter on A
 matched by `LIKE` (*The document column*), arithmetic or a numeric function of a number, a `DOUBLE` or `REAL`
 comparison, and a `TINYINT` comparison and, on Azure, a type test of a parameter, each answering where Calcite fails.
 That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
-`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
-refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
-into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
-anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the translator's recheck
-(*The deletions*), and a conjunct it would have anchored is computed in process. No input of the census holds one; it
-costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are correctness fixes.
-A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose bind failed by name
-where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the translator keeps it, so
-it fails as Calcite's plan does, only the message changing.
+`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A parameter's own null test
+is such a term, one the plan does not read: the optional filter `? IS NULL OR x = ?` writes one, and through a
+connection Calcite makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?`, and of `IS DISTINCT
+FROM ?`, `(x IS NOT NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so the conjunct holding it is the translator's
+whole, and computed in process where it refuses a part, under `Emulator` the null test of a parameter that may hold text
+among them, while the second's truth test is S's (`WriteDynamicParam`;
+`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Against a value
+Calcite makes `x = 'a'` of the first and `(x = 'a') IS NOT TRUE` of the second, which S reads. Older than 3B; the proper
+fix is S reading the null test, which Stage 3 brings with values known at bind (the re-plan's PR 3). A term the
+translator refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its
+conjunct into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every
+ordering an anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the
+translator's recheck (*The deletions*), and a conjunct it would have anchored is computed in process. No input of the
+census holds one; it costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals
+are correctness fixes. A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and
+whose bind failed by name where Calcite's plan fails as well, is declined where the conjunct is S's and refused where
+the translator keeps it, so it fails as Calcite's plan does, only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's
@@ -12991,13 +13152,14 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
     all: the emulator returns a document whole as it was written, which Calcite's `BIGINT` cannot read,
     and, on EN20260907, prints a projection of it as another integer while ordering it by the double.
   - **A failure is narrowed and named.** It is narrowed through its page, its keys and its conjuncts, as
-    a predicate is, and named by its family. The family is read from what the failure holds. Strings
-    from both sides of U+D800, or an answer that would be allowable had Calcite compared text by code
-    point, are the string order's. A leading key that one document leaves absent and another holds null
-    is the null class's. An integer the container holds written in [2^63, 2^64), as written or as the
-    emulator prints it, is the read-back's. Where the service was handed no order and
-    the answer still fails, the CLR runtime's own order is to blame — two or more keys by culture — and
-    the failure is reported apart, as `calcite-dotnet`'s.
+    a predicate is, never into a smaller statement that is a finding of its own, and named by its
+    family. The family is read from what the failure holds. Strings from both sides of U+D800, or an
+    answer that would be allowable had Calcite compared text by code point, are the string order's. A
+    leading key that one document leaves absent and another holds null is the null class's. An integer
+    the container holds written in [2^63, 2^64), as written or as the emulator prints it, is the
+    read-back's. Where the service was handed no order and the answer still fails, the CLR runtime's own
+    order is to blame — two or more keys by culture — and the failure is reported apart, as
+    `calcite-dotnet`'s.
 
   **On main it failed.** Over the adapter at `4b2ccb3`, on
   the emulator, the gate's 1,000 items came to 1,092 statements, of which 115 were not judged because
@@ -13021,11 +13183,11 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   points, and the emulator printing a projected double past 2^53 to 17 digits where a document read
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
-  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is the
-  family and the page holds rows of that statement's answer, as many as its window. A third finding
-  came from an earlier draw of the generator and is in
-  `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
-  answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.
+  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is
+  that finding of its own and the page holds rows of that statement's answer, as many as its window. A
+  third finding came from an earlier draw of the generator and is in `TODO.md` too: a comparison of two
+  nullable declared strings keeps the rows where both are null. 94 answers were the CLR runtime's own,
+  every one of them a sort of two keys or more done in process.
 
   **Asked once, no order it pushes fails** (*The service's order, asked once*). Over the same 1,000
   items, 1,092 statements, 116 not judged: 64 sent the service an `ORDER BY`, 14 an extreme and 2 a page
@@ -13060,7 +13222,7 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   `LENGTH`, which no longer pushes over text of any character, and is narrowed to `INDEX_OF`, which Azure counts as
   Calcite does; the gate meets none of it, and the five left are the integers printed two ways. How a service prints
   such an integer projected is asked of it, of every document and property holding one, since releases differ:
-  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and EN20261019 and EN20261123 as Azure prints the
+  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and from EN20261019 as Azure prints the
   double, `9.223372036854776E+18`. A printing that stands for another double fails the test, and so does one that is
   another number the documents hold as written, which no reading could tell from that number. The default's 200 items
   push 31 sorts, 5 extremes and 5 comparisons, and the floors are raised to all of it, per container, the comparisons
