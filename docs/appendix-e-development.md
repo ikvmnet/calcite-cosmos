@@ -202,8 +202,8 @@ conformance a connection names. Each of its statements runs through a connection
 answer, or its failure, is held to Calcite's for the same statement over the same documents in
 process. Add a statement there when a pushdown reads an operator of a library.
 **`AStoredGeographyAnswersAsCalcites`** asks the same of geographies stored as GeoJSON, and
-**`AReadingThroughAConnectionAnswersAsCalcites`** of orders, accessors, `VARIANT` boxes and type tests
-that a connection plans partly in process.
+**`AReadingThroughAConnectionAnswersAsCalcites`** of orders, accessors, `VARIANT` boxes, a `COALESCE`'s arm
+over a rendering, a decimal at its scale and type tests that a connection plans partly in process.
 
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,
