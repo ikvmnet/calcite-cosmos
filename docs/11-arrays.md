@@ -172,13 +172,14 @@ not render yet, so a comparison with a constant set stays in process. `ARRAY_SLI
 answers an empty array and the service the part of the window within it, and over a negative start
 or length Calcite fails; Calcite's intersection keeps the first array's order, the service's the
 shorter array's. So does `<`, `<=`, `>` or `>=` of an array: Calcite compares two arrays element by
-element, and the service holds no such comparison true. So does an array, a multiset or a map cast
-to `VARIANT`, and whatever holds the box: a comparison, a `COALESCE`, a `CASE`, a selected column or
-a grouping key. Calcite's box keeps the collection's declared type, so `[1]` as an `INTEGER ARRAY`
-and as a `BIGINT ARRAY` are unequal; the array beneath the box is still read from the service. On
-the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and every comparison of two arrays run in process too: it
-prints an integer written in [2^63, 2^64) as a double inside the arrays they compute, and compares
-it as one where two arrays are compared.
+element, and the service holds no such comparison true. So do an array, a multiset or a map cast to
+`VARIANT` and the comparisons, null tests, `COALESCE`s, `CASE`s, selected columns and grouping keys
+that hold its box. Calcite's box keeps the collection's declared type, so `[1]` as an `INTEGER
+ARRAY` and as a `BIGINT ARRAY` are unequal, and Calcite has no box for a collection holding `ANY`,
+so a statement that boxes one fails, as it does in Calcite; the collection beneath the box is still
+read from the service. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and every comparison of two
+arrays run in process too: it prints an integer written in [2^63, 2^64) as a double inside the
+arrays they compute, and compares it as one where two arrays are compared.
 
 ## 11.5 An empty array constant
 

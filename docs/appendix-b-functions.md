@@ -11,12 +11,12 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 
 | SQL | Cosmos SQL | notes |
 | --- | --- | --- |
-| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process (Chapter 11.4); between two arrays, in process on the emulator |
+| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array, a multiset or a map cast to `VARIANT`, in process (Chapter 11.4); between two arrays, in process on the emulator |
 | `AND` `OR` `NOT` | `AND` `OR` `NOT` | with null guards |
 | `+` `-` `*` `%`, unary `-` | the same | not with a decimal fraction (`price * 1.1`), which Calcite computes exactly and Cosmos in doubles; integer overflow is computed rather than wrapped (Chapter 8) |
 | `/` | `/` | a `DOUBLE` quotient only; an integer or `DECIMAL` division stays in process |
 | `\|\|` | `CONCAT` | over `JSON_VALUE`, only where the path is declared a string |
-| `IS NULL` / `IS NOT NULL` | `NOT IS_DEFINED(x) OR IS_NULL(x)` / `IS_DEFINED(x) AND NOT IS_NULL(x)` | over an accessor, plus its own test, e.g. `IS_PRIMITIVE`; over a comparison, in process (Chapter 8) |
+| `IS NULL` / `IS NOT NULL` | `NOT IS_DEFINED(x) OR IS_NULL(x)` / `IS_DEFINED(x) AND NOT IS_NULL(x)` | over an accessor, plus its own test, e.g. `IS_PRIMITIVE`; over a comparison, in process (Chapter 8); over an array, a multiset or a map cast to `VARIANT`, in process (Chapter 11.4) |
 | `IN (…)`, `NOT IN (…)`, `BETWEEN` | comparisons | same cost as the native forms |
 | `LIKE` | the narrowest test that says the pattern: `=` for literal text, `STARTSWITH` for a prefix, `ENDSWITH` for a suffix, `CONTAINS` for one run between two `%`; Cosmos `LIKE` otherwise | a `[` only where one of the first four says it, since Cosmos `LIKE` reads it as a range (a `]` that closes none and a backslash are themselves to both); no `ESCAPE`, no U+0000, which Calcite reads as an escape where none is written, literal pattern only. A pattern that is one run of text between two `%` only over a string proved to hold no U+0000: Azure's `CONTAINS` stops at the first (B.2). A `_` in a filter only over a string proved to hold no line terminator, which the service's `_` matches and Calcite's never does (Chapter 8.2); in a select list it is sent regardless (Chapter 23) |
 | `UPPER(x) LIKE` / `LOWER(x) LIKE` | the `LIKE`'s own test over the fold, `CONTAINS(UPPER(x), …)`, `STARTSWITH` or `ENDSWITH` | `x` proved ASCII as `UPPER` asks (B.2), and for `CONTAINS` to hold no U+0000; otherwise in process. The service's case-insensitive flag, which asks the same without the fold, is not sent in a filter yet |

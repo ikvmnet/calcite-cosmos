@@ -3467,25 +3467,41 @@ collection's declared type, which the service does not see, so `[1]` boxed as an
 as a `BIGINT ARRAY` are unequal in Calcite and equal at the service, and a box written as the array
 beneath it was selected as that array and read back with no declared type. So `WriteCast`, which
 writes any other cast to `VARIANT` as the value beneath it, writes none over a collection: the request
-carries the collection as a column, Calcite boxes the list it holds, and whatever holds the box, a
-comparison, a `COALESCE`, a `CASE`, a selected column, a grouping key, is computed in process with
-Calcite's own box. No shape above the cast needs a rule of its own. Calcite boxes a box again where it
-converts a `COALESCE` of a box, to `CASE(IS NOT NULL(box), CAST(box):VARIANT NOT NULL, …)`, and in a
-condition moves a comparison of two such `COALESCE`s into the `CASE`'s arms; either way the outer cast
-writes the box beneath it, which is refused. A null test of the box is still sent, beneath it, since
-the box is null exactly where the collection is. Measured under both targets on both emulator
-releases, beside Calcite's own plan over each document alone, 47 shapes over the boxes of two
-collections — every comparison, `COALESCE` and `CASE`, one level and nested, in a condition and in a
-value, a box of a box, a selected box, a view, a `WITH`, a self-join, a grouping, a `DISTINCT`, an
-ordering and an item — over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN` and `ANY` arrays,
-multisets and maps, and over arrays absent, null, empty, of objects and of numbers past 2^63, each
-answers as Calcite does or raises as it does, but for three readings that are not the box's. Over an
-object where an array is, the adapter reads null where Calcite fails, as a collection's guard always
-has; a null test of an `ANY ARRAY`'s box is answered where Calcite fails every statement reading one;
-and a number's box beside the collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back
-as a 64-bit integer where Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a
-scalar is read back as its JSON kind*). The shapes are pinned live under both targets
-(`ComputedArrayServiceTests`).
+carries the array or the multiset as a column, or the document the map is read in, Calcite boxes what
+it holds, and whatever holds the box, a comparison, a null test, a `COALESCE`, a `CASE`, a selected
+column, a grouping key, is computed in process with Calcite's own box. No shape above the cast needs a
+rule of its own. Calcite boxes a box again where it converts a `COALESCE` of a box, to
+`CASE(IS NOT NULL(box), CAST(box):VARIANT NOT NULL, …)`, and in a condition moves a comparison of two
+such `COALESCE`s into the `CASE`'s arms; either way the outer cast writes the box beneath it, which is
+refused. The null test, which sees through a scalar's box (`WriteIsNull`), does not see through a
+collection's, since that box is not null exactly where the collection is: Calcite has no box for a
+collection whose type holds `ANY`, and fails every statement that boxes one, and a nested
+collection's box raises over a document holding an element that is no collection. A null test of the
+collection with no box is still sent.
+
+Measured under both targets on both emulator releases, beside Calcite's own plan over each document
+alone: 47 shapes over the boxes of an `INTEGER` and a `BIGINT` array, of two `VARCHAR` arrays and of
+an `ANY` and an `INTEGER` array, comparing them with `=`, `<>`, `<`, `IN`, `NOT IN` and `IS [NOT]
+DISTINCT FROM`, alone, in a `COALESCE` and in a `CASE`, one level and nested, in a condition and in a
+value, and boxing a box, testing it for null, selecting it, and taking it through a view, a `WITH`, a
+self-join, a grouping, a `DISTINCT`, an ordering and an item; ten of them, a selected box, `=` and
+`<>` in a condition and in a value, `=` of two `COALESCE`s in a condition and `<>` in a value, `IN`,
+`IS DISTINCT FROM` and `=` above a view, over ten pairs more, of `INTEGER`, `BIGINT`, `DOUBLE`,
+`VARCHAR`, `BOOLEAN` and `ANY` arrays, of two multisets and of two maps; and, on EN20261123 under
+Azure and on EN20261202 under the emulator, the null test of the box, in a condition and in a value,
+over `ANY` arrays, multisets and maps, `ANY` and `INTEGER` arrays of arrays, an `INTEGER` array and
+multiset and a `VARIANT` array. Over documents holding the collection absent, null, empty, an object,
+of objects, of nested arrays and of numbers past 2^53 and 2^63, each answers as Calcite does or raises
+as it does, but for two readings that are not the box's. Over an object where an array is, the adapter
+reads null where Calcite fails, as a collection's guard always has; and a number's box beside the
+collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back as a 64-bit integer where
+Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a scalar is read back as its
+JSON kind*). The tests pin, under both targets, the comparisons of two arrays' and of two multisets'
+boxes and of an array's box beside a box of another kind, and an array's box selected, grouped by,
+taken apart and tested for null, over arrays of each element type and of `INTEGER` arrays
+(`ComputedArrayServiceTests`); and, with no service, that no collection's box, a map's among them, is
+written under either target, nor anything holding it
+(`CosmosRexTranslatorTests.ACollectionInAVariantBoxIsComputedInProcess`).
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against

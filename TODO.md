@@ -2809,13 +2809,17 @@ across documents* and *A join of a container to itself* is the record.
 - **An integer written in [2^63, 2^64) reads back two ways on the emulator** — *the emulator's alone,
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
-  and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
-  on EN20261019 and EN20261123. So a pushed projection answers another number than the plan that reads
-  the document. `ARRAY_CONCAT`, `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute,
+  and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it, on
+  EN20261019, EN20261123 and EN20261202. So a pushed projection answers another number than the plan that
+  reads the document, and a comparison computed in process over two such projections, boxed in a `VARIANT`
+  or not, answers another row: `JSON_VALUE(c."DOC", '$.tags' RETURNING VARCHAR) = JSON_VALUE(c."DOC",
+  '$.more' RETURNING VARCHAR)` keeps `{"tags":9223372036854775808,"more":9223372036854775809}`, both columns
+  reading back as the one double, where Calcite, comparing the two texts, drops it (measured on EN20261123
+  and EN20261202). `ARRAY_CONCAT`, `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute,
   and `SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as its double, so under the
   emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a comparison of two arrays are computed in process
-  (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such
-  integers, and `ARRAY_SLICE` and `ARRAY_INTERSECT` are computed in process under every target. No other
+  (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until Stage 3's rows for them hold such integers,
+  and `ARRAY_SLICE` and `ARRAY_INTERSECT` are computed in process under every target. No other
   integer prints two ways on it: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way. Azure
   stores every integer written outside int64 as a double and prints it one way, whole or projected
   (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree (`reports/verify-bytes.md`
@@ -2882,17 +2886,14 @@ across documents* and *A join of a container to itself* is the record.
   reads it back as a 64-bit integer, where Calcite's box holds an `INTEGER`; so does the number's box beside an
   array's, `COALESCE(CAST(JSON_QUERY(…) AS VARIANT), CAST(1 AS VARIANT))` selected over a document with no array.
   `CAST(JSON_VALUE(c."DOC", '$.tags' RETURNING VARCHAR) AS VARIANT)` selected over `{"tags":1}` reads back the number
-  1, over `1.5` a double, over `true` a boolean and over 2^63 a double, where Calcite boxes the text; and two such
-  boxes over 9223372036854775808 beside 9223372036854775809 are equal at the service, which compares the two numbers
-  as one double, and unequal in Calcite, which compares the two texts, in a `WHERE`, in a value and above a view. Over
-  a box of an `INTEGER`, `BIGINT`, `DOUBLE` or `BOOLEAN` `JSON_VALUE` Calcite's own plan fails reading the box
-  (*Unable to cast object*), where the adapter answers. Measured under both targets on EN20261123 and EN20261202,
-  beside Calcite's own plan over six documents alone: 38 cells a target answer otherwise and 55 answer where Calcite
-  fails, alike before and after a collection's box became Calcite's. The cause is `WriteCast`, which writes a cast to
-  `VARIANT` as the value beneath it, so the box is selected as that value and read back with no declared type, and
-  compared as the service's values. The proper fix is the one a collection's box has: a cast of a scalar to `VARIANT`
-  written as the value beneath it only where the service holds what Calcite boxes, as beside a promoted column, and
-  otherwise computed in process with Calcite's own box.
+  1, over `1.5` a double, over `true` a boolean and over 2^63 a double, where Calcite boxes the text. Over a box of an
+  `INTEGER`, `BIGINT`, `DOUBLE` or `BOOLEAN` `JSON_VALUE` Calcite's own plan fails reading the box (*Unable to cast
+  object*), where the adapter answers. Measured under both targets on EN20261123 and EN20261202, beside Calcite's own
+  plan over six documents alone: 35 cells a target answer otherwise and 55 answer where Calcite fails, alike before
+  and after a collection's box became Calcite's. The cause is `WriteCast`, which writes a cast to `VARIANT` as the
+  value beneath it, so the box is selected as that value and read back with no declared type. The proper fix is the
+  one a collection's box has: a cast of a scalar to `VARIANT` written as the value beneath it only where the service
+  holds what Calcite boxes, as beside a promoted column, and otherwise computed in process with Calcite's own box.
 - **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
   '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
   string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`
