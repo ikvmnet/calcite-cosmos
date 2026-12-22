@@ -13176,7 +13176,9 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   fails over. With them are asked the windows `ARRAY_SLICE` reads past an array's end, a number's cast to text and a
   `CASE` that guards a remainder. `AStoredGeographyAnswersAsCalcites` asks the same of a geography stored as GeoJSON, and
   `AReadingThroughAConnectionAnswersAsCalcites` of an order over a column selected twice, an accessor over a query's text
-  or an array's element, a text in a `VARIANT` box and a type test computed in process.
+  or an array's element, one in a condition over a `VARIANT` array's element, held to the failure it raises, a text and a
+  number in a `VARIANT` box, a `RETURNING ANY` wherever it is read, a `COALESCE`'s arm over a rendering, a decimal at its
+  scale and a type test computed in process.
 
 ---
 
