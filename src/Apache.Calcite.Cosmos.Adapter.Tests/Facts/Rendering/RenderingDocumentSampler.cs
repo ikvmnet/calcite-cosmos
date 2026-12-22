@@ -88,6 +88,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
+        /// Each two places' values set together beside the others at their first, as <see cref="Apart"/> sets one: a
+        /// conjunct whose condition reads one place and whose arm reads another may keep a row only where both are set, which
+        /// source A's mixing past its cap draws only by chance. For each two paths in <see cref="Sample"/>'s order, and each
+        /// value it draws at each, the document holding those values at those paths and every other path at the first value
+        /// its import admits; one an import does not admit, or one already yielded, is left out.
+        /// </summary>
+        public static IEnumerable<J.Obj> Pairs(RenderingMemo.Claimed claim)
+        {
+            var (paths, values) = Drawn(claim);
+            if (paths.Count == 0 || values.Any(v => v.Count == 0))
+                yield break;
+
+            var seen = new HashSet<string>();
+            for (var i = 0; i < paths.Count; i++)
+                for (var k = i + 1; k < paths.Count; k++)
+                    foreach (var first in values[i])
+                        foreach (var second in values[k])
+                        {
+                            var document = Document(paths, [.. values.Select((v, m) => m == i ? first : m == k ? second : v[0])]);
+                            if (paths.All(p => PathCellTests.Admitted((p, claim.Imports[p].Values, claim.Imports[p].Chars), CosmosEval.At(document, p))) && seen.Add(Documents.Json(document)))
+                                yield return document;
+                        }
+        }
+
+        /// <summary>
         /// The paths a claim imported, shortest first, and the values source A draws at each that its import admits: those
         /// the import names, the literals the claim compares with and their neighbours, and every kind (<see cref="Values"/>).
         /// </summary>

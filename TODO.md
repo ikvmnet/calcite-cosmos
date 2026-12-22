@@ -4723,13 +4723,6 @@ across documents* and *A join of a container to itself* is the record.
   computes over the conversion. A cast of the text to a number could be spelled under a guard that the path holds a
   number, as the translator's guarded comparisons are; until then such a place is opaque, and the rendering graph keeps
   its presence weakening.
-- **The in-process judge of a pushed weakening draws no document over a path read only inside an opaque term** — *small,
-  soundness of the tests.* `RenderingRexBuilderTests.Pushed` draws documents over the form's paths and the conjunct's
-  places, and none over a path read only inside an opaque term. The partitions corpus's 2410 reads its price only inside
-  one since a computed place over a cast is spelled by none, and a plant dropping `IS_DEFINED(price)` from its form is
-  caught by neither evaluator: `IrEval` tosses a coin, and Calcite in process sees no document varying the price alone.
-  Widening the documents Calcite judges to the weakening's own claim, which `IrEval` already judges, or to every path
-  the conjunct reads would catch it.
 - **The cast to `BIGINT` is read exactly beside literals its coarse answer is too narrow for** — *small, soundness;
   older than the evaluators' modes.* `Calcite.TheFactsGraphReadsTheseReadingsExactly` names a cast of the accessor to an
   integer type beside a number, which holds only where the coarse answer on a cell's state holds every truth the cell
@@ -5357,18 +5350,24 @@ across documents* and *A join of a container to itself* is the record.
 - **The in-process judge of an opaque weakening fills typed fields alone** — *done at h15.* `CalciteInProcess` fills a
   field read as text or JSON, a view's column among them, as the reader renders it, so line 1c judges those conjuncts
   too: none is left out at the pull request's size.
-- **Past source A's cap no judge draws two or more places set together beside the others absent but by chance, and lines
-  1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
-  places where there are no more than its cap, and otherwise the *i*-th value of each place beside the *i*-th of every
-  other, then draws at random. Line 13 adds each value set alone beside the others at their first
-  (`RenderingDocumentSampler.Apart`); lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart. So a
-  weakening can pass that drops a row Calcite keeps: at the gate's size, weakenings planted with `G13`'s dropped
-  disjunct pass line 13 though a wider draw (512 of source A's documents, each value apart and each pair of places)
-  finds such a row, partition 147's `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}` and 267's
-  `{"metadata":true,"price":"30"}`. Nor does line 13's in-process claim set a binding field a conjunct reads only
-  through an opaque term (`c.id` in partition 416), so such a conjunct is judged in process on no document, and one
-  reaching line 13's witness fails. Drawing two or three places set together, or apart in lines 1, 2 and 1c, multiplies
-  their documents, which wants measuring.
+- **Past source A's cap no judge draws three or more places set together beside the others absent but by chance, only
+  Calcite in process two, and lines 1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of
+  the values it draws for a bundle's places where there are no more than its cap, and otherwise the *i*-th value of each
+  place beside the *i*-th of every other, then draws at random. Line 13 adds each value set alone beside the others at
+  their first (`RenderingDocumentSampler.Apart`), and, for Calcite in process over the weakening's own documents alone,
+  each two places' values set together (`RenderingDocumentSampler.Pairs`), which catches a plant writing `IS_DEFINED` as
+  `IS_STRING` over partitions 1627's first statement on `{"name":"S","price":true}`, a document no mixed draw holds. A
+  pass over those pairs costs about a second or two a weakening that reaches the witness and has none, 6,211 documents
+  over 1627's three places. Lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart, and `IrEval` and
+  the documents drawn for the form sent no two places together. So a weakening can pass that drops a row Calcite keeps:
+  at the gate's size, weakenings planted with `G13`'s dropped disjunct passed line 13 though a wider draw (512 of source
+  A's documents, each value apart and each pair of places) finds such a row, partition 147's
+  `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}`, three places set, and 267's
+  `{"metadata":true,"price":"30"}`, two; whether line 13's pairs now catch 267's was not measured. Line 13's own
+  documents set a binding field a conjunct reads only through an opaque term (`c.id` in partition 416), but those drawn
+  for the form sent, whose kept rows count, do not, so such a conjunct keeps no row on a counted document, and one
+  reaching line 13's witness fails. Drawing three places set together, or two in the other judges, or apart in lines 1,
+  2 and 1c, multiplies their documents further, which wants measuring.
 - **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
   `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
   first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,

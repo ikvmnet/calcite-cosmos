@@ -10628,9 +10628,14 @@ imports it: each place the question reads, a path read only inside a call among 
 characters, each as the weakening's bundle held it. Over the paths alone, with no computed place's characters, S proves
 nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S leaves the
 implication unproven, documents judge it: source A's, drawn from the weakening's bundle and for the form sent
-(`DrawnFor`), mixed and each value set alone beside the others at their first. IrEval judges each where it models every
-reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those drawn from the
-weakening's bundle for witnesses alone, so that they can fail a weakening and pass none. A document counts only where
+(`DrawnFor`), mixed and each value set alone beside the others at their first. The bundle's are drawn over every path
+its conjunct reads, each path an opaque term of it was read as reading among them, as the printer reads them, a path
+the bundle imports nothing of, one read only inside an opaque term, taken as anything. IrEval judges each where it
+models every reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those
+drawn from the weakening's bundle for witnesses alone, so that they can fail a weakening and pass none, and beside them
+the bundle's values two places at a time, set together beside the others at their first: a `CASE` whose condition
+reads one place and whose arm reads another may keep a row only where both are set, which mixing draws past its cap
+only by chance. A document counts only where
 every target the set serves answers the form, its computed places read as the service evaluates them, but a row Calcite
 keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails the
 weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no other;

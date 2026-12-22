@@ -575,14 +575,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Every weakening S gives a residual over the pull request's inputs, or each of those given, built over its
         /// conjunct's own accessors and held to the round trip under its set, at the import of the bundle it was read from, a
         /// string's characters as <see cref="Ordered"/> keeps them, and printed as the filter beneath prints it (line 13,
-        /// h15). Where S leaves the implication of what is sent unproven, documents judge it: source A's over that bundle,
-        /// mixed and each value apart, and those drawn for what is sent (<see cref="DrawnFor"/>), each by IrEval wherever it
-        /// models every reading and by Calcite in process wherever the conjunct compiles alone (<see cref="InProcess"/>): a
-        /// witness of either fails it, and so does no document keeping a row its conjunct keeps, in process and drawn for what
-        /// is sent where the conjunct holds an opaque term. One holding a test of a path written over a field or a call,
-        /// read back as that node's test, which S declines beneath, is counted apart: production does not push it; and one read
-        /// back over a reading of an element the readings of an index do not name as of a path, which S declines beneath
-        /// (h15b).
+        /// h15). Where S leaves the implication of what is sent unproven, documents judge it: source A's over that bundle
+        /// widened to every path the conjunct reads (<see cref="Importing"/>), mixed and each value apart, and those drawn for
+        /// what is sent (<see cref="DrawnFor"/>), each by IrEval wherever it models every reading and by Calcite in process
+        /// wherever the conjunct compiles alone (<see cref="InProcess"/>), which also judges that bundle's values two places
+        /// at a time (<see cref="RenderingDocumentSampler.Pairs"/>): a witness of either fails it, and so does no document
+        /// keeping a row its conjunct keeps, in process and drawn for what is sent where the conjunct holds an opaque term.
+        /// One holding a test of a path written over a field or a call, read back as that node's test, which S declines
+        /// beneath, is counted apart: production does not push it; and one read back over a reading of an element the
+        /// readings of an index do not name as of a path, which S declines beneath (h15b).
         /// </summary>
         internal static (int Weakenings, int Exact, int Guarded, int Own, int Cased, List<string> Declined, List<string> Fields, List<string> Elements, List<string> Problems) Pushed(Func<Builder, Builder>? plant = null,
             bool first = false, IReadOnlyList<RenderingGenerateRun.Weakened>? source = null)
@@ -630,7 +631,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 // keeps no row of says nothing of the form; for a conjunct holding an opaque term, kept in process on a document
                 // drawn for the form, since IrEval answers one only where the opaque term does not decide, a coin otherwise, so
                 // its documents say nothing of the rows that term keeps. Calcite in process judges the weakening's own documents
-                // for witnesses alone, their kept rows not counted, so that they can fail a weakening and pass none.
+                // for witnesses alone, their kept rows not counted, so that they can fail a weakening and pass none: drawn over
+                // every path the conjunct reads, each path an opaque term of it was read as reading among them, as the printer
+                // reads them, since the bundle imports nothing of a path read only inside one; and, past the mixed and those
+                // apart, each two places' values set together, since a CASE whose condition reads one place and whose arm reads
+                // another may keep a row only where both are set.
                 string? Witness(ServiceForm sent, SqlPredicate read)
                 {
                     if (w.Claim is null)
@@ -639,7 +644,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     var places = conjunct.Computed.Concat(read.Computed).Where(c => c.Spelled is not null).DistinctBy(c => c.Spelled, StringComparer.Ordinal)
                         .ToDictionary(c => c.Spelled!, StringComparer.Ordinal);
                     var drawn = DrawnFor(w, sent, statement.Conjuncts[w.Conjunct], [.. conjunct.Places.Concat(read.Places).Select(SqlValue.Spell).Distinct()]).ToList();
-                    var claimed = RenderingDocumentSampler.Sample(w.Claim).Concat(RenderingDocumentSampler.Apart(w.Claim)).ToList();
+                    var inside = conjunct.Subterms.OfType<SqlPredicate.Opaque>().SelectMany(o => statement.Statement.Opaques.TryGetValue(o.Id, out var value) ? value.PathsRead : []);
+                    var own = Importing(w.Claim, conjunct.Places.Concat(read.Places).Concat(inside).Select(SqlValue.Spell).Distinct());
+                    var claimed = RenderingDocumentSampler.Sample(own).Concat(RenderingDocumentSampler.Apart(own)).ToList();
                     var (tally, world, kept) = (new RenderingSoundnessTests.Tally(), new World(0), 0);
                     foreach (var document in claimed.Concat(drawn).DistinctBy(Documents.Json))
                         if (RenderingSoundnessTests.Tally.Calcite(conjunct, document, world) is var calcite
@@ -647,7 +654,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                             kept++;
 
                     var opaque = conjunct.Subterms.Any(t => t is SqlPredicate.Opaque);
-                    var inProcess = InProcess(w.Set, sent, statement.Conjuncts[w.Conjunct], statement.BindingForCheck.Fields, statement.BindingForCheck.Readings, places, drawn, claimed);
+                    var inProcess = InProcess(w.Set, sent, statement.Conjuncts[w.Conjunct], statement.BindingForCheck.Fields, statement.BindingForCheck.Readings, places, drawn,
+                        claimed.Concat(RenderingDocumentSampler.Pairs(own)));
                     var found = new[] { tally.Witnesses.FirstOrDefault() is { } byIrEval ? "IrEval: " + byIrEval : null, inProcess.Witness }.OfType<string>().ToList();
                     return found.Count > 0 ? string.Join("; ", found)
                         : inProcess.Compiled == false && opaque ? "a field with no path, or a conjunct Calcite cannot compile alone"
@@ -752,12 +760,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// <summary>A weakening's claim, each path given that its bundle imported nothing of imported as anything, beside the literals its conjunct compares with.</summary>
         static RenderingMemo.Claimed Widened(RenderingGenerateRun.Weakened w, ServiceForm sent, RexNode conjunct, IEnumerable<string> widen)
         {
-            var imports = w.Claim!.Imports.ToDictionary(i => i.Key, i => i.Value);
+            var beside = CalciteInProcess.Literals(conjunct).Distinct().Select(l => ServiceForm.CompareOf(CosmosServiceTest.Equal, sent.Paths.First(), l)).ToList();
+            return Importing(w.Claim!, widen) with { Form = beside.Count == 0 ? sent : ServiceForm.JunctionOf(CosmosServiceTest.And, [sent, .. beside]) };
+        }
+
+        /// <summary>
+        /// A claim with each path given that its bundle imported nothing of imported as anything. A path it imported keeps its
+        /// import, which may be narrower: <c>id</c> holds a string in every document, so a document holding another kind
+        /// there is no row of the container, and a witness on it would fail a weakening no row fails.
+        /// </summary>
+        static RenderingMemo.Claimed Importing(RenderingMemo.Claimed claim, IEnumerable<string> widen)
+        {
+            var imports = claim.Imports.ToDictionary(i => i.Key, i => i.Value);
             foreach (var path in widen.Where(p => imports.ContainsKey(p) == false))
                 imports[path] = new RenderingMemo.Imported(PathValues.Anything, JsonValues.AllBands);
 
-            var beside = CalciteInProcess.Literals(conjunct).Distinct().Select(l => ServiceForm.CompareOf(CosmosServiceTest.Equal, sent.Paths.First(), l)).ToList();
-            return w.Claim with { Imports = imports, Form = beside.Count == 0 ? sent : ServiceForm.JunctionOf(CosmosServiceTest.And, [sent, .. beside]) };
+            return claim with { Imports = imports };
         }
 
         /// <summary>
@@ -794,7 +812,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// its conjunct, partitions 2410's, 2411's, 2419's, 2419r's and 2420's comparison of <c>id || '!'</c>, is held <c>Equal</c> to
         /// the reading of its Rex over the import the filter beneath's oracle asks it over, the place's characters among it,
         /// and is printed and read back as itself; and no weakening of the nine is a problem. Asked over the paths alone, with
-        /// no computed place, S proves nothing exact of the four, though the filter beneath proves each exact and sends it.
+        /// no computed place, S proves nothing exact of the five, though the filter beneath proves each exact and sends it.
         /// </summary>
         [Fact]
         public void EveryWeakeningOverAComputedPlaceRoundTripsAsTheFilterBeneathAdmitsIt()
@@ -813,7 +831,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 TestContext.Current.TestOutputHelper?.WriteLine(problem);
 
             all.Problems.Should().BeEmpty();
-            computed.Count.Should().BeGreaterThanOrEqualTo(4, "2410, 2411, 2419 and 2420 each weaken to a comparison of the concatenation under Production");
+            computed.Count.Should().BeGreaterThanOrEqualTo(5, "2410, 2411, 2419, 2419r and 2420 each weaken to a comparison of the concatenation under Production");
             (over.Exact, over.Problems.Count).Should().Be((computed.Count, 0), "each is proven exact over the filter beneath's import and printed as itself");
         }
 
@@ -1044,12 +1062,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// Calcite in process judges the documents drawn for the weakening itself, for witnesses: a builder writing each
-        /// <c>IS_DEFINED</c> standing positive as <c>IS_STRING</c> drops a row Calcite keeps on one of them, mixed, where no
-        /// document drawn for the form sent shows one, over the first statements of partitions 1627 under <c>Emulator</c>,
-        /// <c>{"category":"S%\uFFFD","name":"S%\uE000","price":120.00000000000000480}</c>, its price a number, and 2527 under
-        /// <c>Production</c>, <c>{"category":false,"label":null,"name":true}</c>, its name a boolean and its label null. Each
-        /// conjunct holds an opaque term, which IrEval answers only where it does not decide. Unplanted, no weakening of the
-        /// two statements is a problem.
+        /// <c>IS_DEFINED</c> standing positive as <c>IS_STRING</c> drops a row Calcite keeps on one of them, where no
+        /// document drawn for the form sent shows one, over the first statements of partitions 1627 and 2527 under either
+        /// set. Under <c>Emulator</c> 1627's is <c>{"name":"S","price":true}</c>, two places set together: its name takes
+        /// the <c>CASE</c>'s condition, under which Calcite keeps a row whose price is a boolean, and the form's
+        /// <c>IS_STRING</c> drops it; no document mixed or set apart holds such a name beside such a price. Under
+        /// <c>Production</c> 2527's is <c>{"category":false,"label":null,"name":true}</c>, mixed, its name a boolean and its
+        /// label null. Each conjunct holds an opaque term, which IrEval answers only where it does not decide. Unplanted, no
+        /// weakening of the two statements is a problem.
         /// </summary>
         [Fact]
         public void CalciteInProcessJudgesTheWeakeningsOwnDocuments()
@@ -1061,10 +1081,37 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             weakenings.Where(w => w.Statement == 0).Should().NotBeEmpty().And.OnlyContain(w => w.Source!.Statement.Conjuncts[w.Conjunct].Subterms.Any(t => t is SqlPredicate.Opaque));
             planted.Problems.Should().Contain(p => p.StartsWith("Emulator partitions 1627/0/0 ", StringComparison.Ordinal)
-                && p.Contains("Calcite keeps {\"category\":\"S%\\uFFFD\",\"name\":\"S%\\uE000\",\"price\":120.00000000000000480} in process, Emulator False", StringComparison.Ordinal))
+                && p.Contains("Calcite keeps {\"name\":\"S\",\"price\":true} in process, Emulator False", StringComparison.Ordinal))
                 .And.Contain(p => p.StartsWith("Production partitions 2527/0/0 ", StringComparison.Ordinal)
                 && p.Contains("Calcite keeps {\"category\":false,\"label\":null,\"name\":true} in process, Azure False", StringComparison.Ordinal));
+            foreach (var set in RenderingGenerateRun.AssertedSets)
+                foreach (var name in new[] { "1627", "2527" })
+                    planted.Problems.Should().Contain(p => p.StartsWith($"{set} partitions {name}/0/0 ", StringComparison.Ordinal) && p.Contains(" in process, ", StringComparison.Ordinal),
+                        $"Calcite in process catches {name}'s first statement under {set}");
             unplanted.Problems.Should().BeEmpty();
+        }
+
+        /// <summary>
+        /// Calcite in process judges the weakening's own documents over a path its conjunct reads only inside an opaque term:
+        /// partitions 2410 reads its price only inside one, a computed place over a cast being spelled by none, so its bundle
+        /// imports no price. Under <c>Production</c>, whose weakening tests the concatenation <c>id || '!'</c> where
+        /// <c>Emulator</c>'s tests the presence of <c>id</c>, which every document holds, a builder dropping
+        /// <c>IS_DEFINED(price)</c> from the weakening drops <c>{"id":"","price":"30"}</c>, its price set alone, which
+        /// Calcite keeps in process, and is caught on it; IrEval answers it only where the opaque term does not decide.
+        /// </summary>
+        [Fact]
+        public void APathReadOnlyInsideAnOpaqueTermIsDrawnForTheWeakeningsOwnDocuments()
+        {
+            var price = SqlValue.Spell(JsonDocumentPath.Root.Property("price"));
+            var weakenings = GateStatements().Where(w => w.Set == RenderingSet.Production && w.Name == "2410").ToList();
+            var dropped = Pushed(build => form => build(DroppedOver(form, price)), source: weakenings);
+            foreach (var problem in dropped.Problems)
+                TestContext.Current.TestOutputHelper?.WriteLine(problem);
+
+            weakenings.Should().NotBeEmpty().And.OnlyContain(w => w.Mine!.Paths.Contains(price) && w.Claim!.Imports.ContainsKey(price) == false
+                && w.Source!.Statement.Conjuncts[w.Conjunct].Places.Select(SqlValue.Spell).Contains(price) == false, "its price is read only inside an opaque term");
+            dropped.Problems.Should().Contain(p => p.StartsWith("Production partitions 2410/0/0 ", StringComparison.Ordinal)
+                && p.Contains("Calcite keeps {\"id\":\"\",\"price\":\"30\"} in process, Azure False", StringComparison.Ordinal));
         }
 
         /// <summary>
