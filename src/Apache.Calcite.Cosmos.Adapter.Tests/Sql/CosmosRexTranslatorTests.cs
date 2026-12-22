@@ -987,8 +987,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite, and <c>c.tags != c.more</c> dropped the
         /// document. Under the emulator the box hid the array from the comparison refused there, and over
         /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c> boxed as two <c>BIGINT ARRAY</c>s the emulator
-        /// dropped it too. So a <c>&lt;&gt;</c> of a boxed array, and the <c>NOT IN</c> Calcite plans as two, are refused
-        /// under every target, in a condition and in a value.
+        /// dropped it too. So a <c>&lt;&gt;</c> of a boxed array, and the <c>NOT IN</c> Calcite plans as two of them, are
+        /// refused under every target, in a condition and in a value. So is a <c>&lt;&gt;</c> with the array's box on one
+        /// side alone, on the right and on the left, beside the box of a plain <c>JSON_QUERY</c> or of a number: a refusal
+        /// that asked one side alone passed every row with a box on both.
         /// </remarks>
         [Fact]
         public void AComparisonOfAnArrayInAVariantBoxIsComputedInProcess()
@@ -1003,14 +1005,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                         _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
                         _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL))));
 
+            var fragment = _rex.makeCast(
+                _types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true),
+                _rex.makeCall(SqlStdOperatorTable.JSON_QUERY,
+                    Ref(2, SqlTypeName.VARCHAR), Str("$.more"),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+            RexNode[] otherBoxes = [fragment, VariantCast(Num(1))];
+
             foreach (var element in new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT })
             {
                 var tags = Boxed(element, "$.tags");
                 var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.more"));
                 var notIn = Call(SqlStdOperatorTable.AND, unequal, Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.o")));
+                var oneSided = otherBoxes.SelectMany(other => new[] { Call(SqlStdOperatorTable.NOT_EQUALS, other, tags), Call(SqlStdOperatorTable.NOT_EQUALS, tags, other) });
 
                 foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
-                    foreach (var condition in new[] { unequal, notIn })
+                    foreach (var condition in new[] { unequal, notIn }.Concat(oneSided))
                     {
                         var act = () => For(target).Translate(condition);
                         act.Should().Throw<CosmosTranslationException>($"{condition} under {target}").WithMessage("*in a VARIANT box is computed in process*");

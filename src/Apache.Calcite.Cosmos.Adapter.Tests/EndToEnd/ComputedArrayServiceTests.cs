@@ -106,6 +106,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) NOT IN (CAST({MORE} AS VARIANT), CAST({TAGS} AS VARIANT))",
         ];
 
+        /// <summary>The comparisons of the first array's <c>VARIANT</c> box with the box of a plain <c>JSON_QUERY</c> or of a number, on the right and on the left, written as the statements above are.</summary>
+        static readonly string[] OneSidedBoxings =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.more') AS VARIANT) <> CAST({TAGS} AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST({TAGS} AS VARIANT) <> CAST(JSON_QUERY(c.{D}, '$.more') AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(1 AS VARIANT) <> CAST({TAGS} AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST({TAGS} AS VARIANT) <> CAST(1 AS VARIANT)",
+        ];
+
         /// <summary>The comparisons of the two arrays, written as the statements above are.</summary>
         static readonly string[] Comparisons =
         [
@@ -208,6 +217,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             Disagreements("BIGINT", Boxings, sent, _service.Placed, target).Should().BeEmpty();
             sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"=\s*\(?(IS_ARRAY\()?c\.(more|tags)") == false, "the comparison is computed in process");
+        }
+
+        /// <summary>
+        /// A comparison of an array's <c>VARIANT</c> box with the box of a plain <c>JSON_QUERY</c> or of a number, the
+        /// array's box on the right and on the left, in a condition, over each document alone, answers through a connection
+        /// under either target the rows Calcite's own plan answers over the same document's text, or raises as it does, and
+        /// is not sent: with the array's box on one side alone, a refusal that asked the other side alone raised over the
+        /// plain <c>JSON_QUERY</c>'s comparison where Calcite answers, and sent the number's.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure, "INTEGER")]
+        [InlineData(CosmosServiceTarget.Emulator, "INTEGER")]
+        [InlineData(CosmosServiceTarget.Azure, "VARCHAR")]
+        [InlineData(CosmosServiceTarget.Emulator, "VARCHAR")]
+        public void AnArrayInABoxBesideABoxOfAnotherKindComparedAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target, string element)
+        {
+            var sent = new List<string>();
+
+            Disagreements(element, OneSidedBoxings, sent, _service.Placed, target).Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains("!=", StringComparison.Ordinal) == false, "the comparison is computed in process");
         }
 
         /// <summary>
