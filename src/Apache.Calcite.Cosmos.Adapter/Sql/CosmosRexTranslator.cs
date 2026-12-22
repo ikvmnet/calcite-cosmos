@@ -424,10 +424,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// The emulator keeps an integer written in [2^63, 2^64) as written, and a path's array prints it so.
         /// <c>ARRAY_CONCAT</c> and <c>SETUNION</c> print it as its double, and <c>SETUNION</c> and a comparison of two
         /// arrays compare it as its double, so 2^63 and 2^63 + 1 are one element
-        /// (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the
-        /// document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays the service
-        /// returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the
-        /// operator's identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
+        /// (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the document, where it is a
+        /// <c>BigInteger</c>, so each is computed in process there, over the arrays the service returns as stored.
+        /// Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the operator's
+        /// identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
         /// [2^63, 2^64). <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are computed in process under every set
         /// (<see cref="CosmosFunctionSpellings.DirectFunctions"/>).
         /// </para>
