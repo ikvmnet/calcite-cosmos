@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -151,7 +149,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             parted.Should().Contain(p => p.Contains("9007199254740993.0")).And.Contain(p => p.Contains("bike"));
         }
 
-        /// <summary>A database of its own, named by the framework, holding one container whose documents each test writes under a partition of its own.</summary>
+        /// <summary>A database of its own, holding one container whose documents each test writes under a partition of its own.</summary>
         public class Fixture : IAsyncLifetime
         {
 
@@ -162,7 +160,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             public Fixture() : this("eval") { }
 
-            protected Fixture(string name) => (_database, _charges) = ($"calcite_cosmos_{name}_" + Regex.Replace(RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_"), new(name));
+            protected Fixture(string name) => (_database, _charges) = (CosmosEmulator.DatabaseName(name), new(name));
 
             public Container? Container { get; protected set; }
 
