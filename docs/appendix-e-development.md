@@ -2,12 +2,12 @@
 
 ## E.1 Running the emulator
 
-The Linux Cosmos DB emulator runs in Docker. The test suite and CI run one release of it, EN20261123,
+The Linux Cosmos DB emulator runs in Docker. The test suite and CI run one release of it, EN20261202,
 pinned by digest in the test project's `Infrastructure/CosmosEmulator.cs` (`Image`), which CI's workflow
 reads:
 
 ```sh
-docker run -d --name cosmos-emu -p 8081:8081 mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:c274ac17c19a5f74dbadbc99f259bc49a8640a03f6789f54d7f76cbfc33ff6b6
+docker run -d --name cosmos-emu -p 8081:8081 mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:84c17aaea89478e4bad9a6136ef3980952c4e19d482d82306c8d756127082c37
 ```
 
 The tag `vnext-preview` in place of the digest runs Microsoft's newest release, which may answer otherwise
@@ -20,7 +20,9 @@ Connect to `http://localhost:8081/` with the emulator's well-known key, `"connec
 An emulator that has run for hours can start answering with a 500 from the Postgres beneath it where it
 used to answer otherwise (E.2). One that answered every repeated insert so kept doing it after a restart,
 and answered 409 once it was made afresh from its image: `docker rm -f cosmos-emu`, then the command
-above.
+above. Such an emulator also keeps what it is asked to delete. The test suite seeds an emulator under
+names fresh to each run (E.5), so a run there meets no document an earlier one left, but each run leaves
+its databases there, as a run killed part-way does on any emulator; remaking the container clears them.
 
 ## E.2 How the emulator differs from Azure
 
@@ -32,13 +34,12 @@ statements Azure rejects and to reject features Azure implements:
 | `ORDER BY t` over `JOIN t IN c.tags` | accepted | rejected (400) |
 | full text functions and `ORDER BY RANK` | rejected | accepted |
 | full text policies and indexes | accepted on create, then reported absent | kept |
-| composite indexes | discarded on create | kept |
 | multi-key `ORDER BY` without a composite index, a key repeated included | accepted | rejected (400) |
 | `ORDER BY` over a path the indexing policy excludes, `_etag` included | accepted | rejected (400) |
 | `ORDER BY` over a computed property no included path names | computed properties dropped on create | rejected (400) |
 | `ORDER BY RANK … ASC` or `DESC` | rejected | rejected — no direction is taken |
 | two string constants compared, `'\uE000' < '\uD83D\uDE00'` | by code point | by UTF-16 code unit |
-| an integer written in [2^63, 2^64) | kept as written, and printed projected as its double: 2^63 as `9223372036854775800` on EN20260907, and on EN20261019 and EN20261123 as Azure prints it | stored as a double, printed one way: `9.223372036854776E+18` |
+| an integer written in [2^63, 2^64) | kept as written, and printed projected as its double: 2^63 as `9223372036854775800` on EN20260907, and from EN20261019 as Azure prints it | stored as a double, printed one way: `9.223372036854776E+18` |
 | a document holding bytes that are not UTF-8 | rejected (403, or 400) | stored and returned as written |
 | a lone surrogate written as a JSON escape | rejected (403, or 400) | stored as U+FFFD |
 | `SUBSTRING`, `LEFT`, `RIGHT` and `INDEX_OF` over a character beyond U+FFFF | count code points | count UTF-16 units, as Calcite does, and send half of a split pair as U+FFFD |
@@ -90,6 +91,12 @@ on one.
 
 To use an emulator you started — which is what CI does — start it before the run and the suite finds
 it.
+
+Most classes that seed an emulator do so in a database named for the target framework and the run,
+which they delete as they end, so a run there meets no document an earlier one left, on an emulator that
+kept what it was asked to delete (E.1) too. On an account the name is the framework's alone, which a run
+killed part-way leaves for the next to reuse. The rest seed a container they are given, or a database of
+one name, and upsert what they seed or tag it with their run.
 
 To run the same suite against a **real account**, set:
 
@@ -181,10 +188,10 @@ Apache.Calcite.Cosmos.Adapter.Tests.exe \
 
 - **By default it draws 200 items**, about two minutes against the emulator.
 - **With `COSMOS_ORDER_GATE=1`, 1,000**, about six; the default is their prefix, as above.
-- **`COSMOS_MEASUREMENT_LOG`** receives each container's printing of that integer and every smallest
-  failing statement with its family and what it sent, and **`COSMOS_ORDER_TRACE`** names a file that
-  receives one line per statement — container, form, what was pushed, the verdict and the family — for
-  comparing two commits.
+- **`COSMOS_MEASUREMENT_LOG`** receives each container's printing of an integer written in [2^63, 2^64)
+  and every smallest failing statement with its family and what it sent, and **`COSMOS_ORDER_TRACE`**
+  names a file that receives one line per statement — container, form, what was pushed, the verdict and
+  the family — for comparing two commits.
 
 Under the emulator, which stores U+0000 and U+FDD0 in another spelling (the table above), the class
 also plants documents holding both, in values, an `id`, a partition key and a member's name:
@@ -192,9 +199,7 @@ also plants documents holding both, in values, an `id`, a partition key and a me
 **`EveryPlantedPredicatePartitionsTheRows`** partitions the generated predicates over them, the
 yardstick asks its orders over them too, and **`APlantedWriteStopsAtAnIdItCannotAddress`** holds a write
 reaching such an `id` to raising. The floors are read per target, an Emulator floor lower by exactly the
-pushes the emulator's spelling refuses, each named in `TODO.md`. On an emulator the database is named
-per run and deleted at its end, so two runs on one emulator never share it; on an account it is one
-name, which a run killed part-way leaves for the next to reuse.
+pushes the emulator's spelling refuses, each named in `TODO.md`.
 
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,

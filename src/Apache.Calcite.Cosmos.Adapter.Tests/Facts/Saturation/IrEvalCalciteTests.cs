@@ -350,7 +350,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 Of(Of(new J.Num(1m))), Of(new J.Str("1"), new J.Num(30m)), new J.Obj(new(StringComparer.Ordinal) { ["x"] = new J.Str("1") }), Of(), new J.Null(), null, new J.Str("ab"), new J.Num(30m),
             ];
 
-            using var connection = MaterialisedTable.Open();
+            // The evaluator models the correlate over an uncollect of the element alone, the form the binding binds, which
+            // Calcite's decorrelation merges into another: so the connection skips that decorrelation, and the plan is checked
+            // to be that form.
+            using var connection = MaterialisedTable.Open(decorrelate: false);
+            var plan = MaterialisedTable.Explain(connection, $"SELECT \"u\".\"t\" FROM \"{MaterialisedTable.Of(["{}"]).AddTo(connection)}\" AS \"x\", UNNEST(JSON_QUERY(\"x\".\"d\", '$.a' RETURNING VARCHAR ARRAY)) AS \"u\"(\"t\")");
+            Assert.True(plan.Contains("ClrCursorCorrelate", StringComparison.Ordinal) && plan.Contains("ClrCursorUncollect", StringComparison.Ordinal) && plan.Contains("passthrough", StringComparison.Ordinal) == false, "the traversal is the correlate's: " + plan);
             var world = new World(0);
             var failures = new List<string>();
             foreach (var array in arrays)

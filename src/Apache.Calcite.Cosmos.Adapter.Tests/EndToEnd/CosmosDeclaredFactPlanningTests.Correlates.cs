@@ -248,7 +248,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// More of <see cref="BesideACorrelate"/>: a <c>WHERE</c> over a lateral whose side groups another traversal by
-        /// grouping sets, by keys beside a <c>ROLLUP</c> or a <c>CUBE</c>, or by one grouping set.
+        /// grouping sets, by keys beside a <c>ROLLUP</c> or a <c>CUBE</c>, or by one grouping set; or ranks it by a window,
+        /// joins it or samples it (wr, wr2, wj2, wm6), the same with a condition on the element alone beside the traversal
+        /// (wrn, wr2n, wj2n, wm6n).
         /// </summary>
         static string BesideAGrouping(string name, string t)
         {
@@ -276,6 +278,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var gl1 = S($"""c."id", l.t, {k} AS k""", $"{t} AS c CROSS JOIN LATERAL {body}", $"""GROUPING SETS ((c."id", l.t), (c."id", l.t, {k}))""");
             var onk = """CROSS JOIN LATERAL (SELECT x.t AS t2 FROM (VALUES (1)) AS w(x0) WHERE x.k = 'A') AS l""";
             var ork2 = "x.k = 'A' AND (x.k = 'B' OR CAST(x.t AS INTEGER) = 1)";
+            var kept = "u.t IS NOT NULL";
             return name switch
             {
                 "gs1" => Q(gs1, ork),
@@ -302,6 +305,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 "wr2" => $"""SELECT x."id", x.t, l.t2, x.rn FROM (SELECT c."id", u.t, ROW_NUMBER() OVER (PARTITION BY c."id" ORDER BY u.t) AS rn FROM {t} AS c, {tags}) AS x {some} WHERE {ork}""",
                 "wj2" => $"""SELECT x."id", x.t, l.t2 FROM (SELECT c."id", u.t FROM {t} AS c CROSS JOIN {tags} JOIN {t} AS d ON d."id" = c."id") AS x {some} WHERE {ork}""",
                 "wm6" => $"""SELECT x."id", x.t, l.t2 FROM (SELECT y."id", y.t FROM (SELECT c."id", u.t FROM {t} AS c, {tags}) AS y TABLESAMPLE BERNOULLI(50) REPEATABLE(7)) AS x {some} WHERE {ork}""",
+                "wrn" => $"""SELECT x."id", x.t, l.t2, x.rn FROM (SELECT c."id", u.t, ROW_NUMBER() OVER (PARTITION BY c."id", u.t ORDER BY u.t) AS rn FROM {t} AS c, {tags} WHERE {kept}) AS x {some} WHERE {ork}""",
+                "wr2n" => $"""SELECT x."id", x.t, l.t2, x.rn FROM (SELECT c."id", u.t, ROW_NUMBER() OVER (PARTITION BY c."id" ORDER BY u.t) AS rn FROM {t} AS c, {tags} WHERE {kept}) AS x {some} WHERE {ork}""",
+                "wj2n" => $"""SELECT x."id", x.t, l.t2 FROM (SELECT c."id", u.t FROM {t} AS c CROSS JOIN {tags} JOIN {t} AS d ON d."id" = c."id" WHERE {kept}) AS x {some} WHERE {ork}""",
+                "wm6n" => $"""SELECT x."id", x.t, l.t2 FROM (SELECT y."id", y.t FROM (SELECT c."id", u.t FROM {t} AS c, {tags} WHERE {kept}) AS y TABLESAMPLE BERNOULLI(50) REPEATABLE(7)) AS x {some} WHERE {ork}""",
                 _ => BesideTwoCorrelates(name, t),
             };
         }
@@ -398,6 +405,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 "r3a" => $"""SELECT c."id", u.t FROM {t} AS c JOIN {t} AS d ON c."id" = '9', UNNEST({Q("c", "tags")}) AS u(t) WHERE {m} = '1' AND (c."id" = '9' OR CAST(u.t AS INTEGER) > 0)""",
                 "jn1" => $"""SELECT c."id", u.t FROM {t} AS c JOIN {t} AS d ON c."id" = '9', UNNEST({Q("c", "tags")}) AS u(t) WHERE {m} = '1' AND (c."id" = '9' OR u.t = '1')""",
                 "mf1" => U($"{k} = 'A' AND NOT (u.t = 'x' OR ({k} = 'B' AND {cb} = 7))"),
+                _ => BesideAnElementAlone(name, t),
+            };
+        }
+
+        /// <summary>
+        /// More of <see cref="BesideACorrelate"/>: a <c>WHERE</c> over a traversal holding a condition on the element alone,
+        /// beside a condition on the document (ek1) or none (e1), and beside conditions on both together (rd5).
+        /// </summary>
+        static string BesideAnElementAlone(string name, string t)
+        {
+            var k = KindOf("c");
+            string U(string where) => $"""SELECT c."id", u.t FROM {t} AS c, UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS u(t) WHERE {where}""";
+            return name switch
+            {
+                "ek1" => U($"{k} = 'A' AND u.t = '1'"),
+                "e1" => U("u.t = '1'"),
+                "rd5" => U($"{k} = 'A' AND (u.t IS NULL OR u.t = '1') AND (u.t IS NOT NULL OR {k} = 'B')"),
                 _ => throw new ArgumentOutOfRangeException(nameof(name), name, "No such shape."),
             };
         }

@@ -1526,15 +1526,18 @@ rule would move a part of it into a side, the facts graph answers that nothing t
 raise on a document the declaration admits, and otherwise moves nothing in the statement; a condition holding the
 service's form moves as Calcite's rule moves it. Through a connection whose Calcite decorrelates, its own
 `FilterCorrelateRule` may move a `WHERE` before this rule reads the plan (`TODO.md`, *A filter above a correlate answers
-where one of Calcite's plans fails*, records what was measured); through the README's, those rules have moved the
-document's conjuncts before this rule reads the plan, and it asks the facts graph nothing
-(`CosmosConnectionPlanningTests.AWhereOverATraversalSendsWhatItSentAndTheCorrelateRuleAsksNothing`). The answer, and how
-many of its tests had something to ask, is kept with the planner for its root and the number of its rules, and worked
-out again where the planner replaces its root or its rules change in number; each time, each question of it is asked
-once, so the work grows with the statement's members and the sets of conjuncts reaching each, not with the paths down to
-them. Where filters merge, conjuncts carried past a filter without it merge with no filter further down: they reach what
-is beneath only once that filter has gone into its correlate, whose sides then hold its parts, and those parts merged
-with them are asked as well.
+where one of Calcite's plans fails*, records what was measured); through the README's, those rules have moved a
+`WHERE`'s conjuncts of the document before this rule reads the traversal beneath it, and it asks the facts graph nothing
+(`CosmosConnectionPlanningTests.AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing`),
+though it asks of a lateral over a pushed traversal's row as of any other
+(`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`); that decorrelation also merges some traversals
+beneath a `WHERE`, a plain one among them, leaving no correlate there to read (*An element a traversal yields is a path
+of its own*, *A traversal Calcite's decorrelation merges*). The answer, and how many of its tests had something to ask,
+is kept with the planner for its root and the number of its rules, and worked out again where the planner replaces its
+root or its rules change in number; each time, each question of it is asked once, so the work grows with the statement's
+members and the sets of conjuncts reaching each, not with the paths down to them. Where filters merge, conjuncts carried
+past a filter without it merge with no filter further down: they reach what is beneath only once that filter has gone
+into its correlate, whose sides then hold its parts, and those parts merged with them are asked as well.
 
 What a test asks is read off Calcite's own classification, simplifier, builder and metadata, compared as Calcite
 compares expressions, and the rule runs every firing of Calcite's rule to collect it. Call `calc` Calcite's
@@ -2224,7 +2227,7 @@ join emits, at the batch size it emits, and the measurement is what says the fea
 improvement rather than a scan with a large predicate bolted on.
 
 Also measured: the index metrics header carries **JSON**, not the prose the documentation shows. The
-prose is what the portal renders. The emulator's EN20261123 answers every statement that asks by the
+prose is what the portal renders. From EN20261123 the emulator answers every statement that asks by the
 header the SDK sends (`x-ms-cosmos-populateindexmetrics-V2`) with
 `{"Utilized":{"SingleIndexes":[],"CompositeIndexes":[]},"Potential":{…}}`, naming no index for any; its
 releases before answer that header with nothing.
@@ -2236,8 +2239,7 @@ container is served. So `CosmosContainerMetadata.IsSortSupported` is refusing ex
 service refuses, and the guard costs no pushdown that was ever available.
 
 This is the third case where the emulator's answer was the wrong one, and it is why it could not be
-settled until now: the emulator discards composite indexes on create, reporting none on the create
-response and none on a subsequent read, and then accepts the multi-key form regardless.
+settled until now: the emulator accepts the multi-key form without a composite index.
 
 **The document count lags, and by more than a moment.** A container read reports `documentsCount` in
 its `x-ms-resource-usage` header — on Azure only when the read asks for it, with
@@ -2253,8 +2255,8 @@ contents.
 
 **And the emulator reports none before EN20261123.** On those releases `documentsCount` is zero for every
 container — zero for `links` holding 200 documents that had been there for days. So every plan measured on
-them is planned at zero rows, unless something stops it. EN20261123 reports the count exactly and at once,
-and `documentsSize` in whole kilobytes, rounded down. So a plan there is
+them is planned at zero rows, unless something stops it. From EN20261123 it reports the count exactly and
+at once, and `documentsSize` in whole kilobytes, rounded down. So a plan there is
 made at the few rows a test container holds, and a test of a plan's shape has to hold enough of them
 (`CosmosConnectionEmptySideTests` holds Calcite's hundred).
 
@@ -2455,16 +2457,11 @@ This is also why only `id`, `_ts` and `_etag` are declared non-nullable. A parti
 declared but a document may still omit it, and typing such a column non-nullable licences the
 planner to rewrite `COUNT(x)` into `COUNT(*)` on a guarantee the data does not provide.
 
-**The emulator does not implement composite indexes at all.** A container created with one
-composite index reports zero on both the create response and a subsequent read, while excluded
-paths in the same policy survive — so the definition is silently discarded rather than rejected.
-Consistently, multi-key `ORDER BY` was accepted on containers with no composite index,
-cross-partition, with mixed directions, and even on a path explicitly excluded from the index.
+**The emulator does not enforce composite indexes.** Multi-key `ORDER BY` was accepted on
+containers with no composite index, cross-partition, with mixed directions, and even on a path
+explicitly excluded from the index.
 
-This contradicts the documented service behaviour. The composite index guard is retained on the
-strength of the documentation; **the emulator can verify neither the guard nor the metadata
-round-trip**, and both should be re-checked against a real account before the adapter is relied
-on.
+This contradicts the documented service behaviour, so **the emulator cannot verify the guard**.
 
 ---
 
@@ -2579,7 +2576,7 @@ CQL is likewise SQL-shaped, and Calcite still hand-builds it rather than routing
 | `CosmosFilter` | `CosmosFilterRule` | ✔ Only when every `RexNode` is translatable. Refused above a projection, since `WHERE` precedes `SELECT`. |
 | `CosmosProject` | `CosmosProjectRule` | ✔ Renders as an object constructor. Rebinds field ordinals to the projected paths, or clears them when any projection is computed. Declined where the subtree has already chosen its `SELECT`: a statement has one, and there is no derived table to nest a second in. |
 | `CosmosSort` | `CosmosSortRule` | ✔ Carries `OFFSET`/`LIMIT`. Blocked if aggregation present. Multi-key sorts require a matching composite index; null placement must be honourable; each key must be read as the value it orders by — a text accessor only over a declared string, a typed accessor only over a path declared its type, and never a fragment, the document or an array (*Ordering a sort key the way it reads*). |
-| `CosmosUnnest` | `CosmosUnnestRule` | ✔ From `Correlate` over `Uncollect`, **never** from `Join`. Sits above a projection and adds the element to it. A predicate over the element is emitted beside it as a `CosmosFilter`. |
+| `CosmosUnnest` | `CosmosUnnestRule` | ✔ From `Correlate` over `Uncollect`, **never** from `Join`. Sits above a projection and adds the element to it. A predicate over the element is emitted beside it as a `CosmosFilter`. A traversal Calcite's decorrelation merges into an `Uncollect` with pass-through fields is not converted, and runs in process. |
 | `CosmosAggregate` | `CosmosAggregateRule` | ✔ `COUNT(*)` always; `SUM`/`MIN`/`MAX`/`AVG` only over a non-nullable input. Blocked if a sort is present. Supersedes a path-only pruning projection. |
 
 Deliberately absent, and not to be added later without revisiting this document:
@@ -2675,7 +2672,9 @@ binding walk itself rather than from a second walk that could reach a different 
 asks of are the rule's, carried on the join (`CosmosLookupJoin.Facts`): what the probe's filters
 establish, which a walk reads off whichever member it finds.
 `CosmosLookupJoinTests.ADeclaredKeyOverATraversalIsRestrictedAsTheRuleDecided` asks `TryProbeKey` of
-the logical and the converted subtree and holds the two answers equal.
+the logical and the converted subtree and holds the two answers equal. Besides the node's two forms
+there is a third, the `Uncollect` with pass-through fields Calcite's decorrelation delivers (*A
+traversal Calcite's decorrelation merges*): no walk sees through it, and each declines.
 
 **A predicate over the traversed element is a `WHERE`, and reaching it takes two rules.** A query
 writes such a predicate above the correlate, where `CosmosUnnestRule` cannot see it and the element
@@ -2704,6 +2703,8 @@ traversal a host plans — Calcite's own rule set hoists the traversed array int
 the correlate's left, so there is no traversal without one, and a feature the pushdown table
 advertised could not be reached from SQL at all. `DISTINCT` is the exception in the table above
 because it is the one projection whose *meaning* depends on running before the multiplication.
+Through a connection that decorrelates the hoist is still made, and Calcite's decorrelation may
+merge the correlate over it into one `Uncollect` (*A traversal Calcite's decorrelation merges*).
 
 ### Expression translation
 
@@ -3418,9 +3419,11 @@ plan declared, so `INTEGER ARRAY` holds `java.lang.Integer` rather than the `jav
 integral JSON number is discovered as where there is no schema to consult, and `VARCHAR ARRAY` over
 `[1,2]` fails with *Expected a JSON string, got Number* rather than handing back boxes of the wrong
 class. The same refusal a scalar column makes, for the same reason: a wrong `RETURNING` fails rather
-than lies. The value itself is a `java.util.List`, which is what Calcite holds a collection in and what
-`CalciteArrayReadingMeasurementTests` pins reaching a `DbDataReader` as a CLR array — the last link a
-caller mapping the column to a primitive collection depends on.
+than lies. Where Calcite's own plan renders such an element instead, a traversal over the column fails
+where Calcite answers (`TODO.md`, *An array the request carries as a typed column is read to its
+element type where Calcite renders it*). The value itself is a `java.util.List`, which is what Calcite
+holds a collection in and what `CalciteArrayReadingMeasurementTests` pins reaching a `DbDataReader` as
+a CLR array — the last link a caller mapping the column to a primitive collection depends on.
 
 The bookkeeping moved with it. `CosmosProject` recorded the rendered expression wherever the *reading*
 was not `Typed`, which was a proxy for "the rendering is not the path" and held while the only guarded
@@ -3450,10 +3453,10 @@ the row model rather than a pending item.
 `COALESCE` and `NULLIF` need no entry — the validator expands both to `CASE` before a `RexCall`
 exists. Several plausible additions are deliberately absent: `LOG(x, base)` and `SQUARE` are not in
 Calcite's standard table, so nothing can produce them; `CBRT` is, and Cosmos has no counterpart.
-`IS DISTINCT FROM` is declined because reproducing its null semantics over a property that may be
-*undefined* needs a Cosmos behaviour that has not been measured, and a wrong answer is worse than a
-refused pushdown. The `IS TRUE` / `IS FALSE` family was declined for the same reason, and now has
-that behaviour measured over the one operand it is written for — the next section.
+The `IS TRUE` / `IS FALSE` family was declined because reproducing its null semantics over a property
+that may be *undefined* needed a Cosmos behaviour not then measured, and a wrong answer is worse than
+a refused pushdown; it now has that behaviour measured over the one operand it is written for — the
+next section.
 
 #### A cast to a boolean is the stored boolean, where the schema says so
 
@@ -3552,18 +3555,20 @@ down as its own column, the compact JSON arrives as Calcite would have computed 
 above over exactly that. The split does not weaken that refusal; it supplies the one thing the refusal
 said was missing.
 
-**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression written twice
-is one column, and what decides "the same" is the node's operator, operands and type. It was the
-digest, `ToString`, which prints no type: the text accessor, `RETURNING INTEGER` and
-`RETURNING DECIMAL` over one path all print `JSON_VALUE($0, '$.price')`, so the second reading the walk
-found was rebased onto the first one's column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2`
-beside the same path `RETURNING INTEGER` answered 12 for a price of 25, where Calcite answers 12.5,
-with no error; the text accessor beside the integer one failed to implement, its column handed to an
-expression typed for the other. `CosmosProjectResidualRule` shares the index and the rebase, and
-matched a residual filter's path to a projected column the same way. Both now key a fragment by the
-node itself, as the predicate loader numbers its opaque terms and the filter split counts what it has
-applied — IKVM maps Java's `equals` and `hashCode` onto the dictionary's — and a reading of a path as
-another type is a column of its own (`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
+**A fragment is one by Calcite's equality, not by its digest.** The same sub-expression found twice by
+the walk is one column (a column pushed whole is sent again as another's fragment: `TODO.md`, *The
+projection split sends a column it pushes whole again as another column's fragment*), and what decides
+"the same" is the node's operator, operands and type. It was the digest, `ToString`, which prints no
+type: the text accessor, `RETURNING INTEGER` and `RETURNING DECIMAL` over one path all print
+`JSON_VALUE($0, '$.price')`, so the second reading the walk found was rebased onto the first one's
+column. `JSON_VALUE(DOC, '$.price' RETURNING DECIMAL) / 2` beside the same path `RETURNING INTEGER`
+answered 12 for a price of 25, where Calcite answers 12.5, with no error; the text accessor beside the
+integer one failed to implement, its column handed to an expression typed for the other.
+`CosmosProjectResidualRule` shares the index and the rebase, and matched a residual filter's path to a
+projected column the same way. Both now key a fragment by the node itself, as the predicate loader
+numbers its opaque terms and the filter split counts what it has applied — IKVM maps Java's `equals` and
+`hashCode` onto the dictionary's — and a reading of a path as another type is a column of its own
+(`CosmosPlannerTests.TwoReadingsOfOnePathAreTwoColumns`,
 `CosmosDifferentialTests.TwoReadingsOfOnePathAnswerWhatCalciteAnswers`).
 
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
@@ -4448,8 +4453,8 @@ as before.
   unit — at the first unit two strings differ in, a unit below U+D800 is below every surrogate and every unit from
   U+E000 under both rules;
 - a number strictly within ±2^53, which is read back as itself, and past which every value — an int64 the service
-  orders exactly, or a double printed as another integer — reads back on the same side. Strictly, because a service
-  comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
+  orders exactly, or a double, however a release prints it projected — reads back on the same side. Strictly, because
+  a service comparing doubles ties 2^53 with 2^53 + 1, which a `BIGINT` orders (`anchors.py` §6b);
 - a value the key reads as null, which R3 has already placed alike in both orders: exactly before the last key, where
   R3 makes the null class one tie class at the service, and as a refinement on the last, where a tie of Calcite's is
   free and the service may order undefined below null.
@@ -5293,7 +5298,9 @@ so no scalar conversion reorders the rows.
 
 None of that changed. What changed is that
 [`Apache.Calcite.Geography`](https://github.com/ikvmnet/calcite-dotnet) supplies a family of
-`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, over S2.
+`CLR_ST_GEOG_*` operators that read coordinates as WGS84 and answer in metres, as the service does:
+distances on the ellipsoid, and, measured on the emulator, the edge between two vertices drawn as a
+great-circle arc. Which side of a polygon's ring is inside, the two decide by different rules (below).
 
 **There is still no `GEOGRAPHY` type, and that is a decision rather than an omission.** A geography
 and a geometry are the same type carried by the same class, and the operator's name is the whole of
@@ -5467,11 +5474,50 @@ parameter as it does a literal.
 
 **What is still out is the loose bound with a recheck above.** `CosmosFilterSplitRule` pushes a
 weakened predicate and rechecks the original in process, which needs an in-process answer that agrees
-with the service. The geography package computes one over S2, and nothing has measured whether it
-agrees with Cosmos at a polygon edge, across the antimeridian, at the poles, or on a distance sitting
-exactly on a threshold — a sphere and an ellipsoid differ by tenths of a percent, far more than enough
-to disagree about a threshold, and a recheck that disagrees discards rows the service returned. Until
-that measurement exists these push exactly or they do not push at all.
+with the service. Measured, the package's comes close: between two points its distances agree with the
+service's to eight significant digits or better, across the antimeridian and near the pole as well,
+from a point to a line to seven, and from a point to a polygon whose ring both read alike to six.
+Both draw an edge as a great-circle arc, and in every case measured on the emulator they put an edge
+in the same place to within a micrometre. (The point-to-point distances were measured against an
+account first, and the emulator reproduces them to every printed digit; the rest was measured on the
+emulator alone.) Close is not equal. A distance from a point 1,850 km outside a polygon differed by
+4.75 m, and a recheck that disagrees discards a row the service returned, so these push exactly or
+they do not push at all. A recheck would also read a ring as the package does, which is not always the
+region the service chose its rows by (below).
+
+**A polygon's ring is read two ways, and the calls still push.** The service reads a ring by its
+winding, the region on its left being inside. The package's `S2Geographies.ToLoop` calls
+`loop.normalize()`, which reads every ring as the smaller region it encloses, however it is wound. The
+two agree on a polygon of one ring only when it is wound counter-clockwise around less than half the
+earth; how the two read a polygon with a hole was not measured, and the package finds a hole by
+nesting, not by its winding. Measured on the emulator, a box wound clockwise is everything outside the
+box to the service and the box to the package, a single ring with more than half the earth on its left
+is that larger region to the service and the smaller to the package, and 48 of 100 true-false answers
+over four rings disagree, every one at a point 963 km or more from the ring. Neither side calls any of
+the four invalid. So a predicate over such a polygon keeps one region's rows pushed and the other's in
+process. This adapter sends a ring as it was written and rewrites none. No ring, however it is
+written, makes the package read a region larger than half the earth, so no ring around such a region
+is read alike by both. The package's reading is the common one: MySQL, Snowflake, Sedona, s2geography
+and MongoDB read the smaller region by default, as BigQuery's WKT and WKB functions do, and PostGIS
+does in practice, while SQL Server reads the winding, as the service does, and so does BigQuery in
+what it loads. So the bridge is this adapter's: a ring it writes into a statement can be written so
+the service reads the package's region, and a predicate over a stored polygon, or a distance to one,
+can push only where the service's reading is shown to be the smaller region. Neither is built.
+`TODO.md` records it, and the manual's 18.9 tells a user the form both read alike.
+
+**`CLR_ST_GEOG_ISVALID` and the service's `ST_ISVALID` differ on two shapes, and the call still
+pushes.** Measured on the emulator, across twelve shapes. The service calls a line between two
+antipodal points invalid, and the package calls most such lines valid. That is the package's defect,
+filed as [calcite-dotnet#200](https://github.com/ikvmnet/calcite-dotnet/issues/200): no single
+shortest path joins two antipodal points, so the line is not one shape, and S2's
+`S2Polyline.isValid()` rejects antipodal neighbours only by exact equality with the negation, which
+rounding decides pair by pair; a vertex built from 180° carries `sin(π)` = 1.2e-16, so
+`LINESTRING(0 0, 180 0)` passes, while `LINESTRING(30 0, -150 0)` fails. The service also calls a
+polygon whose ring is not closed invalid, where the package's reader refuses the GeoJSON. That
+refusal is right, GeoJSON requiring a ring to be closed, and the difference is this adapter's own
+trade: over a stored shape the call is sent to the service rather than the shape read, so the service
+answers where reading it in process would fail. A query that also selects the shape as a geometry
+still fails, the column being read back through the package's reader. `TODO.md` records both.
 
 ### What a table tells the planner
 
@@ -9120,14 +9166,14 @@ key worse than the row, never one that answers better.
 `CosmosAxiomRows.ReadColumns`, beside the measured rows rather than among them, since a measured key has no column and
 S's licence reads every `Calcite` row. h12 moved the union over them into S and deleted the host table.
 
-**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by
-line with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and
-EN20261123's 24, each of letters its `UPPER` or `LOWER` leaves as Azure does and the two before it map); a row measured on
-the emulator since 2026-11-02 has lines there, and no function outcome claims Azure until a run record holds it. CI
-reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness probe logs it in place of the
-endpoint; a release a record names must answer each line as its own line holds it, or, where it has none, as
-EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the pinning tests ask, and
-a new release that parts is named where it does. A release no record names is held to none.
+**Each emulator row names its release.** `Measurements/Runs/Emulator` holds the run that measured the rows, line by line
+with the release that answered (EN20261019, CI's until 2026-11-24, EN20260907's three lines where it parts, and the 24
+of EN20261123 and of EN20261202, each of letters its `UPPER` or `LOWER` leaves as Azure does and EN20261019 and
+EN20260907 map); a row measured on the emulator since 2026-11-02 has lines there, and no function outcome claims Azure
+until a run record holds it. CI reads the release off the container's log (`COSMOS_EMULATOR_RELEASE`) and the witness
+probe logs it in place of the endpoint; a release a record names must answer each line as its own line holds it, or,
+where it has none, as EN20261019's does, and log no line of a recorded row that neither holds, so the record is what the
+pinning tests ask, and a new release that parts is named where it does. A release no record names is held to none.
 `CosmosEvalServiceTests.EveryStageThreeFormIsKeptAsCosmosEvalSays` holds `CosmosEval`'s ternary, element and
 two-path forms to the service (line 4b), as the reader's forms are held beside them.
 
@@ -10478,20 +10524,21 @@ weakening's Rex is read back by the loader and printed as the filter beneath pri
 best of what was read, which the conjunct implies. Every question it asks S is imported as the filter beneath's oracle
 imports it: each place the question reads, a path read only inside a call among them, and each computed place's
 characters, each as the weakening's bundle held it. Over the paths alone, with no computed place's characters, S proves
-nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S proves no
-implication, documents judge it: source A's, drawn from the weakening's bundle and for the form sent (`DrawnFor`), mixed
-and each value set alone beside the others at their first. IrEval judges each where it models every reading, and Calcite
-in process each drawn for the form wherever the conjunct compiles alone through its binding. A document counts only
-where every target the set serves answers the form, its computed places read as the service evaluates them, but a row
-Calcite keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails
-the weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no
-other; for a conjunct holding an opaque term that row must be Calcite's in process, since IrEval answers one only where
-the opaque term does not decide. Line 1c reads computed places and counts answered documents the same way. At the pull
-request's size the round trip reads 996 weakenings: 883 back as themselves, 82 sent as S's form, 20 declined beneath and
-11 testing a path over a field or a call, not pushed. At the gate's size it reads 3,275: 2,907, 337, the same 20 and 11.
-The four sent as S's form at either size that read back as themselves before S read a parameter are the check run's
-parameterised residual under each set, weakened to its string branch where it was weakened to presence (*The string
-branch against a parameter*).
+nothing exact of a comparison over `CONCAT(c.id, '!')`, which the filter beneath proves and sends. Where S leaves the
+implication unproven, documents judge it: source A's, drawn from the weakening's bundle and for the form sent
+(`DrawnFor`), mixed and each value set alone beside the others at their first. IrEval judges each where it models every
+reading, and Calcite in process each wherever the conjunct compiles alone through its binding, those drawn from the
+weakening's bundle for witnesses alone, so that they can fail a weakening and pass none. A document counts only where
+every target the set serves answers the form, its computed places read as the service evaluates them, but a row Calcite
+keeps in process that one target drops is a witness whatever another answers. Either evaluator's witness fails the
+weakening, and so does finding no document that keeps a row its conjunct keeps, since an implication fails on no other;
+for a conjunct holding an opaque term that row must be Calcite's in process on a document drawn for the form, since
+IrEval answers one only where the opaque term does not decide. Line 1c reads computed places and counts answered
+documents the same way. At the pull request's size the round trip reads 1,023 weakenings: 910 back as themselves, 82
+sent as S's form, 20 declined beneath and 11 testing a path over a field or a call, not pushed. At the gate's size it
+reads 3,381: 3,012, 338, the same 20 and 11. The four sent as S's form at either size that read back as themselves
+before S read a parameter are the check run's parameterised residual under each set, weakened to its string branch where
+it was weakened to presence (*The string branch against a parameter*).
 At either size the witness is reached by two, partitions 328 under each set, which both evaluators judge without a
 witness; every other is decided before any document is drawn.
 
@@ -11658,15 +11705,17 @@ transposition at every correlate of a statement, or at none*), and a term it wou
 it is. So the question is given the element, as a path of its own.
 
 - **The measurement.** `CalciteUnnestMeasurementTests.AVarcharArrayYieldsItsStringsAndNullsAsTheText` runs in process
-  and calls no service, as `CalciteItemMeasurementTests` measures an index. `UNNEST(JSON_QUERY(… RETURNING VARCHAR
-  ARRAY)) AS u(t)`, without ordinality, yields each element of an array of strings and nulls, and `RETURNING VARCHAR(1)
-  ARRAY` the same values uncut. Sixteen readings of the element, itself, `=`, `<>`, `<`, `IN`, `IS NULL`, `LIKE` twice,
-  the casts to `INTEGER`, `BIGINT`, `DOUBLE` and `BOOLEAN`, `CHAR_LENGTH`, `UPPER`, `TRIM` and `||`, over eighteen
-  values, each answer what the same reading of the text accessor answers over a path holding the same value, a raise of
-  the same type where it raises: none of 288 cells a type differs. Over an array holding a number, a fraction, a
-  boolean, an object or an array anywhere in it, and over an object where the array is, the traversal raises
-  `InvalidCastException` before any row is read, `COUNT(*)` among them; over an empty, absent or null array, or a
-  scalar where the array is, it yields no row.
+  and calls no service, as `CalciteItemMeasurementTests` measures an index. It measures the traversal planned as a
+  correlate over an uncollect of the element alone, the form the binding binds, over a connection that skips Calcite's
+  decorrelation (*A traversal Calcite's decorrelation merges*), and checks each plan is that form. `UNNEST(JSON_QUERY(…
+  RETURNING VARCHAR ARRAY)) AS u(t)`, without ordinality, yields each element of an array of strings and nulls, and
+  `RETURNING VARCHAR(1) ARRAY` the same values uncut. Sixteen readings of the element, itself, `=`, `<>`, `<`, `IN`, `IS
+  NULL`, `LIKE` twice, the casts to `INTEGER`, `BIGINT`, `DOUBLE` and `BOOLEAN`, `CHAR_LENGTH`, `UPPER`, `TRIM` and
+  `||`, over eighteen values, each answer what the same reading of the text accessor answers over a path holding the
+  same value, a raise of the same type where it raises: none of 288 cells a type differs. Over an array holding a
+  number, a fraction, a boolean, an object or an array anywhere in it, and over an object where the array is, the
+  traversal raises `InvalidCastException` before any row is read, `COUNT(*)` among them; over an empty, absent or null
+  array, or a scalar where the array is, it yields no row.
 - **The row and its tables.** `Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText` names it and carries
   `CosmosTraversalYield("VARCHAR", "ARRAY", [String, Null], text)` (`CosmosAxiom.Yields`), the type and the form it
   measured. `CosmosAxiomRows` reads it into `CalciteRows`, the classes as JSON kinds, and both graphs assume it at the
@@ -11677,10 +11726,12 @@ it is. So the question is given the element, as a path of its own.
   after it where the planned `Uncollect` keeps its ordinal. That is where the statement writes it, unless a Calcite rule
   drops an ordinal nothing reads: `CoreRules.PROJECT_UNCOLLECT_MERGE`, new after Calcite 1.42 and in no rule set the
   adapter, its tests' hosts or the README's connection runs, makes such a traversal the plain form, which is how it then
-  runs, so the form the step names is the one the plan evaluates. The binding's yielded segment becomes
-  `JsonDocumentPath`'s yielded step (`CosmosDocumentPaths.From`, asked with elements), of which `HasElement` holds and
-  which `Names` refuses, as of an index, and `JsonFactEncoding.Path` writes that as `Yield`; it is spelled
-  `$.tags[yield VARCHAR ARRAY 0]`.
+  runs, so the form the step names is the one the plan evaluates. `CoreRules.CORRELATE_UNCOLLECT_MERGE` runs in
+  Calcite's decorrelator, before planning, since Calcite's build 427, and merges a correlate over an uncollect into one
+  uncollect with pass-through fields: no walk sees through what it makes, so no `Yield` is made of it. The binding's
+  yielded segment becomes `JsonDocumentPath`'s yielded step (`CosmosDocumentPaths.From`, asked with elements), of which
+  `HasElement` holds and which `Names` refuses, as of an index, and `JsonFactEncoding.Path` writes that as `Yield`; it
+  is spelled `$.tags[yield VARCHAR ARRAY 0]`.
 - **Four rules.** In `json`: an element a traversal yields is an instance of every element of its array, so what is
   declared of every element reaches it through the inheritance an index already has, and the rule makes no path; and it
   holds only what its traversal yields, `types` narrowed to `yieldkinds(t, f)`, a string or a null for `VARCHAR` in the
@@ -11702,20 +11753,25 @@ it is. So the question is given the element, as a path of its own.
   as this one does, and a contradiction to any node that assumes the conjuncts. So the binding numbers each traversal in
   its walk's order, alike for one plan shape, so that a repeated shape finds the oracle's memo, and one traversal is one
   path wherever its column surfaces.
-- **Why narrowing is sound.** A term over the element is evaluated, in either of Calcite's plans, only on an element the
-  traversal yielded, or on the null a `LEFT` correlate pads with, which the row names too. On a document whose array
-  holds anything else the traversal raises in both plans on every document that reaches it, and a moved conjunct can
-  only keep a document from reaching it. So the traversal's raise is never newly evaluated, and a term judged over
-  strings and nulls alone is judged exactly on what is evaluated. Nothing makes a `Yield` present, so a narrowing to no
-  kind makes it absent, never contradictory.
-- **A traversal the service runs.** The row is Calcite's in-process traversal. Through the README's connection, which
-  pushes the traversal, the rule asks nothing. In the host Chapter 21 describes, the statements whose requests the pins
-  hold keep their traversal in Calcite
+- **Why narrowing is sound.** A term over the element is evaluated, in either of Calcite's plans of the one-field
+  correlate, with `FILTER_CORRELATE` or without, only on an element the traversal yielded, or on the null a `LEFT`
+  correlate pads with, which the row names too. On a document whose array holds anything else the traversal raises in
+  both plans on every document that reaches it, and a moved conjunct can only keep a document from reaching it. So the
+  traversal's raise is never newly evaluated, and a term judged over strings and nulls alone is judged exactly on what
+  is evaluated. Those are the only plans to judge: the adapter's plan and Calcite's own share the decorrelation step, so
+  a connection that merges a traversal plans no correlate there for either, and nothing is narrowed. Nothing makes a
+  `Yield` present, so a narrowing to no kind makes it absent, never contradictory.
+- **A traversal the service runs.** The row is Calcite's in-process traversal. The README's connection pushes a
+  traversal only where a condition on the element alone keeps the correlate and the adapter can send it for the target
+  (Chapter 11.2), and merges a plain one (below). Of a `WHERE` over either the rule asks nothing, and of a lateral over
+  a pushed traversal's row, whose correlate stays, it asks as of any other
+  (`CosmosConnectionPlanningTests.AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`). In the host
+  Chapter 21 describes, the statements whose requests the pins hold keep their traversal in Calcite
   (`CosmosDeclaredFactPlanningTests.TheTraversalsWhoseRequestsThePinsHoldAreCalcites`), and the rule asks about a
-  traversal the plan then pushes as about any other. There the narrowing is still exact where it matters: over an array
-  of strings and nulls the service yields the same values, and over any other Calcite's plans fail at the traversal, a
-  difference older than this (`TODO.md`, *A traversal the README's connection pushes compares an element Calcite's
-  traversal fails on*).
+  traversal the plan then pushes as about any other. In both the narrowing is still exact where it matters: over an
+  array of strings and nulls the service yields the same values, and over any other Calcite's plans fail at the
+  traversal, a difference older than this (`TODO.md`, *A traversal the README's connection pushes compares an element
+  Calcite's traversal fails on*).
 - **The element type and the traversal's form are data.** The binding names the `SqlTypeName` of the collection's
   component, so `VARCHAR(1)` is `VARCHAR`, and the traversal's form, and no C# reads either: the rows decide what such
   an element holds, and whether it reads as its text, the one reading the binding gives it. Only `VARCHAR` in the form
@@ -11724,7 +11780,7 @@ it is. So the question is given the element, as a path of its own.
   that of a traversal written `WITH ORDINALITY AS u(t, o)`
   (`CosmosImplementorTests.AnElementBindsWithItsTraversalsFormAsData`), whose ordinal, no path of the document, stays
   unbound, so a condition over it may raise too (`TODO.md`, *The ordinal of a traversal written `WITH ORDINALITY` reads
-  nothing*). That form is measured beside the row's
+  nothing*). That form is measured beside the row's, planned as a correlate over its uncollect as the binding binds it
   (`ATraversalWithOrdinalityYieldsEveryElementAndRaisesOnlyOverAnObject`): it yields every element, a number, a
   boolean, an object or an array among them, and raises only over an object where the array is, so neither the row's
   narrowing nor the raise the narrowing's soundness rests on holds of it; and a reading of an element that is no string
@@ -11735,6 +11791,39 @@ it is. So the question is given the element, as a path of its own.
   element is no plain `JSON_QUERY`'s and stays unbound.
   What `items` declares is not read yet (`TODO.md`, *Facts about array elements*), so `Each(p)` carries nothing and a
   cast of an element may raise under every declaration; once it is read, the instance rule carries it.
+- **A traversal Calcite's decorrelation merges.** `RelDecorrelator.decorrelate` runs a pass of
+  `CoreRules.CORRELATE_UNCOLLECT_MERGE`, which merges a correlate over an uncollect, through a renaming projection and
+  nested correlates too, into one `Uncollect` with pass-through fields over a projection holding the array. It runs only
+  inside the decorrelator, before planning, in no Volcano rule set. The README's connection decorrelates; a connection
+  told not to, and the planner Chapter 21 walks through, do not, and never make it. A lateral holding a filter, a
+  `FETCH` or a computed column keeps the correlate, and so do `EXISTS`, `IN` and scalar sub-queries. A conjunct on the
+  element alone keeps it where the decorrelator's own `FilterCorrelateRule` moves it into the correlate first, since the
+  merge admits no filter there; one the decorrelator leaves above another operator, a join on a key Calcite computes, a
+  grouping or a window among them, does not, nor does one that itself holds a sub-query, as an `IN` list of twenty
+  values or more does. The merged form reads each element as the row's value converted to the element type: a string or
+  a null as itself, anything else as the text of its Java rendering, `30` as `'30'`, `1e300` as `'1.0E300'`, `{"a":1}`
+  as `'{a=1}'`; over an object where the array is it raises. A grouping, a `DISTINCT`, a sort, a window or a join keyed
+  on the element may read the value itself, and then raises on one that is no string.
+  `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it, and
+  no row names it. Nothing binds or converts it: `CosmosUnnestRule` converts only a `Correlate`, the binding walk sees
+  through only a `Correlate` and a `CosmosUnnest` and binds an element only for a correlate's uncollect of one field, or
+  two written `WITH ORDINALITY`, over a plain `JSON_QUERY` of the correlation variable
+  (`CosmosTraversalColumns.Element`), and the correlate rule matches only a filter over a correlate; so the traversal
+  runs in process with Calcite's own operators. Where the array is computed in process from `DOC`, that is sound, apart
+  from Chapter 14.2's reading of only the documents the request returns: the request reads whole documents, filtered
+  only by the conditions on the document the decorrelation moved beneath the traversal, and the array is Calcite's own
+  computation over the same rows. Where the request carries the array as a column, as it may beneath a sub-select, a
+  view or a CTE, and in a statement that also holds a sub-query, it is not: the array is read as a typed column (*A
+  collection column is read to its element type*), so the statement fails where Calcite answers, over an element that is
+  no string, and answers where Calcite raises, over an object where the array is (`TODO.md`, *An array the request
+  carries as a typed column is read to its element type where Calcite renders it*). What it costs is what the request
+  returns (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in process*). Its row of seven fields or
+  more casts no field it reads, but a key of seven fields or more, which a grouping builds, casts each to `Comparable`,
+  and the array stays in the row, so `SELECT DISTINCT *` over a traversal written `WITH ORDINALITY` groups every field
+  but the array, seven: through the README's connection it raises `InvalidCastException` where the partition key's
+  `VARIANT` column holds a value, as Calcite's own plan does, and so it does over the correlate a condition on the
+  element keeps, whose left side holds the array too (`TODO.md`, *A grouping of seven fields or more fails where one is
+  not `Comparable`*).
 - **Checked.** `JsonRulesTests` and `PredicateVocabularyTests` state facts by hand on `$.tags[*]`: a comparison, a
   `LIKE` and a null test of the element never raise with nothing declared; a cast of it may raise with nothing declared
   and with every element stated a string, and never raises with every element stated one of `"1"` and `"2"`; its kinds
@@ -11749,6 +11838,17 @@ it is. So the question is given the element, as a path of its own.
   pair's rows stated of `ARRAY WITH ORDINALITY` too, are each caught by it (`PlantedBugTests`). fr0 written `WITH
   ORDINALITY` and over a `VARCHAR MULTISET` reads every document, and so do frord and frordkk, fr0 and frkk with the
   ordinal compared in place of the element (`CosmosDeclaredFactPlanningTests`, fr0o, fr0m, frord and frordkk).
+  The row's measurement, the ordinality measurement and `TheElementATraversalYieldsAgreesWithCalcite` skip Calcite's
+  decorrelation and check each plan is the correlate's, and
+  `ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures the merged form. Through the README's
+  connection, `CosmosConnectionPlanningTests` pins what the decorrelation leaves each statement
+  (`AWhereOverATraversalSendsWhatCalcitesDecorrelationLeavesAndTheCorrelateRuleAsksNothing`), the traversals a condition
+  on the element alone keeps at the service (`ATraversalWhoseConditionOnItsElementStandsAloneIsSentAsATraversal`), u18's
+  plans with no cast where the decorrelation is skipped (`APartLeftAboveACorrelateIsReadBesideWhatItMoves`), the filter
+  on `id` carried onto a kept correlate (`AConjunctCarriedPastAWindowAJoinOrASampleIsReadAtTheTraversalBeneath`) and
+  what a merged traversal sends (`ATraversalCalcitesDecorrelationMergesIsComputedInProcess`); and
+  `ATraversalCalcitesDecorrelationMergesAnswersAsCalcitesOwnPlan` holds a merged traversal's answers to Calcite's own
+  plan, offline.
 
 ## Parameters in the rendering graph
 
@@ -12472,15 +12572,23 @@ a property compared with a parameter (*A function compared with a parameter on A
 matched by `LIKE` (*The document column*), arithmetic or a numeric function of a number, a `DOUBLE` or `REAL`
 comparison, and a `TINYINT` comparison and, on Azure, a type test of a parameter, each answering where Calcite fails.
 That is pre-existing, and the proper fix is each term leaving the translator: the arm at h26, a stored date's
-`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A term the translator
-refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its conjunct
-into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every ordering an
-anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the translator's recheck
-(*The deletions*), and a conjunct it would have anchored is computed in process. No input of the census holds one; it
-costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals are correctness fixes.
-A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and whose bind failed by name
-where Calcite's plan fails as well, is declined where the conjunct is S's and refused where the translator keeps it, so
-it fails as Calcite's plan does, only the message changing.
+`SAFE_CAST` with 3C's rewrite, geography and full text at 3E, the rest at h42 (`TODO.md`). A parameter's own null test
+is such a term, one the plan does not read: the optional filter `? IS NULL OR x = ?` writes one, and through a
+connection Calcite makes one of `x IS NOT DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?`, and of `IS DISTINCT
+FROM ?`, `(x IS NOT NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, so the conjunct holding it is the translator's
+whole, and computed in process where it refuses a part, under `Emulator` the null test of a parameter that may hold text
+among them, while the second's truth test is S's (`WriteDynamicParam`;
+`CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Against a value
+Calcite makes `x = 'a'` of the first and `(x = 'a') IS NOT TRUE` of the second, which S reads. Older than 3B; the proper
+fix is S reading the null test, which Stage 3 brings with values known at bind (the re-plan's PR 3). A term the
+translator refuses, a parse compared with a parameter among them (*A fact says which relations it preserves*), takes its
+conjunct into process whole, and the translator refuses an anchored verdict there (`WriteComparand`): S writes every
+ordering an anchor makes exact, over its anchor place, so the writer that did was unreached, and went with the
+translator's recheck (*The deletions*), and a conjunct it would have anchored is computed in process. No input of the
+census holds one; it costs request units alone, but for a `VARIANT` ordering and a collection ordering, whose refusals
+are correctness fixes. A `ROW` ordering against a parameter, which the anchored writer gave slots of its type too and
+whose bind failed by name where Calcite's plan fails as well, is declined where the conjunct is S's and refused where
+the translator keeps it, so it fails as Calcite's plan does, only the message changing.
 
 **Who rechecks is read off the admissions.** `CosmosFilterStatement.Rechecks` holds where some admitted conjunct's form
 compares a path with a parameter's anchor place, the leaf whose presence makes the printer record the conjunct's
@@ -12919,13 +13027,14 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
     all: the emulator returns a document whole as it was written, which Calcite's `BIGINT` cannot read,
     and, on EN20260907, prints a projection of it as another integer while ordering it by the double.
   - **A failure is narrowed and named.** It is narrowed through its page, its keys and its conjuncts, as
-    a predicate is, and named by its family. The family is read from what the failure holds. Strings
-    from both sides of U+D800, or an answer that would be allowable had Calcite compared text by code
-    point, are the string order's. A leading key that one document leaves absent and another holds null
-    is the null class's. An integer the container holds written in [2^63, 2^64), as written or as the
-    emulator prints it, is the read-back's. Where the service was handed no order and
-    the answer still fails, the CLR runtime's own order is to blame — two or more keys by culture — and
-    the failure is reported apart, as `calcite-dotnet`'s.
+    a predicate is, never into a smaller statement that is a finding of its own, and named by its
+    family. The family is read from what the failure holds. Strings from both sides of U+D800, or an
+    answer that would be allowable had Calcite compared text by code point, are the string order's. A
+    leading key that one document leaves absent and another holds null is the null class's. An integer
+    the container holds written in [2^63, 2^64), as written or as the emulator prints it, is the
+    read-back's. Where the service was handed no order and the answer still fails, the CLR runtime's own
+    order is to blame — two or more keys by culture — and the failure is reported apart, as
+    `calcite-dotnet`'s.
 
   **On main it failed.** Over the adapter at `4b2ccb3`, on
   the emulator, the gate's 1,000 items came to 1,092 statements, of which 115 were not judged because
@@ -12949,11 +13058,11 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   points, and the emulator printing a projected double past 2^53 to 17 digits where a document read
   whole keeps what was written — since measured to be the emulator's alone, and only an integer written in
   [2^63, 2^64); the family is now named only where it is the whole of the difference, reading each printing
-  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is the
-  family and the page holds rows of that statement's answer, as many as its window. A third finding
-  came from an earlier draw of the generator and is in
-  `TODO.md` too: a comparison of two nullable declared strings keeps the rows where both are null. 94
-  answers were the CLR runtime's own, every one of them a sort of two keys or more done in process.
+  as the double it stands for leaving the rows agreeing, and a page only where its unpaged statement is
+  that finding of its own and the page holds rows of that statement's answer, as many as its window. A
+  third finding came from an earlier draw of the generator and is in `TODO.md` too: a comparison of two
+  nullable declared strings keeps the rows where both are null. 94 answers were the CLR runtime's own,
+  every one of them a sort of two keys or more done in process.
 
   **Asked once, no order it pushes fails** (*The service's order, asked once*). Over the same 1,000
   items, 1,092 statements, 116 not judged: 64 sent the service an `ORDER BY`, 14 an extreme and 2 a page
@@ -12988,7 +13097,7 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   `LENGTH`, which no longer pushes over text of any character, and is narrowed to `INDEX_OF`, which Azure counts as
   Calcite does; the gate meets none of it, and the five left are the integers printed two ways. How a service prints
   such an integer projected is asked of it, of every document and property holding one, since releases differ:
-  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and EN20261019 and EN20261123 as Azure prints the
+  EN20260907 prints 2^63 as another integer, `9223372036854775800`, and from EN20261019 as Azure prints the
   double, `9.223372036854776E+18`. A printing that stands for another double fails the test, and so does one that is
   another number the documents hold as written, which no reading could tell from that number. The default's 200 items
   push 31 sorts, 5 extremes and 5 comparisons, and the floors are raised to all of it, per container, the comparisons

@@ -72,12 +72,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static string Key => CosmosEmulator.Key!;
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
-        // Per run on an emulator, so that two runs on one never share the documents one of them plants and the other
-        // deletes, a named one at a loopback endpoint among them; on Azure one name, which a run killed part-way leaves
-        // for the next to reuse rather than to bill.
-        static readonly string DatabaseName = "calcite_cosmos_diff_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_") +
-            (CosmosEmulator.ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "_" + Guid.NewGuid().ToString("N").Substring(0, 8) : "");
+        static string DatabaseName => CosmosEmulator.DatabaseName("diff");
 
         internal static readonly CosmosContainerMetadata Products = new("products", new[] { "/category" });
 
@@ -321,6 +316,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         ];
 
         static CosmosClient? _client;
+        static Database? _made;
         static Container? _container;
         static Container? _typedContainer;
         static Container? _orderingContainer;
@@ -350,6 +346,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var client = new CosmosClient(Endpoint, Key, options);
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 _container = await Seed(database, "products", Documents, cts.Token);
                 _typedContainer = await Seed(database, "typed", TypedDocuments, cts.Token);
@@ -432,10 +429,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
             _container = null;
             _typedContainer = null;
             _orderingContainer = null;
@@ -639,9 +638,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// a pushed subtree readable at all and which the oracle needs for the scan; and not Calcite's
         /// own rewrites, which the convention registers because a bare Volcano planner has no logical
         /// rule set -- they preserve meaning, and one of them is what makes a grouping-set AVG planable
-        /// by the CLR convention in the first place.
+        /// by the CLR convention in the first place. The oracle of a connection's plan refuses the same
+        /// rules (<c>CosmosConnectionPlanningTests.ExcludingPushdown</c>), so the two cannot drift apart.
         /// </remarks>
-        static bool IsPushdown(org.apache.calcite.plan.RelOptRule rule)
+        internal static bool IsPushdown(org.apache.calcite.plan.RelOptRule rule)
         {
             return rule is CosmosAggregateRule or CosmosAggregateSplitRule
                 or CosmosFilterRule or CosmosFilterSplitRule

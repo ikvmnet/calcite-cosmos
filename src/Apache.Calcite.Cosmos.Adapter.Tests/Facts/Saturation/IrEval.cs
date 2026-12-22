@@ -398,9 +398,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The element type and the form whose traversal was measured
-        /// (<c>Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText</c>): it yields each string and null its array holds,
-        /// read as the text of a path holding the same value; and over an array holding anything else, or an object where the
-        /// array is, it raises before anything reads a row.
+        /// (<c>Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText</c>), planned as a correlate over an uncollect of the
+        /// element alone, with <c>FILTER_CORRELATE</c> or without: it yields each string and null its array holds, read as
+        /// the text of a path holding the same value; and over an array holding anything else, or an object where the array
+        /// is, it raises before anything reads a row.
         /// </summary>
         static readonly (string Type, string Form) MeasuredElement = ("VARCHAR", "ARRAY");
 

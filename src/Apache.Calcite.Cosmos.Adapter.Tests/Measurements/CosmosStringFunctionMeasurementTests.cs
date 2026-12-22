@@ -67,8 +67,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         }
 
-        static readonly string DatabaseName = "calcite_cosmos_strfn_" +
-            Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("strfn");
 
         const string Emoji = "\U0001F600";
 
@@ -116,6 +115,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         static CosmosClient? _client;
         static Database? _database;
+        static Database? _made;
         static string? _unavailable;
         static CosmosRequestCharges? _charges;
 
@@ -163,6 +163,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                     // A serverless account takes no throughput.
                     _database = (await _client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
                 }
+
+                _made = _database;
 
                 try { await _database.GetContainer("strings").DeleteContainerAsync(cancellationToken: cts.Token); } catch (CosmosException) { }
                 var strings = (await _database.CreateContainerIfNotExistsAsync(new ContainerProperties("strings", "/pk"), cancellationToken: cts.Token)).Container;
@@ -227,12 +229,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         static void Cleanup()
         {
-            try { _database?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
             if (_client is not null)
                 _charges?.Write();
             _client?.Dispose();
             _client = null;
             _database = null;
+            _made = null;
         }
 
         static Container Strings_()
@@ -813,7 +817,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <summary>
         /// A function that makes U+0000 from a path fails the whole statement with a 500 on the emulator: <c>CONCAT</c> of a
         /// path and U+0000, as a literal or a parameter, and <c>REPLACE</c> whose replacement holds one, wherever the search
-        /// is found. Returned, <c>CONCAT</c> of <c>"a"</c> and U+0000, both constants, fails it too on EN20261123, where
+        /// is found. Returned, <c>CONCAT</c> of <c>"a"</c> and U+0000, both constants, fails it too from EN20261123, where
         /// EN20260907 and EN20261019 answer <c>"a"</c>, what precedes the U+0000: either is asserted, and no third answer.
         /// Azure answers the replacement written as it is, and there the test skips. Measured on both images on 2026-10-31, and on EN20261123 on 2026-11-25.
         /// </summary>
