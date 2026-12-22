@@ -448,8 +448,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException($"{function.getName()} between arrays is computed in process under the emulator, which compares an integer from 2^63 to 2^64 in an array as a double, where the document holds it as written.");
         }
 
-        /// <summary>Determines whether an expression is an array cast to <c>VARIANT</c>.</summary>
-        static bool IsBoxedArray(RexNode node) => StripVariantCoercion(node) is var under && ReferenceEquals(under, node) == false && SqlTypeUtil.isCollection(under.getType());
+        /// <summary>Determines whether an expression is an array cast to <c>VARIANT</c>, through every such cast above it.</summary>
+        /// <remarks>
+        /// Calcite boxes a box again: pushing a comparison of two <c>COALESCE</c>s of boxes into the arms of a <c>CASE</c>,
+        /// its simplifier casts each box to <c>VARIANT NOT NULL</c>, so one cast beneath lies a <c>VARIANT</c>, not the
+        /// array. Asked one cast deep, the refusal passed such a comparison and <see cref="WriteCast"/> wrote both casts away,
+        /// so <c>c.tags = c.more</c> was sent and kept <c>[1]</c> beside <c>[1]</c> where Calcite drops it.
+        /// </remarks>
+        static bool IsBoxedArray(RexNode node)
+        {
+            var under = node;
+            while (StripVariantCoercion(under) is var next && ReferenceEquals(next, under) == false)
+                under = next;
+
+            return ReferenceEquals(under, node) == false && SqlTypeUtil.isCollection(under.getType());
+        }
 
         /// <summary>
         /// Refuses a call within an expression that S gives no image, where its rows name it (<see cref="RequireImaged"/>): what

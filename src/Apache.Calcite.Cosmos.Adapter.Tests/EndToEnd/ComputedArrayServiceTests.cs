@@ -99,11 +99,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < JSON_QUERY('[\"b\"]', '$' RETURNING {E} ARRAY) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
         ];
 
-        /// <summary>The comparisons of an <c>INTEGER ARRAY</c> and the other array in <c>VARIANT</c> boxes, written as the statements above are.</summary>
+        /// <summary>The comparisons of an <c>INTEGER ARRAY</c> and the other array in <c>VARIANT</c> boxes, alone and each in a <c>COALESCE</c> with a number's box, written as the statements above are.</summary>
         static readonly string[] Boxings =
         [
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) <> CAST({MORE} AS VARIANT)",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) NOT IN (CAST({MORE} AS VARIANT), CAST({TAGS} AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT), CAST(1 AS VARIANT)) <> COALESCE(CAST({MORE} AS VARIANT), CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT), CAST(1 AS VARIANT)) = COALESCE(CAST({MORE} AS VARIANT), CAST(2 AS VARIANT))",
         ];
 
         /// <summary>The inequalities of the first array's <c>VARIANT</c> box with the box of a plain <c>JSON_QUERY</c> or of a number, and its equalities with a number's, on the right and on the left, written as the statements above are.</summary>
@@ -205,10 +207,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A comparison of an <c>INTEGER ARRAY</c> and a <c>BIGINT ARRAY</c> in <c>VARIANT</c> boxes, in a condition, over
-        /// each document alone, answers through a connection under either target the rows Calcite's own plan answers over the
-        /// same document's text, and is not sent: Calcite's box keeps the declared type, so over <c>[1]</c> beside
-        /// <c>[1]</c> the two boxes are unequal, and the service's arrays equal.
+        /// A comparison of an <c>INTEGER ARRAY</c> and a <c>BIGINT ARRAY</c> in <c>VARIANT</c> boxes, in a condition, alone
+        /// and each box in a <c>COALESCE</c> with a number's box, over each document alone, answers through a connection under
+        /// either target the rows Calcite's own plan answers over the same document's text, and is not sent: Calcite's box
+        /// keeps the declared type, so over <c>[1]</c> beside <c>[1]</c> the two boxes are unequal, and the service's arrays
+        /// equal. Calcite writes the comparison of the two <c>COALESCE</c>s in the arms of a <c>CASE</c>, each box boxed again
+        /// as <c>VARIANT NOT NULL</c>, and a refusal that looked one cast deep sent <c>c.tags = c.more</c> there.
         /// </summary>
         [Theory]
         [InlineData(CosmosServiceTarget.Azure)]

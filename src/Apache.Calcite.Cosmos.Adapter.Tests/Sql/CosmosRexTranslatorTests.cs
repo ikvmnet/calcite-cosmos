@@ -992,7 +992,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// as two of them. So is a <c>&lt;&gt;</c> or an <c>=</c> with the array's box on one side alone, on the right and on
         /// the left, beside the box of a plain <c>JSON_QUERY</c> or of a number: a refusal that asked one side alone passed
         /// every row with a box on both, and one that asked an inequality alone passed every row while the rows held
-        /// inequalities alone.
+        /// inequalities alone. So is each with the boxes boxed again as <c>VARIANT NOT NULL</c>, both of them or the array's
+        /// beside a number's box, as Calcite's simplifier writes a comparison of two <c>COALESCE</c>s of boxes in the arms of
+        /// a <c>CASE</c>: a refusal that looked one cast deep sent <c>c.tags = c.more</c>.
         /// </remarks>
         [Fact]
         public void AComparisonOfAnArrayInAVariantBoxIsComputedInProcess()
@@ -1025,9 +1027,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 var isIn = Call(SqlStdOperatorTable.OR, equal, Call(SqlStdOperatorTable.EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.o")));
                 var oneSided = new[] { SqlStdOperatorTable.NOT_EQUALS, SqlStdOperatorTable.EQUALS }
                     .SelectMany(comparison => otherBoxes.SelectMany(other => new[] { Call(comparison, other, tags), Call(comparison, tags, other) }));
+                var reboxed = new[] { SqlStdOperatorTable.NOT_EQUALS, SqlStdOperatorTable.EQUALS }
+                    .SelectMany(comparison => new[]
+                    {
+                        Call(comparison, VariantCast(tags), VariantCast(Boxed(SqlTypeName.BIGINT, "$.more"))),
+                        Call(comparison, VariantCast(Num(1)), VariantCast(tags)),
+                        Call(comparison, VariantCast(tags), VariantCast(Num(1))),
+                    });
 
                 foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
-                    foreach (var condition in new[] { unequal, notIn, equal, isIn }.Concat(oneSided))
+                    foreach (var condition in new[] { unequal, notIn, equal, isIn }.Concat(oneSided).Concat(reboxed))
                     {
                         var act = () => For(target).Translate(condition);
                         act.Should().Throw<CosmosTranslationException>($"{condition} under {target}").WithMessage("*in a VARIANT box is computed in process*");
