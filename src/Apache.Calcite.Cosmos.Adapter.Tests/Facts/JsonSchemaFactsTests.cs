@@ -899,8 +899,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         /// <c>type</c>, OpenAPI's <c>nullable</c>, an <c>anyOf</c> or a <c>oneOf</c> holding the
         /// <c>required</c> or beside it, an <c>allOf</c> holding it or beside it, a <c>$ref</c> to an
         /// object, to an object or null, and to an untyped schema, a <c>then</c> whose <c>if</c> reads
-        /// values the parent's own keywords make known, and a discriminated union, whose meet drops the
-        /// discriminator. The inequality alone is met by an absent <c>p</c>, and states nothing.
+        /// a <c>const</c>, an <c>enum</c> or a <c>type</c> the parent's own keywords make known, and a
+        /// discriminated union, whose meet drops the discriminator. The inequality alone is met by an
+        /// absent <c>p</c>, and states nothing.
         /// </remarks>
         [Theory]
         [InlineData("""{ "type": "object", "required": ["q"] }""", true, true)]
@@ -924,6 +925,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         [InlineData("""{ "allOf": [ { "$ref": "#/$defs/objectType" }, { "required": ["q"] } ] }""", true, true)]
         [InlineData("""{ "properties": { "kind": { "const": "a" } }, "if": { "properties": { "kind": { "const": "a" } } }, "then": { "required": ["q"] } }""", false, false)]
         [InlineData("""{ "type": ["object", "null"], "properties": { "kind": { "const": "a" } }, "if": { "properties": { "kind": { "const": "a" } } }, "then": { "required": ["q"] } }""", false, true)]
+        [InlineData("""{ "properties": { "kind": { "enum": ["a", "b"] } }, "if": { "properties": { "kind": { "enum": ["a", "b"] } } }, "then": { "required": ["q"] } }""", false, false)]
+        [InlineData("""{ "properties": { "kind": { "type": "string" } }, "if": { "properties": { "kind": { "type": "string" } } }, "then": { "required": ["q"] } }""", false, false)]
+        [InlineData("""{ "type": ["object", "null"], "properties": { "kind": { "type": "string" } }, "if": { "properties": { "kind": { "type": "string" } } }, "then": { "required": ["q"] } }""", false, true)]
         [InlineData("""{ "anyOf": [ { "properties": { "kind": { "const": "a" } }, "required": ["q"] }, { "properties": { "kind": { "const": "b" } }, "required": ["q"] } ] }""", false, false)]
         [InlineData("""{ "type": ["object", "null"], "anyOf": [ { "properties": { "kind": { "const": "a" } }, "required": ["q"] }, { "properties": { "kind": { "const": "b" } }, "required": ["q"] } ] }""", false, true)]
         [InlineData("""{ "type": ["string", "null"], "required": ["q"] }""", false, false)]
