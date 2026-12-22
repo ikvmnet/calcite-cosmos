@@ -2816,6 +2816,11 @@ across documents* and *A join of a container to itself* is the record.
   targets; selected alone, the item reads `"bikes"` in a box where Calcite's reads `'bikes'`. The proper fix is the
   read-back's, as above: read a `VARIANT` member selected through its path unboxed, as Calcite's `ITEM` holds it, or
   refuse that column until a row measures how Calcite's value reads back.
+- **A number's box selected is made in process unless the number is a `BIGINT`** — *small; RU, never rows.* The
+  reader boxes by JSON kind, a whole number as a `BIGINT` and a fraction as a `DOUBLE` (`CosmosJson.GetVariant`), where
+  Calcite's box holds the type it boxed, so a selected box of a number of any other type is refused
+  (`CosmosJson.ReadsBackInItsOwnBox`) and computed over the documents read. The proper fix is the reader's: box a
+  selected number in its own type.
 - **A box the reader makes rounds half up where it is cast** — *small, soundness; on `main`.* The reader boxes a fraction
   with `HALF_UP` (`CosmosJson.GetVariant`), where every box Calcite makes rounds as its type system does, toward zero, so
   `CAST(c."$.category" AS BIGINT)` over a stored 2.5 is 3 where a box Calcite made of 2.5 casts to 2. A number's box
