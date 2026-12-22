@@ -309,7 +309,10 @@ costs, and its test fails only past a tenth more:
 - `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every call of every expression a chosen plan holds, a ranked
   search's score, a traversal's array and a window's calls among them, over the digests' statements, the partition
   run's first 200, the statements with parameters the digests plan with no values, and the provider corpus, with the
-  decision that survived planning and its reason: `occurrence-decisions.tsv`.
+  decision that survived planning and its reason: `occurrence-decisions.tsv`. The provider corpus,
+  `Tests/EndToEnd/Corpus/ProviderShaped`, is SQL as a provider that casts its parameters writes it, each shape written
+  both ways an entity reaches the container, over a view of its columns and over the document, and a traversal over
+  the view alone; it is planned and timed, never run.
 - `RegisteredExpressionsTests.NoCorpusStatementRegistersATenthMore` holds each corpus statement's planner to a tenth
   more registered expressions than `Tests/Planning/registered-expressions.tsv`.
 
