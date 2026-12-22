@@ -33,9 +33,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// emulator prints such an integer as its double in the arrays it computes, and compares it as one, so they are computed
     /// in process
     /// (<see cref="CosmosStoredValueMeasurementTests.TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble"/>).
-    /// So do a slice, an intersection, an ordering of two arrays and a comparison of two in <c>VARIANT</c> boxes, which the
-    /// service answers otherwise, under either target, and a comparison of an array's <c>VARIANT</c> box with the box of a
-    /// plain <c>JSON_QUERY</c> or of a number, on either side.
+    /// So do a slice, an intersection and an ordering of two arrays, which the service answers otherwise, under either
+    /// target, and an array's or a multiset's <c>VARIANT</c> box wherever it stands: compared with another collection's box,
+    /// with the box of a plain <c>JSON_QUERY</c> or of a number, on either side, in a condition or in a value, and selected,
+    /// grouped by or taken apart, where nothing compares it.
     /// Service-gated, in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
@@ -100,13 +101,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < JSON_QUERY('[\"b\"]', '$' RETURNING {E} ARRAY) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
         ];
 
-        /// <summary>The comparisons of an <c>INTEGER ARRAY</c> and the other array in <c>VARIANT</c> boxes, alone and each in a <c>COALESCE</c> with a number's box, written as the statements above are.</summary>
+        /// <summary>
+        /// The comparisons of two collections of two element types in <c>VARIANT</c> boxes, <c>{TBOX}</c> and <c>{MBOX}</c>: in a
+        /// condition, alone, in a <c>COALESCE</c> with a number's box, in a <c>COALESCE</c> over a <c>CASE</c> and in one nested
+        /// in another; in a value, alone and in a <c>COALESCE</c>; and above a view, a <c>WITH</c> and a self-join selecting the
+        /// boxes, written as the statements above are.
+        /// </summary>
         static readonly string[] Boxings =
         [
-            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) <> CAST({MORE} AS VARIANT)",
-            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT) NOT IN (CAST({MORE} AS VARIANT), CAST({TAGS} AS VARIANT))",
-            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT), CAST(1 AS VARIANT)) <> COALESCE(CAST({MORE} AS VARIANT), CAST(2 AS VARIANT))",
-            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING INTEGER ARRAY) AS VARIANT), CAST(1 AS VARIANT)) = COALESCE(CAST({MORE} AS VARIANT), CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE {TBOX} <> {MBOX}",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE {TBOX} NOT IN ({MBOX}, CAST(JSON_QUERY(c.{D}, '$.tags' RETURNING {MT}) AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE({TBOX}, CAST(1 AS VARIANT)) <> COALESCE({MBOX}, CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE({TBOX}, CAST(1 AS VARIANT)) = COALESCE({MBOX}, CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(CASE WHEN JSON_VALUE(c.{D}, '$.id') IS NOT NULL THEN {TBOX} END, CAST(1 AS VARIANT)) = COALESCE(CASE WHEN JSON_VALUE(c.{D}, '$.id') IS NOT NULL THEN {MBOX} END, CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(CASE WHEN JSON_VALUE(c.{D}, '$.id') IS NOT NULL THEN {TBOX} END, CAST(1 AS VARIANT)) <> COALESCE(CASE WHEN JSON_VALUE(c.{D}, '$.id') IS NOT NULL THEN {MBOX} END, CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(COALESCE({TBOX}, {MBOX}), CAST(1 AS VARIANT)) = COALESCE(COALESCE({MBOX}, {TBOX}), CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE COALESCE(COALESCE({TBOX}, {MBOX}), CAST(1 AS VARIANT)) <> COALESCE(COALESCE({MBOX}, {TBOX}), CAST(2 AS VARIANT))",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TBOX} = {MBOX} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TBOX} <> {MBOX} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TBOX} IS NOT DISTINCT FROM {MBOX} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TBOX} = {MBOX} AS \"b\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN COALESCE({TBOX}, CAST(1 AS VARIANT)) = COALESCE({MBOX}, CAST(2 AS VARIANT)) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN COALESCE({TBOX}, CAST(1 AS VARIANT)) <> COALESCE({MBOX}, CAST(2 AS VARIANT)) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT t.\"i\" FROM (SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TBOX} AS \"a\", {MBOX} AS \"b\" FROM {T} AS c) AS t WHERE t.\"a\" = t.\"b\"",
+            "WITH t AS (SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TBOX} AS \"a\", {MBOX} AS \"b\" FROM {T} AS c) SELECT t.\"i\" FROM t WHERE t.\"a\" <> t.\"b\"",
+            "SELECT x.\"i\" FROM (SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {TBOX} AS \"a\" FROM {T} AS c) AS x JOIN (SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", {MBOX} AS \"b\" FROM {T} AS c) AS y ON x.\"i\" = y.\"i\" WHERE x.\"a\" <> y.\"b\"",
+        ];
+
+        /// <summary>
+        /// An array's <c>VARIANT</c> box where nothing compares it, <c>{TAGS}</c> and <c>{MORE}</c> boxed: selected, boxed again,
+        /// in a <c>COALESCE</c> or a <c>CASE</c>, grouped by, an item of it and its cast to text, written as the statements above
+        /// are.
+        /// </summary>
+        static readonly string[] Selections =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CAST({TAGS} AS VARIANT) AS \"v\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CAST(CAST({TAGS} AS VARIANT) AS VARIANT) AS \"v\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", COALESCE(CAST({TAGS} AS VARIANT), CAST({MORE} AS VARIANT)) AS \"v\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN JSON_VALUE(c.{D}, '$.id') IS NOT NULL THEN CAST({TAGS} AS VARIANT) ELSE CAST({MORE} AS VARIANT) END AS \"v\" FROM {T} AS c",
+            "SELECT CAST({TAGS} AS VARIANT) AS \"v\", COUNT(*) AS \"n\" FROM {T} AS c GROUP BY CAST({TAGS} AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CAST({TAGS} AS VARIANT)[1] AS \"e\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CAST(CAST({TAGS} AS VARIANT) AS VARCHAR) AS \"s\" FROM {T} AS c",
         ];
 
         /// <summary>The inequalities of the first array's <c>VARIANT</c> box with the box of a plain <c>JSON_QUERY</c> or of a number, and its equalities with a number's, on the right and on the left, written as the statements above are.</summary>
@@ -208,22 +243,55 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A comparison of an <c>INTEGER ARRAY</c> and a <c>BIGINT ARRAY</c> in <c>VARIANT</c> boxes, in a condition, alone
-        /// and each box in a <c>COALESCE</c> with a number's box, over each document alone, answers through a connection under
-        /// either target the rows Calcite's own plan answers over the same document's text, and is not sent: Calcite's box
+        /// A comparison of two collections of two element types in <c>VARIANT</c> boxes, in a condition and in a value, alone,
+        /// in a <c>COALESCE</c> with a number's box, over a <c>CASE</c> and nested, and above a view, a <c>WITH</c> and a
+        /// self-join selecting the boxes, over each document alone, answers through a connection under either target the rows
+        /// Calcite's own plan answers over the same document's text, or raises as it does, and is not sent: Calcite's box
         /// keeps the declared type, so over <c>[1]</c> beside <c>[1]</c> the two boxes are unequal, and the service's arrays
-        /// equal. Calcite writes the comparison of the two <c>COALESCE</c>s in the arms of a <c>CASE</c>, each box boxed again
-        /// as <c>VARIANT NOT NULL</c>, and a refusal that looked one cast deep sent <c>c.tags = c.more</c> there.
+        /// equal. A refusal of a comparison that sought a box through the casts above an operand sent the comparison of two
+        /// <c>COALESCE</c>s over a <c>CASE</c> or nested, and in a value, a <c>CASE</c> hiding the box from it, and the boxes
+        /// selected by a view were read back with no declared type.
         /// </summary>
         [Theory]
-        [InlineData(CosmosServiceTarget.Azure)]
-        [InlineData(CosmosServiceTarget.Emulator)]
-        public void TwoArraysInBoxesOfTwoTypesComparedAnswerAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        [InlineData(CosmosServiceTarget.Azure, "INTEGER ARRAY", "BIGINT ARRAY")]
+        [InlineData(CosmosServiceTarget.Emulator, "INTEGER ARRAY", "BIGINT ARRAY")]
+        [InlineData(CosmosServiceTarget.Azure, "INTEGER MULTISET", "BIGINT MULTISET")]
+        [InlineData(CosmosServiceTarget.Emulator, "INTEGER MULTISET", "BIGINT MULTISET")]
+        public void TwoCollectionsInBoxesOfTwoTypesComparedAnswerAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target, string tags, string more)
         {
             var sent = new List<string>();
+            var statements = Boxings.Select(s => s
+                .Replace("{TBOX}", $"CAST(JSON_QUERY(c.{{D}}, '$.tags' RETURNING {tags}) AS VARIANT)", StringComparison.Ordinal)
+                .Replace("{MBOX}", $"CAST(JSON_QUERY(c.{{D}}, '$.more' RETURNING {more}) AS VARIANT)", StringComparison.Ordinal)
+                .Replace("{MT}", more, StringComparison.Ordinal)).ToArray();
 
-            Disagreements("BIGINT", Boxings, sent, _service.Placed, target).Should().BeEmpty();
-            sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"=\s*\(?(IS_ARRAY\()?c\.(more|tags)") == false, "the comparison is computed in process");
+            Disagreements("BIGINT", statements, sent, _service.Placed, target).Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains('=', StringComparison.Ordinal) == false, "the comparison is computed in process");
+        }
+
+        /// <summary>
+        /// An array's <c>VARIANT</c> box where nothing compares it, selected, boxed again, in a <c>COALESCE</c> or a <c>CASE</c>,
+        /// grouped by, an item of it and its cast to text, of each element type, over each document alone, answers through a
+        /// connection under either target the rows Calcite's own plan answers over the same document's text, or raises as it
+        /// does: a box written as the array beneath it was selected as that array and read back with no declared type, and
+        /// failed where Calcite answers.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure, "INTEGER")]
+        [InlineData(CosmosServiceTarget.Emulator, "INTEGER")]
+        [InlineData(CosmosServiceTarget.Azure, "BIGINT")]
+        [InlineData(CosmosServiceTarget.Emulator, "BIGINT")]
+        [InlineData(CosmosServiceTarget.Azure, "DOUBLE")]
+        [InlineData(CosmosServiceTarget.Emulator, "DOUBLE")]
+        [InlineData(CosmosServiceTarget.Azure, "VARCHAR")]
+        [InlineData(CosmosServiceTarget.Emulator, "VARCHAR")]
+        [InlineData(CosmosServiceTarget.Azure, "BOOLEAN")]
+        [InlineData(CosmosServiceTarget.Emulator, "BOOLEAN")]
+        [InlineData(CosmosServiceTarget.Azure, "ANY")]
+        [InlineData(CosmosServiceTarget.Emulator, "ANY")]
+        public void AnArrayInABoxAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target, string element)
+        {
+            Disagreements(element, Selections, [], _service.Placed, target).Should().BeEmpty();
         }
 
         /// <summary>
