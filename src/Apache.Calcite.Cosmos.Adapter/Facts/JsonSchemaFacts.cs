@@ -813,8 +813,9 @@ namespace Apache.Calcite.Cosmos.Facts
             if (node.Get("then") is JsonNode then)
             {
                 // A condition that requires a child keeps its presence in the guard, which only an object has,
-                // so the branch is walked as of one. One of values alone holds of a text in the parent's
-                // place, and the parent's own keywords may make those values known.
+                // so the branch is walked as of one. A condition on values alone holds of a text in the
+                // parent's place, a value claim being vacuous where the child is absent, and the parent's own
+                // keywords may prove those values.
                 var extended = new List<JsonFact>(guard);
                 extended.AddRange(atoms);
                 var admitted = atoms.Any(atom => atom.Claim is JsonClaim.Present) ? enclosing & Kinds.Object : enclosing;
