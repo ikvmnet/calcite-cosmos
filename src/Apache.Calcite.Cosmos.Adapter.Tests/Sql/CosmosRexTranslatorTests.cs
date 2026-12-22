@@ -1022,15 +1022,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <remarks>
         /// The service orders no two arrays as Calcite compares two lists: under a declaration of two arrays,
         /// <c>CASE WHEN tags &lt; more</c> was sent, and over <c>["a","b"]</c> beside <c>["b","a"]</c> the service took
-        /// the else arm where Calcite takes the then arm. So an ordering comparison of an array, with another or with a
-        /// constant one, is refused under every target, in a value and in a condition, and the inequality still
-        /// translates for Azure's.
+        /// the else arm where Calcite takes the then arm. So an ordering comparison of an array, of text or of numbers, with
+        /// another or with a constant one, is refused under every target, in a value and in a condition, and the inequality
+        /// still translates for Azure's.
         /// </remarks>
         [Fact]
         public void AnOrderingOfTwoArraysIsComputedInProcess()
         {
-            RexNode Held(RexNode document, string path) => _rex.makeCall(
-                _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), true),
+            RexNode Held(SqlTypeName element, RexNode document, string path) => _rex.makeCall(
+                _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(element), -1), true),
                 SqlStdOperatorTable.JSON_QUERY,
                 Of(document, Str(path),
                     _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
@@ -1045,21 +1045,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 return TranslatorRendering.Translator(_rex, _fields, _parameters, container.Facts.Declared, null, container);
             }
 
-            var tags = Held(Ref(2, SqlTypeName.VARCHAR), "$.tags");
-            RexNode[] others = [Held(Ref(2, SqlTypeName.VARCHAR), "$.more"), Held(Str("[\"b\"]"), "$")];
             SqlOperator[] orderings = [SqlStdOperatorTable.LESS_THAN, SqlStdOperatorTable.LESS_THAN_OR_EQUAL, SqlStdOperatorTable.GREATER_THAN, SqlStdOperatorTable.GREATER_THAN_OR_EQUAL];
 
-            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
-                foreach (var ordering in orderings)
-                    foreach (var other in others)
-                    {
-                        var compared = Call(ordering, tags, other);
-                        CanTranslate(Arrays(target), compared).Should().BeFalse($"{compared} under {target}");
-                        Arrays(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, compared, Str("y"), Str("n")), out _).Should().BeFalse($"{compared} in a value under {target}");
-                    }
+            foreach (var element in new[] { SqlTypeName.VARCHAR, SqlTypeName.BIGINT })
+            {
+                var tags = Held(element, Ref(2, SqlTypeName.VARCHAR), "$.tags");
+                RexNode[] others = [Held(element, Ref(2, SqlTypeName.VARCHAR), "$.more"), Held(element, Str("[\"b\"]"), "$")];
 
-            Arrays(CosmosServiceTarget.Azure).TryTranslateValue(Call(SqlStdOperatorTable.CASE, Call(SqlStdOperatorTable.NOT_EQUALS, tags, others[0]), Str("y"), Str("n")), out _)
-                .Should().BeTrue("the service's inequality of two arrays is Calcite's");
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                    foreach (var ordering in orderings)
+                        foreach (var other in others)
+                        {
+                            var compared = Call(ordering, tags, other);
+                            CanTranslate(Arrays(target), compared).Should().BeFalse($"{compared} under {target}");
+                            Arrays(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, compared, Str("y"), Str("n")), out _).Should().BeFalse($"{compared} in a value under {target}");
+                        }
+
+                Arrays(CosmosServiceTarget.Azure).TryTranslateValue(Call(SqlStdOperatorTable.CASE, Call(SqlStdOperatorTable.NOT_EQUALS, tags, others[0]), Str("y"), Str("n")), out _)
+                    .Should().BeTrue($"the service's inequality of two {element} arrays is Calcite's");
+            }
         }
 
         /// <summary>A translator over a container served by this target, its declaration empty.</summary>

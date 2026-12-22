@@ -96,7 +96,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} <= {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} > {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} >= {MORE} THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
-            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < JSON_QUERY('[\"b\"]', '$' RETURNING VARCHAR ARRAY) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN {TAGS} < JSON_QUERY('[\"b\"]', '$' RETURNING {E} ARRAY) THEN 'y' ELSE 'n' END AS \"k\" FROM {T} AS c",
         ];
 
         /// <summary>The comparisons of an <c>INTEGER ARRAY</c> and the other array in <c>VARIANT</c> boxes, written as the statements above are.</summary>
@@ -177,17 +177,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// An ordering of the two arrays, and of one with a constant, in a value, under a declaration of two arrays, over each
         /// document alone, answers through a connection under either target the rows Calcite's own plan answers over the same
-        /// document's text, and is not sent: over <c>["a","b","c"]</c> beside <c>["c","b"]</c> Calcite's <c>&lt;</c> is
-        /// true, and the service took the else arm.
+        /// document's text, or raises as it does, and is not sent: over <c>["a","b","c"]</c> beside <c>["c","b"]</c>
+        /// Calcite's <c>&lt;</c> is true, and the service took the else arm.
         /// </summary>
         [Theory]
-        [InlineData(CosmosServiceTarget.Azure)]
-        [InlineData(CosmosServiceTarget.Emulator)]
-        public void AnOrderingOfTwoArraysAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        [InlineData(CosmosServiceTarget.Azure, "VARCHAR")]
+        [InlineData(CosmosServiceTarget.Emulator, "VARCHAR")]
+        [InlineData(CosmosServiceTarget.Azure, "BIGINT")]
+        [InlineData(CosmosServiceTarget.Emulator, "BIGINT")]
+        public void AnOrderingOfTwoArraysAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target, string element)
         {
             var sent = new List<string>();
 
-            Disagreements("VARCHAR", Orderings, sent, _service.Placed, target, declared: true).Should().BeEmpty();
+            Disagreements(element, Orderings, sent, _service.Placed, target, declared: true).Should().BeEmpty();
             sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"null\)\s*[<>]") == false, "the ordering is computed in process");
         }
 
@@ -235,6 +237,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             string Over(string sql, string table, string document) => sql
                 .Replace("{TAGS}", $"JSON_QUERY(c.{{D}}, '$.tags' RETURNING {element} ARRAY)", StringComparison.Ordinal)
                 .Replace("{MORE}", $"JSON_QUERY(c.{{D}}, '$.more' RETURNING {element} ARRAY)", StringComparison.Ordinal)
+                .Replace("{E}", element, StringComparison.Ordinal)
                 .Replace("{D}", $"\"{document}\"", StringComparison.Ordinal).Replace("{T}", $"\"{table}\"", StringComparison.Ordinal);
 
             var wrong = new List<string>();
