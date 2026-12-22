@@ -139,6 +139,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         }
 
         /// <summary>
+        /// The adapter's raw accessor, which no table holds, is held as the operator Calcite's equality takes it for,
+        /// <c>JSON_VALUE</c>, and keys and prints as that one; the universe does not list it, and its identity alone tells
+        /// it apart (<see cref="CosmosRexShapes.IsRawAccessor"/>).
+        /// </summary>
+        [Fact]
+        public void TheRawAccessorIsHeldAsTheJsonValueCalciteTakesItFor()
+        {
+            CosmosOperators.RawAccessor.equals(SqlStdOperatorTable.JSON_VALUE).Should().BeTrue("Calcite takes the two for one operator");
+            CosmosOperatorUniverse.HeldAs(CosmosOperators.RawAccessor).Should().BeSameAs(SqlStdOperatorTable.JSON_VALUE);
+            CosmosOperatorKey.Of(CosmosOperators.RawAccessor).Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.JSON_VALUE));
+            CosmosOperatorUniverse.All.Should().NotContain(op => ReferenceEquals(op, CosmosOperators.RawAccessor));
+        }
+
+        /// <summary>
         /// A full-text call is the package's own operator whichever route reaches it: the universe holds the operators of
         /// the package's table, with their own operand ranges, and Calcite's wrapping of each function the package declares
         /// on a schema, one an arity of a name, is its name's operator; a call through a chained table and the same call

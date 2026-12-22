@@ -1074,7 +1074,7 @@ a `JsonFactSet` of the facts that question may use, whose answer is the host's.
 into the typed IR's predicate subset (`SqlValue`, `SqlPredicate`):
 
 - `text(p)` is `JSON_VALUE` read as text, SQL null for an absent path, a null, an object and an array;
-- `raw(p)` is the value the service holds: a promoted `VARIANT` column, the accessor the split rule re-types `ANY`;
+- `raw(p)` is the value the service holds: a promoted `VARIANT` column, the adapter's raw accessor;
 - `typed(p, T)` is a `RETURNING`, which asserts its type and raises on anything else — but for `DECIMAL`, which
   parses the rendering, a stored string of digits among what it reads, and is compared with a literal cast to its
   scale of zero, so that `= 2.5` keeps a stored 2 and not a stored 2.5;
@@ -1093,6 +1093,11 @@ it is, `cast(T, v)` by its target type. Which conversion is a reading is the row
 cast rule reads (*a cast a row measured reads what it converts*): the text's parse as a number or a boolean, and a raw
 value's cast to text. A numeric cast of a raw value, which each column converts as its own, reads nothing (h15b,
 *Elements, forms apart and the emulator's `LIKE` (h15b)*), and what a conversion is compared with is the atom's to say.
+
+`RETURNING ANY` addresses no path either, and the loader reads it as nothing: it is Calcite's accessor, the scalar the
+path holds and null over an array or an object, where the service holds the array or the object. The raw value the
+adapter writes is the same call on an operator of its own, `CosmosOperators.RawAccessor`, which no statement can name
+(*Casts over document values*).
 
 **What an atom means is written once.** `PredicateAtom` is a reading, a test and an operand, and it answers two
 questions. `Kept` is what a row on which the atom takes a truth value can hold at its path, which is what an assumed
@@ -2988,6 +2993,18 @@ and a behaviour clause is refused, substituting a value where the path has none 
 until `IsPlainJsonValue`, held in this test and in no other; see *`JSON_VALUE`'s behaviour clauses*
 below.
 
+**But not a `RETURNING ANY`.** A statement's `JSON_VALUE(doc, '$.x' RETURNING ANY)` is typed `ANY` and is no document
+value: Calcite's accessor answers the scalar at the path and null over an array or an object, so a cast of it to text
+is null where the service's rendering is the array's or the object's text, and an ordering of it raises across types.
+It addresses no path (`CosmosRexShapes.IsAnyReturningJsonValue`, which `IsJsonAccessor` asks), so neither it nor
+anything read through it is sent, in a condition or a select list. The raw value the adapter writes typed `ANY` is
+the same call on an operator of its own, `CosmosOperators.RawAccessor`, known by its identity and printing as
+`JSON_VALUE`; Calcite takes two operators of one class and name for one, so it evaluates it with `JSON_VALUE`'s
+implementor, and the universe holds it as `JSON_VALUE` for the same reason, so it keys as that operator wherever a key
+is read. While the two were one call, a selected cast of `RETURNING ANY` to text was sent as `c.x` and rendered an
+array where Calcite answers null, and its null test was the raw value's
+(`CosmosPlannerTests.AFilterOverAReturningAnyIsCalcites`, `CosmosPlannerTests.AColumnOverAReturningAnyIsCalcites`).
+
 **The bare accessor is that cast with nothing written, and it had been pushed as the path.** SQL:2016
 casts the scalar `JSON_VALUE` finds to the returning type, and Calcite does: measured,
 `JSON_VALUE(doc, '$.x') = '30'` keeps the document storing the number 30, because the number arrives
@@ -3217,8 +3234,8 @@ and be refused again. The rule cast the field to `ANY` instead until 2026-11-12,
 wrote as the path; but that cast is one a query can write, and Calcite evaluates
 `CAST(JSON_VALUE(…) AS ANY)` as the text it holds, so `'6'` is equal to a stored `6` through it where
 `c.q = "6"` is not, and reading it as the raw value answered no rows where Calcite answers one. So a
-field read as text is named by its path's accessor over the document column, re-typed `ANY`
-(`RenderingRexBuilder.Accessor.Retyped`), which no query writes, and a cast to `ANY` is the conversion
+field read as text is named by its path's raw accessor over the document column
+(`RenderingRexBuilder.Accessor.Retyped`), an operator no query writes, and a cast to `ANY` is the conversion
 it is, which no row measured and the translator refuses. The residual half of the split needs no such
 care: no rule converts it, because the filter rule declines it in either spelling, and nothing copies a
 Cosmos filter that was never made.
@@ -4642,7 +4659,7 @@ disjunction is true exactly where the reading answers a value:
 | `JSON_VALUE` with a numeric or boolean `RETURNING` but `DECIMAL`, or a field bound to one | any other type | `IS_NUMBER`, `IS_BOOL` |
 | `JSON_QUERY` with an array `RETURNING`, or a field bound to one | anything but an array | `IS_ARRAY` |
 | `JSON_QUERY`, plain, or a field bound to one | any scalar | `IS_OBJECT OR IS_ARRAY` |
-| the raw value — a promoted column, the service's own columns, an accessor re-typed `ANY` | — | none |
+| the raw value — a promoted column, the service's own columns, the adapter's raw accessor | — | none |
 
 A typed `RETURNING` over another type is an error that SQL:2016 answers null for and Calcite raises
 over (ikvmnet/calcite-dotnet#120), so the test of the type never admits a row the engine answers a
@@ -8140,7 +8157,9 @@ universe holds the function object each of its operators wraps, and a wrapping o
 operator, whoever made it: a geography function a host declares on its schema is the geography table's operator.
 The full-text package declares a function for each arity of a name around the one operator its table holds, and each of
 them is that operator, so a call is the package's operator whether a host chains the table or a schema declares the
-functions. Any other schema function is the host's.
+functions. Any other schema function is the host's. The adapter's raw accessor, in no table, is held as the `JSON_VALUE`
+Calcite's equality takes it for, and keys and prints as it (`CosmosOperatorUniverse.HeldAs`, *But not a `RETURNING
+ANY`*).
 
 **The key is identity, never a name alone** (`Metadata/CosmosOperatorKey.cs`). A name covers operators of different
 meaning, the checked and the datetime `+` beside the sum, MySQL's and PostgreSQL's `LOG` beside BigQuery's, Spark's
@@ -8926,7 +8945,7 @@ chose, each node reading the fault switch's `volatile bool`, and a junction its 
 **What it writes.** `Sql/RenderingRexBuilder.Build` writes the weakening S read for a residual conjunct as the Rex the
 split rule pushes beneath it (g16): writing code, which decides nothing about a document. It writes over the conjunct's
 own accessors, which the loader reads (`CosmosPredicateLoader.Loading.AccessorsOf`): for each path, its raw value — a raw
-reading itself, a rendering or a typed `JSON_VALUE` re-typed `ANY` by `RawValue`, moved here from the split rule, whose J
+reading itself, a rendering or a typed `JSON_VALUE` written as the raw accessor by `RawValue`, moved here from the split rule, whose J
 calls it here until g18 — and an accessor typed as a number or a boolean. A comparison with a string is written over the
 raw value; with a number or a boolean over the typed accessor, as it stands; a type test as its `CosmosOperators` call
 over the raw value; an `IN` as its points' equalities, the membership the loader reads back; a constant, `NOT`, `AND`
@@ -11696,7 +11715,7 @@ rows. Against h15's digests 40 statements under `Production` and 42 under `Emula
   (`CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteWhereAPlanWouldSelectAReturningVariant`,
   `CosmosToClrCursorConverterTests.ShouldSendNoTestThroughAReturningVariantReadFromAViewsDocumentWhereTheTransposeWillNotCarryTheFilter`,
   `CosmosPlannerTests.AWeakeningOverAViewThroughAReturningVariantKeepsWhatCalciteKeeps`,
-  `CosmosPredicateLoaderTests.AProjectionBindsNoPathForWhatReadsThroughAReturningVariant`), and the loader still reads
+  `CosmosPredicateLoaderTests.AProjectionBindsNoPathForWhatReadsThroughAReturningVariantOrAny`), and the loader still reads
   the accessor itself as `typed:VARIANT` (`CosmosPredicateLoaderTests.AReturningVariantIsATypedReadingAndNoRawValue`),
   its path still resolved for that (`CosmosRexTranslatorTests.AVariantReturningAddressesNoPathAndIsLeftToTheEngine`).
   `StringToArray` over it, which only a host chaining the adapter's operators into its own validator can write (a

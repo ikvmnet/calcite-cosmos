@@ -21,7 +21,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <remarks>
     /// <para>
     /// <b>Calcite's types are decoded once, here.</b> The same path arrives as <c>JSON_VALUE</c> typed <c>VARCHAR</c>, as
-    /// the accessor re-typed <c>ANY</c>, as a promoted <c>VARIANT</c> column, under a <c>RETURNING</c>, through a numeric
+    /// the adapter's raw accessor, as a promoted <c>VARIANT</c> column, under a <c>RETURNING</c>, through a numeric
     /// cast, or as a field a projection bound to any of those. Each becomes a reading of its own —
     /// <see cref="SqlValue.Text"/>, <see cref="SqlValue.Raw"/>, <see cref="SqlValue.Typed"/>, <see cref="SqlValue.Cast"/> —
     /// and the oracle reasons about the reading, never the type. The recognisers are the translator's own, so a shape is
@@ -589,10 +589,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// <remarks>
             /// Each largest node read as a reading of a path, inside an opaque term too, and beneath a cast the reading it
             /// converts as well, a cast's reader being its own. The raw value is a raw reading itself, and a rendering or a
-            /// typed <c>JSON_VALUE</c> re-typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>); a field has none to
-            /// re-type, so one read as text is named by the accessor over the document column below. The first
-            /// raw value, and the first node of each reader, is kept, each being the same value. Beside them, each path's
-            /// accessor over the input's document column re-typed <c>ANY</c>, which a test is written over where the conjunct
+            /// typed <c>JSON_VALUE</c> written as the adapter's raw accessor (<see cref="RenderingRexBuilder.RawValue"/>); a
+            /// field has none to re-type, so one read as text is named by the accessor over the document column below. The
+            /// first raw value, and the first node of each reader, is kept, each being the same value. Beside them, each path's
+            /// raw accessor over the input's document column, which a test is written over where the conjunct
             /// reads the path through a field, an item or a cast alone (h15b): over the column's reference as the conjunct
             /// holds it, or as the table declares it, <c>VARCHAR NOT NULL</c>.
             /// </remarks>
@@ -648,7 +648,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     var operands = new java.util.ArrayList();
                     operands.add(document);
                     operands.add(rexBuilder.makeLiteral(text));
-                    return rexBuilder.makeCall(rexBuilder.getTypeFactory().createSqlType(SqlTypeName.ANY), org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_VALUE, operands);
+                    return rexBuilder.makeCall(rexBuilder.getTypeFactory().createSqlType(SqlTypeName.ANY), CosmosOperators.RawAccessor, operands);
                 }
 
                 // A path read through a field as text has no raw value of its own (RenderingRexBuilder.RawValue): its accessor
@@ -818,10 +818,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
 
             /// <summary>
-            /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, re-typed <c>ANY</c> it is the raw
-            /// value, and under any other <c>RETURNING</c> it is that reading of the path, <c>RETURNING DECIMAL</c> among them,
-            /// whose parse of the rendering is the reading's own (<c>Calcite.ReturningDecimalParsesTheRendering</c>), though
-            /// the translator addresses no path through it (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
+            /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, the adapter's raw accessor is the raw
+            /// value, a statement's <c>RETURNING ANY</c> is read as nothing, and under any other <c>RETURNING</c> it is that
+            /// reading of the path, <c>RETURNING DECIMAL</c> among them, whose parse of the rendering is the reading's own
+            /// (<c>Calcite.ReturningDecimalParsesTheRendering</c>), though the translator addresses no path through it
+            /// (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
             /// </summary>
             /// <remarks>
             /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> like the rest, not the raw value: it holds what it reads in no box,
@@ -843,8 +844,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 if (IsCharacter(type))
                     return new SqlValue.Text(path);
 
+                // The adapter's raw accessor is the value at the path; a statement's RETURNING ANY, Calcite's operator
+                // typed alike, is a scalar the path holds as Calcite reads it, which no row reads
+                // (CosmosRexShapes.IsAnyReturningJsonValue).
                 if (type == SqlTypeName.ANY)
-                    return new SqlValue.Raw(path);
+                    return CosmosRexShapes.IsRawAccessor(call) ? new SqlValue.Raw(path) : null;
 
                 return Returning(type) is string returned ? new SqlValue.Typed(path, returned) : null;
             }

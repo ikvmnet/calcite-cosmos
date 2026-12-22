@@ -31,10 +31,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             node is RexCall call && (ReferenceEquals(call.getOperator(), op) || ReferenceEquals(CosmosSchemaFunctions.Presented(call.getOperator()), op));
 
         /// <summary>
-        /// Determines whether an expression is a call of Calcite's <c>JSON_VALUE</c>, whatever its clauses.
+        /// Determines whether an expression is a call of <c>JSON_VALUE</c>, whatever its clauses: Calcite's, or the adapter's
+        /// raw accessor (<see cref="IsRawAccessor"/>), which is the same function.
         /// </summary>
         internal static bool IsJsonValue([NotNullWhen(true)] RexNode? node) =>
-            node is RexCall call && ReferenceEquals(call.getOperator(), SqlStdOperatorTable.JSON_VALUE);
+            node is RexCall call && (ReferenceEquals(call.getOperator(), SqlStdOperatorTable.JSON_VALUE) || ReferenceEquals(call.getOperator(), CosmosOperators.RawAccessor));
+
+        /// <summary>
+        /// Determines whether an expression is the adapter's raw accessor: the value the service holds at a path, which the
+        /// adapter alone writes (<see cref="CosmosOperators.RawAccessor"/>).
+        /// </summary>
+        internal static bool IsRawAccessor([NotNullWhen(true)] RexNode? node) =>
+            node is RexCall call && ReferenceEquals(call.getOperator(), CosmosOperators.RawAccessor);
+
+        /// <summary>
+        /// Determines whether an expression is a statement's <c>JSON_VALUE … RETURNING ANY</c>: Calcite's accessor typed
+        /// <c>ANY</c>, which is a reading of the path and no raw value.
+        /// </summary>
+        /// <remarks>
+        /// Calcite answers the scalar the path holds and null over an array or an object, as it does with no
+        /// <c>RETURNING</c>, where the service holds the array or the object as it stands; and an ordering of what it
+        /// answers raises across types. So it is refused as a path (<see cref="IsJsonAccessor"/>), as <c>RETURNING
+        /// VARIANT</c> is, and Calcite computes it and whatever reads through it. The adapter's raw accessor, of the same
+        /// shape, is the value at the path (<see cref="IsRawAccessor"/>). See DESIGN.md, <i>Casts over document values</i>.
+        /// </remarks>
+        internal static bool IsAnyReturningJsonValue(RexNode node) =>
+            IsJsonValue(node) && IsRawAccessor(node) == false && node.getType()?.getSqlTypeName() == SqlTypeName.ANY;
 
         /// <summary>
         /// Determines whether an expression is a call of Calcite's <c>JSON_QUERY</c>, whatever its clauses.
@@ -46,9 +68,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Determines whether a call is one of the SQL/JSON accessors this can render as a path.
         /// </summary>
         /// <remarks>
-        /// A plain <c>JSON_VALUE</c> that neither parses nor returns an array or a <c>VARIANT</c>, or a plain
-        /// <c>JSON_QUERY</c>. The single gate every consumer of a path goes through, so refusing a spelling here refuses it
-        /// everywhere. See DESIGN.md, <i>Casts over document values</i> and <i>The document column</i>.
+        /// A plain <c>JSON_VALUE</c> that neither parses nor returns an array, a <c>VARIANT</c> or, unless it is the adapter's
+        /// raw accessor, <c>ANY</c>; or a plain <c>JSON_QUERY</c>. The single gate every consumer of a path goes through, so
+        /// refusing a spelling here refuses it everywhere. See DESIGN.md, <i>Casts over document values</i> and <i>The
+        /// document column</i>.
         /// </remarks>
         internal static bool IsJsonAccessor(RexCall call)
         {
@@ -56,7 +79,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             {
                 if (IsPlainJsonValue(call) == false)
                     return false;
-                if (IsParsingJsonValue(call) || IsVariantReturningJsonValue(call))
+                if (IsParsingJsonValue(call) || IsVariantReturningJsonValue(call) || IsAnyReturningJsonValue(call))
                     return false;
                 return IsArrayReturningJsonValue(call) == false;
             }
@@ -336,8 +359,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Determines whether a type is one a document value carries: the raw value at a path.
         /// </summary>
         /// <remarks>
-        /// A promoted declared-path column is typed <c>VARIANT</c>, and an accessor named as its raw value <c>ANY</c>; both say
-        /// "the value the service holds". See DESIGN.md, <i>Promoted columns</i>.
+        /// A promoted declared-path column is typed <c>VARIANT</c>, and the adapter's raw accessor <c>ANY</c>
+        /// (<see cref="IsRawAccessor"/>); both say "the value the service holds". A statement's <c>RETURNING ANY</c> is typed
+        /// <c>ANY</c> too, and is no path (<see cref="IsAnyReturningJsonValue"/>). See DESIGN.md, <i>Promoted columns</i>.
         /// </remarks>
         internal static bool IsDocumentValueType(SqlTypeName? name)
         {

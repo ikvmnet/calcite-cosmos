@@ -73,14 +73,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         public static IReadOnlyList<string> SourcesOf(SqlOperator op) =>
             HeldAs(op) is { } held && Read.Sources.TryGetValue(held, out var sources) ? sources : [];
 
-        /// <summary>Whether the universe holds an operator: by reference, or as a wrapping of a function it holds.</summary>
+        /// <summary>Whether the universe holds an operator: by reference, as a wrapping of a function it holds, or as the adapter's raw accessor.</summary>
         /// <param name="op">The operator a call carries.</param>
         public static bool Holds(SqlOperator op) => HeldAs(op) is not null;
 
         /// <summary>
         /// The universe's operator a call's operator is: itself, where the universe holds it by reference; where it is
         /// Calcite's wrapping of a function the universe holds, by reference to the function, the operator that function
-        /// is; and otherwise none, which is a host's own function or an operator no table holds.
+        /// is; for the adapter's raw accessor, the operator Calcite takes it for; and otherwise none, which is a host's own
+        /// function or an operator no table holds.
         /// </summary>
         /// <param name="op">The operator a call carries.</param>
         public static SqlOperator? HeldAs(SqlOperator? op)
@@ -91,6 +92,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 return op;
             if (FunctionOf(op) is { } function && Read.Functions.TryGetValue(function, out var held))
                 return held;
+            if (Read.Standing.TryGetValue(op, out var standing))
+                return standing;
 
             return null;
         }
@@ -103,8 +106,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             _ => null,
         };
 
-        /// <summary>What the walk found: the operators in order, each one's sources, and the operator each held function is.</summary>
-        sealed record Enumerated(IReadOnlyList<SqlOperator> Operators, IReadOnlyDictionary<SqlOperator, IReadOnlyList<string>> Sources, IReadOnlyDictionary<object, SqlOperator> Functions);
+        /// <summary>
+        /// What the walk found: the operators in order, each one's sources, the operator each held function is, and the one
+        /// the adapter's raw accessor stands for.
+        /// </summary>
+        sealed record Enumerated(IReadOnlyList<SqlOperator> Operators, IReadOnlyDictionary<SqlOperator, IReadOnlyList<string>> Sources, IReadOnlyDictionary<object, SqlOperator> Functions, IReadOnlyDictionary<SqlOperator, SqlOperator> Standing);
 
         static Enumerated Enumerate()
         {
@@ -150,7 +156,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 if (Declares(declared) is { } presented && sources.ContainsKey(presented))
                     functions.TryAdd(declared, presented);
 
-            return new Enumerated(operators, sources.ToDictionary(p => p.Key, p => (IReadOnlyList<string>)p.Value, sources.Comparer), functions);
+            // The adapter's raw accessor is in no table, and Calcite takes it for JSON_VALUE by its own equality, class, name
+            // and kind, so it evaluates it with JSON_VALUE's implementor; it is held as that operator, keyed and printed as
+            // it, and its identity alone tells it apart (CosmosRexShapes.IsRawAccessor).
+            var standing = new Dictionary<SqlOperator, SqlOperator>(ReferenceEqualityComparer.Instance);
+            if (operators.FirstOrDefault(op => op.equals(CosmosOperators.RawAccessor)) is { } stood)
+                standing.Add(CosmosOperators.RawAccessor, stood);
+
+            return new Enumerated(operators, sources.ToDictionary(p => p.Key, p => (IReadOnlyList<string>)p.Value, sources.Comparer), functions, standing);
         }
 
         static IEnumerable<SqlOperator> Listed(SqlOperatorTable table)

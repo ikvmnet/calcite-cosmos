@@ -890,8 +890,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// document, and <c>NOT (… = 'bikes')</c> kept the object and the array.
         /// </para>
         /// <para>
-        /// <c>null</c> for the raw value — a promoted column, a field typed as itself, an accessor S's Rex
-        /// builder typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>) — which is null only where the path is absent or holds null,
+        /// <c>null</c> for the raw value — a promoted column, a field typed as itself, the adapter's raw accessor
+        /// S's Rex builder writes (<see cref="RenderingRexBuilder.RawValue"/>) — which is null only where the path is absent or holds null,
         /// and which the null test and the guard already say in full.
         /// </para>
         /// </remarks>
@@ -910,9 +910,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             if (IsJsonValue(node))
             {
-                // Typed ANY by S's Rex builder to name the raw value at the path rather than the
-                // reading -- see IsDocumentValueType -- and the raw value is what that comparison is.
-                if (IsDocumentValueType(node.getType()?.getSqlTypeName()))
+                // The adapter's raw accessor, which S's Rex builder writes to name the raw value at the
+                // path rather than a reading -- see IsRawAccessor -- and the raw value is what that
+                // comparison is. A statement's RETURNING ANY is a reading, and no path.
+                if (IsRawAccessor(node))
                     return null;
 
                 return TypeTestOf(node.getType()) is SqlFunction test ? new[] { test } : ScalarReading;
@@ -1333,6 +1334,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (IsVariantReturningJsonValue(call))
                 throw new CosmosTranslationException(
                     "JSON_VALUE with RETURNING VARIANT holds what it reads in no box, and is null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
+
+            // And for RETURNING ANY, which reads a scalar as Calcite holds it and nothing else -- see
+            // IsAnyReturningJsonValue.
+            if (IsAnyReturningJsonValue(call))
+                throw new CosmosTranslationException(
+                    "JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
 
             // The position a NOT puts its operand in belongs to predicates, and only the connectives
             // pass it on -- see CarriesPosition. Everything else is a value, written as one: cleared
@@ -1948,8 +1955,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (type?.getSqlTypeName() != SqlTypeName.VARCHAR || type.getPrecision() != org.apache.calcite.rel.type.RelDataType.PRECISION_NOT_SPECIFIED)
                 return null;
 
+            // A JSON_VALUE of any type is no raw value a projection renders: a statement's RETURNING
+            // ANY is null over an object or an array, and the adapter's raw accessor is written in no
+            // projection.
             var operand = Operand(call, 0);
-            if (operand.getType()?.getSqlTypeName() != SqlTypeName.ANY)
+            if (operand.getType()?.getSqlTypeName() != SqlTypeName.ANY || IsJsonValue(operand))
                 return null;
 
             return operand;

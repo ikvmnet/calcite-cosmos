@@ -271,6 +271,12 @@ from the document too, and so is anything read through it; read through a connec
 fails where the property holds a scalar, as Calcite's own `JSON_VALUE … RETURNING VARIANT` does, the
 value being in no `VARIANT` box, and is null where it holds an array or an object.
 
+**And except `RETURNING ANY`.** `JSON_VALUE(c."DOC", '$.category' RETURNING ANY)` is the scalar the property holds, as
+the bare accessor reads it, and null where it holds an array or an object, which the service holds as they stand. So
+whatever reads it is computed in process from the document, in a filter and in a select list: a comparison, a null
+test, a cast of it to text and an item of it alike, and the answer is Calcite's. An ordering of it fails where the
+property holds a string and the other side a number, as Calcite's does.
+
 ### `CAST` to text: exact
 
 `CAST(x AS VARCHAR) = 'text'`, over a document value, selects exactly the documents storing the
@@ -692,6 +698,7 @@ documents it has to read.
 | a comparison with a computed number cast to `VARIANT`, `CAST(n + 1 AS VARIANT) = CAST(5 AS VARIANT)`, beneath a `COALESCE` or a `CASE` too | Calcite compares the boxes' types as well as their values, and the service, sent the bare comparison, the values alone |
 | a `DECIMAL` of a scale in a projection, `7.50` or `CAST(7 AS DECIMAL(12, 2))` | the service sends the number back without the trailing zeros of its scale, `7.5` and `7` |
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
+| `JSON_VALUE(… RETURNING ANY)`, and anything read through it, in a filter or a select list | it is null over an array or an object, which the service holds as they stand (8.3) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
 | `IS NOT DISTINCT FROM`; `IS TRUE`, `IS FALSE` and `IS DISTINCT FROM` the plan proves no form of | null-versus-absent behaviour not measured |

@@ -321,6 +321,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             return Rex.makeCall(Nullable(type), SqlStdOperatorTable.JSON_VALUE, operands);
         }
 
+        /// <summary>The raw value at a path as the adapter writes it: its raw accessor over the document, typed <c>ANY</c>.</summary>
+        internal static RexNode RawValue(string path)
+        {
+            var operands = new java.util.ArrayList();
+            operands.add(Rex.makeInputRef(Types.createSqlType(SqlTypeName.VARCHAR), 0));
+            operands.add(Rex.makeLiteral("$." + path));
+            return Rex.makeCall(Nullable(SqlTypeName.ANY), CosmosOperators.RawAccessor, operands);
+        }
+
         /// <summary>
         /// Each accessor the loader reads a path through, one path each: text, raw, a <c>RETURNING</c> of each kind of number
         /// (a 32- and a 64-bit integer, a float, a double), a boolean and a decimal, a cast of text to a number and of a raw
@@ -328,11 +337,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// </summary>
         static IEnumerable<RexNode> Accessors() =>
         [
-            JsonValue("text", SqlTypeName.VARCHAR), JsonValue("raw", SqlTypeName.ANY),
+            JsonValue("text", SqlTypeName.VARCHAR), RawValue("raw"),
             .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.REAL, SqlTypeName.DOUBLE, SqlTypeName.BOOLEAN, SqlTypeName.DECIMAL }
                 .Select(t => JsonValue("typed" + t.getName(), t)),
             .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.DOUBLE }.Select(t => Rex.makeCast(Nullable(t), JsonValue("cast" + t.getName(), SqlTypeName.VARCHAR))),
-            Rex.makeCast(Nullable(SqlTypeName.VARCHAR), JsonValue("castRaw", SqlTypeName.ANY)),
+            Rex.makeCast(Nullable(SqlTypeName.VARCHAR), RawValue("castRaw")),
             Rex.makeInputRef(Nullable(SqlTypeName.VARIANT), 1), Rex.makeInputRef(Nullable(SqlTypeName.VARCHAR), 2), Rex.makeInputRef(Nullable(SqlTypeName.INTEGER), 3),
             Rex.makeInputRef(Nullable(SqlTypeName.VARCHAR), 4),
         ];

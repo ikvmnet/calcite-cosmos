@@ -273,6 +273,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE CAST({Chosen} AS VARIANT) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
             yield return new(Numbered, null, null, $"SELECT c.\"id\"{From} WHERE COALESCE(CAST({Chosen} AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(4 AS BIGINT) AS VARIANT)");
 
+            const string Returned = "a RETURNING ANY is the scalar at the path, and null over an array or an object";
+            const string Any = "JSON_VALUE(c.\"DOC\", '$.v' RETURNING ANY)";
+            const string Rendered = $"CAST({Any} AS VARCHAR)";
+            foreach (var path in new[] { "$.v", "$.lines" })
+            {
+                var any = $"JSON_VALUE(c.\"DOC\", '{path}' RETURNING ANY)";
+                yield return new(Returned, null, null, $"SELECT c.\"id\", CAST({any} AS VARCHAR) AS v{From}");
+                yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {any} IS NULL");
+                yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {any} IS NOT NULL");
+            }
+
+            yield return new(Returned, null, null, $"SELECT c.\"id\", {Any} AS v{From}");
+            yield return new(Returned, null, null, $"SELECT DISTINCT {Rendered} AS v{From}");
+            yield return new(Returned, null, null, $"SELECT {Rendered} AS v, COUNT(*) AS n{From} GROUP BY {Rendered}");
+            yield return new(Returned, null, null, $"SELECT MAX({Rendered}) AS v{From}");
+            yield return new(Returned, null, null, $"SELECT c.\"id\", {Any} = 'text' AS v{From}");
+            yield return new(Returned, null, null, $"SELECT c.\"id\", {Any} <> 'text' AS v{From}");
+            yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {Any} <> 'text'");
+            yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {Rendered} = '12.5'");
+            yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {Rendered} <> 'text'");
+            yield return new(Returned, null, null, $"SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$' RETURNING ANY)['v'] AS v{From}");
+            yield return new(Returned, null, null, $"SELECT c.\"id\", JSON_VALUE(c.\"DOC\", '$.tags' RETURNING ANY)[1] AS v{From}");
+            yield return new(Returned, null, null, $"SELECT c.\"id\"{From} WHERE {Any} > 2", Raises: true);
+
             const string Coalesced = "a COALESCE's arm compares the text a rendering holds";
             const string Text = "COALESCE(JSON_VALUE(c.\"DOC\", '$.v'), '')";
             foreach (var condition in new[] { $"{Text} LIKE '12%'", $"{Text} LIKE '%.5'", $"{Text} NOT LIKE 'te%'", $"{Text} = '12.5'", "COALESCE(JSON_QUERY(c.\"DOC\", '$.v'), '') = '[1]'" })
@@ -382,8 +406,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// What a connection's plan reads answers as Calcite answers over the same documents: an order over a column selected
         /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box and a
-        /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a decimal at its
-        /// scale, and a type test. An accessor in a condition over an element of a <c>VARIANT</c> array fails where Calcite
+        /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a
+        /// <c>RETURNING ANY</c> selected, cast, grouped, tested, compared and subscripted, a decimal at its scale, and a type
+        /// test. An accessor in a condition over an element of a <c>VARIANT</c> array fails where Calcite
         /// answers, and is held to the failure it raises, so that the reader's fix shows here.
         /// </summary>
         [Fact]

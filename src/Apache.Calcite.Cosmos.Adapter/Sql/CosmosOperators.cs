@@ -164,6 +164,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         public static readonly SqlFunction ObjectToArray = Value("ObjectToArray", 1, 1);
 
         /// <summary>
+        /// The value the service holds at a path, as the adapter writes it: <c>JSON_VALUE(&lt;doc&gt;, &lt;path&gt;)</c>
+        /// typed <c>ANY</c>, on an instance of <c>JSON_VALUE</c>'s class of its own, which no statement can name.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Only the adapter builds it, where a form the rendering graph chose compares or tests the value at a path rather
+        /// than a reading of it (<see cref="RenderingRexBuilder.RawValue"/>, and the loader's accessor over the document
+        /// column). A statement's <c>JSON_VALUE … RETURNING ANY</c> is a call of the same shape on Calcite's operator, and
+        /// is Calcite's accessor: a scalar the path holds, and null over an array or an object, which the service holds as
+        /// they stand (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>). Each is read by its operator's identity, so
+        /// the two are never one call.
+        /// </para>
+        /// <para>
+        /// It prints as <c>JSON_VALUE</c>, and Calcite takes it to equal its own, as it takes any two operators of one
+        /// class and name: wherever Calcite evaluates one, it evaluates it with <c>JSON_VALUE</c>'s implementor. No
+        /// operator table holds it, so the validator never resolves it and the universe does not hold it. See DESIGN.md,
+        /// <i>An operator is known by what it is, and what Cosmos offers for it</i>.
+        /// </para>
+        /// </remarks>
+        internal static readonly SqlFunction RawAccessor = new org.apache.calcite.sql.fun.SqlJsonValueFunction("JSON_VALUE");
+
+        /// <summary>
         /// Gets an operator table carrying every Cosmos-specific function.
         /// </summary>
         public static SqlOperatorTable Instance { get; } = SqlOperatorTables.of(

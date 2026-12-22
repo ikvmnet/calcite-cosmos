@@ -700,7 +700,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 yield return [read(ordinal), .. Enumerable.Range(0, arity - 1).Select(i => Number(i + 1))];
         }
 
-        /// <summary>A raw value followed by keys, at an arity of one or more.</summary>
+        /// <summary>A <c>RETURNING ANY</c> followed by keys, at an arity of one or more.</summary>
         IEnumerable<IReadOnlyList<RexNode>> Keyed(SqlOperator op, int arity) =>
             arity == 0 || OnlySpecials(op) ? [] : [[Raw("r0"), .. Enumerable.Range(0, arity - 1).Select(i => Text(i == 0 ? "k" : "k" + (i + 1)))]];
 
@@ -886,7 +886,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         RexNode Number(int value) => _rex.makeExactLiteral(new java.math.BigDecimal(value));
 
-        /// <summary>The raw value at a path, as the accessor over the document reads it.</summary>
+        /// <summary>The accessor over the document typed <c>ANY</c> at a path, as a statement's <c>RETURNING ANY</c> writes it.</summary>
         RexNode Raw(string path) => _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.ANY), true), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(Document), Text("$." + path)));
 
     }

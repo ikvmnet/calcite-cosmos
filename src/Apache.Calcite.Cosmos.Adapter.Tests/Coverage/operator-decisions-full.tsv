@@ -8567,9 +8567,9 @@ CEIL#CEIL	comparand, a parameter	opaque	not owned, weakened	refused: JSON_VALUE 
 CEIL#CEIL	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	10
 CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	5
-CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'CEIL' expects 1 operand(s), found 2.	computed in Calcite	169
+CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'CEIL' expects 1 operand(s), found 2.	computed in Calcite	170
 CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	rechecked	3
-CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'CEIL' expects 1 operand(s), found 2.	rechecked	41
+CEIL#CEIL	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'CEIL' expects 1 operand(s), found 2.	rechecked	40
 CEIL#CEIL	nested past the narrow depth	opaque	not owned	written	written by the translator	1
 CEIL#CEIL	nested past the place depth	opaque	not owned	written	written by the translator	1
 CEIL#CEIL_BIG_QUERY	IS NULL	opaque	not owned	refused: A cast of 'String' to a double has no Cosmos equivalent.	computed in Calcite	1
@@ -8692,9 +8692,9 @@ CEIL#CEIL_BIG_QUERY	comparand, a parameter	opaque	not owned, weakened	refused: J
 CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	10
 CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	5
-CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'CEIL' expects 1 operand(s), found 2.	computed in Calcite	169
+CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'CEIL' expects 1 operand(s), found 2.	computed in Calcite	170
 CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	rechecked	3
-CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'CEIL' expects 1 operand(s), found 2.	rechecked	41
+CEIL#CEIL_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'CEIL' expects 1 operand(s), found 2.	rechecked	40
 CEIL#CEIL_BIG_QUERY	nested past the narrow depth	opaque	not owned	written	written by the translator	1
 CEIL#CEIL_BIG_QUERY	nested past the place depth	opaque	not owned	written	written by the translator	1
 CHAR	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	8
@@ -17057,9 +17057,9 @@ FLOOR#FLOOR	comparand, a parameter	opaque	not owned, weakened	refused: JSON_VALU
 FLOOR#FLOOR	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	10
 FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	5
-FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	computed in Calcite	169
+FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	computed in Calcite	170
 FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	rechecked	3
-FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	rechecked	41
+FLOOR#FLOOR	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	rechecked	40
 FLOOR#FLOOR	nested past the narrow depth	opaque	not owned	written	written by the translator	1
 FLOOR#FLOOR	nested past the place depth	opaque	not owned	written	written by the translator	1
 FLOOR#FLOOR_BIG_QUERY	IS NULL	opaque	not owned	refused: A cast of 'String' to a double has no Cosmos equivalent.	computed in Calcite	1
@@ -17182,9 +17182,9 @@ FLOOR#FLOOR_BIG_QUERY	comparand, a parameter	opaque	not owned, weakened	refused:
 FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	10
 FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	5
-FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	computed in Calcite	169
+FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	computed in Calcite	170
 FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	rechecked	3
-FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	rechecked	41
+FLOOR#FLOOR_BIG_QUERY	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned, weakened	refused: Operator 'FLOOR' expects 1 operand(s), found 2.	rechecked	40
 FLOOR#FLOOR_BIG_QUERY	nested past the narrow depth	opaque	not owned	written	written by the translator	1
 FLOOR#FLOOR_BIG_QUERY	nested past the place depth	opaque	not owned	written	written by the translator	1
 FORMAT JSON	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	1
@@ -20020,7 +20020,7 @@ IS FALSE	CASE condition	opaque | read, the placement's flag	not owned, weakened 
 IS FALSE	CASE condition	read	proved	not asked	sent	1
 IS FALSE	CASE condition	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	2
 IS FALSE	CASE condition	read | read, the placement's flag	unproven | proved	not asked | not asked	computed in Calcite | sent	1
-IS FALSE	CASE condition, a call no connection delivers	opaque | read, the placement's flag	not owned, weakened | proved	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	rechecked | sent	1
+IS FALSE	CASE condition, a call no connection delivers	opaque | read, the placement's flag	not owned | proved	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	computed in Calcite | sent	1
 IS FALSE	CASE condition, a call no connection delivers	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	1
 IS FALSE	CASE condition, a call the probe wrote no statement of	opaque | read, the placement's flag	not owned | proved	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	computed in Calcite | sent	1
 IS FALSE	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	3
@@ -20067,7 +20067,7 @@ IS FALSE	conjunct	opaque	not owned	refused: 'IS FALSE' is written only over a pa
 IS FALSE	conjunct	opaque	not owned, weakened	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	rechecked	1
 IS FALSE	conjunct	read	proved	not asked	sent	3
 IS FALSE	conjunct	read	unproven	not asked	computed in Calcite	1
-IS FALSE	conjunct, a call no connection delivers	opaque	not owned, weakened	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	rechecked	1
+IS FALSE	conjunct, a call no connection delivers	opaque	not owned	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite	1
 IS FALSE	conjunct, a call no connection delivers	read	proved	not asked	sent	1
 IS FALSE	conjunct, a call the probe wrote no statement of	opaque	not owned	refused: 'IS FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite	1
 IS FALSE	nested past the narrow depth	read	proved	not asked	sent	1
@@ -21078,32 +21078,36 @@ IS NOT TRUE	nested past the narrow depth	read	proved	not asked	sent	1
 IS NOT UNKNOWN	CASE arm, Neg	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	CASE arm, Neg	opaque	not owned	written	written by the translator	2
 IS NOT UNKNOWN	CASE arm, Neg	read	proved	not asked	sent	3
+IS NOT UNKNOWN	CASE arm, Neg, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
 IS NOT UNKNOWN	CASE arm, Neg, a call no connection delivers	opaque	not owned	written	written by the translator	1
-IS NOT UNKNOWN	CASE arm, Neg, a call no connection delivers	read	proved	not asked	sent	2
+IS NOT UNKNOWN	CASE arm, Neg, a call no connection delivers	read	proved	not asked	sent	1
 IS NOT UNKNOWN	CASE arm, Neg, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS NOT UNKNOWN	CASE arm, Pos	opaque	not owned, weakened	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	rechecked	1
 IS NOT UNKNOWN	CASE arm, Pos	read	proved	not asked	sent	1
 IS NOT UNKNOWN	CASE arm, Pos	read, the placement's flag | opaque	proved | not owned	not asked | written	sent | written by the translator	2
 IS NOT UNKNOWN	CASE arm, Pos	read, the placement's flag | read	proved | proved	not asked | not asked	sent | sent	2
-IS NOT UNKNOWN	CASE arm, Pos, a call no connection delivers	read	proved	not asked	sent	2
+IS NOT UNKNOWN	CASE arm, Pos, a call no connection delivers	opaque	not owned, weakened	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	rechecked	1
+IS NOT UNKNOWN	CASE arm, Pos, a call no connection delivers	read	proved	not asked	sent	1
 IS NOT UNKNOWN	CASE arm, Pos, a call no connection delivers	read, the placement's flag	proved	not asked	sent	1
 IS NOT UNKNOWN	CASE arm, Pos, a call the probe wrote no statement of	opaque	not owned, weakened	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked	1
 IS NOT UNKNOWN	CASE condition	opaque | read, the placement's flag	not owned | proved	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test. | not asked	computed in Calcite | sent	1
 IS NOT UNKNOWN	CASE condition	opaque | read, the placement's flag	not owned | proved	written | not asked	written by the translator | sent	2
 IS NOT UNKNOWN	CASE condition	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	3
-IS NOT UNKNOWN	CASE condition, a call no connection delivers	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	2
+IS NOT UNKNOWN	CASE condition, a call no connection delivers	opaque | read, the placement's flag	not owned | proved	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine. | not asked	computed in Calcite | sent	1
+IS NOT UNKNOWN	CASE condition, a call no connection delivers	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	1
 IS NOT UNKNOWN	CASE condition, a call no connection delivers	read, the placement's flag	proved	not asked	sent	1
 IS NOT UNKNOWN	CASE condition, a call the probe wrote no statement of	opaque | read, the placement's flag	not owned | proved	refused: A cast of anything but a literal has no Cosmos equivalent. | not asked	computed in Calcite | sent	1
 IS NOT UNKNOWN	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	3
 IS NOT UNKNOWN	IS NULL	read	proved	not asked	sent	3
-IS NOT UNKNOWN	IS NULL, a call no connection delivers	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
-IS NOT UNKNOWN	IS NULL, a call no connection delivers	read	proved	not asked	sent	2
+IS NOT UNKNOWN	IS NULL, a call no connection delivers	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	2
+IS NOT UNKNOWN	IS NULL, a call no connection delivers	read	proved	not asked	sent	1
 IS NOT UNKNOWN	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	NOT	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	NOT	opaque	not owned	written	written by the translator	2
 IS NOT UNKNOWN	NOT	read	proved	not asked	sent	3
+IS NOT UNKNOWN	NOT, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
 IS NOT UNKNOWN	NOT, a call no connection delivers	opaque	not owned	written	written by the translator	1
-IS NOT UNKNOWN	NOT, a call no connection delivers	read	proved	not asked	sent	2
+IS NOT UNKNOWN	NOT, a call no connection delivers	read	proved	not asked	sent	1
 IS NOT UNKNOWN	NOT, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS NOT UNKNOWN	a connection's conversion				IS NOT NULL($)	2
 IS NOT UNKNOWN	a connection's conversion				IS NOT NULL(?)	2
@@ -21122,23 +21126,27 @@ IS NOT UNKNOWN	a connection's planning				IS NOT NULL(StringToNumber($))	1
 IS NOT UNKNOWN	a connection's planning				no call	2
 IS NOT UNKNOWN	beneath an OR	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	beneath an OR	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	5
-IS NOT UNKNOWN	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	3
+IS NOT UNKNOWN	beneath an OR, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS NOT UNKNOWN	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	2
 IS NOT UNKNOWN	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS NOT UNKNOWN	comparand, a literal	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	comparand, a literal	opaque	not owned	written	written by the translator	2
 IS NOT UNKNOWN	comparand, a literal	read	proved	not asked	sent	3
+IS NOT UNKNOWN	comparand, a literal, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
 IS NOT UNKNOWN	comparand, a literal, a call no connection delivers	opaque	not owned	written	written by the translator	1
-IS NOT UNKNOWN	comparand, a literal, a call no connection delivers	read	proved	not asked	sent	2
+IS NOT UNKNOWN	comparand, a literal, a call no connection delivers	read	proved	not asked	sent	1
 IS NOT UNKNOWN	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS NOT UNKNOWN	comparand, a parameter	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	comparand, a parameter	opaque	not owned	written	written by the translator	5
-IS NOT UNKNOWN	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	3
+IS NOT UNKNOWN	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS NOT UNKNOWN	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	2
 IS NOT UNKNOWN	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS NOT UNKNOWN	conjunct	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS NOT UNKNOWN	conjunct	opaque	not owned	written	written by the translator	2
 IS NOT UNKNOWN	conjunct	read	proved	not asked	sent	3
+IS NOT UNKNOWN	conjunct, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
 IS NOT UNKNOWN	conjunct, a call no connection delivers	opaque	not owned	written	written by the translator	1
-IS NOT UNKNOWN	conjunct, a call no connection delivers	read	proved	not asked	sent	2
+IS NOT UNKNOWN	conjunct, a call no connection delivers	read	proved	not asked	sent	1
 IS NOT UNKNOWN	conjunct, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS NOT UNKNOWN	nested past the narrow depth	read	proved	not asked	sent	1
 IS NULL	CASE arm, Neg	opaque	not owned	refused: A cast of 'String' to a double has no Cosmos equivalent.	computed in Calcite	1
@@ -21295,7 +21303,7 @@ IS TRUE	CASE condition	opaque | read, the placement's flag	not owned | proved	re
 IS TRUE	CASE condition	opaque | read, the placement's flag	not owned, weakened | proved	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	rechecked | sent	1
 IS TRUE	CASE condition	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	2
 IS TRUE	CASE condition	read | read, the placement's flag	unproven | proved	not asked | not asked	computed in Calcite | sent	1
-IS TRUE	CASE condition, a call no connection delivers	opaque | read, the placement's flag	not owned, weakened | proved	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	rechecked | sent	1
+IS TRUE	CASE condition, a call no connection delivers	opaque | read, the placement's flag	not owned | proved	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	computed in Calcite | sent	1
 IS TRUE	CASE condition, a call no connection delivers	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	1
 IS TRUE	CASE condition, a call no connection delivers	read, the placement's flag	proved	not asked	sent	1
 IS TRUE	CASE condition, a call the probe wrote no statement of	opaque | read, the placement's flag	not owned | proved	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown. | not asked	computed in Calcite | sent	1
@@ -21341,35 +21349,40 @@ IS TRUE	conjunct	opaque	not owned	refused: 'IS TRUE' is written only over a path
 IS TRUE	conjunct	opaque	not owned, weakened	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	rechecked	1
 IS TRUE	conjunct	read	proved	not asked	sent	2
 IS TRUE	conjunct	read	unproven	not asked	computed in Calcite	1
-IS TRUE	conjunct, a call no connection delivers	opaque	not owned, weakened	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	rechecked	1
+IS TRUE	conjunct, a call no connection delivers	opaque	not owned	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite	1
 IS TRUE	conjunct, a call no connection delivers	read	proved	not asked	sent	2
 IS TRUE	conjunct, a call the probe wrote no statement of	opaque	not owned	refused: 'IS TRUE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	computed in Calcite	1
 IS TRUE	nested past the narrow depth	read	proved	not asked	sent	1
 IS UNKNOWN	CASE arm, Neg	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	CASE arm, Neg	opaque	not owned	written	written by the translator	3
 IS UNKNOWN	CASE arm, Neg	read	proved	not asked	sent	3
-IS UNKNOWN	CASE arm, Neg, a call no connection delivers	read	proved	not asked	sent	2
+IS UNKNOWN	CASE arm, Neg, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS UNKNOWN	CASE arm, Neg, a call no connection delivers	read	proved	not asked	sent	1
 IS UNKNOWN	CASE arm, Neg, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS UNKNOWN	CASE arm, Pos	opaque	not owned, weakened	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	rechecked	1
 IS UNKNOWN	CASE arm, Pos	read	proved	not asked	sent	2
 IS UNKNOWN	CASE arm, Pos	read, the placement's flag | opaque	proved | not owned	not asked | written	sent | written by the translator	2
 IS UNKNOWN	CASE arm, Pos	read, the placement's flag | read	proved | proved	not asked | not asked	sent | sent	2
-IS UNKNOWN	CASE arm, Pos, a call no connection delivers	read	proved	not asked	sent	2
+IS UNKNOWN	CASE arm, Pos, a call no connection delivers	opaque	not owned, weakened	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	rechecked	1
+IS UNKNOWN	CASE arm, Pos, a call no connection delivers	read	proved	not asked	sent	1
 IS UNKNOWN	CASE arm, Pos, a call the probe wrote no statement of	opaque	not owned, weakened	refused: A cast of anything but a literal has no Cosmos equivalent.	rechecked	1
 IS UNKNOWN	CASE condition	opaque | read, the placement's flag	not owned | proved	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test. | not asked	computed in Calcite | sent	1
 IS UNKNOWN	CASE condition	opaque | read, the placement's flag	not owned | proved	written | not asked	written by the translator | sent	2
 IS UNKNOWN	CASE condition	read	proved	not asked	sent	1
 IS UNKNOWN	CASE condition	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	3
-IS UNKNOWN	CASE condition, a call no connection delivers	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	2
+IS UNKNOWN	CASE condition, a call no connection delivers	opaque | read, the placement's flag	not owned | proved	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine. | not asked	computed in Calcite | sent	1
+IS UNKNOWN	CASE condition, a call no connection delivers	read | read, the placement's flag	proved | proved	not asked | not asked	sent | sent	1
 IS UNKNOWN	CASE condition, a call the probe wrote no statement of	opaque | read, the placement's flag	not owned | proved	refused: A cast of anything but a literal has no Cosmos equivalent. | not asked	computed in Calcite | sent	1
 IS UNKNOWN	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	4
 IS UNKNOWN	IS NULL	read	proved	not asked	sent	3
-IS UNKNOWN	IS NULL, a call no connection delivers	read	proved	not asked	sent	2
+IS UNKNOWN	IS NULL, a call no connection delivers	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
+IS UNKNOWN	IS NULL, a call no connection delivers	read	proved	not asked	sent	1
 IS UNKNOWN	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	NOT	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	NOT	opaque	not owned	written	written by the translator	3
 IS UNKNOWN	NOT	read	proved	not asked	sent	3
-IS UNKNOWN	NOT, a call no connection delivers	read	proved	not asked	sent	2
+IS UNKNOWN	NOT, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS UNKNOWN	NOT, a call no connection delivers	read	proved	not asked	sent	1
 IS UNKNOWN	NOT, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS UNKNOWN	a connection's conversion				IS NULL($)	2
 IS UNKNOWN	a connection's conversion				IS NULL(?)	2
@@ -21387,21 +21400,25 @@ IS UNKNOWN	a connection's planning				IS NULL(StringToNumber($))	1
 IS UNKNOWN	a connection's planning				no call	2
 IS UNKNOWN	beneath an OR	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	beneath an OR	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	6
-IS UNKNOWN	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	2
+IS UNKNOWN	beneath an OR, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS UNKNOWN	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	1
 IS UNKNOWN	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS UNKNOWN	comparand, a literal	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	comparand, a literal	opaque	not owned	written	written by the translator	3
 IS UNKNOWN	comparand, a literal	read	proved	not asked	sent	3
-IS UNKNOWN	comparand, a literal, a call no connection delivers	read	proved	not asked	sent	2
+IS UNKNOWN	comparand, a literal, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS UNKNOWN	comparand, a literal, a call no connection delivers	read	proved	not asked	sent	1
 IS UNKNOWN	comparand, a literal, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS UNKNOWN	comparand, a parameter	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	comparand, a parameter	opaque	not owned	written	written by the translator	6
-IS UNKNOWN	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	2
+IS UNKNOWN	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS UNKNOWN	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	1
 IS UNKNOWN	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS UNKNOWN	conjunct	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	1
 IS UNKNOWN	conjunct	opaque	not owned	written	written by the translator	3
 IS UNKNOWN	conjunct	read	proved	not asked	sent	3
-IS UNKNOWN	conjunct, a call no connection delivers	read	proved	not asked	sent	2
+IS UNKNOWN	conjunct, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+IS UNKNOWN	conjunct, a call no connection delivers	read	proved	not asked	sent	1
 IS UNKNOWN	conjunct, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 IS UNKNOWN	nested past the narrow depth	read	proved	not asked	sent	1
 IS_ARRAY	CASE arm, Neg	opaque	not owned	refused: A cast of 'String' to a double has no Cosmos equivalent.	computed in Calcite	1
@@ -22548,9 +22565,7 @@ IS_STRING	conjunct, a call the probe wrote no statement of	opaque	not owned	writ
 IS_STRING	nested past the narrow depth	read	unproven	not asked	computed in Calcite	1
 ITEM	IS NULL	opaque	not owned	refused: An item of a typed array or map is the member converted to the element type, which no path addresses.	computed in Calcite	1
 ITEM	IS NULL	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	2
-ITEM	IS NULL, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	1
-ITEM	IS NULL, a call no connection delivers	read	proved	not asked	sent	1
-ITEM	IS NULL, a call no connection delivers	read	unproven	not asked	computed in Calcite	1
+ITEM	IS NULL, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	3
 ITEM	a connection's conversion				ITEM($, lit)	1
 ITEM	a connection's conversion				ITEM(ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit), lit)	1
 ITEM	a connection's conversion				ITEM(CAST(?), lit)	1
@@ -22563,16 +22578,13 @@ ITEM	a connection's planning				=(ITEM(CAST(?), lit), lit); ITEM(CAST(?), lit)	1
 ITEM	a connection's planning				no call	1
 ITEM	beneath an OR	opaque	not owned	refused: An item of a typed array or map is the member converted to the element type, which no path addresses.	computed in Calcite	1
 ITEM	beneath an OR	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	2
-ITEM	beneath an OR, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	1
-ITEM	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	2
+ITEM	beneath an OR, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	3
 ITEM	comparand, a literal	opaque	not owned	refused: An item of a typed array or map is the member converted to the element type, which no path addresses.	computed in Calcite	1
 ITEM	comparand, a literal	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	2
 ITEM	comparand, a literal, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	1
 ITEM	comparand, a parameter	opaque	not owned	refused: An item of a typed array or map is the member converted to the element type, which no path addresses.	computed in Calcite	1
 ITEM	comparand, a parameter	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	2
-ITEM	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	1
-ITEM	comparand, a parameter, a call no connection delivers	read	unproven	not asked	computed in Calcite	1
-ITEM	comparand, a parameter, a call no connection delivers	read	unproven, weakened	not asked	rechecked	1
+ITEM	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: ITEM may only be applied to a field reference or another ITEM.	computed in Calcite	3
 ITEM	nested past the narrow depth	opaque	not owned	refused: An item of a typed array or map is the member converted to the element type, which no path addresses.	computed in Calcite	1
 ITEM	nested past the place depth	opaque	not owned	refused: UPPER is computed in process: it is no call S reads.	computed in Calcite	1
 JSON_ARRAY	IS NULL	opaque	not owned	refused: Unsupported function 'JSON_ARRAY'.	computed in Calcite	1
@@ -27063,7 +27075,8 @@ NOT	CASE condition, a call no connection delivers	read | read, the placement's f
 NOT	IS NULL	opaque	not owned	refused: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	computed in Calcite	2
 NOT	IS NULL	opaque	not owned	written	written by the translator	1
 NOT	IS NULL	read	proved	not asked	sent	3
-NOT	IS NULL, a call no connection delivers	opaque	not owned	written	written by the translator	2
+NOT	IS NULL, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+NOT	IS NULL, a call no connection delivers	opaque	not owned	written	written by the translator	1
 NOT	IS NULL, a call no connection delivers	read	proved	not asked	sent	1
 NOT	IS NULL, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	NOT	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
@@ -27087,7 +27100,8 @@ NOT	a connection's planning				NOT(StringToNumber($))	1
 NOT	a connection's planning				no call	2
 NOT	beneath an OR	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	beneath an OR	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	5
-NOT	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	3
+NOT	beneath an OR, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+NOT	beneath an OR, a call no connection delivers	opaque	not owned	refused: Unsupported function 'SOUNDEX'.	computed in Calcite	2
 NOT	beneath an OR, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	comparand, a literal	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	comparand, a literal	opaque	not owned	written	written by the translator	1
@@ -27095,7 +27109,8 @@ NOT	comparand, a literal	read	proved	not asked	sent	3
 NOT	comparand, a literal, a call no connection delivers	read	proved	not asked	sent	1
 NOT	comparand, a parameter	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	comparand, a parameter	opaque	not owned	written	written by the translator	5
-NOT	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	3
+NOT	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.	computed in Calcite	1
+NOT	comparand, a parameter, a call no connection delivers	opaque	not owned	written	written by the translator	2
 NOT	comparand, a parameter, a call the probe wrote no statement of	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	conjunct	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
 NOT	conjunct	opaque	not owned	written	written by the translator	1
@@ -28677,8 +28692,7 @@ OFFSET#SqlLibraryOperators.OFFSET	beneath an OR, a call no connection delivers	o
 OFFSET#SqlLibraryOperators.OFFSET	comparand, a literal	opaque	not owned	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
 OFFSET#SqlLibraryOperators.OFFSET	comparand, a literal, a call no connection delivers	opaque	not owned	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 OFFSET#SqlLibraryOperators.OFFSET	comparand, a parameter	opaque	not owned	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
-OFFSET#SqlLibraryOperators.OFFSET	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
-OFFSET#SqlLibraryOperators.OFFSET	comparand, a parameter, a call no connection delivers	opaque	not owned, weakened	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	rechecked	1
+OFFSET#SqlLibraryOperators.OFFSET	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	2
 OFFSET#SqlLibraryOperators.OFFSET	nested past the narrow depth	opaque	not owned	refused: OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 OFFSET#SqlLibraryOperators.OFFSET	nested past the place depth	opaque	not owned	refused: UPPER is computed in process: it is no call S reads.	computed in Calcite	1
 OR	CASE arm, Neg	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	1
@@ -28775,8 +28789,7 @@ ORDINAL	beneath an OR, a call no connection delivers	opaque	not owned	refused: O
 ORDINAL	comparand, a literal	opaque	not owned	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
 ORDINAL	comparand, a literal, a call no connection delivers	opaque	not owned	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 ORDINAL	comparand, a parameter	opaque	not owned	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
-ORDINAL	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
-ORDINAL	comparand, a parameter, a call no connection delivers	opaque	not owned, weakened	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	rechecked	1
+ORDINAL	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	2
 ORDINAL	nested past the narrow depth	opaque	not owned	refused: ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 ORDINAL	nested past the place depth	opaque	not owned	refused: UPPER is computed in process: it is no call S reads.	computed in Calcite	1
 OVER	CASE arm, Neg, a call the probe wrote no statement of	opaque	not owned	refused: Unsupported function 'OVER'.	computed in Calcite	23
@@ -32500,8 +32513,7 @@ SAFE_OFFSET	beneath an OR, a call no connection delivers	opaque	not owned	refuse
 SAFE_OFFSET	comparand, a literal	opaque	not owned	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
 SAFE_OFFSET	comparand, a literal, a call no connection delivers	opaque	not owned	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 SAFE_OFFSET	comparand, a parameter	opaque	not owned	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
-SAFE_OFFSET	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
-SAFE_OFFSET	comparand, a parameter, a call no connection delivers	opaque	not owned, weakened	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	rechecked	1
+SAFE_OFFSET	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	2
 SAFE_OFFSET	nested past the narrow depth	opaque	not owned	refused: SAFE_OFFSET raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 SAFE_OFFSET	nested past the place depth	opaque	not owned	refused: UPPER is computed in process: it is no call S reads.	computed in Calcite	1
 SAFE_ORDINAL	IS NULL	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
@@ -32520,8 +32532,7 @@ SAFE_ORDINAL	beneath an OR, a call no connection delivers	opaque	not owned	refus
 SAFE_ORDINAL	comparand, a literal	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
 SAFE_ORDINAL	comparand, a literal, a call no connection delivers	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 SAFE_ORDINAL	comparand, a parameter	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	3
-SAFE_ORDINAL	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
-SAFE_ORDINAL	comparand, a parameter, a call no connection delivers	opaque	not owned, weakened	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	rechecked	1
+SAFE_ORDINAL	comparand, a parameter, a call no connection delivers	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	2
 SAFE_ORDINAL	nested past the narrow depth	opaque	not owned	refused: SAFE_ORDINAL raises over a value that is not an array, where a path reads undefined, and is computed in process.	computed in Calcite	1
 SAFE_ORDINAL	nested past the place depth	opaque	not owned	refused: UPPER is computed in process: it is no call S reads.	computed in Calcite	1
 SAFE_SUBTRACT	IS NULL	opaque	not owned	refused: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does not hold a string.	computed in Calcite	56

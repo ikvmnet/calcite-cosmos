@@ -3230,6 +3230,55 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// <c>RETURNING ANY</c> is the scalar at the path, and null over an array or an object, where the service holds the
+        /// array or the object as it stands; and an ordering of it raises across types. So whatever reads it is Calcite's: a
+        /// filter comparing it, testing it for null, casting it to text or subscripting it, and a column selecting it or a
+        /// cast of it.
+        /// </summary>
+        /// <remarks>
+        /// It is Calcite's operator typed <c>ANY</c>, which the adapter's raw accessor was, the two one call, so it was read
+        /// as the raw value: a selected cast of it to text was sent as <c>c.category</c> and rendered an array or an object
+        /// where Calcite answers null, its null test was sent as the raw value's, dropping a document holding an array, and
+        /// its ordering was sent where Calcite raises. The raw accessor is an operator of its own now
+        /// (<c>CosmosOperators.RawAccessor</c>), and <c>RETURNING ANY</c> addresses no path
+        /// (<c>CosmosRexShapes.IsAnyReturningJsonValue</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("{0} = 'bikes'")]
+        [InlineData("{0} <> 'bikes'")]
+        [InlineData("{0} IS NULL")]
+        [InlineData("{0} IS NOT NULL")]
+        [InlineData("{0} > 'a'")]
+        [InlineData("CAST({0} AS VARCHAR) = 'bikes'")]
+        [InlineData("CAST({0} AS VARCHAR) <> 'bikes'")]
+        [InlineData("{0}[1] IS NULL")]
+        [InlineData("{0}['a'] = 'x'")]
+        public void AFilterOverAReturningAnyIsCalcites(string filter)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE " + string.Format(filter, "JSON_VALUE(c.\"DOC\", '$.category' RETURNING ANY)"));
+
+            Render(FindCosmos(best)).Should().Be("SELECT VALUE c FROM products c", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A column selecting a <c>RETURNING ANY</c>, a cast of it to text, a <c>COALESCE</c> of that or a subscript of it is
+        /// computed in process, over the document: none reads the path as the service holds it.
+        /// </summary>
+        [Theory]
+        [InlineData("{0}")]
+        [InlineData("CAST({0} AS VARCHAR)")]
+        [InlineData("COALESCE(CAST({0} AS VARCHAR), 'none')")]
+        [InlineData("{0}[1]")]
+        public void AColumnOverAReturningAnyIsCalcites(string column)
+        {
+            var best = PlanToAsync($"SELECT {string.Format(column, "JSON_VALUE(c.\"DOC\", '$.category' RETURNING ANY)")} AS \"v\" FROM products AS c");
+
+            Render(FindCosmos(best)).Should().NotContain("c.category", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().MatchRegex("ClrCursor(Project|Calc)", "the column is Calcite's to compute: " + Plan(best));
+        }
+
+        /// <summary>
         /// A <c>RETURNING VARIANT</c>, or an item of one, is no raw value, whether a view's column holds it or a filter over the
         /// view reads it from the view's document, so nothing derived through it drops a document Calcite keeps: each form the
         /// split rule pushes of a filter over the view, read beneath the view as the filter rule reads it there, is judged on

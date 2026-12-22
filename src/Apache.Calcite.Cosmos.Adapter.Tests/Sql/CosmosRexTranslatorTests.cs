@@ -94,8 +94,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
 
         RexNode Any(RexNode node) => _rex.makeCast(_types.createSqlType(SqlTypeName.ANY), node);
 
-        /// <summary>The raw value at a path as S's Rex builder names it: the accessor over the document, field 2, re-typed <c>ANY</c>.</summary>
-        RexNode RawOf(string path) => _rex.makeCall(_types.createSqlType(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str(path)));
+        /// <summary>The raw value at a path as S's Rex builder names it: the adapter's raw accessor over the document, field 2.</summary>
+        RexNode RawOf(string path) => _rex.makeCall(_types.createSqlType(SqlTypeName.ANY), CosmosOperators.RawAccessor, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str(path)));
 
         RexNode Ref(int index, SqlTypeName type) => _rex.makeInputRef(_types.createSqlType(type), index);
 

@@ -265,6 +265,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             path!.ToString().Should().Be("c.x");
         }
 
+        /// <remarks>
+        /// <c>RETURNING ANY</c> is the scalar at the path as Calcite reads it, and null where the path holds an array or an
+        /// object, so it is not the value at the path either: it addresses no path, in any clause, nor does a cast of it to
+        /// text, and is left to the engine. The adapter's raw accessor, an operator of its own of the same shape, is the value
+        /// at the path, and is written as it. While the two were one call, <c>RETURNING ANY</c> was read as the raw value: a
+        /// select list rendered an array or an object where Calcite's column is null, and its null test was the raw value's.
+        /// </remarks>
+        [Fact]
+        public void AnAnyReturningAddressesNoPathAndIsLeftToTheEngine()
+        {
+            var x = _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.ANY), true), SqlStdOperatorTable.JSON_VALUE, Of(Ref(2, SqlTypeName.VARCHAR), Str("$.x")));
+            var text = _rex.makeCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), x);
+
+            CosmosRexShapes.IsAnyReturningJsonValue(x).Should().BeTrue();
+            CosmosRexShapes.IsJsonAccessor((RexCall)x).Should().BeFalse("its value is not the value at the path");
+            Translator().Paths.TryResolvePath(x, out _).Should().BeFalse();
+            Translator().TryTranslateProjection(x, out _, out _).Should().BeFalse("a select list holding it is the engine's to compute");
+            Translator().TryTranslateProjection(text, out _, out _).Should().BeFalse("nor is a cast of it to text the rendering of the path");
+            ((System.Action)(() => Translate(x))).Should().Throw<CosmosTranslationException>().WithMessage("*RETURNING ANY*");
+            ((System.Action)(() => Translate(Call(SqlStdOperatorTable.IS_NULL, x)))).Should().Throw<CosmosTranslationException>();
+            ((System.Action)(() => Translate(Call(SqlStdOperatorTable.EQUALS, text, Str("bikes"))))).Should().Throw<CosmosTranslationException>();
+
+            var raw = _rex.makeCall(_types.createSqlType(SqlTypeName.ANY), CosmosOperators.RawAccessor, Of(Ref(2, SqlTypeName.VARCHAR), Str("$.x")));
+            CosmosRexShapes.IsAnyReturningJsonValue(raw).Should().BeFalse("the adapter's raw accessor is the value at the path");
+            Translator().Paths.TryResolvePath(raw, out var path).Should().BeTrue();
+            path!.ToString().Should().Be("c.x");
+            Translate(Call(SqlStdOperatorTable.IS_NULL, raw)).Should().Be("(NOT IS_DEFINED(c.x) OR IS_NULL(c.x))");
+        }
+
     }
 
 }

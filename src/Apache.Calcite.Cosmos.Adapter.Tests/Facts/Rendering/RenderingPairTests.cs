@@ -96,7 +96,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var rex = Rex.makeCall(SqlStdOperatorTable.LESS_THAN, JsonValue("name", SqlTypeName.VARCHAR), JsonValue("other", SqlTypeName.VARCHAR));
             Loading.Read(rex).Should().Be(Pair(PredicateAtom.Less, NamePath, OtherPath));
             Loading.Read(rex).Places.Should().Equal(NamePath, OtherPath);
-            Loading.Read(Rex.makeCall(SqlStdOperatorTable.EQUALS, JsonValue("name", SqlTypeName.ANY), JsonValue("other", SqlTypeName.ANY))).Should().BeOfType<SqlPredicate.Compare>()
+            Loading.Read(Rex.makeCall(SqlStdOperatorTable.EQUALS, RawValue("name"), RawValue("other"))).Should().BeOfType<SqlPredicate.Compare>()
                 .Which.Places.Should().Equal(NamePath, OtherPath);
             RenderingBundle.IsComputed(Pair(PredicateAtom.Equal, NamePath, OtherPath)).Should().BeTrue("a pair's atom is assumed by the rule");
             RenderingFamily.Owns(Pair(PredicateAtom.Equal, NamePath, OtherPath)).Should().BeTrue("S owns every pair since the switch");
