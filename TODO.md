@@ -2877,6 +2877,21 @@ across documents* and *A join of a container to itself* is the record.
   `JSON_QUERY(…)[1] = CAST('30' AS VARIANT)`, is computed in process and answers as Calcite. The proper fix is the
   comparison's: where one side is an element held in no box and the other a value cast to `VARIANT`, it is not the
   service's equality, and is computed in process.
+- **A projected array in a `VARIANT` box is read back unlike Calcite's box** — *small, soundness; on `main`, and the
+  held reading does not change it.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i", CASE WHEN CAST(JSON_QUERY(c."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY) AS VARIANT) <> CAST(JSON_QUERY(c."DOC", '$.more' RETURNING BIGINT ARRAY) AS
+  VARIANT) THEN 'y' ELSE 'n' END AS "k" FROM items AS c` answers `n` over `{"tags":[1],"more":[1]}`, `["a"]` beside
+  `["a"]` and `[1,2]` beside `[1,2]`, where Calcite answers `y`: its box keeps the declared type, and two boxes of two
+  types are unequal. Over two `BIGINT ARRAY`s it answers `n` on the emulator over `[9223372036854775808]` beside
+  `[9223372036854775809]`, the same inside an object or an array, and `[18446744073709551615]` beside
+  `[18446744073709551614]`, where Calcite answers `y`. The comparison in a `WHERE` above a view or a `WITH` selecting
+  the two boxes, and across a self-join on `id`, drops those documents alike. Measured on EN20261123, as before the held
+  reading: 52 cells a target over 22 documents of number pairs, and 21 over six of two declared types. The cause is
+  `WriteCast`, which writes a cast to `VARIANT` as the value beneath it, so the box is selected as the array and read
+  back with no declared type, and on the emulator an integer past long as a double. A comparison of such boxes is
+  computed in process (`CosmosRexTranslator.RequireArraysAsStored`), but over the boxes the service selected. The
+  proper fix is `WriteCast` writing a `VARIANT` box as the value beneath it only where that value is no collection, so
+  that Calcite boxes the array it holds; measured so, every such cell agrees.
 - **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
   '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
   string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`
