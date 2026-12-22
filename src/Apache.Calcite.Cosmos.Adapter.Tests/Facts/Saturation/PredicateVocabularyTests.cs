@@ -93,7 +93,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 AtomsIn(new SqlPredicate.TypeTest("IS_STRING", apart)).Should().ContainSingle().Which.Body.Should().Be(PredicateAtom.RaisesReader, apart.ToString());
                 AtomsIn(new SqlPredicate.IsDefined(apart)).Should().ContainSingle().Which.Body.Should().Be(PredicateAtom.RaisesReader, apart.ToString());
             }
-            AtomsIn(new SqlPredicate.TypeTest("IS_STRING", Raw(P("a")))).Should().ContainSingle().Which.Body.Should().Be(PredicateAtom.RawReader, "the accessor re-typed ANY is taken apart");
+            AtomsIn(new SqlPredicate.TypeTest("IS_STRING", Raw(P("a")))).Should().ContainSingle().Which.Body.Should().Be(PredicateAtom.RawReader, "the raw accessor is taken apart");
 
             var element = P("tags").Element(0);
             foreach (var read in new SqlValue[] { new SqlValue.Raw(element) { Form = PredicateAtom.ItemForm }, new SqlValue.Raw(element.Property("n")) { Column = "VARIANT" },

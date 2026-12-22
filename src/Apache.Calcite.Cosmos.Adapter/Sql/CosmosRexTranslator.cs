@@ -3027,7 +3027,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void WriteCast(StringBuilder builder, RexCall call)
         {
-            // No cast to ANY names the raw value: the split rule re-types the accessor instead
+            // No cast to ANY names the raw value: the split rule writes the raw accessor instead
             // (RenderingRexBuilder.RawValue), and a query's own cast of the text to ANY is the text
             // Calcite holds, so '6' is equal to a stored 6 through it where c.q = "6" is not. It
             // converts, and is refused below.

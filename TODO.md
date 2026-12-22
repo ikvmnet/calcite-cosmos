@@ -3904,13 +3904,13 @@ across documents* and *A join of a container to itself* is the record.
   over the raw `id` as the rendering graph does, and `status = 'deleted' AND c."id" LIKE 'a%'` sends nothing
   (`CosmosDeclaredFactPlanningTests.ALikeOverTheIdBesideAContradictionSendsNothing`).
 - **A weaker form sent beside a contradicted conjunct keeps the request** — *small, precision.* Where the service cannot
-  take a conjunct exactly the adapter sends a weaker form of it, written over the path's accessor re-typed `ANY`, which
-  the facts graph reads as a raw comparison and so as one that may raise across types, though Calcite never evaluates
-  it; beside a conjunct the declaration contradicts, the statement is sent, and the service finds nothing (ff3mid
-  through the connection the README opens). The service answers no document wherever a conjunct that raises nowhere
-  keeps none, whatever its siblings: gating each conjunct apart, and asking whether those that raise nowhere keep
-  nothing together, would leave such a request out. It asks less than the `WHERE` raising nowhere, which is the
-  question as decided, so it is left for a change of its own after "fail like Calcite".
+  take a conjunct exactly the adapter sends a weaker form of it, written over the path's raw accessor, which the facts
+  graph reads as a raw comparison and so as one that may raise across types, though Calcite never evaluates it; beside
+  a conjunct the declaration contradicts, the statement is sent, and the service finds nothing (ff3mid through the
+  connection the README opens). The service answers no document wherever a conjunct that raises nowhere keeps none,
+  whatever its siblings: gating each conjunct apart, and asking whether those that raise nowhere keep nothing together,
+  would leave such a request out. It asks less than the `WHERE` raising nowhere, which is the question as decided, so
+  it is left for a change of its own after "fail like Calcite".
 - **A pushed scalar aggregate over a `WHERE` that keeps nothing is sent** — *small, precision; a request where there
   could be none.* An aggregate with no `GROUP BY` answers one row over no document, so its statement is sent with
   `WHERE false` (`CosmosImplementor.SendsNothing`). Answering it with that row without asking needs the row the service
@@ -4373,13 +4373,13 @@ across documents* and *A join of a container to itself* is the record.
   and rows; a raw `CONTAINS(p, '\0')` matches nearly every string on the emulator (emu-nul §9), so it is measured again
   first. #246's refusals stand; nothing under `Production` would move.
 - **An element written apart or in a column is read as unmeasured** — *small, Stage 4 or with `ITEM`'s family.* An
-  element is read through the text accessor, `RETURNING`, `JSON_QUERY` and the accessor re-typed `ANY`, each as of a
-  path holding it where `Calcite.ReadingsOfAnIndexAreAsOfAPath` names it, as it names each today. `ITEM` over a raw
-  value, a field of an element, and its raw value in a column, still read the element reading
+  element is read through the text accessor, `RETURNING`, `JSON_QUERY` and the raw accessor, each as of a path
+  holding it where `Calcite.ReadingsOfAnIndexAreAsOfAPath` names it, as it names each today. `ITEM` over a raw value,
+  a field of an element, and its raw value in a column, still read the element reading
   (`PredicateAtom.ElementReader`), a reading of its own with no rows: an `ANY`'s `ITEM` raises over a scalar and a
   `VARIANT`'s element is unboxed (`Calcite.ItemIsNullWhereNoElementIs`), and no run measured the rest, so both graphs
-  read them as unmeasured, F proving nothing of their characters. Rows of their own would let F and S learn from them.
-  `CosmosDocumentPaths.From` reads a subscript for the loader alone, so a declaration's facts about elements, a
+  read them as unmeasured, F proving nothing of their characters. Rows of their own would let F and S learn from
+  them. `CosmosDocumentPaths.From` reads a subscript for the loader alone, so a declaration's facts about elements, a
   partition key and an order still refuse one.
 - **`LIKE` with `_` or a backslash, and over a cast to `CHAR`, is never decided by F** — *small.* F decides a match only
   of the text accessor over a known string, against literals and `%`; `_` is one code point to Calcite's regex and a
@@ -4427,13 +4427,13 @@ across documents* and *A join of a container to itself* is the record.
     corpus.
   It goes when S writes the column (h37).
 - **A string ordering over a raw `ANY` accessor may raise in process** — *done at h15.* The Rex builder writes a
-  weakening's string ordering over the path's raw value, which for an accessor is the accessor re-typed `ANY`, and
-  Calcite compares an `ANY` with a string by the value's runtime class, raising over a stored number or boolean, where
-  the conjunct, reading the text, does not. The switch's first build kept a member the filter beneath declines in
-  process, where such a member would fail the statement, and the partition gate over EN20260907 found seven predicates
-  failing so, by an ordering's cast or a type test with no body. Since then the split rule pushes of a weakening only
-  what the filter beneath admits through S and drops the rest (`CosmosFilterSplitRule.Admitted`), so no member is left
-  in process to raise, and an ordering that filter admits is the service's.
+  weakening's string ordering over the path's raw value, which for an accessor is the raw accessor, and Calcite
+  compares an `ANY` with a string by the value's runtime class, raising over a stored number or boolean, where the
+  conjunct, reading the text, does not. The switch's first build kept a member the filter beneath declines in process,
+  where such a member would fail the statement, and the partition gate over EN20260907 found seven predicates failing
+  so, by an ordering's cast or a type test with no body. Since then the split rule pushes of a weakening only what the
+  filter beneath admits through S and drops the rest (`CosmosFilterSplitRule.Admitted`), so no member is left in
+  process to raise, and an ordering that filter admits is the service's.
 - **What a filter keeps rests on `Kept`, audited over a list of readings written by hand** — *small, soundness.* A
   conjunct is deleted from the text sent, or a comparison inside it lowered, only on the siblings the facts graph reads
   exactly, as a later round's stratum and an arm are (`CosmosStatementScope.Beside` and `ExactSiblings`, F's `inexact`).
@@ -4563,19 +4563,20 @@ across documents* and *A join of a container to itself* is the record.
   rows. S implies no form the builder does not write (`rex-writable`), so where every weakening of a conjunct needs a
   presence or null test of the field, none is pushed: 20 of the gate's moved statements under `Production` and 29 under
   `Emulator`, three more beside the owner's reason (DESIGN.md, *What the switch moved is listed*). Since h15b the
-  builder writes such a test over the path's accessor re-typed `ANY` over the input's document column, `JSON_VALUE(DOC,
-  path)` (`RenderingRexBuilder.Accessor.Retyped`), which the body takes apart and whose row is the raw value's own, and
-  pushes no weakening holding a test of a path where the input holds no document column; the grammar's `Raising` named a
-  call's place alone. Review 3 deleted `Raising`, `Unordered` and that veto, three C# answers to what Calcite makes of a
-  Rex: the builder writes a test over the field or the call where no accessor reads the path, and the filter beneath
-  declines it, its body's raise a row (`testreads`), so the split rule drops it (DESIGN.md, *The switch (h15)*). Against h15's digests every line h15 listed as declined for this entry (20 under `Production`, 29
-  under `Emulator`) or for the owner's reason (20 and 21; 3 and 3 for both) sends the field's test again, each a
-  weakening (`reports/stage3-3A/h15b/listing.tsv`): 106 and 122 moved lines give one back, 57 and 64 a `WHERE` where
-  none was sent, 14 and 21 a tighter one, 32 and 34 the same documents and 3 and 3 in place of an element's weakening
-  (each sends both since an element's raw value is read as a path's: DESIGN.md, *An element's raw value is a path's*),
-  and 20 and 16 more hold it in the plan's weakening beside a statement sent as before. Line 13's 17 that test `label`
-  above a projection, whose input holds no document column (differential 41, 42, 44, 45 and 62), are still not pushed
-  there; each statement sends its test beneath the projection, as at h15.
+  builder writes such a test over the path's raw accessor over the input's document column, `JSON_VALUE(DOC, path)`
+  (`RenderingRexBuilder.Accessor.Retyped`), which the body takes apart and whose row is the raw value's own, and pushes
+  no weakening holding a test of a path where the input holds no document column; the grammar's `Raising` named a call's
+  place alone. Review 3 deleted `Raising`, `Unordered` and that veto, three C# answers to what Calcite makes of a Rex:
+  the builder writes a test over the field or the call where no accessor reads the path, and the filter beneath declines
+  it, its body's raise a row (`testreads`), so the split rule drops it (DESIGN.md, *The switch (h15)*). Against h15's
+  digests every line h15 listed as declined for this entry (20 under `Production`, 29 under `Emulator`) or for the
+  owner's reason (20 and 21; 3 and 3 for both) sends the field's test again, each a weakening
+  (`reports/stage3-3A/h15b/listing.tsv`): 106 and 122 moved lines give one back, 57 and 64 a `WHERE` where none was
+  sent, 14 and 21 a tighter one, 32 and 34 the same documents and 3 and 3 in place of an element's weakening (each sends
+  both since an element's raw value is read as a path's: DESIGN.md, *An element's raw value is a path's*), and 20 and 16
+  more hold it in the plan's weakening beside a statement sent as before. Line 13's 17 that test `label` above a
+  projection, whose input holds no document column (differential 41, 42, 44, 45 and 62), are still not pushed there;
+  each statement sends its test beneath the projection, as at h15.
 - **A raw reading names its column only where a field declares one** — *small.* The loader names the column a declared
   field's type names under S's reading alone, `VARIANT`, `ANY`, `VARCHAR` or `CHAR`; an accessor, an item chain and the
   cast-to-`ANY` marker read the three columns' union as before (h12), and F reads every raw value through the union. A
@@ -4660,7 +4661,7 @@ across documents* and *A join of a container to itself* is the record.
   and a statement holding one fails as Calcite fails it. No census line holds a test of one, so none is accepted by name
   for the owner's reason; the census's three comparisons of `_ts` over a parameter spell it, `typed($["_ts"] BIGINT
   field)`, their verdict unchanged, and 11 digest lines under each set spell one in the IR alone, sent as at h15. The
-  raw value's own row stays for the accessor re-typed `ANY`, which the body takes apart.
+  raw value's own row stays for the raw accessor, which the body takes apart.
 - **The loader's element guards and cast targets are G8's sites no step schedules** — *done at h15b.* Two branches stood
   for rows with no rule over them yet: the element guards, `HasElement` in the item chain's raw value, a field, an
   accessor's raw value and the cast to `ANY` (`CosmosPredicateLoader.Value`, `Field`, `Accessor`, `Cast`), which stand
@@ -4678,11 +4679,11 @@ across documents* and *A join of a container to itself* is the record.
   both are rules over cells both graphs read: the guards are gone, a path's term saying whether it holds an element
   (`noelement`, `haselement`) and a raw value of one written apart or in a column reading the element reading, which no
   row measured (`PredicateVocabularyTests.AReadingWrittenApartIsItsReadingButToItsTest`); the pull request after 3A
-  measured an index's raw value and reads the accessor re-typed `ANY` of one as a path's (DESIGN.md, *An element's raw
-  value is a path's*); and the cast targets are gone with `TryNumericCastOperand` and the `RETURNING DECIMAL` arm, the
-  loader writing a conversion of the text or a raw value by its target type, the shared cast rule reading one a row
-  measured (`measuredcast`), and the edges table deriving its cast keys from the same rows (`ReaderEdgesTable.Of`), each
-  with its target type's edges.
+  measured an index's raw value and reads the raw accessor of one as a path's (DESIGN.md, *An element's raw value is a
+  path's*); and the cast targets are gone with `TryNumericCastOperand` and the `RETURNING DECIMAL` arm, the loader
+  writing a conversion of the text or a raw value by its target type, the shared cast rule reading one a row measured
+  (`measuredcast`), and the edges table deriving its cast keys from the same rows (`ReaderEdgesTable.Of`), each with its
+  target type's edges.
 - **`Portable` reads `_` by no row** — *small, S's.* Each target's `_` is measured over every class
   (`Service.LikeOneOverEachClass`; the emulator at rows2, Azure at run 2): one code point of each as written, line
   terminators and the trimmed class among them, where Calcite's `_` matches no line terminator, so a pattern holding
@@ -4884,8 +4885,8 @@ across documents* and *A join of a container to itself* is the record.
   the two apart. The column's document accessor, where the binding holds one, would give it a raw value. Since the
   switch (h15) the split rule drops a weakening's member the filter beneath does not admit, so such a test, written and
   declined there, fails nothing in process, and admitted it is the service's. Since h15b `AccessorsOf` gives every path
-  the conjunct addresses its accessor re-typed `ANY` over the input's document column (`Retyped`), and a type test is
-  written over that; where the input holds no document column, a weakening holding a test of the path is not pushed.
+  the conjunct addresses its raw accessor over the input's document column (`Retyped`), and a type test is written over
+  that; where the input holds no document column, a weakening holding a test of the path is not pushed.
 - **A typed reading compared with a fraction keeps no presence** — *small, O7's loss 5 until Stage 3.* Calcite compares
   `RETURNING INTEGER >= 2.5` through a cast to `DECIMAL`, which the loader reads no reading of (it reads a numeric cast of
   text or a raw value alone), so the conjunct is one opaque term with no path, and S proves no weakening where J keeps
@@ -5218,8 +5219,8 @@ across documents* and *A join of a container to itself* is the record.
   lowered conjunct and the lowering itself is C#'s. Line 33 checks it against S meanwhile (`RenderingRewriteTests`).
   Stage 3 makes the lowering templates over the declaration's stored-form facts and deletes the rewrite before the split.
 - **A weakening's test of an element is declined beneath** — *done after 3A.* Every accessor the loader reads of an
-  index, the text, each `RETURNING`, `JSON_QUERY` and the accessor re-typed `ANY`, and each type test's body over each,
-  are measured in process to answer as over a path holding the element, and as over an absent path where there is none
+  index, the text, each `RETURNING`, `JSON_QUERY` and the raw accessor, and each type test's body over each, are
+  measured in process to answer as over a path holding the element, and as over an absent path where there is none
   (`CalciteItemMeasurementTests.AReadingOfAnIndexIsAsOfAPath`, no service run). `Calcite.ReadingsOfAnIndexAreAsOfAPath`
   names the readings an index reads as of a path (the text, every `RETURNING`, `JSON_QUERY` and the raw value), the
   vocabulary reads every accessor of an element through it, and the facts graph's rules of characters read the
