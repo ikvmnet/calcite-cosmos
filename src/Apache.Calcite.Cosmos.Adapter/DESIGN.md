@@ -4734,8 +4734,17 @@ JSON before reading the path out of it, and the service has the value. Measured 
 `JSON_VALUE(JSON_VALUE(DOC, '$.name'), '$') IS NOT NULL` resolved to `c.name` and kept every document,
 where Calcite cannot parse `Trail Blazer` and answers null for each — and the case it means, a document
 stored inside a string, is the mirror: Calcite reads the nested property and the service's path is
-undefined. A scalar rendering is refused as a base. A plain `JSON_QUERY` stays one, its text being the
-fragment's, which parses back to the fragment the nested path addresses.
+undefined. A scalar rendering is refused as a base. A plain `JSON_QUERY` stays one beneath a step, its
+text being the fragment's, which parses back to the fragment the nested path addresses. At the query's own
+root it is none: the query is null over a scalar and `JSON_VALUE` null over an object or an array, so
+`JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')` is null whatever is stored and names no path. Read as `c.p`, it
+returned the documents holding a scalar and let a `DELETE` remove them, which Calcite's plan keeps. A
+type test of it is its body's now, over the query's answer, so `IS_DEFINED` holds over an object or an
+array alone. A `JSON_VALUE` with no step over any other column names none either: over `id`, `_etag` or
+an element Calcite parses the text, and over `_ts` or a partition key column, which hold no text, the
+statement fails, as in Calcite; beneath a step `id` and an element still read their path (TODO.md). Only
+the document's own root, an object, reads as before
+(`CosmosRexTranslatorTests.AnAccessorDoesNotAddressThroughARendering`, `CosmosComposedAccessorTests`).
 
 #### A position belongs to a predicate
 
