@@ -362,14 +362,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
-        /// <summary>
-        /// The database this fixture builds, named per target framework, since every framework may run at once against
-        /// one account.
-        /// </summary>
-        static readonly string DatabaseName = "calcite_cosmos_required_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("required");
 
         static CosmosClient? _client;
+        static Database? _made;
         static string? _initializationFailure;
 
         static async Task ClassInitialize()
@@ -396,9 +392,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(IsEmulator ? 60 : 300));
                 var client = new CosmosClient(Endpoint, Key, options);
 
-                // What an earlier run left goes first: every container is seeded afresh.
+                // On an account the name is the framework's alone, so what a run killed part-way left goes first: every
+                // container is seeded afresh.
                 try { await client.GetDatabase(DatabaseName).DeleteAsync(cancellationToken: cts.Token); } catch (CosmosException) { }
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
+
                 foreach (var name in Cases.Keys)
                 {
                     await database.CreateContainerIfNotExistsAsync(new ContainerProperties(name, "/k"), cancellationToken: cts.Token);
@@ -429,10 +428,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
         }
 
         static void RequireService()
