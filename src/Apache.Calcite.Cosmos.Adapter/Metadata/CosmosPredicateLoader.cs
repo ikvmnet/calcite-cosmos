@@ -902,7 +902,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                         _ => null,
                     };
 
+                // An item of a JSON_QUERY typed VARIANT is the member in no box, which a cast raises over, and no stored value a
+                // conversion reads (CosmosRexShapes.IsVariantJsonQueryOrItem).
                 return kind == nameof(SqlKind.__Enum.CAST) && IsCharacter(target) == false && target?.getName() is string type
+                    && CosmosRexShapes.IsVariantJsonQueryOrItem(operand) == false
                     && Value(operand) is SqlValue converted && converted is SqlValue.Text or SqlValue.Raw ? new SqlValue.Cast(type, converted) : null;
             }
 

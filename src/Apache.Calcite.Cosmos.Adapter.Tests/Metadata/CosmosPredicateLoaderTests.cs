@@ -512,6 +512,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
+        /// A <c>JSON_QUERY</c> typed <c>VARIANT</c> holds the structure in no box, and an item of it the member so held, which
+        /// every cast raises over: so neither is a stored value a conversion reads, and a cast of either is an opaque term,
+        /// where under <c>ANY</c> an item is the member stored and its cast to text a reading of it. While the type was taken
+        /// for the stored member, a cast to text of an item at <c>id</c> compared was read as the stored id.
+        /// </summary>
+        [Fact]
+        public void ACastOverAJsonQueryTypedVariantIsOpaque()
+        {
+            RexNode Query(SqlTypeName type, string path) => _rex.makeCall(_types.createTypeWithNullability(Sql(type), true), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str(path)));
+            RexNode Item(RexNode container, string name) => _rex.makeCall(SqlStdOperatorTable.ITEM, container, Str(name));
+            RexNode As(SqlTypeName type, RexNode value) => _rex.makeCast(_types.createTypeWithNullability(Sql(type), true), value);
+
+            var item = Item(Query(SqlTypeName.VARIANT, "$"), "label");
+            One(Call(SqlStdOperatorTable.EQUALS, As(SqlTypeName.VARCHAR, item), Str("x"))).Should().BeOfType<SqlPredicate.Opaque>();
+            One(Call(SqlStdOperatorTable.EQUALS, As(SqlTypeName.INTEGER, item), Num(5))).Should().BeOfType<SqlPredicate.Opaque>();
+            One(Call(SqlStdOperatorTable.IS_NOT_NULL, As(SqlTypeName.VARCHAR, Query(SqlTypeName.VARIANT, "$.label")))).Should().BeOfType<SqlPredicate.Opaque>();
+
+            One(Call(SqlStdOperatorTable.EQUALS, As(SqlTypeName.VARCHAR, Item(Query(SqlTypeName.ANY, "$"), "label")), Str("x"))).Should().NotBeOfType<SqlPredicate.Opaque>(
+                "under ANY the item is the member stored, which its cast to text reads");
+        }
+
+        /// <summary>
         /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> of its own type, not the raw value: it holds what it reads in no box
         /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>), so beside a boxed literal it is no comparison the box rules read, an
         /// element's as a path's.

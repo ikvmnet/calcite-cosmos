@@ -3005,16 +3005,29 @@ is read. While the two were one call, a selected cast of `RETURNING ANY` to text
 array where Calcite answers null, and its null test was the raw value's
 (`CosmosPlannerTests.AFilterOverAReturningAnyIsCalcites`, `CosmosPlannerTests.AColumnOverAReturningAnyIsCalcites`).
 
-**Nor a `JSON_QUERY` typed `ANY` or `VARIANT`.** Calcite's `JSON_QUERY` under either answers the object or the array at
-the path and null over every scalar, so it is no stored value either, though its null test reads the path's kind and an
-item of it the member stored. Only its type is the stored value's, and each reader that took the type for the value sent
-the path: a cast of it to text compared as `c.x = @p0`, at the id and the partition key too, and selected as `c.x` read
-as text; a cast of it to a declared boolean as `c.x`; and an ordering of it against a number as `c.x > @p0`; each kept a
-stored scalar Calcite reads as null. A value of either type is the stored one where it is a column, the raw accessor or
-an item (`CosmosRexShapes.IsStoredDocumentValue`), which each of those readers asks; a `JSON_QUERY` against a number is
-the fragment it answers (`CosmosRexTranslator.OrderOperand`); and the raw value at a path a `JSON_QUERY` reads is the
-raw accessor over its document and path (`RenderingRexBuilder.RawValue`).
-`CosmosPlannerTests.AFilterOverAJsonQueryTypedAsADocumentValueIsCalcites`.
+**Nor a `JSON_QUERY` typed `ANY` or `VARIANT`.** Calcite's `JSON_QUERY` under either answers the object or the array
+at the path and null over every scalar, so it is no stored value either, though its null test reads the path's kind.
+An item of it typed `ANY` is the member stored; typed `VARIANT` it holds the structure in no box, and an item of it is
+the member so held, which a cast raises over, to text too (`Calcite.ItemIsNullWhereNoElementIs`). Only its type is the
+stored value's, and each reader that took the type for the value sent the path: a cast of it to text compared as
+`c.x = @p0`, at the id and the partition key too, and selected as `c.x` read as text; a cast of it to a declared
+boolean as `c.x`; an ordering of it against a number as `c.x > @p0`; and, typed `VARIANT`, a cast to text of it tested
+as the path's kind and of an item of it compared as `c.x.n = @p0`, where Calcite raises. A value of either type is the
+stored one where it is none of the statement's own accessors nor an item of a `JSON_QUERY` typed `VARIANT`
+(`CosmosRexShapes.IsStoredDocumentValue`), which each of those readers asks, and each reads as stored only a value it
+resolves a path beneath: a column, the raw accessor, or an item of either or of a `JSON_QUERY` typed `ANY`. No cast
+over a `JSON_QUERY` typed `VARIANT`, or over an item of it, reads through to the loader's terms
+(`CosmosRexShapes.StripTextCast`, `CosmosPredicateLoader`); a `JSON_QUERY` against a number is the fragment it
+answers (`CosmosRexTranslator.OrderOperand`); and the raw value at a path a `JSON_QUERY` reads is the raw accessor
+over its document and path (`RenderingRexBuilder.RawValue`). A `JSON_QUERY` returning any other scalar type casts the
+structure, raising over an object or an array and null over a scalar, so it is no path at all
+(`CosmosRexShapes.IsConvertingJsonQuery`). Each is held by its tests
+(`CosmosPlannerTests.AFilterOverAJsonQueryTypedAsADocumentValueIsCalcites`,
+`CosmosPlannerTests.AnItemOfAJsonQueryTypedVariantIsCalcites`,
+`CosmosPlannerTests.AJsonQueryReturningAScalarTypeIsCalcites`,
+`CosmosPlannerTests.AColumnOverAJsonQueryTypedAnyIsCalcites` and
+`CosmosBooleanPlanningTests.AJsonQueryTypedAsADocumentValueIsNoStoredBoolean`) and by the hunt kept as a differential
+(`CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`).
 
 **The bare accessor is that cast with nothing written, and it had been pushed as the path.** SQL:2016
 casts the scalar `JSON_VALUE` finds to the returning type, and Calcite does: measured,

@@ -2998,10 +2998,12 @@ across documents* and *A join of a container to itself* is the record.
   column's reader fails over anything but a string, an ordering over a `VARIANT` fails to compile, and `ANY` raises on
   an ordering across types (`Calcite.RawNullIsSqlNull`). `PredicateAtom`'s raw reading answers there without
   `Raises`, which `NeverTrue` and `AlwaysFalse` read as leave to decide. `id` and `_etag` hold strings, so the first
-  needs a field typed `VARCHAR` and read as stored; whether a plan reaches any of the three is unchecked. `IrEval`
-  reads them through a named column alone, and unnamed stays inside the table, so population D does not yet hold the
-  table to them. Adding `Raises` changes verdicts. The rendering graph's raw cells read them since g10, the raise alone
-  across types, outside the coarse answer, and the reduce's raise question reads those cells since 2026-11-10
+  needs a field typed `VARCHAR` and read as stored; an item of a `JSON_QUERY … RETURNING ANY` reaches the third,
+  measured on `main` too: `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n'] > 'a'` is sent as `c.o.n > @p0` and drops a
+  stored number, where Calcite raises. Whether a plan reaches the other two is unchecked. `IrEval` reads them through
+  a named column alone, and unnamed stays inside the table, so population D does not yet hold the table to them.
+  Adding `Raises` changes verdicts. The rendering graph's raw cells read them since g10, the raise alone across types,
+  outside the coarse answer, and the reduce's raise question reads those cells since 2026-11-10
   (`PredicateAtom.RaisesOver`); the verdicts still read the coarse answer.
 - **The facts graph reads a raw number by its value, where an `ANY` reads one by its box** — *small, and it touches
   plans.* An `ANY` holds a number not written as a long as its double (`Calcite.RawNullIsSqlNull`), so a stored

@@ -326,6 +326,62 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             CosmosRexShapes.IsStoredDocumentValue(Ref(1, SqlTypeName.VARIANT)).Should().BeTrue();
         }
 
+        /// <remarks>
+        /// Calcite's <c>JSON_QUERY … RETURNING VARIANT</c> holds the structure in no box, and an item of it the member so
+        /// held, which a cast raises over: so an item of it, at any depth, is no stored value a cast to text reads, and a
+        /// cast to text over the accessor itself is no identity the loader reads through, where under <c>ANY</c> both are.
+        /// Its null test and an item's still read the path. While the type was taken for the stored member, <c>CAST(… AS
+        /// VARCHAR) = 'v00'</c> over an item at <c>id</c> was sent as <c>c.id = @p0</c>, and the accessor's cast tested for
+        /// null as the path's kind.
+        /// </remarks>
+        [Fact]
+        public void AnItemOfAJsonQueryTypedVariantIsNoStoredValue()
+        {
+            RexNode Query(SqlTypeName type, string path) => _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(type), true), SqlStdOperatorTable.JSON_QUERY, Of(Ref(2, SqlTypeName.VARCHAR), Str(path)));
+            RexNode Item(RexNode container, string name) => _rex.makeCall(SqlStdOperatorTable.ITEM, container, Str(name));
+            RexNode Text(RexNode value) => _rex.makeCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), value);
+
+            foreach (var item in new[] { Item(Query(SqlTypeName.VARIANT, "$"), "id"), Item(Item(Query(SqlTypeName.VARIANT, "$.o"), "p"), "q") })
+            {
+                CosmosRexShapes.IsStoredDocumentValue(item).Should().BeFalse(item.ToString());
+                CosmosRexShapes.TryTextCastValue(Text(item)).Should().BeNull("a cast of it to text is no rendering of the member, " + item);
+                CosmosRexTranslator.TryTextCastOperand(Text(item), Str("v00")).Should().BeNull("nor one a comparison reads, " + item);
+                Translator().Paths.TryResolvePath(item, out _).Should().BeTrue("the item still addresses its path, " + item);
+            }
+
+            var variant = Text(Query(SqlTypeName.VARIANT, "$.x"));
+            CosmosRexShapes.StripTextCast(variant).Should().BeSameAs(variant, "a cast over the accessor reads nothing through");
+            ((RexCall)variant).getOperands().get(0).Should().Match<RexNode>(x => CosmosRexShapes.IsJsonAccessor((RexCall)x), "its null test reads the path");
+
+            var any = Item(Query(SqlTypeName.ANY, "$"), "id");
+            CosmosRexShapes.IsStoredDocumentValue(any).Should().BeTrue("under ANY the item is the member stored");
+            CosmosRexShapes.TryTextCastValue(Text(any)).Should().BeSameAs(any);
+            CosmosRexShapes.StripTextCast(Text(Query(SqlTypeName.ANY, "$.x"))).Should().Match<RexNode>(x => CosmosRexShapes.IsJsonQuery(x), "and a cast over the accessor reads the accessor");
+        }
+
+        /// <remarks>
+        /// A <c>JSON_QUERY</c> returning a scalar type casts the structure Calcite's reader built to the type, raising over
+        /// every one, and is null over a scalar, so it addresses no path and its null test is no test of the path's kind:
+        /// one was sent as <c>(IS_ARRAY(c.x) OR IS_OBJECT(c.x))</c>. A character type, <c>ANY</c>, <c>VARIANT</c> and an
+        /// array still address it.
+        /// </remarks>
+        [Fact]
+        public void AJsonQueryReturningAScalarTypeIsNoPath()
+        {
+            RexNode Query(org.apache.calcite.rel.type.RelDataType type) => _rex.makeCall(_types.createTypeWithNullability(type, true), SqlStdOperatorTable.JSON_QUERY, Of(Ref(2, SqlTypeName.VARCHAR), Str("$.x")));
+
+            foreach (var type in new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.DOUBLE, SqlTypeName.BOOLEAN, SqlTypeName.DATE })
+            {
+                var query = (RexCall)Query(_types.createSqlType(type));
+                CosmosRexShapes.IsJsonAccessor(query).Should().BeFalse(type.getName());
+                Translator().Paths.TryResolvePath(query, out _).Should().BeFalse(type.getName());
+                ((System.Action)(() => Translate(Call(SqlStdOperatorTable.IS_NOT_NULL, query)))).Should().Throw<CosmosTranslationException>(type.getName());
+            }
+
+            foreach (var type in new[] { _types.createSqlType(SqlTypeName.VARCHAR), _types.createSqlType(SqlTypeName.ANY), _types.createSqlType(SqlTypeName.VARIANT), _types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1) })
+                CosmosRexShapes.IsJsonAccessor((RexCall)Query(type)).Should().BeTrue(type.ToString());
+        }
+
     }
 
 }

@@ -69,9 +69,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// A plain <c>JSON_VALUE</c> that neither parses nor returns an array, a <c>VARIANT</c> or, unless it is the adapter's
-        /// raw accessor, <c>ANY</c>; or a plain <c>JSON_QUERY</c>. The single gate every consumer of a path goes through, so
-        /// refusing a spelling here refuses it everywhere. See DESIGN.md, <i>Casts over document values</i> and <i>The
-        /// document column</i>.
+        /// raw accessor, <c>ANY</c>; or a plain <c>JSON_QUERY</c> that converts nothing (<see cref="IsConvertingJsonQuery"/>).
+        /// The single gate every consumer of a path goes through, so refusing a spelling here refuses it everywhere. See
+        /// DESIGN.md, <i>Casts over document values</i> and <i>The document column</i>.
         /// </remarks>
         internal static bool IsJsonAccessor(RexCall call)
         {
@@ -87,7 +87,41 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // A wrapper or a behaviour clause substitutes something the path does not hold -- measured,
             // WITH UNCONDITIONAL ARRAY WRAPPER over the string `bikes` answers ["bikes"] and
             // EMPTY OBJECT ON ERROR answers {} -- so only the plain form is the path it addresses.
-            return IsPlainJsonQuery(call);
+            return IsPlainJsonQuery(call) && IsConvertingJsonQuery(call) == false;
+        }
+
+        /// <summary>
+        /// Determines whether a <c>JSON_QUERY</c>'s <c>RETURNING</c> converts the structure it answers: one of a type that
+        /// is neither a character type, <c>ANY</c>, <c>VARIANT</c> nor an array or a map.
+        /// </summary>
+        /// <remarks>
+        /// Calcite hands such a <c>RETURNING</c> the object or the array at the path as Java's reader built it, and casts it
+        /// to the type, which raises over every one: <c>JSON_QUERY(… RETURNING INTEGER)</c> is null over a scalar and raises
+        /// over a structure. So it addresses no path, and Calcite computes it and whatever reads it, its null test among
+        /// them, which was sent as the path's kind and kept the documents Calcite raises over
+        /// (<c>CosmosPlannerTests.AJsonQueryReturningAScalarTypeIsCalcites</c>).
+        /// </remarks>
+        internal static bool IsConvertingJsonQuery(RexNode node) =>
+            IsJsonQuery(node) && node.getType() is org.apache.calcite.rel.type.RelDataType type
+                && (SqlTypeUtil.inCharFamily(type) || IsDocumentValueType(type.getSqlTypeName()) || SqlTypeUtil.isCollection(type) || SqlTypeUtil.isMap(type)) == false;
+
+        /// <summary>
+        /// Determines whether an expression is a statement's <c>JSON_QUERY … RETURNING VARIANT</c>, or an item of one, however
+        /// deep.
+        /// </summary>
+        /// <remarks>
+        /// Calcite's <c>VARIANT</c> here is no box: it holds the structure as Java's reader built it, and an item of it the
+        /// member so held, which is unequal to every boxed value, and which a cast raises over, to text too
+        /// (<c>Calcite.ItemIsNullWhereNoElementIs</c>). So neither it nor an item of it is a stored value a conversion reads
+        /// (<see cref="IsStoredDocumentValue"/>), nor a cast over it an identity (<see cref="StripTextCast"/>); its null test
+        /// and an item's, and an item compared as it stands, read the path still.
+        /// </remarks>
+        internal static bool IsVariantJsonQueryOrItem(RexNode node)
+        {
+            while (node is RexCall item && KindOf(item) == nameof(SqlKind.__Enum.ITEM) && item.getOperands().size() == 2)
+                node = Operand(item, 0);
+
+            return IsJsonQuery(node) && node.getType()?.getSqlTypeName() == SqlTypeName.VARIANT;
         }
 
         /// <summary>
@@ -289,9 +323,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         internal static RexNode StripRedundantTextCast(RexNode node) => StripTextCast(node) is var read && IsCharacter(read) ? read : node;
 
         /// <summary>
-        /// Reads through an undecorated cast to <c>VARCHAR</c> over an accessor of any type: what the cast reads, for a
-        /// reader that reads a number beside text as the text the cast writes.
+        /// Reads through an undecorated cast to <c>VARCHAR</c> over an accessor of any type a cast reads: what the cast reads,
+        /// for a reader that reads a number beside text as the text the cast writes.
         /// </summary>
+        /// <remarks>
+        /// Not over a <c>JSON_QUERY … RETURNING VARIANT</c>, whose structure a cast raises over (<see
+        /// cref="IsVariantJsonQueryOrItem"/>): read through, the cast's null test was the path's kind, and kept the documents
+        /// Calcite raises over.
+        /// </remarks>
         /// <param name="node">The expression.</param>
         /// <returns>The expression, or the accessor underneath the cast.</returns>
         internal static RexNode StripTextCast(RexNode node)
@@ -308,7 +347,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return node;
 
             var operand = (RexNode)call.getOperands().get(0);
-            return operand is RexCall inner && IsJsonAccessor(inner) ? operand : node;
+            return operand is RexCall inner && IsJsonAccessor(inner) && IsVariantJsonQueryOrItem(inner) == false ? operand : node;
         }
 
         /// <summary>
@@ -356,20 +395,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Determines whether an expression is typed as a document value and is the value the service stores at its path: a
-        /// column, the adapter's raw accessor, or an item over a value.
+        /// Determines whether an expression typed as a document value is not one of the statement's own SQL/JSON accessors,
+        /// nor an item of a <c>JSON_QUERY … RETURNING VARIANT</c>: what a conversion reads as the value the service holds,
+        /// where a path is resolved beneath it.
         /// </summary>
         /// <remarks>
-        /// A statement's own SQL/JSON accessor typed <c>ANY</c> or <c>VARIANT</c> is not, whatever its <c>RETURNING</c>: it is
-        /// Calcite's accessor, which answers null over an object or an array as <c>JSON_VALUE</c> and over every scalar as
-        /// <c>JSON_QUERY</c> (<c>CosmosPlannerTests.AFilterOverAReturningAnyIsCalcites</c>). Only its type is the stored
-        /// value's, so a reader that took the type for the value sent the path where Calcite reads null. An item over a
-        /// <c>JSON_QUERY</c> is a member of the structure it answers, which is the member stored. See DESIGN.md, <i>Casts over
-        /// document values</i>.
+        /// Any expression typed <c>ANY</c> or <c>VARIANT</c> but those: a column, the adapter's raw accessor, an item over
+        /// either or over a <c>JSON_QUERY</c> typed <c>ANY</c>, and a call or a cast of either type, which a reader reads as
+        /// the stored value only where it resolves a path beneath it. A statement's own SQL/JSON accessor typed <c>ANY</c>
+        /// or <c>VARIANT</c> is not, whatever its <c>RETURNING</c>: it is Calcite's accessor, which answers null over an
+        /// object or an array as <c>JSON_VALUE</c> and over every scalar as <c>JSON_QUERY</c>
+        /// (<c>CosmosPlannerTests.AFilterOverAReturningAnyIsCalcites</c>). Only its type is the stored value's, so a reader
+        /// that took the type for the value sent the path where Calcite reads null. An item over a <c>JSON_QUERY</c> typed
+        /// <c>ANY</c> is a member of the structure it answers, which is the member stored; over one typed <c>VARIANT</c> it
+        /// is that member held in no box, which a cast raises over (<see cref="IsVariantJsonQueryOrItem"/>). See DESIGN.md,
+        /// <i>Casts over document values</i>.
         /// </remarks>
         internal static bool IsStoredDocumentValue(RexNode node)
         {
-            return IsDocumentValueType(node.getType()?.getSqlTypeName()) && IsJsonQuery(node) == false && (IsJsonValue(node) == false || IsRawAccessor(node));
+            return IsDocumentValueType(node.getType()?.getSqlTypeName()) && IsJsonQuery(node) == false && (IsJsonValue(node) == false || IsRawAccessor(node))
+                && IsVariantJsonQueryOrItem(node) == false;
         }
 
         /// <summary>

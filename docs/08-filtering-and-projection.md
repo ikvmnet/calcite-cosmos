@@ -277,11 +277,16 @@ whatever reads it is computed in process from the document, in a filter and in a
 test, a cast of it to text and an item of it alike, and the answer is Calcite's. An ordering of it fails where the
 property holds a string and the other side a number, as Calcite's does.
 
-**And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is null wherever the
-property holds a scalar, and the object or the array where it holds one, as `RETURNING VARIANT` is. Its null test is
-sent as `JSON_QUERY`'s (8.4), and an item of it reads the member the service holds; whatever else reads it is computed
-in process from the document, a cast of it to text or to a boolean, compared or selected, and a comparison of it alike,
-and the answer is Calcite's. A cast of the `VARIANT` one to text fails over an object or an array, as Calcite's does.
+**And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is
+null wherever the property holds a scalar, and the object or the array where it holds one, as
+`RETURNING VARIANT` is. Its null test is sent as `JSON_QUERY`'s (8.4), and an item of it reads the
+member the service holds; whatever else reads it is computed in process from the document, a cast of
+it to text or to a boolean, compared or selected, and a comparison of it alike, and the answer is
+Calcite's. Of the `VARIANT` one, a cast to text of it or of an item of it is computed in process
+too, and fails where Calcite's does: over an object or an array, and over any member an item finds.
+A `JSON_QUERY` returning another type, `RETURNING INTEGER` among them, is computed in process
+wherever it stands, its null test too: Calcite's is null over a scalar and fails over an object or
+an array.
 
 ### `CAST` to text: exact
 
