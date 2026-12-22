@@ -67,8 +67,8 @@ namespace Apache.Calcite.Cosmos.Facts
         /// <summary>
         /// Reads every fact one schema node states about <paramref name="path"/>, under
         /// <paramref name="guard"/>, and recurses into the nodes below it; <paramref name="enclosing"/>
-        /// is what the nodes it came through at the same path admit there, which this one narrows
-        /// (<see cref="Admitted"/>).
+        /// is what the nodes it came through at the same path admit there, or what its guard shows,
+        /// which this one narrows (<see cref="Admitted"/>).
         /// </summary>
         static void Walk(
             JsonNode? node,
