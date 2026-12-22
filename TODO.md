@@ -774,9 +774,12 @@ is not offered, and one thing that cannot be fixed here at all.
   a member compared by `=` or `IN` with text that spells no number or boolean, `CAST(e.v['sku'] AS VARCHAR) = 'x'`,
   and a null test of it are sent as `t0.sku`, which reads nothing over an element that is a string, a number, a
   boolean or an array, where Calcite's subscript fails (`NoSuchFieldException`); over an object both answer alike.
+  A `VARIANT` box of the member, `CAST(e.v['sku'] AS VARIANT)`, compared by `=`, `<>` or `IN` with a box, and its null
+  test, are sent as `t0.sku` too, where Calcite fails over every element, objects included (*Unexpected type ANY*).
   Any other comparison of the member is computed in process and fails as Calcite does. Measured on the emulator at
   build 465. The fix sends the member only where every element is proved an object (section 6, *Facts about array
-  elements*), and computes it in process otherwise.
+  elements*), and computes it in process otherwise; the box's comparisons and its null test are computed in process
+  wherever they stand, where they fail as Calcite does.
 - **`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read** — *small, and the fix lands when the
   graph reads the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array
   where the path holds one, and null over a scalar, where `JSON_QUERY` is null
