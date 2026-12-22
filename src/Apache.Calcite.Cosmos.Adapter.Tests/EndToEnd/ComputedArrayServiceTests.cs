@@ -231,8 +231,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// under either target the rows Calcite's own plan answers over the same document's text, or raises as it does, and
         /// is not sent: with the array's box on one side alone, a refusal that asked the other side alone raised over the
         /// plain <c>JSON_QUERY</c>'s comparison where Calcite answers, and sent the number's, and one that asked an inequality
-        /// alone raised over the number's equality. Sent, the number's equality answers as Calcite does, so no request may
-        /// compare <c>c.tags</c>.
+        /// alone raised over the number's equality. Sent, the number's equality answers as Calcite does, and so does the
+        /// number's inequality, so no request may hold a comparison, in whatever spelling it writes the array.
         /// </summary>
         [Theory]
         [InlineData(CosmosServiceTarget.Azure, "INTEGER")]
@@ -244,7 +244,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var sent = new List<string>();
 
             Disagreements(element, OneSidedBoxings, sent, _service.Placed, target).Should().BeEmpty();
-            sent.Should().OnlyContain(s => System.Text.RegularExpressions.Regex.IsMatch(s, @"c\.tags\s*!?=|=\s*c\.tags") == false, "the comparison is computed in process");
+            sent.Should().OnlyContain(s => s.Contains('=', StringComparison.Ordinal) == false, "the comparison is computed in process");
         }
 
         /// <summary>
