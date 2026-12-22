@@ -985,11 +985,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <remarks>
         /// <para>
         /// Calcite's box keeps the collection's declared type, which the service does not see: <c>[1]</c> boxed as an
-        /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite, and <c>c.tags != c.more</c> dropped the
-        /// document; a box selected as a column was selected as the array and read back with no declared type. So a cast of
-        /// an array, a multiset or a map to <c>VARIANT</c> is written under no target, and whatever holds the box is not
-        /// sent either: the box alone in a value, boxed again, in a <c>COALESCE</c> or in a <c>CASE</c>, and every
-        /// comparison of one, as a condition and in a value. A box of a number is still written as the number.
+        /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite and equal at the service, and a box
+        /// written as the array beneath it is read back with no declared type. Nor is the box null exactly where the
+        /// collection is: Calcite fails every statement that boxes a collection whose type holds <c>ANY</c>, and a nested
+        /// collection's box raises where a stored element is no collection. So a cast of an array, a multiset or a map to
+        /// <c>VARIANT</c> is written under no target, and whatever holds the box is not sent either: the box alone in a
+        /// value, boxed again, in a <c>COALESCE</c> or in a <c>CASE</c>, a null test of it, and every comparison of one, as a
+        /// condition and in a value. A box of a number is still written as the number, and a null test of an array or a
+        /// multiset with no box is still sent beneath its guard.
         /// </para>
         /// <para>
         /// The comparisons: two boxes, by <c>&lt;&gt;</c>, by <c>=</c>, and by the <c>NOT IN</c> and the <c>IN</c> Calcite plans
@@ -998,10 +1001,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <c>COALESCE</c> of a box; two <c>COALESCE</c>s of boxes compared whole, as Calcite leaves them in a value, and one
         /// beside a number's box; the box of a <c>CASE</c> whose arm holds a box, as Calcite writes a <c>COALESCE</c> over a
         /// <c>CASE</c>; and the box of a <c>COALESCE</c> of two boxes, as Calcite writes a <c>COALESCE</c> nested in another.
-        /// A refusal of a comparison that sought an array's box through the casts above an operand sent the last four by
-        /// <c>=</c>, a <c>CASE</c> hiding the box from it, and every comparison of two maps' boxes; and the box alone or boxed
-        /// again was sent, as was an array's or a multiset's in a <c>COALESCE</c> or a <c>CASE</c>, and read back unlike
-        /// Calcite's.
+        /// The null tests: <c>IS NOT NULL</c> and <c>IS NULL</c> of the box, and <c>IS NOT NULL</c> of the box boxed again.
         /// </para>
         /// </remarks>
         [Fact]
@@ -1033,8 +1033,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             [
                 .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.DOUBLE, SqlTypeName.VARCHAR, SqlTypeName.BOOLEAN, SqlTypeName.ANY }
                     .Select(element => (_types.createArrayType(TypeOf(element), -1), _types.createArrayType(TypeOf(SqlTypeName.BIGINT), -1))),
+                (_types.createArrayType(_types.createArrayType(TypeOf(SqlTypeName.INTEGER), -1), -1), _types.createArrayType(_types.createArrayType(TypeOf(SqlTypeName.BIGINT), -1), -1)),
                 (_types.createMultisetType(TypeOf(SqlTypeName.INTEGER), -1), _types.createMultisetType(TypeOf(SqlTypeName.BIGINT), -1)),
+                (_types.createMultisetType(TypeOf(SqlTypeName.ANY), -1), _types.createMultisetType(TypeOf(SqlTypeName.BIGINT), -1)),
                 (_types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.INTEGER)), _types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.BIGINT))),
+                (_types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.ANY)), _types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.BIGINT))),
             ];
 
             foreach (var (tagsType, moreType) in collections)
@@ -1059,6 +1062,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                     Call(comparison, VariantCast(Call(SqlStdOperatorTable.CASE, known, tags, none)), VariantCast(Call(SqlStdOperatorTable.CASE, known, more, none))),
                     Call(comparison, VariantCast(Coalesced(tags, more)), VariantCast(Coalesced(more, tags))),
                 });
+                RexNode[] nullTests = [Call(SqlStdOperatorTable.IS_NOT_NULL, tags), Call(SqlStdOperatorTable.IS_NULL, tags), Call(SqlStdOperatorTable.IS_NOT_NULL, VariantCast(tags))];
                 RexNode[] boxes = [tags, VariantCast(tags)];
                 RexNode[] holders = [Coalesced(tags, VariantCast(Num(1))), Call(SqlStdOperatorTable.CASE, known, tags, more)];
 
@@ -1073,7 +1077,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                     foreach (var holder in holders)
                         For(target).TryTranslateValue(holder, out _).Should().BeFalse($"{holder} under {target}");
 
-                    foreach (var condition in new[] { unequal, notIn, equal, isIn }.Concat(oneSided).Concat(reboxed).Concat(wrapped))
+                    foreach (var condition in new[] { unequal, notIn, equal, isIn }.Concat(oneSided).Concat(reboxed).Concat(wrapped).Concat(nullTests))
                     {
                         var act = () => For(target).Translate(condition);
                         act.Should().Throw<CosmosTranslationException>($"{condition} under {target}");
@@ -1081,6 +1085,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                     }
 
                     For(target).TryTranslateValue(VariantCast(Num(1)), out _).Should().BeTrue($"a number's box is the number under {target}");
+
+                    if (SqlTypeUtil.isCollection(tagsType))
+                        For(target).Translate(Call(SqlStdOperatorTable.IS_NOT_NULL, Held(tagsType, "$.tags"))).Should().Contain("IS_ARRAY(c.tags)", $"a null test of {tagsType} with no box is sent under {target}");
                 }
             }
         }

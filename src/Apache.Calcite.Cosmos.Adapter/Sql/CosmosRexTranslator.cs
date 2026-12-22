@@ -441,7 +441,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
         /// <summary>
         /// Determines whether a type is one Calcite boxes as a collection: an array, a multiset or a map, whose
-        /// <c>VARIANT</c> box keeps the declared type (<see cref="WriteCast"/>).
+        /// <c>VARIANT</c> box keeps the declared type and is Calcite's to build (<see cref="WriteCast"/>, <see cref="WriteIsNull"/>).
         /// </summary>
         static bool IsCollection(org.apache.calcite.rel.type.RelDataType? type) => type is not null && (SqlTypeUtil.isCollection(type) || SqlTypeUtil.isMap(type));
 
@@ -3125,10 +3125,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // declared type, which the service does not see: [1] boxed as an INTEGER ARRAY and as a
             // BIGINT ARRAY are unequal in Calcite and equal at the service, and a box written as the
             // array beneath it was selected as that array and read back with no declared type. So the
-            // cast is Calcite's, over the collection the request carries as a column, and whatever
-            // holds the box -- a comparison, a COALESCE, a CASE, a column -- is computed in process
-            // with Calcite's own box. A box of a box, which Calcite writes where a COALESCE of a box
-            // is expanded, writes the box beneath it, and is refused there.
+            // cast is Calcite's, over the array or the multiset the request carries as a column or
+            // the map read in the document, and whatever holds the box -- a comparison, a null test
+            // (WriteIsNull), a COALESCE, a CASE, a column -- is computed in process with Calcite's
+            // own box. A box of a box, which Calcite writes where a COALESCE of a box is expanded,
+            // writes the box beneath it, and is refused there.
             if (call.getOperands().size() == 1 && call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
             {
                 if (IsCollection(Operand(call, 0).getType()))
@@ -3975,7 +3976,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // accessor's reading from the test: measured over the typed container,
             // `CAST(label AS VARIANT) IS NULL` was written over the path's null set alone and lost
             // the array and the object, which JSON_VALUE answers null for.
-            var value = StripVariantCoercion(Operand(call, 0));
+            //
+            // But not beneath the box of an array, a multiset or a map, which is Calcite's to build
+            // (WriteCast) and is not null exactly where the collection is: Calcite fails every
+            // statement that boxes a collection whose type holds ANY, which it has no box for, and a
+            // nested collection's box raises where a stored element is no collection. So the test is
+            // written over the box, which WriteCast refuses, and is computed in process with
+            // Calcite's own box, as whatever else holds the box is.
+            var tested = Operand(call, 0);
+            var beneath = StripVariantCoercion(tested);
+            var value = IsCollection(beneath.getType()) ? tested : beneath;
 
             if (_paths.TryResolvePath(value, out var path) && path is not null)
             {
