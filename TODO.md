@@ -4787,8 +4787,11 @@ across documents* and *A join of a container to itself* is the record.
   verdicts above: a bound one off under an int, and X2's structure. Under decision 2 it also sends what Calcite fails on
   for every document, where the column reads numbers the `RETURNING` does not box: two typed accessors compared, of
   `SMALLINT`, of `BIGINT` over integers within an `INTEGER`'s range or of `DOUBLE` or `FLOAT` over integers (3B), and
-  one `RETURNING DOUBLE` or `FLOAT` over integers compared with itself (`docs/23`). Giving the column its own reading
-  changes F's terms and the oracle's memo keys, which Stage 1 promised not to touch.
+  one `RETURNING DOUBLE` or `FLOAT` over integers compared with itself (`docs/23`); and it answers where Calcite fails
+  on such a `RETURNING` over integers selected, grouped, ordered or aggregated, an ungrouped `SUM`, `AVG`, `MIN`, `MAX`
+  or `COUNT` among them: `SUM(JSON_VALUE(c."DOC", '$.n' RETURNING DOUBLE))` sums `(IS_NUMBER(c.n) ? c.n : null)`, which
+  the column reads as doubles. Giving the column its own reading changes F's terms and the oracle's memo keys, which
+  Stage 1 promised not to touch.
 - **M22's `Window` half is caught by its loss** — *small.* Dropping `NOT IS_NUMBER` from `Window` at `Pos` leaves a form
   keeping fewer rows than Calcite, which is never a weakening, and the gate declines it without a refutation row; what
   shows is the guarded weakening the switched tip holds and the plant does not. `KindRestrictedNumber`'s half is refuted

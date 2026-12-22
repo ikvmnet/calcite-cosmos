@@ -271,11 +271,12 @@ from the document too, and so is anything read through it; read through a connec
 fails where the property holds a scalar, as Calcite's own `JSON_VALUE … RETURNING VARIANT` does, the
 value being in no `VARIANT` box, and is null where it holds an array or an object.
 
-**And except `RETURNING ANY`.** `JSON_VALUE(c."DOC", '$.category' RETURNING ANY)` is the scalar the property holds, as
-the bare accessor reads it, and null where it holds an array or an object, which the service holds as they stand. So
-whatever reads it is computed in process from the document, in a filter and in a select list: a comparison, a null
-test, a cast of it to text and an item of it alike, and the answer is Calcite's. An ordering of it fails where the
-property holds a string and the other side a number, as Calcite's does.
+**And except `RETURNING ANY`.** `JSON_VALUE(c."DOC", '$.category' RETURNING ANY)` is the scalar the
+property holds, as the bare accessor reads it, and null where it holds an array or an object, which
+the service holds as they stand. So whatever reads it is computed in process from the document, in a
+filter and in a select list: a comparison, a null test, a cast of it to text and an item of it
+alike, and the answer is Calcite's. An ordering of it fails where the property holds a string and
+the other side a number, as Calcite's does.
 
 **And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is
 null wherever the property holds a scalar, and the object or the array where it holds one, as

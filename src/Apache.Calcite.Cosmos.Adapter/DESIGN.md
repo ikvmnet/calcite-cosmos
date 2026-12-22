@@ -2999,7 +2999,7 @@ is null where the service's rendering is the array's or the object's text, and a
 It addresses no path (`CosmosRexShapes.IsAnyReturningJsonValue`, which `IsJsonAccessor` asks), so neither it nor
 anything read through it is sent, in a condition or a select list. The raw value the adapter writes typed `ANY` is
 the same call on an operator of its own, `CosmosOperators.RawAccessor`, known by its identity and printing as
-`JSON_VALUE`; Calcite takes two operators of one class and name for one, so it evaluates it with `JSON_VALUE`'s
+`JSON_VALUE`; Calcite takes two operators of one class, name and kind for one, so it evaluates it with `JSON_VALUE`'s
 implementor, and the universe holds it as `JSON_VALUE` for the same reason, so it keys as that operator wherever a key
 is read. While the two were one call, a selected cast of `RETURNING ANY` to text was sent as `c.x` and rendered an
 array where Calcite answers null, and its null test was the raw value's
@@ -8971,14 +8971,14 @@ chose, each node reading the fault switch's `volatile bool`, and a junction its 
 **What it writes.** `Sql/RenderingRexBuilder.Build` writes the weakening S read for a residual conjunct as the Rex the
 split rule pushes beneath it (g16): writing code, which decides nothing about a document. It writes over the conjunct's
 own accessors, which the loader reads (`CosmosPredicateLoader.Loading.AccessorsOf`): for each path, its raw value — a raw
-reading itself, a rendering or a typed `JSON_VALUE` written as the raw accessor by `RawValue`, moved here from the split rule, whose J
-calls it here until g18 — and an accessor typed as a number or a boolean. A comparison with a string is written over the
-raw value; with a number or a boolean over the typed accessor, as it stands; a type test as its `CosmosOperators` call
-over the raw value; an `IN` as its points' equalities, the membership the loader reads back; a constant, `NOT`, `AND`
-and `OR` as Calcite's, in the form's order. A view's column that is no rendering has no raw value to re-type: the
-translator writes a cast to `ANY` only over a rendering, and re-typing every accessor left 81 of the pull request's
-weakenings under the three sets unwritten (`IS_DEFINED(CAST($1):ANY)` over a raw string column). So the builder is
-handed a path's raw value and its typed accessor apart, not one node a path as the spec drew it.
+reading itself, a rendering, or a typed `JSON_VALUE` or a `JSON_QUERY` written as the raw accessor by `RawValue`, moved
+here from the split rule, whose J calls it here until g18 — and an accessor typed as a number or a boolean. A comparison
+with a string is written over the raw value; with a number or a boolean over the typed accessor, as it stands; a type
+test as its `CosmosOperators` call over the raw value; an `IN` as its points' equalities, the membership the loader reads
+back; a constant, `NOT`, `AND` and `OR` as Calcite's, in the form's order. A view's column that is no rendering has no
+raw value to re-type: the translator writes a cast to `ANY` only over a rendering, and re-typing every accessor left 81
+of the pull request's weakenings under the three sets unwritten (`IS_DEFINED(CAST($1):ANY)` over a raw string column). So
+the builder is handed a path's raw value and its typed accessor apart, not one node a path as the spec drew it.
 
 **The reader is S's, not the builder's.** S admits a comparison into `implied` over the reader of the atom it was proven
 from (`rex-writable` judges `Writes(form, reader)`), and the form keeps no reader. Where a conjunct reads one path
