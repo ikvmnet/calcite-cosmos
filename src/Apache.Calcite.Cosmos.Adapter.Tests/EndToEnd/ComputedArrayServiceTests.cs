@@ -234,6 +234,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             if (_service.Unavailable is not null)
                 Assert.Skip("This needs a service. " + _service.Unavailable);
 
+            containers.Should().NotBeEmpty("a theory that compares nothing proves nothing");
+
             string Over(string sql, string table, string document) => sql
                 .Replace("{TAGS}", $"JSON_QUERY(c.{{D}}, '$.tags' RETURNING {element} ARRAY)", StringComparison.Ordinal)
                 .Replace("{MORE}", $"JSON_QUERY(c.{{D}}, '$.more' RETURNING {element} ARRAY)", StringComparison.Ordinal)
