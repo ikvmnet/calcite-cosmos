@@ -531,12 +531,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .DistinctBy(w => (w.Source, w.Conjunct, w.Mine!.Text, w.Set))];
 
         /// <summary>
-        /// Six of the gate's statements and one of the test's, planned once a process in a generate run of their own over the
+        /// Eight of the gate's statements and one of the test's, planned once a process in a generate run of their own over the
         /// differential's containers, at either size: partitions 2410, 2411, 2419 and 2420, whose weakenings under
         /// <c>Production</c> compare the concatenation <c>id || '!'</c>; 2419r, 2419 reading its price <c>RETURNING DOUBLE</c>
         /// where 2419 casts the text, whose weakening is 2419's and whose conjunct holds no opaque term, where 2419's reads the
         /// cast inside one, a computed place over a cast being spelled by none; 416, whose conjunct reads <c>id</c> only inside
-        /// an opaque term; and 166, whose conjuncts under <c>Emulator</c> hold tests Calcite in process does not compile alone.
+        /// an opaque term; 166, whose conjuncts under <c>Emulator</c> hold tests Calcite in process does not compile alone; and
+        /// 1627 and 2527, whose conjuncts hold an opaque term and weaken to forms testing presence.
         /// </summary>
         static readonly Lazy<IReadOnlyList<RenderingGenerateRun.Weakened>> Gate = new(() =>
         {
@@ -567,7 +568,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 .DistinctBy(w => (w.Source, w.Conjunct, w.Mine!.Text, w.Set))];
         });
 
-        /// <summary>The weakenings of the seven statements under the asserted sets (<see cref="Gate"/>), as <see cref="Weakenings"/> gives the run's.</summary>
+        /// <summary>The weakenings of the nine statements under the asserted sets (<see cref="Gate"/>), as <see cref="Weakenings"/> gives the run's.</summary>
         internal static IReadOnlyList<RenderingGenerateRun.Weakened> GateStatements() => Gate.Value;
 
         /// <summary>
@@ -788,11 +789,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         }
 
         /// <summary>
-        /// A weakening comparing a computed place round trips as the filter beneath admits it: over the seven statements
+        /// A weakening comparing a computed place round trips as the filter beneath admits it: over the nine statements
         /// (<see cref="GateStatements"/>), each <c>Production</c> weakening whose form reads a computed place of
         /// its conjunct, partitions 2410's, 2411's, 2419's, 2419r's and 2420's comparison of <c>id || '!'</c>, is held <c>Equal</c> to
         /// the reading of its Rex over the import the filter beneath's oracle asks it over, the place's characters among it,
-        /// and is printed and read back as itself; and no weakening of the seven is a problem. Asked over the paths alone, with
+        /// and is printed and read back as itself; and no weakening of the nine is a problem. Asked over the paths alone, with
         /// no computed place, S proves nothing exact of the four, though the filter beneath proves each exact and sends it.
         /// </summary>
         [Fact]
@@ -804,7 +805,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             var weakenings = GateStatements();
             var computed = weakenings.Where(w => w.Set == RenderingSet.Production && OverAComputedPlace(w)).ToList();
             var (all, over) = (Pushed(source: weakenings), Pushed(source: computed));
-            TestContext.Current.TestOutputHelper?.WriteLine($"{all.Weakenings} weakenings of the seven: {all.Exact} printed and read back as themselves, {all.Guarded} sent as S's form of what "
+            TestContext.Current.TestOutputHelper?.WriteLine($"{all.Weakenings} weakenings of the nine: {all.Exact} printed and read back as themselves, {all.Guarded} sent as S's form of what "
                 + $"Calcite reads of them, {all.Declined.Count} declined beneath; {computed.Count} under Production over a computed place, {over.Exact} of them read back as themselves");
             foreach (var w in computed)
                 TestContext.Current.TestOutputHelper?.WriteLine($"over a computed place: {w.Set} {w.Input} {w.Name}/{w.Statement}/{w.Conjunct} {w.Mine}");
@@ -892,7 +893,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         };
 
         /// <summary>
-        /// A planted builder is judged by the rows its conjunct keeps, over the seven statements
+        /// A planted builder is judged by the rows its conjunct keeps, over the nine statements
         /// (<see cref="GateStatements"/>), on their <c>Production</c> weakenings. One writing the comparison of
         /// <c>id || '!'</c> by <c>=</c> for <c>&lt;&gt;</c> is caught on <c>{"id":""}</c>, which Calcite keeps and the form
         /// drops: by both evaluators over 2419r's, whose conjunct holds no opaque term, IrEval's witness and Calcite's in
