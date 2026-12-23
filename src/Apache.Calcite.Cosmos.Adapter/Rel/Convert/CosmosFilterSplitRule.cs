@@ -1080,7 +1080,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                     return false;
 
             return CosmosImplementor.TryBindOutput(project.getInput(), out _, out _, out _, out _, out var container)
-                && CosmosImplementor.NamesAnEscape(project.getRowType(), container) == false;
+                && CosmosImplementor.NamesAnUnwritable(project.getRowType(), container) == false;
         }
 
         /// <summary>

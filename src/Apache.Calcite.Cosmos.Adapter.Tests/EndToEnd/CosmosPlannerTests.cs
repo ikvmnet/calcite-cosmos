@@ -677,6 +677,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// A member or a selected column whose name holds a lone surrogate is read in process under every target: the SDK
+        /// encodes a statement as UTF-8 and cannot encode one, so a statement naming it cannot be sent.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", U&'$.o[''a\\D800b'']') = 'v'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", U&'$.o[''a\\D800b'']') IS NULL")]
+        [InlineData("SELECT c.\"id\", JSON_VALUE(c.\"DOC\", U&'$.o[''a\\D800b'']') AS v FROM products AS c")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_QUERY(c.\"DOC\", '$.o' RETURNING ANY)[U&'a\\D800b'] IS NOT NULL")]
+        [InlineData("SELECT c.\"id\" AS U&\"a\\D800b\" FROM products AS c")]
+        public void ANameHoldingALoneSurrogateIsReadInProcess(string sql)
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                _table = new CosmosTable(Products.WithServiceTarget(target));
+
+                var best = PlanToAsync(sql);
+                var sent = Render(FindCosmos(best));
+
+                sent.Should().NotContain("\uD800", $"under {target} nothing sent names the member: {sent}");
+            }
+        }
+
+        /// <summary>
         /// <c>StringToArray</c> over anything but a <c>JSON_QUERY</c> read as text is the service's own function and is
         /// not elided, so nothing traverses the path.
         /// </summary>

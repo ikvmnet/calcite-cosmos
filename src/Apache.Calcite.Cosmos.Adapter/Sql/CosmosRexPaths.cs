@@ -26,7 +26,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// </para>
     /// <para>
     /// It reads shapes and nothing about the documents: no facts, no parameters, and of the container only whether its
-    /// target stores a member's name escaped (<see cref="NamesAnEscape"/>).
+    /// target stores a member's name escaped (<see cref="NamesAnEscape"/>). A path naming a member no statement can send
+    /// is none under every target (<see cref="NamesAnUnsendable"/>).
     /// </para>
     /// </remarks>
     internal sealed class CosmosRexPaths
@@ -78,7 +79,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <returns><c>true</c> if the expression denotes a path; otherwise <c>false</c>.</returns>
         internal bool TryResolvePath(RexNode node, out CosmosPath? path)
         {
-            if (Resolve(node, out path) && (_spelled == false || NamesAnEscape(path) == false))
+            if (Resolve(node, out path) && (_spelled == false || NamesAnEscape(path) == false) && NamesAnUnsendable(path) == false)
                 return true;
 
             path = null;
@@ -94,6 +95,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (path is not null)
                 foreach (var segment in path.Segments)
                     if (segment.IsYielded || (segment.Name is string name && EmulatorStoredText.Escapes(name)))
+                        return true;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a path names a member holding a lone surrogate, which no statement can send: the SDK encodes a statement
+        /// as UTF-8 and refuses one while it writes it (<c>Service.LoneSurrogateParameterIsNeverSent</c>), so a path
+        /// naming one is no path and what reads it is computed in process, where Calcite reads it.
+        /// </summary>
+        internal static bool NamesAnUnsendable(CosmosPath? path)
+        {
+            if (path is not null)
+                foreach (var segment in path.Segments)
+                    if (segment.Name is string name && Facts.Saturation.JsonValues.IsEncodable(name) == false)
                         return true;
 
             return false;
@@ -189,7 +205,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return false;
             }
 
-            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false)
+            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false) && NamesAnUnsendable(path) == false
                 && (IsJsonValue(call) == false || basePath.IsRoot || path!.Segments.Count > basePath.Segments.Count);
         }
 

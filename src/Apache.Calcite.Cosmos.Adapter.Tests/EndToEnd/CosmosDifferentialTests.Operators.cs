@@ -342,6 +342,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Named, null, null, $"SELECT c.\"id\"{From} WHERE UPPER({text}) = 'AB'");
                 yield return new(Named, null, null, $"SELECT c.\"id\"{From} WHERE {text} < 'b'");
             }
+
+            const string Unsendable = "a name holding a lone surrogate is read in process, since no statement can send it";
+            const string Lone = "JSON_VALUE(c.\"DOC\", U&'$.t[''a\\D800b'']')";
+            yield return new(Unsendable, null, null, $"SELECT c.\"id\"{From} WHERE {Lone} = 'ab'");
+            yield return new(Unsendable, null, null, $"SELECT c.\"id\"{From} WHERE {Lone} IS NULL");
+            yield return new(Unsendable, null, null, $"SELECT c.\"id\", {Lone} AS v{From}");
+            yield return new(Unsendable, null, null, $"SELECT c.\"id\"{From} WHERE JSON_QUERY(c.\"DOC\", '$.t' RETURNING ANY)[U&'a\\D800b'] IS NOT NULL");
+            yield return new(Unsendable, null, null, $"SELECT c.\"id\" AS U&\"a\\D800b\"{From}");
         }
 
         /// <summary>
@@ -442,8 +450,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a
         /// <c>RETURNING ANY</c> selected, cast, grouped, tested, compared and subscripted, a <c>JSON_QUERY</c> typed <c>ANY</c>
         /// or <c>VARIANT</c> cast to text and to a boolean and compared, at the id and the partition key too, a decimal at its scale, a type
-        /// test, a member named <c>名</c> through a remainder, a sum, <c>UPPER</c> and an ordering, and an accessor and <c>UPPER</c>
-        /// over an element of a <c>VARIANT</c> array.
+        /// test, a member named <c>名</c> through a remainder, a sum, <c>UPPER</c> and an ordering, a member and a column named
+        /// with a lone surrogate, and an accessor and <c>UPPER</c> over an element of a <c>VARIANT</c> array.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());
