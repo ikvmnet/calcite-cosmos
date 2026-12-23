@@ -244,12 +244,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 yield return new(Parsed, null, null, $"SELECT c.\"id\"{each} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))");
             }
 
-            const string Boxes = "an accessor in a condition over a VARIANT array's element fails, since the reader boxes the text Calcite's holds bare";
+            const string Boxes = "a VARIANT array's element is held bare, as Calcite's JSON_QUERY holds it";
             const string Elements = " FROM \"operators\" AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.lines' RETURNING VARIANT ARRAY)) AS e(v)";
-            const string Unboxed = "InvalidCastException: Unable to cast object of type 'org.apache.calcite.runtime.variant.VariantNonNull' to type 'System.String'.";
             yield return new(Boxes, null, null, $"SELECT c.\"id\", JSON_VALUE(e.v, '$.a') AS a{Elements}");
-            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE JSON_VALUE(e.v, '$.a') IS NOT NULL", Fails: Unboxed);
-            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))", Fails: Unboxed);
+            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE JSON_VALUE(e.v, '$.a') IS NOT NULL");
+            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))");
+            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE UPPER(e.v) = 'X'");
 
             const string Boxed = "a VARIANT box over a text holds the text";
             const string Value = "CAST(JSON_VALUE(c.\"DOC\", '$.v') AS VARIANT)";
@@ -429,8 +429,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a
         /// <c>RETURNING ANY</c> selected, cast, grouped, tested, compared and subscripted, a <c>JSON_QUERY</c> typed <c>ANY</c>
         /// or <c>VARIANT</c> cast to text and to a boolean and compared, at the id and the partition key too, a decimal at its scale, and a type
-        /// test. An accessor in a condition over an element of a <c>VARIANT</c> array fails where Calcite
-        /// answers, and is held to the failure it raises, so that the reader's fix shows here.
+        /// test, and an accessor and <c>UPPER</c> over an element of a <c>VARIANT</c> array.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());

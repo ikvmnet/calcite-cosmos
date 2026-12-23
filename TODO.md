@@ -2928,16 +2928,6 @@ across documents* and *A join of a container to itself* is the record.
   condition and failure-free off it, with the set-aside cells the strata use, and nothing added in C#; its gates are the
   statement and a document in the differential, recorded as a divergence the day value positions open, source A sampling
   a branch's false condition beside a refusing reading, and C6 running projections.
-- **A selected `JSON_QUERY … RETURNING VARIANT ARRAY` is read back with its elements boxed** — *small, soundness; on
-  `main`.* Calcite's `JSON_QUERY` holds each element of a `VARIANT ARRAY` in no box, and the reader returns a selected
-  column of one with each element in a `VARIANT` box (`CosmosJson`'s collection reading). So where a plan selects the
-  array beneath a condition kept in process, `SELECT t."id" FROM (SELECT c."id", c."DOC", JSON_QUERY(c."DOC", '$.x'
-  RETURNING VARIANT ARRAY) AS "a" FROM products AS c) AS t WHERE t."a"[1] = CAST('a' AS VARIANT) AND
-  INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel'` keeps `{"x":["a"],"name":"steel"}`, which Calcite drops, `<>`
-  answers otherwise than Calcite too, and `SELECT t."a"[1]` reads `a` in a box where Calcite's holds none. An accessor
-  over an element `UNNEST` yields of one fails the statement, the box being no text. The proper
-  fix is the read-back's: read a `VARIANT` collection's elements unboxed, as Calcite's `JSON_QUERY` holds them, or
-  refuse the column, as `RETURNING VARIANT` is refused, until a row measures how Calcite's value reads back.
 - **A traversal's element of a `VARIANT ARRAY` compared with a value cast to `VARIANT` is sent as the service's
   equality** — *small, soundness; on `main`.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i" FROM items AS c,
   UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARIANT ARRAY)) AS u(t) WHERE u.t = CAST('30' AS VARIANT)` sends `… JOIN
@@ -3017,12 +3007,6 @@ across documents* and *A join of a container to itself* is the record.
   `s` above 0 is refused (`CosmosJson.ReadsBackAtItsScale`) and computed over the documents read. The proper fix is the
   reader's: set such a column's scale from its type, though not a `JSON_VALUE … RETURNING DECIMAL`'s, which Calcite
   returns at the stored number's own digits (`DESIGN.md`, *The document column*).
-- **An accessor in a condition over a `VARIANT` array's element fails** — *small, a failure where Calcite answers.*
-  Over `UNNEST(JSON_QUERY(c."DOC", '$.lines' RETURNING VARIANT ARRAY)) AS e(v)`, `JSON_VALUE(e.v, '$.a') IS NOT NULL`
-  and a type test over it fail, even over a string, casting a `VariantNonNull` to text, where Calcite answers: the array
-  a condition reads is sent, and the reader boxes each element (`CosmosJson.GetVariant`), where Calcite's `JSON_QUERY`
-  holds the raw value. Selected, the document is read whole and Calcite answers. `CosmosDifferentialTests` holds the
-  failure. The proper fix is the reader's: give a `VARIANT` array's elements as Calcite holds them.
 
 ---
 

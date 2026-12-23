@@ -155,7 +155,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             // An element of an ANY or a VARIANT array is bound to no reading, so the older writer writes a condition over it
             // whole. Calcite compares an ANY with a decimal exactly, reads numeric text in its numeric functions, and fails
             // ordering or adding across kinds, LIKE over a number and a unary minus over any element; it holds a VARIANT
-            // element in no box, so it equals no text and fails a cast, LIKE and UPPER over every one.
+            // element in no box, so it equals no text and fails a cast and LIKE over every one.
             yield return new(Element, Parting.Refines, Elements("recorded_mixed", "l", "ANY", "e.v > 2"));
             yield return new(Element, Parting.Refines, Elements("recorded_mixed", "l", "ANY", "e.v LIKE 'x%'"));
             yield return new(Element, Parting.Refines, Elements("recorded_mixed", "l", "ANY", "e.v + 1 = 6"));
@@ -173,7 +173,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Element, Parting.Vacuous, Elements("recorded_strings", "l", "ANY", "e.v + 1 = 6"));
             yield return new(Element, Parting.Vacuous, Elements("recorded_strings", "l", "ANY", "e.v BETWEEN 0.1 AND 0.2"));
             yield return new(Element, Parting.Vacuous, Elements("recorded_strings", "l", "VARIANT", "CAST(e.v AS VARCHAR) = 'x'"));
-            yield return new(Element, Parting.Vacuous, Elements("recorded_strings", "l", "VARIANT", "UPPER(e.v) = 'X'"));
             yield return new(Element, Parting.Vacuous, Elements("recorded_strings", "l", "VARIANT", "e.v LIKE 'x%'"));
             yield return new(Element, Parting.Vacuous, Elements("recorded_counts", "l", "ANY", "e.v LIKE 'x%'"));
             yield return new(Element, Parting.Vacuous, Elements("recorded_counts", "l", "ANY", "-e.v = -5"));
