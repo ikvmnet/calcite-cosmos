@@ -211,9 +211,11 @@ process. Add a statement there when a pushdown reads an operator of a library.
 over a rendering, a decimal at its scale and type tests that a connection plans partly in process.
 **`EveryAccessorOfAStatementAnswersAsCalcites`** asks it of every SQL/JSON accessor a statement writes,
 under each `RETURNING`, form, cast and position, over a container of every class and one container a
-class. **`EveryRecordedReadingStillPartsFromCalcite`** holds each reading `TODO.md` records as open to
-the way it parts from Calcite, and fails once one stops parting so: move that statement into the
-differential of the change that fixed it.
+class. **`EveryRecordedReadingStillPartsFromCalcite`** holds 40 statements of three readings `TODO.md`
+records as open, 12 of a `JSON_QUERY` returning an array or a map, 20 of an element of an `ANY` or
+`VARIANT` array and 8 of an item of a `JSON_QUERY` typed `ANY`, to the way each parts from Calcite,
+and fails once one stops parting so: move that statement into the differential of the change that
+fixed it.
 
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,

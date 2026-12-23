@@ -13626,24 +13626,26 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   (`CosmosDifferentialTests.AnOperatorOfASharedNameOrKindAnswersAsItself`). The corpus plans through no connection, and
   several operators that share their name or kind with one the adapter writes come only from a library or a conformance
   a connection names: `ILIKE` from PostgreSQL's, `OFFSET`, `ORDINAL` and their `SAFE_` forms from BigQuery's, checked
-  arithmetic from a conformance that checks it, and all but two of the boolean aggregates from three libraries. So
-  each is asked of a container declaring what it reads, through a connection naming where it comes from, and held to
+  arithmetic from a conformance that checks it, and all but two of the boolean aggregates from three libraries. So each
+  is asked of a container declaring what it reads, through a connection naming where it comes from, and held to
   Calcite's answer for the same statement over the same documents in process, with no adapter. A remainder is asked with
-  them, `MOD` and `%`, and `StringToArray` over a `JSON_VALUE`, whose rows are stated, since it has no body in Calcite. A
-  failure is compared too, the kind and the message: an index past an array's end, an overflow under checked arithmetic
-  and a zero divisor fail pushed as they fail in Calcite, where the corpus lets the adapter answer anything Calcite
-  fails over. With them are asked the windows `ARRAY_SLICE` reads past an array's end, a number's cast to text and a
-  `CASE` that guards a remainder. `AStoredGeographyAnswersAsCalcites` asks the same of a geography stored as GeoJSON, and
-  `AReadingThroughAConnectionAnswersAsCalcites` of an order over a column selected twice, an accessor over a query's text
-  or an array's element, one in a condition over a `VARIANT` array's element, held to the failure it raises, a text and a
-  number in a `VARIANT` box, a `RETURNING ANY` and a `JSON_QUERY` typed `ANY` or `VARIANT` wherever it is read, a
-  `COALESCE`'s arm over a rendering, a decimal at its scale and a type test computed in process.
-  `EveryAccessorOfAStatementAnswersAsCalcites` asks it of every SQL/JSON accessor a statement writes, under each
-  `RETURNING`, form, cast and position, over a container of every class and one container a class; and
-  `EveryRecordedReadingStillPartsFromCalcite` holds each reading `TODO.md` records as open to the way it parts from
-  Calcite, refining a failure, answering otherwise, or answering where Calcite fails over every document a declaration
-  admits, and fails once one stops parting so, whose statement then moves to the differential of the change that read
-  it. `EveryRecordedDivergenceStillDiverges` cannot hold them, since `Refines` takes any answer where Calcite fails.
+  them, `MOD` and `%`, and `StringToArray` over a `JSON_VALUE`, whose rows are stated, since it has no body in Calcite.
+  A failure is compared too, the kind and the message: an index past an array's end, an overflow under checked
+  arithmetic and a zero divisor fail pushed as they fail in Calcite, where the corpus lets the adapter answer anything
+  Calcite fails over. With them are asked the windows `ARRAY_SLICE` reads past an array's end, a number's cast to text
+  and a `CASE` that guards a remainder. `AStoredGeographyAnswersAsCalcites` asks the same of a geography stored as
+  GeoJSON, and `AReadingThroughAConnectionAnswersAsCalcites` of an order over a column selected twice, an accessor over
+  a query's text or an array's element, a `VARIANT` array's element included, a text and a number in a `VARIANT` box, a
+  `RETURNING ANY` and a `JSON_QUERY` typed `ANY` or `VARIANT` wherever it is read, a `COALESCE`'s arm over a rendering,
+  a decimal at its scale, a type test computed in process, and a member named with a character ISO-8859-1 cannot hold or
+  with a lone surrogate. `EveryAccessorOfAStatementAnswersAsCalcites` asks it of every SQL/JSON accessor a statement
+  writes, under each `RETURNING`, form, cast and position, over a container of every class and one container a class;
+  and `EveryRecordedReadingStillPartsFromCalcite` holds 40 statements of three readings `TODO.md` records as open, 12 of
+  a `JSON_QUERY` returning an array or a map, 20 of an element of an `ANY` or `VARIANT` array and 8 of an item of a
+  `JSON_QUERY` typed `ANY`, to the way each parts from Calcite, refining a failure, answering otherwise, or answering
+  where Calcite fails over every document a declaration admits, and fails once one stops parting so, whose statement
+  then moves to the differential of the change that read it. `EveryRecordedDivergenceStillDiverges` cannot hold them,
+  since `Refines` takes any answer where Calcite fails.
 
 ---
 

@@ -878,7 +878,7 @@ has to bridge.
   the presence a comparison sends, only where the member is shown to be an object (an array for an index), and leaves it
   to Calcite otherwise, so that it fails as Calcite's own plan does; and adds cells for a nested item over each class to
   `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
-  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds the statements until then.
+  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 8 of them until then.
 - **`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read** — *small, and the fix lands when the
   graph reads the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array
   where the path holds one, and null over a scalar, where `JSON_QUERY` is null
@@ -915,7 +915,7 @@ has to bridge.
   traversal only where the path is proved to hold no object (no array for a map), and leaves them to Calcite otherwise,
   counting those types as converting wherever the path is not proved until the reading exists; and adds cells for an
   object and an array to `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
-  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds the statements until then.
+  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 12 of them until then.
 - **`ILIKE` and `NOT ILIKE` are computed in process** — *small, a measurement.* Each matches an ASCII letter without
   regard to case and every other character exactly, and the translator's `LIKE` writer is reached for `LIKE` alone
   (`DESIGN.md`, *A pattern and an aggregate are known by their operators*). The service's case-insensitive
@@ -3682,7 +3682,7 @@ across documents* and *A join of a container to itself* is the record.
   function across kinds fails; a `VARIANT` element is unboxed, unequal to every box, and fails every cast. The rendering
   graph then owns the conjunct and declines what it cannot prove, the translator writes no comparison, arithmetic,
   function or cast of such an element, its null test staying sent, and the traversal rule declines the traversal, which
-  Calcite computes. `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds the statements until then.
+  Calcite computes. `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 20 of them until then.
 
   **A traversal written `WITH ORDINALITY` wants more than a row.** Its element binds with that form, which no row names,
   so fr0 written `WITH ORDINALITY AS u(t, o)` reads every document (`CosmosDeclaredFactPlanningTests`, fr0o). The form
