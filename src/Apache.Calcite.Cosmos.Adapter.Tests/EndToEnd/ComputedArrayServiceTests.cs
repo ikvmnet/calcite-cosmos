@@ -36,8 +36,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// So do a slice, an intersection and an ordering of two arrays, which the service answers otherwise, under either
     /// target; an array's or a multiset's <c>VARIANT</c> box compared with another collection's box, in a condition or in a
     /// value; an array's compared with the box of a plain <c>JSON_QUERY</c> or of a number, on either side, in a condition;
-    /// and an array's tested for null, selected, grouped by or taken apart; each value compared with its CLR type.
-    /// Service-gated, in a database of its own.
+    /// an array's tested for null, selected, grouped by or taken apart; and the box of an <c>ANY ARRAY</c>'s element, which
+    /// Calcite fails; the boxes' values each compared with its CLR type. Service-gated, in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
     {
@@ -145,6 +145,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST({TAGS} AS VARIANT) IS NOT NULL",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST({TAGS} AS VARIANT) IS NULL",
             "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\", CASE WHEN CAST({TAGS} AS VARIANT) IS NULL THEN 'n' ELSE 'y' END AS \"k\" FROM {T} AS c",
+        ];
+
+        /// <summary>The <c>VARIANT</c> box of an element of the first array taken apart, tested for null and compared with a number's box, and of its first item, tested for null, written as the statements above are.</summary>
+        static readonly string[] ElementBoxings =
+        [
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c, UNNEST({TAGS}) AS u(t) WHERE CAST(u.t AS VARIANT) IS NOT NULL",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c, UNNEST({TAGS}) AS u(t) WHERE CAST(u.t AS VARIANT) IS NULL",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c, UNNEST({TAGS}) AS u(t) WHERE CAST(u.t AS VARIANT) = CAST(1 AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c, UNNEST({TAGS}) AS u(t) WHERE CAST(u.t AS VARIANT) <> CAST(1 AS VARIANT)",
+            "SELECT JSON_VALUE(c.{D}, '$.id') AS \"i\" FROM {T} AS c WHERE CAST({TAGS}[1] AS VARIANT) IS NOT NULL",
         ];
 
         /// <summary>The inequalities of the first array's <c>VARIANT</c> box with the box of a plain <c>JSON_QUERY</c> or of a number, and its equalities with a number's, on the right and on the left, written as the statements above are.</summary>
@@ -273,12 +283,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// An array's <c>VARIANT</c> box where nothing compares it, selected, boxed again, in a <c>COALESCE</c> or a <c>CASE</c>,
-        /// grouped by, an item of it, its cast to text, and tested for null, of each element type and of an array of
-        /// <c>INTEGER</c> arrays, over each document alone, answers through a connection under either target the rows Calcite's
-        /// own plan answers over the same document's text, each value with its CLR type, or raises as it does: Calcite's box
-        /// keeps the declared type, and is null exactly where the array is only where Calcite can build it, which over an
-        /// <c>ANY ARRAY</c> it fails to do for every statement, and over an array of arrays for every document holding an
-        /// element that is no array.
+        /// grouped by, an item of it, its cast to text, and tested for null, of <c>INTEGER</c>, <c>BIGINT</c>, <c>DOUBLE</c>,
+        /// <c>VARCHAR</c>, <c>BOOLEAN</c> and <c>ANY</c> arrays and of an array of <c>INTEGER</c> arrays, over each document
+        /// alone, answers through a connection under either target the rows Calcite's own plan answers over the same document's
+        /// text, each value with its CLR type, or raises as it does: Calcite's box keeps the declared type, and whether it is
+        /// null is whether the array is only where Calcite can build it, which over an <c>ANY ARRAY</c> it fails to do for
+        /// every statement, and over an array of arrays for every document holding an element that is neither null nor an
+        /// array.
         /// </summary>
         [Theory]
         [InlineData(CosmosServiceTarget.Azure, "INTEGER")]
@@ -319,6 +330,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             Disagreements(element, OneSidedBoxings, sent, _service.Placed, target, typed: true).Should().BeEmpty();
             sent.Should().OnlyContain(s => s.Contains('=', StringComparison.Ordinal) == false, "the comparison is computed in process");
+        }
+
+        /// <summary>
+        /// The <c>VARIANT</c> box of an element of an <c>ANY ARRAY</c> taken apart, tested for null and compared with a
+        /// number's box, and the box of its first item, over each document alone, raise through a connection under either
+        /// target as Calcite's own plan does over the same document's text, which has no box for <c>ANY</c> and fails every
+        /// statement that holds one, and no request asks anything of the element: sent, the null test kept every document
+        /// holding an element, and the equality kept <c>[1]</c>.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure)]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        public void AnAnyElementInABoxAnswersAsCalcitesOwnPlanUnderEitherTarget(CosmosServiceTarget target)
+        {
+            var sent = new List<string>();
+
+            Disagreements("ANY", ElementBoxings, sent, _service.Placed, target, typed: true).Should().BeEmpty();
+            sent.Should().OnlyContain(s => s.Contains("WHERE", StringComparison.Ordinal) == false, "nothing is asked of the element");
         }
 
         /// <summary>
