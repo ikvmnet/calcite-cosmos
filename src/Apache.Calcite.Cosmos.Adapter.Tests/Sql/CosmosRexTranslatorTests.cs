@@ -1093,6 +1093,66 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
+        /// Calcite has no <c>VARIANT</c> box for <c>ANY</c>, and fails every statement that boxes an <c>ANY</c> it computes
+        /// (<i>Unexpected type ANY</i>): an element of an <c>ANY ARRAY</c> taken apart, a field typed <c>ANY</c>, an item of
+        /// an <c>ANY ARRAY</c>. Written as the value beneath it, the box answered there: over <c>UNNEST</c> of an <c>ANY
+        /// ARRAY</c>, <c>CAST(u.t AS VARIANT) IS NOT NULL</c> was sent as <c>(IS_DEFINED(t0) AND NOT IS_NULL(t0))</c> and
+        /// <c>CAST(u.t AS VARIANT) = CAST(1 AS VARIANT)</c> as <c>(t0 = @p0)</c>. So under neither target is such a box
+        /// written: alone, boxed again, tested for null, or compared with a number's box on either side, as a condition and in
+        /// a value. The box of a value only the service computes, <c>StringToNumber</c>'s, typed <c>ANY</c> too, is still
+        /// the value, beside a number's box and beside a promoted <c>VARIANT</c> column.
+        /// </remarks>
+        [Fact]
+        public void AnAnyCalciteComputesInAVariantBoxIsComputedInProcess()
+        {
+            RexNode Boxed(RexNode node) => _rex.makeCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true), node);
+
+            var array = _rex.makeCall(_types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(SqlTypeName.ANY), -1), true), SqlStdOperatorTable.JSON_QUERY,
+                Of(Ref(2, SqlTypeName.VARCHAR), Str("$.tags"),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+            RexNode[] values = [Ref(1, SqlTypeName.ANY), Call(SqlStdOperatorTable.ITEM, array, Num(1))];
+
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var value in values)
+                {
+                    var box = Boxed(value);
+                    value.getType().getSqlTypeName().Should().Be(SqlTypeName.ANY);
+
+                    foreach (var boxes in new[] { box, VariantCast(box) })
+                    {
+                        var act = () => For(target).TranslateValue(boxes);
+                        act.Should().Throw<CosmosTranslationException>($"{boxes} under {target}").WithMessage("*to VARIANT is computed in process*");
+                    }
+
+                    RexNode[] conditions =
+                    [
+                        Call(SqlStdOperatorTable.IS_NOT_NULL, box),
+                        Call(SqlStdOperatorTable.IS_NULL, box),
+                        Call(SqlStdOperatorTable.IS_NOT_NULL, VariantCast(box)),
+                        Call(SqlStdOperatorTable.EQUALS, box, VariantCast(Num(1))),
+                        Call(SqlStdOperatorTable.EQUALS, VariantCast(Num(1)), box),
+                        Call(SqlStdOperatorTable.NOT_EQUALS, box, VariantCast(Num(1))),
+                        Call(SqlStdOperatorTable.NOT_EQUALS, VariantCast(Num(1)), box),
+                    ];
+
+                    foreach (var condition in conditions)
+                    {
+                        var act = () => For(target).Translate(condition);
+                        act.Should().Throw<CosmosTranslationException>($"{condition} under {target}");
+                        For(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, condition, Str("y"), Str("n")), out _).Should().BeFalse($"{condition} in a value under {target}");
+                    }
+                }
+
+                var number = Call(CosmosOperators.StringToNumber, Str("1"));
+                For(target).Translate(Call(SqlStdOperatorTable.EQUALS, Boxed(number), VariantCast(Num(1)))).Should().Be("(StringToNumber(@p0) = @p1)", $"the service's value is the only one under {target}");
+                For(target).Translate(Call(SqlStdOperatorTable.EQUALS, Variant(0), Boxed(number))).Should().Be("(c.name = StringToNumber(@p0))", $"beside a promoted column under {target}");
+            }
+        }
+
+        /// <remarks>
         /// The service orders no two arrays as Calcite compares two lists: under a declaration of two arrays,
         /// <c>CASE WHEN tags &lt; more</c> was sent, and over <c>["a","b"]</c> beside <c>["b","a"]</c> the service took
         /// the else arm where Calcite takes the then arm. So an ordering comparison of an array, of text or of numbers, with

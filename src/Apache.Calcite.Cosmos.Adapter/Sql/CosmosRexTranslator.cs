@@ -440,10 +440,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Determines whether a type is one Calcite boxes as a collection: an array, a multiset or a map, whose
-        /// <c>VARIANT</c> box keeps the declared type and is Calcite's to build (<see cref="WriteCast"/>, <see cref="WriteIsNull"/>).
+        /// Determines whether a <c>VARIANT</c> box over an operand is Calcite's alone to build (<see cref="WriteCast"/>,
+        /// <see cref="WriteIsNull"/>): the box of an array, a multiset or a map, which keeps the declared type the service
+        /// does not see, or of an <c>ANY</c> Calcite computes, which it has no box for, failing every statement that holds
+        /// one (<i>Unexpected type ANY</i>).
         /// </summary>
-        static bool IsCollection(org.apache.calcite.rel.type.RelDataType? type) => type is not null && (SqlTypeUtil.isCollection(type) || SqlTypeUtil.isMap(type));
+        /// <remarks>
+        /// Not the box of a value only the service computes (<see cref="CosmosOperators.ReferencesServiceOnlyFunction"/>),
+        /// such as <c>StringToNumber</c>'s, typed <c>ANY</c> for want of a declaration: Calcite never builds that box, and
+        /// the service's value is the only one there is, so <c>c.category = StringToNumber(@p0)</c> is still sent.
+        /// </remarks>
+        static bool IsCalcitesBox(RexNode operand)
+        {
+            var type = operand.getType();
+            if (type is null)
+                return false;
+
+            if (SqlTypeUtil.isCollection(type) || SqlTypeUtil.isMap(type))
+                return true;
+
+            return type.getSqlTypeName() == SqlTypeName.ANY && CosmosOperators.ReferencesServiceOnlyFunction(operand) == false;
+        }
 
         /// <summary>
         /// Refuses a call within an expression that S gives no image, where its rows name it (<see cref="RequireImaged"/>): what
@@ -3130,12 +3147,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // (WriteIsNull), a COALESCE, a CASE, a column -- is computed in process with Calcite's
             // own box. A box of a box, which Calcite writes where a COALESCE of a box is expanded,
             // writes the box beneath it, and is refused there.
+            //
+            // Nor over an ANY Calcite computes, an element of an ANY ARRAY among them: Calcite has
+            // no box for ANY and fails every statement that holds one, so the box written as the
+            // element beneath it answered where Calcite fails. Computed in process, the statement
+            // fails as Calcite's does. A value only the service computes is still written beneath
+            // its box (IsCalcitesBox).
             if (call.getOperands().size() == 1 && call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
             {
-                if (IsCollection(Operand(call, 0).getType()))
-                    throw new CosmosTranslationException("A cast of an array, a multiset or a map to VARIANT is computed in process: Calcite's box keeps the collection's declared type, which the service does not see.");
+                var boxed = Operand(call, 0);
+                if (IsCalcitesBox(boxed))
+                    throw new CosmosTranslationException(boxed.getType()?.getSqlTypeName() == SqlTypeName.ANY
+                        ? "A cast of an ANY to VARIANT is computed in process: Calcite has no box for ANY, and fails the statement."
+                        : "A cast of an array, a multiset or a map to VARIANT is computed in process: Calcite's box keeps the collection's declared type, which the service does not see.");
 
-                Write(builder, Operand(call, 0));
+                Write(builder, boxed);
                 return;
             }
 
@@ -3977,15 +4003,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // `CAST(label AS VARIANT) IS NULL` was written over the path's null set alone and lost
             // the array and the object, which JSON_VALUE answers null for.
             //
-            // But not beneath the box of an array, a multiset or a map, which is Calcite's to build
-            // (WriteCast) and is not null exactly where the collection is: Calcite fails every
-            // statement that boxes a collection whose type holds ANY, which it has no box for, and a
-            // nested collection's box raises where a stored element is no collection. So the test is
-            // written over the box, which WriteCast refuses, and is computed in process with
-            // Calcite's own box, as whatever else holds the box is.
+            // But not beneath a box Calcite alone builds (IsCalcitesBox), of an array, a multiset or
+            // a map, or of an ANY Calcite computes, since whether that box is null is not whether
+            // what it boxes is: Calcite has no box for ANY, or for a collection whose type holds it,
+            // and fails every statement that holds one, and a nested collection's box raises over a
+            // stored element that is neither null nor a collection. So the test is written over the
+            // box, which WriteCast refuses, and is computed in process with Calcite's own box, as
+            // whatever else holds the box is.
             var tested = Operand(call, 0);
             var beneath = StripVariantCoercion(tested);
-            var value = IsCollection(beneath.getType()) ? tested : beneath;
+            var value = IsCalcitesBox(beneath) ? tested : beneath;
 
             if (_paths.TryResolvePath(value, out var path) && path is not null)
             {
