@@ -1428,6 +1428,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException(
                     "JSON_VALUE with RETURNING VARIANT holds what it reads in no box, and is null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
 
+            // And for RETURNING ANY a statement writes, which is no raw value -- see IsAnyReturningJsonValue.
+            if (IsAnyReturningJsonValue(call))
+                throw new CosmosTranslationException(
+                    "JSON_VALUE with RETURNING ANY is null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
+
             // The position a NOT puts its operand in belongs to predicates, and only the connectives
             // pass it on -- see CarriesPosition. Everything else is a value, written as one: cleared
             // here, once, rather than by each writer remembering to. And an operand of anything else

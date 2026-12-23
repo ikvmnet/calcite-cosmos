@@ -120,7 +120,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         return Place(nested);
                     case SqlValue.Literal literal:
                         return parameters.Add(Bound(literal.Value));
-                    case var _ when operand.PathRead is JsonDocumentPath read && paths.ContainsKey(SqlValue.Spell(read)):
+                    case var _ when operand.PathSpelled is JsonDocumentPath read && paths.ContainsKey(SqlValue.Spell(read)):
                         var at = builder.Length;
                         Path(SqlValue.Spell(read));
                         var text = builder.ToString(at, builder.Length - at);

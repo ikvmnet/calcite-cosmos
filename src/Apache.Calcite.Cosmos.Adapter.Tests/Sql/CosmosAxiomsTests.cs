@@ -279,7 +279,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             // A parameter's reading of each type orders as the typed reading of its type (3B).
             orders.Where(o => o.Claim == CosmosReaderOrder.Itself).Select(o => o.Reader).Should().BeEquivalentTo(PredicateAtom.TextReader, PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.TypedReader("CHAR"),
                 PredicateAtom.RawIn("VARCHAR"), PredicateAtom.ParameterReader("VARCHAR"), PredicateAtom.ParameterReader("CHAR"));
-            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(24).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
+            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(25).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
+                .And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "CHAR"), CosmosReaderOrder.Reflexive))
                 .And.NotContain(o => o.Reader == PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader) || new[] { "DOUBLE", "FLOAT", "REAL" }.Any(t => o.Reader == PredicateAtom.TypedReader(t) || o.Reader == PredicateAtom.ParameterReader(t)),
                     "a double may hold a NaN, which compares as nothing alike");
             foreach (var reader in orders.Select(o => o.Reader).Where(r => PredicateAtom.ParameterTypeOf(r) is not null).Distinct())
@@ -414,23 +415,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <summary>
-        /// The raw columns S answers keys from are two <c>Calcite</c> rows', read through the registry one fact a field (h12,
+        /// The raw columns S answers keys from are three <c>Calcite</c> rows', read through the registry one fact a field (h12,
         /// G5): what each reading reads each class as, the literals it is beside, the comparisons that compile, whether it
         /// compares as the type or as text, and what it answers across types. What each key answers is S's rules' over them:
-        /// a VARIANT's number beside a string unequal and a VARCHAR column's raising; a VARIANT's ordering failing and an
-        /// ANY's left to the cell; an ordering across types failing; a null and an absent path SQL null; the cast's number
-        /// null through a VARIANT and its rendering through an ANY; a VARCHAR column beside nothing but a string.
+        /// a VARIANT's number beside a string unequal and a VARCHAR or CHAR column's raising; a VARIANT's ordering failing and
+        /// an ANY's left to the cell; an ordering across types failing; a null and an absent path SQL null; the cast's number
+        /// null through a VARIANT and its rendering through an ANY; a VARCHAR and a CHAR column beside nothing but a string.
         /// </summary>
         [Fact]
-        public void TheRawColumnsAreTwoCalciteRowsReadOneFactAField()
+        public void TheRawColumnsAreThreeCalciteRowsReadOneFactAField()
         {
             const Truths T = Truths.True, F = Truths.False, U = Truths.Unknown, R = Truths.Raises;
             var rows = CosmosAxiomRows.ReadColumns(CosmosAxioms.All);
             var cast = PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader);
-            (rows.Reads.Count, rows.Beside.Count, rows.Compiles.Count, rows.AsType.Count, rows.Across.Count).Should().Be((48, 18, 30, 6, 6));
+            (rows.Reads.Count, rows.Beside.Count, rows.Compiles.Count, rows.AsType.Count, rows.Across.Count).Should().Be((64, 20, 40, 8, 6));
             rows.Reads.Select(r => (r.Reading, r.Column, r.Kind)).Should().OnlyHaveUniqueItems();
-            rows.Columns.Should().BeEquivalentTo("VARIANT", "ANY", "VARCHAR");
-            rows.Reads.Where(r => r.Kind is Class.Null or Class.Absent).Should().HaveCount(12).And.OnlyContain(r => r.Answer == CosmosCalciteReading.Null,
+            rows.Columns.Should().BeEquivalentTo(PredicateAtom.RawColumns, "every column a raw value is read through is a row's");
+            rows.Reads.Where(r => r.Kind is Class.Null or Class.Absent).Should().HaveCount(16).And.OnlyContain(r => r.Answer == CosmosCalciteReading.Null,
                 "a stored null and an absent path are SQL null in each column, read and cast alike (F3)");
 
             var union = ProbeRows.Columns;
@@ -444,6 +445,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             (At(cast, Class.Number, Test.Equal, Class.String, "VARIANT"), At(cast, Class.Number, Test.Equal, Class.String, "ANY"), At(cast, Class.Object, Test.IsNull, Class.None, "VARIANT"))
                 .Should().Be((RawAnswer.Stated(U), RawAnswer.OnTheCell, RawAnswer.Stated(R)));
             At("raw", Class.Number, Test.Equal, Class.Number, "VARCHAR").Should().Be(RawAnswer.Unanswered, "a VARCHAR column is raw beside a string alone");
+
+            // A CHAR column's row reads it as a VARCHAR column's, the raw value and its cast alike.
+            foreach (var reader in new[] { "raw", cast })
+                foreach (var kind in new[] { Class.String, Class.Number, Class.True, Class.Object, Class.Null, Class.Absent })
+                    foreach (var (test, operand) in new[] { (Test.Equal, Class.String), (Test.Less, Class.String), (Test.IsNull, Class.None), (Test.Equal, Class.Number) })
+                        At(reader, kind, test, operand, "CHAR").Should().Be(At(reader, kind, test, operand, "VARCHAR"), $"{reader} {kind} {test} {operand}");
+            (At("raw", Class.Number, Test.Equal, Class.String, "CHAR"), At("raw", Class.String, Test.Less, Class.String, "CHAR")).Should().Be((RawAnswer.Stated(R), RawAnswer.OnTheCell));
             System.GC.KeepAlive(ProbeRows.ProbeTheory);
         }
 
