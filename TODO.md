@@ -3129,9 +3129,37 @@ across documents* and *A join of a container to itself* is the record.
   `readsexactly` rows call raw beside a number coarse, so no stratum rests on it. S's cells read the box (g10). `Kept`
   keeps the literal's rounding window since 2026-11-10, so what an assumption establishes loses no such number; the
   verdicts still read the value.
-- **A `BIGINT` compared with a fraction raises near its limit** — *small.* Calcite raises comparing 2^63 − 1 in a
-  `BIGINT` column with `42.5`, where it compares 2^53 + 1. Neither mode of `IrEval` models it, and nothing it is held
-  to reaches it; the typed orderings over number cells should.
+- **An integer reading compared with a fraction raises once its digits pass what the fraction's scale leaves** —
+  *small.* Calcite compares an `INTEGER` or `BIGINT` reading with a fraction literal of scale s by casting the reading
+  to `DECIMAL(19, s)`, and raises `Value N cannot be represented as a DECIMAL(19, s)` once the integer's whole digits
+  number more than 19 − s: the typed column, `RETURNING` and the text's casts alike. So an `INTEGER` reading compared
+  with `6.0000000000000001` (scale 16) answers over a stored 999 and raises over 1000, a `BIGINT` one compared with
+  `2.5` raises over 10^18 and -2^63, and with `42.5` over 2^63 − 1, where it compares 2^53 + 1. Both graphs' cells
+  answer TRUE or FALSE alone over all of these but the last, which they answer with the raise; a `SMALLINT` or `TINYINT`
+  column raises the same way, and its cells already answer the raise, since its `RETURNING` raises over every number.
+  `Calcite.ColumnReadsWholeNumbersAsItsType` states it of the column and measures it over a `TINYINT` (127 beside
+  0.10000000149011612), but no mode states it and neither mode of `IrEval` models it, so nothing either is held to
+  reaches it; a mode on that row, its measurement widened to `RETURNING` and the text's casts, read by the typed
+  orderings over number cells, would.
+- **The text's cast to `DOUBLE` reads a signed `NaN`, which Calcite's parse refuses** — *small; older than the
+  evaluators' modes.* `Renderings.ParseDouble` takes a sign before `NaN` as it does before `Infinity`, where Java's
+  parse takes one before `Infinity` alone: in process `CAST('+NaN' AS DOUBLE)` raises `NumberFormatException`, while
+  `'+Infinity'` and `'-Infinity'` parse. So over a stored `"+NaN"` or `"-NaN"`, a space before it or a tab after it
+  included, every comparison of the cast answers TRUE or FALSE in both graphs where Calcite raises; `"NaN"` and `" NaN"`
+  read as NaN in both, and `"nan"` raises in both. The proper fix is a mode the parse's row states, once its measurement
+  holds a signed `NaN`; no row may say so before.
+- **A `REAL` compared with a literal spelled approximately reads the stored spelling** — *small, soundness; older than
+  the evaluators' modes.* A `REAL` literal no decimal holds, such as `CAST(1.0E30 AS REAL)`, is spelled approximately
+  (`~1.0000000150474662E+30`), and the typed reading places a number against a `REAL`'s floats only beside an exact
+  literal (`Typed.Number`). Beside this one it falls to the coarse comparison on the point, which reads the stored
+  number's spelling rather than the float the column reads, so a stored 1E30 answers FALSE or a raise in both graphs
+  where Calcite's column, its float being the literal, answers TRUE. The raise is `RETURNING REAL`'s, which raises over
+  every number; the column's TRUE is missing. A `DOUBLE` literal beside a `REAL` column comes with Calcite's cast of the
+  column to `DOUBLE`, which the loader leaves opaque, so only a `REAL` literal reaches it (read from the code). The cell
+  check finds the same of `~1.7976931348623157E+308` over a stored 1.7976931348623157E+308, an atom no `REAL` literal
+  spells, now that `IrEval` widens a `REAL` beside an approximate literal to a double as Calcite does
+  (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`). The fix places an approximate
+  literal through the `REAL`'s float as an exact one is placed, which changes what a cell answers.
 - **A `VARIANT`'s numeric equality is exact in type** — *small.* `"$.pk" = CAST(42 AS VARIANT)` is false of a stored 42
   in process, which reads it as a `BIGINT`; the service keeps it. Whether the translator writes such a comparison as
   `c.pk = 42` is unchecked.
@@ -4689,6 +4717,19 @@ across documents* and *A join of a container to itself* is the record.
   round's stratum or an arm may rest on it; whether a plan reaches one is unchecked. The proper fix keys the row's raw
   value by the columns it measured, so that a `CHAR` is coarse until a row measures it, and names the column in both
   lists: a change of the row's and of `PredicateAtom.ReadExactly`, not of the licences.
+- **The cast to `BIGINT` is read exactly beside literals its coarse answer is too narrow for** — *small, soundness;
+  older than the evaluators' modes.* `Calcite.TheFactsGraphReadsTheseReadingsExactly` names a cast of the accessor to an
+  integer type beside a number, which holds only where the coarse answer on a cell's state holds every truth the cell
+  gives. Under `BIGINT` it does not beside a literal from 2^52 on, or past the type's limits: `CAST(JSON_VALUE(…) AS
+  BIGINT) = 9007199254740992` answers TRUE or FALSE on a stored 9007199254740993, which the emulator returns as 2^53
+  where it was written with a point, and FALSE or a raise on its cell's state; and so do `<` and `>=` there and beside
+  -2^63, and `=`, `<` and `>=` beside 2^63, -2^63 − 1 and 4503599627370496.5, over cells of integers whose doubles are
+  the literal's. The cell reads a stored integer from 2^52 on as the emulator may return one written with a point, as
+  its double (`Renderings.PointedSide`), and the coarse answer reads it as written and as the service returns a number
+  not written as an int64 alone. `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` finds all twenty with those
+  literals added to its grid, alike before the modes and after; its own literals reach none. Whether a plan reaches one
+  is unchecked. The proper fix has the coarse reading read the pointed side as the cell does, beside the audit of what
+  every reading keeps (above).
 - **A filter kept in process over a view projecting a reading that can refuse** — *small, soundness; on `main`, and
   planned without the trimmer since a member of a weakening that a filter beneath or the declaration applies is not
   pushed.* Where nothing of a filter over a view reaches the service, the view's projection is still converted, and the
@@ -4917,19 +4958,33 @@ across documents* and *A join of a container to itself* is the record.
   `LIKE` moves for it: the corpus's patterns beyond one affix, `_ike_`, `_prin_` and `A__B`, run over strings that may
   hold U+0000 or a line terminator and stay in process as at h15, and the two emulator statements in the census that
   hold an affix call and move do so for another conjunct, the call byte-equal.
-- **The typed and parse evaluators read their type as C#** — *medium, G7's last sites, a bridge until its own pull
-  request, before 3B closes as the audit's plan puts the rest of G7 (§3).* A row names the evaluator that reads a
-  reading's rows, the type it evaluates a value of and the kinds that type holds (DESIGN.md, *Which evaluator reads a
-  reading is its rows'*), but what `Typed` and `NumberCast` do with that type is theirs: which compare doubles, floats
-  or booleans, which `RETURNING` reads an int's box or a long's, which raise over digits, which parse saturates, rounds
-  from a double's whole unit or parses a decimal, and that `BIGINT` reads a timestamp's text; which ways an integer
-  type's reading reads a number, by its value within the type's range, by its whole double or neither, the pair cell
-  then raising alone (`Reading.NumbersOn` and `ReadsNoNumberOf`, with `WithinLimits` and `NoneWithinLimits`, overridden
-  by `Typed` and `NumberCast` since 3B), which the same mode rows give; `Rendered` cuts at 2^53,
-  `Window` at 2^52, and `Text.FirstUnit` places every number's rendering by a first unit no row states. Each is the
-  audit's number placement (re-audit 2, P4 and P5): modes as rows the evaluator reads as parameters (`NumberReads`,
-  `FirstUnits`, `Saturates`, `RoundsFrom`), each re-pinned by its measurement, finish G7. Byte-equal where the rows say
-  what the branches do. Until then a row naming `NumberCast` of another target needs its mode first.
+- **A type's limits are a C# table** — *small, with the type's range read from Calcite's type system.*
+  `PredicateAtom.IntegerLimits` names the four signed integer types' limits, and three methods read it: `Reading.Named`,
+  once for each of the typed and parse evaluators, which apply the limits where their rows state a mode read within the
+  type (DESIGN.md, *How an evaluator reads a value is its rows'*); the edges table's cuts (`ReaderEdgesTable`); and
+  `RenderingTheory.RangeOf`, from which the rendering graph's `typerange` is assumed. They are Calcite's limits, but no
+  row pins them, and a type the table does not name, an unsigned one among them, has none. The fix reads `typerange`
+  from Calcite's type system, pinned by a row measured through the bind's own conversion, has every reader read it and
+  deletes `IntegerLimits`, so that a type's limits have one source; the four signed types' plans stay byte-equal.
+- **A constant stands beside the rows that state it** — *small.* The integer typed readings' and the decimal parse's
+  rows state that a double holds every integer up to 2^53 (`ExactTo`), and the evaluators read those rows (DESIGN.md,
+  *How an evaluator reads a value is its rows'*). `PathCell.OwnDoubles`, the same magnitude, is still read beside them,
+  where a cell's integers are each their own double: by whether two number cells may tie (`PathCell.MayTie`); by the
+  order of two numbers on a pair cell (`PathCell.Pair.Compared`, through `Representable`), which a pair atom's
+  comparison of two scalars (`PredicateAtom.Scalar`) and the service leaf (`ServiceLeaf.Sides`) read; and by the edges
+  table's `BIGINT` cuts (`ReaderEdgesTable`). The tie, the service leaf and the cuts are read where no evaluator is. It
+  is a fact of a double rather than of a reading, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the
+  constant equal to every row stating it.
+- **`RETURNING FLOAT` is read as raising over every number** — *small, precision.* The measurement of
+  `Calcite.ScalarsCompareByValue` shows it answering numbers written with a point, as `RETURNING DOUBLE` does, but no
+  row states that it raises over digits alone (`RaisesOverDigits`), as rows state of `DOUBLE`, so the typed evaluator
+  reads it as raising over every number, and a cell over a stored 1.5 answers a raise beside the truth Calcite gives.
+  The test oracle reads it so too: `IrEval.Returning` raises over every number under `FLOAT`. The fix states the mode of
+  `FLOAT`'s typed evaluator on that row and on `Service.IntegralNumbersReadBackAsHeld`, as `DOUBLE`'s is, and moves
+  `FLOAT` to `DOUBLE`'s arm of `IrEval.Returning`, which raises over a number written as digits alone and reads one
+  written with a point as its double, since a check against the oracle's `RETURNING` alone would keep a raise the fixed
+  cells no longer answer; it changes what a cell answers, so it is a change of its own, checked against Calcite in
+  process.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name

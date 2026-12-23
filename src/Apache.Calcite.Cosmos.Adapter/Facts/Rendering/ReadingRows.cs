@@ -49,9 +49,20 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         /// <summary>A row it rests on.</summary>
         public static ReadingRows Cited(string row) => None with { Cites = ValueSet.Of(row) };
 
-        /// <summary>Read by itself over the class, by the evaluator a row names, resting on that row.</summary>
-        public static ReadingRows EvaluatedBy(CosmosValueClass kind, string reader, ReadingEvaluator evaluator, string row) =>
-            None with { As = ValueSet.Of(new ClassAlias(kind, reader)), Evaluators = ValueSet.Of(evaluator), Cites = ValueSet.Of(row) };
+        /// <summary>
+        /// Read by itself over the class, by the evaluator a row names, resting on that row. An evaluator its modes cannot be
+        /// read into (<see cref="ReadingEvaluator.Unreadable"/>) or built from (<see cref="PredicateAtom.BuildEvaluator"/>)
+        /// fails the run, as two evaluators for one reading do.
+        /// </summary>
+        public static ReadingRows EvaluatedBy(CosmosValueClass kind, string reader, ReadingEvaluator evaluator, string row)
+        {
+            if (evaluator.Unreadable() is { } why)
+                throw new InvalidOperationException($"The reading {reader} is evaluated by {evaluator}, {why}.");
+
+            var rows = None with { As = ValueSet.Of(new ClassAlias(kind, reader)), Evaluators = ValueSet.Of(evaluator), Cites = ValueSet.Of(row) };
+            PredicateAtom.BuildEvaluator(reader, rows);
+            return rows;
+        }
 
         /// <summary>Both's rows; a class evaluated as two readings, or a reading two evaluators read, is a conflict, which fails the run.</summary>
         public static ReadingRows Join(ReadingRows a, ReadingRows b)

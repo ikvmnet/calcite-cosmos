@@ -759,6 +759,13 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             readings[reader].AliasOf(kind ?? CosmosValueClass.None) is { } by ? (by, Reading.Named(by, readings[by])) : (reader, Reading.Alone(readings[reader]));
 
         /// <summary>
+        /// Builds the evaluator a reading's rows name as an atom over the reading builds it (<see cref="Reading.Named"/>), so
+        /// that rows it cannot be built from fail where they are read rather than at a statement's first evaluation: a mode
+        /// read within the range of a type no range is given for.
+        /// </summary>
+        public static void BuildEvaluator(string reader, ReadingRows rows) => Reading.Named(reader, rows);
+
+        /// <summary>
         /// <c>LIKE</c>'s truths from the null test's of the same value: UNKNOWN where the value is null, raising where reading
         /// it raises, and where it is not, the match, decided of a known string the rows read as itself.
         /// </summary>
@@ -959,22 +966,35 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
             /// <summary>
             /// The reading a reading's rows define where a rule derives that it reads a class (G7): the evaluator they name,
-            /// with the SQL type it evaluates a value of, keyed by the reading's own name where its columns' answers are, and
-            /// reading its rows where it reads any. Every reading a rule derives names one.
+            /// with the modes the rows state of it and of the SQL type it evaluates a value of, keyed by the reading's own
+            /// name where its columns' answers are, and reading its rows where it reads any. A typed or parse evaluator is
+            /// given its type's limits here, where the row is read, which a mode reading a number within the type applies;
+            /// the evaluator never reads the type itself. Every reading a rule derives names one.
             /// </summary>
             /// <param name="by">The reading's name, which keys its raw columns' answers.</param>
             /// <param name="rows">The reading's rows.</param>
             public static Reading Named(string by, ReadingRows rows) => rows.Evaluator is { } evaluator ? evaluator.Evaluator switch
             {
-                CalciteEvaluator.Text => new Text(structures: false),
-                CalciteEvaluator.RawText => new RawText(by),
+                CalciteEvaluator.Text => new Text(structures: false, evaluator.Modes),
+                CalciteEvaluator.RawText => new RawText(by, evaluator.Modes),
                 CalciteEvaluator.Raw => new Raw(by),
-                CalciteEvaluator.Typed => new Typed(evaluator.Type, evaluator.Kinds),
-                CalciteEvaluator.NumberCast => new NumberCast(evaluator.Type),
+                CalciteEvaluator.Typed => new Typed(evaluator.Kinds, evaluator.Modes, IntegerLimits(evaluator.Type)),
+                CalciteEvaluator.NumberCast => new NumberCast(evaluator.Modes, IntegerLimits(evaluator.Type)),
                 CalciteEvaluator.BooleanCast => new BooleanCast(rows),
                 CalciteEvaluator.Raising => new Raising(),
                 _ => throw new InvalidOperationException($"The reading {by} names an evaluator no evaluator is: {evaluator}."),
             } : throw new InvalidOperationException($"The reading {by} names no evaluator.");
+
+            /// <summary>The mode of the kind the rows state of an evaluator, one at most (<see cref="ReadingEvaluator.Unreadable"/>), or <c>null</c> where they state none.</summary>
+            static ReadingMode? ModeOf(ValueSet<ReadingMode> modes, ReadingModeKind kind) => modes.AsEnumerable().SingleOrDefault(mode => mode.Kind == kind);
+
+            /// <summary>
+            /// The type's range where a mode the rows state reads or parses a number within it: the limits
+            /// <see cref="Named"/> gives; <c>null</c> where the mode is not stated. A mode stated of a type given no range
+            /// fails the reading, rather than read within none.
+            /// </summary>
+            static (decimal Least, decimal Most)? WithinType(bool stated, (decimal Least, decimal Most)? limits) =>
+                stated ? limits ?? throw new InvalidOperationException("A row reads a number within the range of a type no range is given for.") : null;
 
             /// <summary>
             /// A reading's rows alone: what a test answers over a class whatever the value, where they say (<see cref="Answered"/>);
@@ -1286,9 +1306,13 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 readonly bool _structures;
 
-                public Text(bool structures)
+                /// <summary>The units a number's rendering starts with, from the first to the last (<see cref="ReadingModeKind.FirstUnits"/>); <c>null</c> where no row states them.</summary>
+                readonly (char First, char Last)? _firstUnits;
+
+                public Text(bool structures, ValueSet<ReadingMode> modes)
                 {
                     _structures = structures;
+                    _firstUnits = ModeOf(modes, ReadingModeKind.FirstUnits)?.Units;
                 }
 
                 ValueSet<string> Renders => _structures ? PathValues.Rendered.Add(ObjectType).Add(ArrayType).Add(NullType) : PathValues.Rendered;
@@ -1418,7 +1442,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 /// <summary>
                 /// Text orders by UTF-16 unit (<c>Calcite.TextOrderIsByCodeUnit</c>): a string or a boolean is placed exactly, an
                 /// interval wholly to one side of the literal is placed there, and a number by the first unit of its rendering,
-                /// which is <c>-</c> or a digit whatever its spelling (<c>Calcite.JsonValueRendersScalarsAsText</c>).
+                /// which lies among the units the rows state whatever its spelling (<c>Calcite.JsonValueRendersScalarsAsText</c>).
                 /// </summary>
                 public override Truths OrderOn(PathCell cell, string op, string literal)
                 {
@@ -1441,10 +1465,11 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 }
 
                 /// <summary>
-                /// Which side of text every rendering of a number lies: above where the text is empty or starts below
-                /// <c>+</c>, below where it starts above <c>9</c>, and either otherwise.
+                /// Which side of text every rendering of a number lies: above where the text is empty or starts below the
+                /// first unit a rendering may start with, below where it starts above the last, and either otherwise or where
+                /// no row states them.
                 /// </summary>
-                static int? FirstUnit(string text) => text.Length == 0 || text[0] < '+' ? 1 : text[0] > '9' ? -1 : null;
+                int? FirstUnit(string text) => text.Length == 0 ? 1 : _firstUnits is var (first, last) ? text[0] < first ? 1 : text[0] > last ? -1 : null : null;
 
             }
 
@@ -1454,7 +1479,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             /// row it keeps holds is its column's answer, as a cell reads it.
             /// </summary>
             /// <param name="castOfRaw">The reading's spelling, which keys its columns' truths.</param>
-            sealed class RawText(string castOfRaw) : Text(structures: true)
+            /// <param name="modes">The modes its rows state, which it reads as the text does.</param>
+            sealed class RawText(string castOfRaw, ValueSet<ReadingMode> modes) : Text(structures: true, modes)
             {
 
                 /// <summary>
@@ -1685,18 +1711,38 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             /// <remarks>
             /// So a row it keeps holds a value of the type, and is the literal where it is equal to it. A state is read with no
             /// spelling, so a row that is not absent or null may be any truth value, the one Calcite raises on included; a cell
-            /// reads a number as the service returns it (<c>Raises</c>).
+            /// reads a number as the service returns it (<c>Raises</c>). How it reads and compares a number and a boolean, and
+            /// what <c>RETURNING</c> raises over, is what the modes its rows state of it and its type say, never the type's name.
             /// </remarks>
             sealed class Typed : Reading
             {
 
-                readonly string _type;
                 readonly ValueSet<string> _kinds;
 
-                public Typed(string type, ValueSet<string> kinds)
+                /// <summary>How a number is read and compared (<see cref="ReadingModeKind.NumberReads"/>): by its value within the type, by its double or by its float; <c>null</c> where no row states a way.</summary>
+                readonly ReadingMode? _reads;
+
+                /// <summary>The box <c>RETURNING</c> reads a number in (<see cref="ReadingModeKind.NumberBox"/>); <c>null</c> where no row states one.</summary>
+                readonly ReadingMode? _box;
+
+                /// <summary>Whether a boolean is compared as itself (<see cref="ReadingModeKind.BooleanPoint"/>).</summary>
+                readonly bool _booleanPoint;
+
+                /// <summary>Whether <c>RETURNING</c> raises over a number the service returns as digits alone (<see cref="ReadingModeKind.RaisesOverDigits"/>).</summary>
+                readonly bool _raisesOverDigits;
+
+                /// <summary>The magnitude up to which a double holds every integer (<see cref="ReadingModeKind.ExactTo"/>); <c>null</c> where no row states it.</summary>
+                readonly decimal? _exactTo;
+
+                public Typed(ValueSet<string> kinds, ValueSet<ReadingMode> modes, (decimal Least, decimal Most)? limits)
                 {
-                    _type = type;
                     _kinds = kinds;
+                    _reads = ModeOf(modes, ReadingModeKind.NumberReads);
+                    _box = ModeOf(modes, ReadingModeKind.NumberBox);
+                    _booleanPoint = modes.Contains(ReadingMode.BooleanPoint);
+                    _raisesOverDigits = modes.Contains(ReadingMode.RaisesOverDigits);
+                    _exactTo = ModeOf(modes, ReadingModeKind.ExactTo)?.Magnitude;
+                    Limits = WithinType(_reads == ReadingMode.ByValue, limits);
                 }
 
                 /// <summary>
@@ -1718,8 +1764,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 public override Truths Parameter(State state) => Answers(state, T | F | U);
 
                 /// <summary>
-                /// What a value of the type answers, beside raising where its spelling is of another class, a fraction an
-                /// integer type's column reads as its whole double among it (<see cref="Whole"/>); and a value of another
+                /// What a value of the type answers, beside raising where its spelling is of another class, a fraction a
+                /// column reading by its value within the type reads as its whole double among it (<see cref="Whole"/>); and a value of another
                 /// type only raises. Absent, null and a structure read as SQL null.
                 /// </summary>
                 Truths Answers(State state, Truths ofType) => state switch
@@ -1732,11 +1778,10 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 };
 
                 /// <summary>
-                /// Where the reading is equal to a literal (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>): under <c>DOUBLE</c>
-                /// and <c>FLOAT</c>, which compare doubles, every number whose double is the literal's; under <c>REAL</c>, which
-                /// compares floats, every number whose float is; under an integer type, which its column reads a fraction
-                /// whose double is whole as, every number whose double is a whole literal within the type, and none beside
-                /// any other; a boolean the literal.
+                /// Where the reading is equal to a literal (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>): read by its double,
+                /// every number whose double is the literal's; by its float, every number whose float is; by its value within
+                /// the type, whose column reads a fraction whose double is whole as that double, every number whose double is
+                /// a whole literal within the type, and none beside any other; a boolean the literal.
                 /// </summary>
                 public override PathValues KeptEqual(string literal)
                 {
@@ -1744,10 +1789,10 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                         return TryNumberOf(literal, out var c) == false ? Read
                             : c == decimal.Truncate(c) && c >= least && c <= most ? PathValues.Meet(Read, RoundingTo(DoubleBound.Of(c))) : PathValues.OfKinds(ValueSet<string>.Empty);
 
-                    if (IsNumber(literal) && _type is "DOUBLE" or "FLOAT")
+                    if (IsNumber(literal) && _reads == ReadingMode.ByDouble)
                         return RoundingTo(DoubleBound.Of(literal));
 
-                    if (IsNumber(literal) && _type == "REAL")
+                    if (IsNumber(literal) && _reads == ReadingMode.ByFloat)
                         return FloatRoundingTo(literal);
 
                     return PathValues.Meet(PathValues.OfKinds(_kinds.Intersect(ValueSet.Of(TypeOf(literal)))), PathValues.OneOf(ValueSet.Of(literal)));
@@ -1755,9 +1800,10 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 /// <summary>
                 /// Where the reading is unequal to a literal: every value it reads, but the literal where every spelling of it
-                /// reads as what it is compared with. An integer type's column reads a number written with a point as its
-                /// double, so 9007199254740993.0 as 9007199254740992 and 6.0000000000000001 as 6, each unequal to itself; and
-                /// a <c>REAL</c> casts the literal to a float from its decimal or through its double, which may part at a tie.
+                /// reads as what it is compared with. A column reading a number by its value within the type reads one
+                /// written with a point as its double, which holds every integer up to the magnitude its rows state alone, so
+                /// 9007199254740993.0 as 9007199254740992 and 6.0000000000000001 as 6, each unequal to itself; and one read by
+                /// its float casts the literal to a float from its decimal or through its double, which may part at a tie.
                 /// </summary>
                 public override PathValues KeptUnequal(string literal) => ReadsAsItself(literal) ? PathValues.Meet(Read, PathValues.Not(literal)) : Read;
 
@@ -1767,9 +1813,9 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                         return true;
 
                     if (Limits is not null)
-                        return TryNumberOf(literal, out var c) && c == decimal.Truncate(c) && Math.Abs(c) <= 9007199254740992m;
+                        return TryNumberOf(literal, out var c) && c == decimal.Truncate(c) && _exactTo is decimal exact && Math.Abs(c) <= exact;
 
-                    if (_type == "REAL")
+                    if (_reads == ReadingMode.ByFloat)
                         return TryNumberOf(literal, out var c) && (float)DoubleBound.Of(c) == float.Parse(c.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
 
                     return true;
@@ -1783,8 +1829,9 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 public override PathValues KeptParameter() => Read;
 
                 /// <summary>
-                /// What the reading reads a value of: its kinds; under an integer type, whose column reads a fraction whose
-                /// double is whole and within the type, either number within the type's range, a double's rounding beyond it.
+                /// What the reading reads a value of: its kinds; read by its value within the type, whose column reads a
+                /// fraction whose double is whole and within the type, either number within the type's range, a double's
+                /// rounding beyond it.
                 /// </summary>
                 PathValues Read => Limits is var (least, most)
                     ? PathValues.Meet(PathValues.Meet(PathValues.OfKinds(ValueSet.Of(IntegerType, FractionType)), Below(RoundingTo(DoubleBound.Of(most)))), Above(RoundingTo(DoubleBound.Of(least))))
@@ -1795,7 +1842,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 static PathValues Above(PathValues window) => window.Lower is Bound lower ? PathValues.Above(lower) : PathValues.Anything;
 
                 /// <summary>
-                /// The numbers a <c>REAL</c> reads as the float the literal is cast to: the float nearest each number's double,
+                /// The numbers a reading by its float reads as the float the literal is cast to: the float nearest each number's double,
                 /// so every number whose double lies within the float's rounding interval. The literal is cast once from its
                 /// decimal or through its double, which may part at a tie, so both floats are kept.
                 /// </summary>
@@ -1827,52 +1874,53 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 public override Truths OrderOn(PathCell cell, string op, string literal) => cell switch
                 {
-                    PathCell.Point { Value: var v } when _type == "BOOLEAN" && op == PredicateAtom.Equal && TypeOf(v) == BooleanType => v == literal ? T : F,
+                    PathCell.Point { Value: var v } when _booleanPoint && op == PredicateAtom.Equal && TypeOf(v) == BooleanType => v == literal ? T : F,
                     _ when TryNumberOf(literal, out var c) && Number(cell, op, c) is Truths truths => truths,
                     _ => (op == PredicateAtom.Equal ? Equal(cell.Coarse, literal) : Order(cell.Coarse, op, literal)) | Unread(cell) | Whole(cell),
                 };
 
                 /// <summary>A number <see cref="Reads"/> reads is not null, and raises nowhere; anything else as its state.</summary>
-                public override Truths NullOn(PathCell cell) => _type is "INTEGER" or "BIGINT" && Reads(cell) ? F : Null(cell.Coarse) | Unread(cell) | (Whole(cell) & F);
+                public override Truths NullOn(PathCell cell) => Reads(cell) ? F : Null(cell.Coarse) | Unread(cell) | (Whole(cell) & F);
 
                 static Truths Unread(PathCell cell) => cell is PathCell.Structure ? R : Truths.None;
 
-                /// <summary>What an integer type's column may answer of a fraction whose double is whole, which it reads.</summary>
+                /// <summary>What a column reading a number by its value within the type may answer of a fraction whose double is whole, which it reads.</summary>
                 Truths Whole(PathCell cell) => Limits is var (least, most) && (cell is PathCell.Numbers { Integral: false }
                     || cell is PathCell.Point { Value: var v } && TypeOf(v) == FractionType && DoubleBound.Of(v) is var r && Math.Floor(r) == r && r >= (double)least && r < (double)most + 1) ? T | F : Truths.None;
 
-                (decimal Least, decimal Most)? Limits => IntegerLimits(_type);
+                /// <summary>The type's range, where the rows read a number by its value within it; <c>null</c> otherwise.</summary>
+                (decimal Least, decimal Most)? Limits { get; }
 
-                /// <summary>An integer type's reads a number within its range alone, as <see cref="Number"/> does (<see cref="WithinLimits"/>).</summary>
+                /// <summary>Read by its value within the type, a number within its range alone, as <see cref="Number"/> does (<see cref="WithinLimits"/>).</summary>
                 public override (bool Value, bool Double) NumbersOn(PathCell cell) => Limits is var (least, most) ? WithinLimits(cell, least, most) : base.NumbersOn(cell);
 
-                /// <summary>An integer type's reads no number of a cell holding none within its range (<see cref="NoneWithinLimits"/>).</summary>
+                /// <summary>Read by its value within the type, no number of a cell holding none within its range (<see cref="NoneWithinLimits"/>).</summary>
                 public override bool ReadsNoNumberOf(PathCell cell) => Limits is var (least, most) ? NoneWithinLimits(cell, least, most) : base.ReadsNoNumberOf(cell);
 
                 /// <summary>What a comparison answers on a number, or a cell of them; <c>null</c> for a reading this does not place.</summary>
                 /// <remarks>
-                /// An integer type's <c>RETURNING</c> reads an integer returned as digits within its range, and raises over
-                /// anything else, under <c>BIGINT</c> over one an int holds. Its column reads that too, and any other number as its
-                /// double where that is whole and within the type: a fraction that rounds to a whole double, and past 2^53 one the
-                /// emulator holds as its double (<c>CosmosJson.GetInteger</c>). A <c>DOUBLE</c> or <c>FLOAT</c> compares doubles,
-                /// correctly rounded, and <c>RETURNING</c> raises over digits (<see cref="Raises"/>); a <c>REAL</c> the float nearest a
-                /// number's double with the literal cast to one, from its decimal or through its double, which may part at a tie,
-                /// so a number is placed against both, and a cell of them not at all. Its <c>RETURNING</c> and a <c>FLOAT</c>'s may
-                /// raise over any number, unmeasured.
+                /// Read by its value within the type, <c>RETURNING</c> reads an integer returned as digits within its range in
+                /// its box, and raises over anything else (<see cref="Reads"/>). Its column reads that too, and any other number
+                /// as its double where that is whole and within the type: a fraction that rounds to a whole double, and past 2^53
+                /// one the emulator holds as its double (<c>CosmosJson.GetInteger</c>). Read by its double, doubles compare,
+                /// correctly rounded, and <c>RETURNING</c> may raise over digits (<see cref="Raises"/>); by its float, the float
+                /// nearest a number's double with the literal cast to one, from its decimal or through its double, which may part
+                /// at a tie, so a number is placed against both, and a cell of them not at all. A <c>RETURNING</c> whose rows state
+                /// no narrower raise may raise over any number.
                 /// </remarks>
                 Truths? Number(PathCell cell, string op, decimal c)
                 {
-                    if (Limits is null && _type is not ("DOUBLE" or "FLOAT" or "REAL") || cell is not (PathCell.Point or PathCell.Numbers)
-                        || cell is PathCell.Point { Value: var v } && IsNumber(v) == false || _type == "REAL" && cell is PathCell.Numbers)
+                    if (_reads is null || cell is not (PathCell.Point or PathCell.Numbers)
+                        || cell is PathCell.Point { Value: var v } && IsNumber(v) == false || _reads == ReadingMode.ByFloat && cell is PathCell.Numbers)
                         return null;
 
                     var (least, most) = Limits ?? (0m, 0m);
 
                     var d = DoubleBound.Of(c);
                     var sides = new List<int?>();
-                    if (_type is "DOUBLE" or "FLOAT")
+                    if (_reads == ReadingMode.ByDouble)
                         sides.Add(cell is PathCell.Numbers n0 ? n0.DoubleSide(d) : Math.Sign(DoubleBound.Of(((PathCell.Point)cell).Value).CompareTo(d)));
-                    else if (_type == "REAL")
+                    else if (_reads == ReadingMode.ByFloat)
                     {
                         var r = (float)DoubleBound.Of(((PathCell.Point)cell).Value);
                         foreach (var f in new[] { (float)d, float.Parse(c.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture) })
@@ -1905,37 +1953,34 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 /// <summary>
                 /// Where a number of the cell raises, read as the service returns it, whatever was written
-                /// (<c>Service.IntegralNumbersReadBackAsHeld</c>): <c>RETURNING DOUBLE</c> over digits, which an integer comes back
-                /// as and a fraction whose double is whole may (<see cref="Renderings.MayServeAsDigits"/>); <c>RETURNING INTEGER</c>
-                /// and <c>BIGINT</c> but where both read every number as their column does (<see cref="Reads"/>); the others
-                /// anywhere, unmeasured.
+                /// (<c>Service.IntegralNumbersReadBackAsHeld</c>): where the rows say <c>RETURNING</c> raises over digits, over
+                /// those, which an integer comes back as and a fraction whose double is whole may
+                /// (<see cref="Renderings.MayServeAsDigits"/>); where they name its box, but where it reads every number as its
+                /// column does (<see cref="Reads"/>); and anywhere where they say neither, as no row states a narrower raise.
                 /// </summary>
-                Truths Raises(PathCell cell) => _type switch
-                {
-                    "DOUBLE" => cell switch
+                Truths Raises(PathCell cell) => _raisesOverDigits
+                    ? cell switch
                     {
                         PathCell.Point { Value: var v } => Renderings.MayServeAsDigits(v) ? R : Truths.None,
                         PathCell.Numbers n => n.Integral || n.MayRoundToWhole(-Math.BitDecrement(Renderings.DigitsBelow), Math.BitDecrement(Renderings.DigitsBelow)) ? R : Truths.None,
                         _ => R,
-                    },
-                    "INTEGER" or "BIGINT" => Reads(cell) ? Truths.None : R,
-                    _ => R,
-                };
+                    }
+                    : Reads(cell) ? Truths.None : R;
 
                 /// <summary>
-                /// Whether <c>RETURNING INTEGER</c> or <c>BIGINT</c> reads every number of the cell: an integer both targets
+                /// Whether <c>RETURNING</c> reads every number of the cell in the box its rows name: an integer both targets
                 /// return as digits (<see cref="Renderings.ServedAsDigits"/>), which Jackson boxes as an int within an int's range
-                /// and as a long beyond it, and each reads its own box alone, within its type, where its column reads it too.
+                /// and as a long beyond it, and each box reads its own alone, within its type, where its column reads it too.
                 /// </summary>
                 bool Reads(PathCell cell)
                 {
                     var (least, most) = ((decimal)int.MinValue, (decimal)int.MaxValue);
-                    return (_type, cell) switch
+                    return cell switch
                     {
-                        (_, PathCell.Point { Value: var v }) => Renderings.ServedAsDigits(v) && TryNumberOf(v, out var x)
-                            && (_type == "INTEGER" ? x >= least && x <= most : x < least || x > most),
-                        ("INTEGER", PathCell.Numbers { Integral: true } n) => n.Side(least - 1) == 1 && n.Side(most + 1) == -1,
-                        ("BIGINT", PathCell.Numbers { Integral: true } n) => (n.Side(most) == 1 || n.Side(least) == -1)
+                        PathCell.Point { Value: var v } => _box is not null && Renderings.ServedAsDigits(v) && TryNumberOf(v, out var x)
+                            && (_box == ReadingMode.IntBox ? x >= least && x <= most : x < least || x > most),
+                        PathCell.Numbers { Integral: true } n when _box == ReadingMode.IntBox => n.Side(least - 1) == 1 && n.Side(most + 1) == -1,
+                        PathCell.Numbers { Integral: true } n when _box == ReadingMode.LongBox => (n.Side(most) == 1 || n.Side(least) == -1)
                             && n.Side((decimal)long.MinValue - 1) == 1 && n.DoubleSide(Renderings.LongCeiling) == -1,
                         _ => false,
                     };
@@ -2053,7 +2098,8 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
             /// <summary>
             /// A cast of the text accessor to <c>INTEGER</c>, <c>BIGINT</c> or <c>DOUBLE</c>, the casts a row measured
             /// (<c>measuredcast</c>), which parse a stored number's rendering and a stored string alike; and
-            /// <c>RETURNING DECIMAL</c>, which is a parse of the rendering too.
+            /// <c>RETURNING DECIMAL</c>, which is a parse of the rendering too. How it parses is what the modes its rows
+            /// state of it and its target say, never the target's name.
             /// </summary>
             /// <remarks>
             /// <para>
@@ -2085,20 +2131,40 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 static readonly ValueSet<string> Converts = ValueSet.Of(StringType, IntegerType, FractionType, BooleanType);
 
+                /// <summary>
+                /// The type's range, where the rendering is parsed as an integer within it (<see cref="ReadingModeKind.Saturates"/>),
+                /// raising past it; <c>null</c> where no row says so.
+                /// </summary>
                 readonly (decimal Min, decimal Max)? _saturates;
 
+                /// <summary>The type's range, where a number is read by its value within it (<see cref="ReadingModeKind.NumberReads"/>); <c>null</c> otherwise.</summary>
+                readonly (decimal Least, decimal Most)? _byValue;
+
+                /// <summary>Whether a number is read by its double (<see cref="ReadingModeKind.NumberReads"/>): a double's parse, compared as one.</summary>
+                readonly bool _byDouble;
+
                 /// <summary>
-                /// Whether the conversion is the parse of a decimal: <c>RETURNING DECIMAL</c>, which compares the number the
-                /// rendering spells exactly, and types the value <c>DECIMAL(19, 0)</c>, so that Calcite casts a literal
-                /// compared with it to that scale.
+                /// Whether the conversion is the parse of a decimal (<see cref="ReadingModeKind.ParsesDecimal"/>):
+                /// <c>RETURNING DECIMAL</c>, which compares the number the rendering spells exactly, and types the value
+                /// <c>DECIMAL(19, 0)</c>, so that Calcite casts a literal compared with it to that scale.
                 /// </summary>
                 readonly bool _parsesDecimal;
 
+                /// <summary>Whether a <c>DECIMAL</c> column's answer is read beside the parse's (<see cref="ReadingModeKind.DecimalColumn"/>).</summary>
+                readonly bool _decimalColumn;
+
+                /// <summary>Whether text shaped as a timestamp is read as one rather than parsed (<see cref="ReadingModeKind.ReadsTimestamp"/>).</summary>
+                readonly bool _readsTimestamp;
+
                 /// <summary>
-                /// Where the conversion may move a stored number by a whole unit, beyond which no window holds: a double's,
-                /// from <see cref="Renderings.DoubleUnitFrom"/>.
+                /// Where the conversion may move a stored number by a whole unit, beyond which no window holds, and from which a
+                /// stored integer is read as the emulator may return one written with a point, as its double: where a double's
+                /// unit is whole (<see cref="ReadingModeKind.RoundsFrom"/>), which the rows of every number cast state.
                 /// </summary>
-                readonly decimal? _roundsFrom;
+                readonly decimal _roundsFrom;
+
+                /// <summary>The magnitude up to which a double holds every integer (<see cref="ReadingModeKind.ExactTo"/>); <c>null</c> where no row states it.</summary>
+                readonly decimal? _exactTo;
 
                 /// <summary>
                 /// What a stored number may do beside converting: raise, where the rendering is parsed as an integer.
@@ -2109,11 +2175,14 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 public override Truths OrderOn(PathCell cell, string op, string literal) => On(cell, op, literal);
 
-                /// <summary>A number an integer type's parse reads is not null, and raises nowhere (<see cref="ParsesWhole"/>); anything else as its state.</summary>
-                public override Truths NullOn(PathCell cell) => ParsesWhole(cell) ? F : Null(cell.Coarse) | (_parsesDecimal && cell is PathCell.Structure ? R : Truths.None);
+                /// <summary>
+                /// A number a parse within the type reads is not null, and raises nowhere (<see cref="ParsesWhole"/>); anything
+                /// else as its state, a structure raising where the <c>DECIMAL</c> column is read beside it.
+                /// </summary>
+                public override Truths NullOn(PathCell cell) => ParsesWhole(cell) ? F : Null(cell.Coarse) | (_decimalColumn && cell is PathCell.Structure ? R : Truths.None);
 
                 /// <summary>
-                /// Whether an integer type's parse reads every number of the cell's rendering: an integer within the type both
+                /// Whether a parse within the type reads every number of the cell's rendering: an integer within the type both
                 /// targets return as digits (<see cref="Renderings.ServedAsDigits"/>), its rendering, however it was written.
                 /// </summary>
                 bool ParsesWhole(PathCell cell) => _saturates is var (least, most) && cell switch
@@ -2123,29 +2192,30 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                     _ => false,
                 };
 
-                /// <summary>An integer type's parse reads a number within its range alone, as <see cref="Converted"/> does (<see cref="WithinLimits"/>).</summary>
-                public override (bool Value, bool Double) NumbersOn(PathCell cell) => _saturates is var (least, most) ? WithinLimits(cell, least, most) : base.NumbersOn(cell);
+                /// <summary>Read by its value within the type, a number within its range alone, as <see cref="Converted"/> does (<see cref="WithinLimits"/>).</summary>
+                public override (bool Value, bool Double) NumbersOn(PathCell cell) => _byValue is var (least, most) ? WithinLimits(cell, least, most) : base.NumbersOn(cell);
 
-                /// <summary>An integer type's parse reads no number of a cell holding none within its range (<see cref="NoneWithinLimits"/>).</summary>
-                public override bool ReadsNoNumberOf(PathCell cell) => _saturates is var (least, most) ? NoneWithinLimits(cell, least, most) : base.ReadsNoNumberOf(cell);
+                /// <summary>Read by its value within the type, no number of a cell holding none within its range (<see cref="NoneWithinLimits"/>).</summary>
+                public override bool ReadsNoNumberOf(PathCell cell) => _byValue is var (least, most) ? NoneWithinLimits(cell, least, most) : base.ReadsNoNumberOf(cell);
 
                 /// <summary>
-                /// The conversion's answer, and under <c>DECIMAL</c> a <c>DECIMAL</c> column's beside it: the loader writes
-                /// <c>typed:DECIMAL</c> for both, so a cell reads their union (decision D12).
+                /// The conversion's answer, and where the rows read the <c>DECIMAL</c> column beside it, the column's: the loader
+                /// writes <c>typed:DECIMAL</c> for both, so a cell reads their union (decision D12).
                 /// </summary>
-                Truths On(PathCell cell, string op, string literal) => Converted(cell, op, literal) | (_parsesDecimal ? Column(cell, op, literal) : Truths.None);
+                Truths On(PathCell cell, string op, string literal) => Converted(cell, op, literal) | (_decimalColumn ? Column(cell, op, literal) : Truths.None);
 
                 /// <summary>
                 /// What a <c>DECIMAL</c> column answers (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>): a number's text
                 /// compared exactly, where the clause reads a fraction through its double's rendering, the text as written
-                /// and as each target returns it (<see cref="Renderings.AsServed"/>, <see cref="Renderings.PointedSide"/>); null
-                /// as null; and a raise over anything else, which the reader refuses.
+                /// and as each target returns it (<see cref="Renderings.AsServed"/>, <see cref="Renderings.PointedSide"/>, from
+                /// where the rows say a double's unit is whole); null as null; and a raise over anything else, which the reader
+                /// refuses.
                 /// </summary>
-                static Truths Column(PathCell cell, string op, string literal) => cell switch
+                Truths Column(PathCell cell, string op, string literal) => cell switch
                 {
                     PathCell.Absent or PathCell.Null => U,
                     PathCell.Point { Value: var v } when IsNumber(v) => TryNumberOf(literal, out var c)
-                        ? Placed(op, [TryNumberOf(v, out var x) ? x.CompareTo(c) : DoubleBound.Compare(ApproximateOf(v)!.Value, c), Renderings.AsServed(v)?.CompareTo(c), .. Renderings.PointedSide(v, c)], Truths.None) : T | F,
+                        ? Placed(op, [TryNumberOf(v, out var x) ? x.CompareTo(c) : DoubleBound.Compare(ApproximateOf(v)!.Value, c), Renderings.AsServed(v)?.CompareTo(c), .. Renderings.PointedSide(v, c, _roundsFrom)], Truths.None) : T | F,
                     PathCell.Numbers n => TryNumberOf(literal, out var c)
                         ? Placed(op, [n.Side(c), Renderings.IsShortestDouble(c) ? n.DoubleSide(DoubleBound.Of(c)) : null], Truths.None) : T | F,
                     _ => R,
@@ -2153,13 +2223,13 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
 
                 /// <summary>
                 /// A cell's answer where the conversion places it one way: a string or a boolean over text by the reading's own
-                /// parse; a number by its double under <c>DOUBLE</c>, by its rendering under <c>DECIMAL</c>, and as written under
-                /// an integer type's parse; elsewhere the state's.
+                /// parse; a number by its double where the rows read one so, by its rendering under a decimal's parse, and as
+                /// written under a parse within the type; elsewhere the state's.
                 /// </summary>
                 Truths Converted(PathCell cell, string op, string literal)
                 {
                     // A double compares doubles, the literal's whether a decimal holds it or not.
-                    if (_roundsFrom is not null && IsNumber(literal) && Doubled(cell, op, DoubleBound.Of(literal)) is Truths doubled)
+                    if (_byDouble && IsNumber(literal) && Doubled(cell, op, DoubleBound.Of(literal)) is Truths doubled)
                         return doubled;
 
                     if (TryNumberOf(literal, out var c) == false || _parsesDecimal && c != decimal.Truncate(c))
@@ -2169,11 +2239,12 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                     var (least, most) = _saturates ?? (0m, 0m);
                     switch (cell)
                     {
-                        // A boolean renders as text that spells no number, and BIGINT reads text shaped as a timestamp as one.
+                        // A boolean renders as text that spells no number, and where the rows say so text shaped as a timestamp
+                        // is read as one, as BIGINT's parse reads it.
                         case PathCell.Point { Value: var v } when IsString(v) || TypeOf(v) == BooleanType:
                         {
                             var text = IsString(v) ? StringOf(v) : Renderings.BooleanText(v);
-                            if (_saturates?.Max == long.MaxValue && Renderings.ReadsAsTimestamp(text))
+                            if (_readsTimestamp && Renderings.ReadsAsTimestamp(text))
                                 return T | F | R;
 
                             return _parsesDecimal ? (Renderings.DecimalSide(text, c) is int side ? By(side, 0) : R)
@@ -2204,7 +2275,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                             return Whole(n, op, c);
                         case PathCell.Numbers n:
                             return n.Side(most) == 1 || n.Side(least) == -1 ? Whole(n, op, c)
-                                : n.Side(least - 1) == 1 && n.Side(most + 1) == -1 ? Placed(op, [n.Side(c), .. n.PointedSide(c)], ParsesWhole(cell) ? Truths.None : R)
+                                : n.Side(least - 1) == 1 && n.Side(most + 1) == -1 ? Placed(op, [n.Side(c), .. n.PointedSide(c, _roundsFrom)], ParsesWhole(cell) ? Truths.None : R)
                                 : Compare(cell.Coarse, op, literal);
 
                         default:
@@ -2213,7 +2284,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 }
 
                 /// <summary>
-                /// An integer type's parse over a cell whose numbers it reads only where the double is whole within the type:
+                /// A parse within the type over a cell whose numbers it reads only where the double is whole within the type:
                 /// the raise, beside each side of the literal the whole doubles there may lie on, compared exactly, as a point's
                 /// whole double is.
                 /// </summary>
@@ -2245,17 +2316,25 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 }
 
                 /// <summary>
-                /// What <c>RETURNING DECIMAL</c> answers of numbers read as their double's rendering on the double's side of
-                /// the literal's, and as their digits on the sides given; where either is not one way, TRUE or FALSE.
+                /// What a decimal's parse answers of numbers read as their double's rendering on the double's side of the
+                /// literal's, and as their digits on the sides given; where either is not one way, TRUE or FALSE. Equal doubles
+                /// settle the digits only below the magnitude the rows say a double holds every integer up to, past which one
+                /// double is two integers'.
                 /// </summary>
-                static Truths Rendered(string op, decimal c, int? doubled, int?[] digits) =>
-                    Placed(op, [doubled == 0 ? (Math.Abs(c) < 1L << 53 ? 0 : null) : doubled, .. digits], Truths.None);
+                Truths Rendered(string op, decimal c, int? doubled, int?[] digits) =>
+                    Placed(op, [doubled == 0 ? (_exactTo is decimal exact && Math.Abs(c) < exact ? 0 : null) : doubled, .. digits], Truths.None);
 
-                public NumberCast(string target)
+                public NumberCast(ValueSet<ReadingMode> modes, (decimal Least, decimal Most)? limits)
                 {
-                    _parsesDecimal = target == "DECIMAL";
-                    _saturates = target is "INTEGER" or "BIGINT" ? IntegerLimits(target) : null;
-                    _roundsFrom = target == "DOUBLE" ? Renderings.DoubleUnitFrom : null;
+                    var reads = ModeOf(modes, ReadingModeKind.NumberReads);
+                    _saturates = WithinType(modes.Contains(ReadingMode.Saturates), limits);
+                    _byValue = WithinType(reads == ReadingMode.ByValue, limits);
+                    _byDouble = reads == ReadingMode.ByDouble;
+                    _parsesDecimal = modes.Contains(ReadingMode.ParsesDecimal);
+                    _decimalColumn = modes.Contains(ReadingMode.DecimalColumn);
+                    _readsTimestamp = modes.Contains(ReadingMode.ReadsTimestamp);
+                    _roundsFrom = ModeOf(modes, ReadingModeKind.RoundsFrom)!.Magnitude!.Value;
+                    _exactTo = ModeOf(modes, ReadingModeKind.ExactTo)?.Magnitude;
                     _parse = _saturates is not null ? R : Truths.None;
                 }
 
@@ -2335,17 +2414,17 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                 /// <summary>
                 /// The window a TRUE comparison puts a stored number in: above one less than the bound, and below one more.
                 /// A side holds only where the cast's saturation limit fails the comparison, every stored number beyond a
-                /// limit converting to it; and neither holds around a bound a double's unit in the last place is whole at,
-                /// where under <c>DOUBLE</c> the stored value and the literal each round by up to half of it (measured,
-                /// <c>= 2^60</c> keeps a stored 2^60 + 1), and under every parse the emulator returns an integer written with a
-                /// point as its double's digits (<see cref="Renderings.PointedSide"/>).
+                /// limit converting to it; and neither holds around a bound from where the rows say a double's unit in the last
+                /// place is whole, where a double's parse rounds the stored value and the literal by up to half of it each,
+                /// and under every parse the emulator returns an integer written with a point as its double's digits
+                /// (<see cref="Renderings.PointedSide"/>).
                 /// </summary>
                 (decimal? Above, decimal? Below) Window(string op, decimal bound)
                 {
                     decimal? above = null;
                     decimal? below = null;
 
-                    if (Math.Abs(bound) >= Renderings.DoubleUnitFrom)
+                    if (Math.Abs(bound) >= _roundsFrom)
                         return (null, null);
 
                     if (op is PredicateAtom.Equal or Greater or GreaterOrEqual && bound > decimal.MinValue + 1)
@@ -2391,7 +2470,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                             // double, the emulator an integer written with a point as its double too.
                             var written = Satisfies(op, exact, parsed);
                             return Renderings.AsServed(value) is decimal served && Satisfies(op, served, parsed) == written
-                                && Renderings.PointedSide(value, parsed).All(side => side is int sign && Satisfies(op, sign, 0m) == written) ? written : null;
+                                && Renderings.PointedSide(value, parsed, _roundsFrom).All(side => side is int sign && Satisfies(op, sign, 0m) == written) ? written : null;
                         }
 
                         return Satisfies(op, DoubleBound.Of(exact), DoubleBound.Of(literal));
@@ -2429,7 +2508,7 @@ namespace Apache.Calcite.Cosmos.Facts.Saturation
                     if (TryNumberOf(literal, out var c) == false)
                         return Truths.Any;
 
-                    if (_roundsFrom is not null)
+                    if (_byDouble)
                         return Doubles(op, numbers.Lower is Bound lo ? DoubleBound.Of(lo.Value) : null, numbers.Upper is Bound hi ? DoubleBound.Of(hi.Value) : null, DoubleBound.Of(c));
 
                     // The range as written, or as the service returns a number not written as an int64: its double's digits.
