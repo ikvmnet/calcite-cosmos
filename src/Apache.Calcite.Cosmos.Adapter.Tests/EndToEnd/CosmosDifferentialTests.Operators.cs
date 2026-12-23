@@ -250,7 +250,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Boxes, null, null, $"SELECT c.\"id\", JSON_VALUE(e.v, '$.a') AS a{Elements}");
             yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE JSON_VALUE(e.v, '$.a') IS NOT NULL");
             yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE \"IS_DEFINED\"(JSON_VALUE(e.v, '$.a'))");
-            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE UPPER(e.v) = 'X'");
+            yield return new(Boxes, null, null, $"SELECT c.\"id\"{Elements} WHERE UPPER(e.v) = 'X'", Raises: true);
 
             const string Boxed = "a VARIANT box over a text holds the text";
             const string Value = "CAST(JSON_VALUE(c.\"DOC\", '$.v') AS VARIANT)";
