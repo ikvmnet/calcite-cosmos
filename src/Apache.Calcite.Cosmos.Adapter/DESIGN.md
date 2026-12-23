@@ -3473,11 +3473,18 @@ column, a grouping key, is computed in process with Calcite's own box. No shape 
 rule of its own. Calcite boxes a box again where it converts a `COALESCE` of a box, to
 `CASE(IS NOT NULL(box), CAST(box):VARIANT NOT NULL, …)`, and in a condition moves a comparison of two
 such `COALESCE`s into the `CASE`'s arms; either way the outer cast writes the box beneath it, which is
-refused. The null test, which sees through a scalar's box (`WriteIsNull`), does not see through a
-collection's, since that box is not null exactly where the collection is: Calcite has no box for a
-collection whose type holds `ANY`, and fails every statement that boxes one, and a nested
-collection's box raises over a document holding an element that is no collection. A null test of the
-collection with no box is still sent.
+refused. Nor does `WriteCast` write a box over an `ANY` Calcite computes, an element of an `ANY ARRAY`
+taken apart or an item of one: Calcite has no box for `ANY` and fails every statement that holds one
+(*Unexpected type ANY*), and written as the element beneath it, `CAST(u.t AS VARIANT) IS NOT NULL`
+kept every document holding an element and `CAST(u.t AS VARIANT) = CAST(1 AS VARIANT)` kept `[1]`.
+Computed in process, such a statement fails as Calcite's does. The box of a value only the service
+computes, typed `ANY` for want of a declaration, is still written as the value, `c.category =
+StringToNumber(@p0)`: Calcite never builds it, and the service's value is the only one there is
+(`CosmosRexTranslator.IsCalcitesBox`). The null test, which sees through a scalar's box
+(`WriteIsNull`), sees through neither, since whether that box is null is not whether what it boxes
+is: Calcite has no box for `ANY`, or for a collection whose type holds it, and fails every statement
+that holds one, and a nested collection's box raises over a document holding an element that is
+neither null nor a collection. A null test of the collection with no box is still sent.
 
 Measured under both targets on both emulator releases, beside Calcite's own plan over each document
 alone: 47 shapes over the boxes of an `INTEGER` and a `BIGINT` array, of two `VARCHAR` arrays and of
@@ -3498,10 +3505,13 @@ collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back as a 64
 Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a scalar is read back as its
 JSON kind*). The tests pin, under both targets, the comparisons of two arrays' and of two multisets'
 boxes and of an array's box beside a box of another kind, and an array's box selected, grouped by,
-taken apart and tested for null, over arrays of each element type and of `INTEGER` arrays
-(`ComputedArrayServiceTests`); and, with no service, that no collection's box, a map's among them, is
-written under either target, nor anything holding it
-(`CosmosRexTranslatorTests.ACollectionInAVariantBoxIsComputedInProcess`).
+taken apart and tested for null, over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN` and `ANY`
+arrays and an array of `INTEGER` arrays, and the box of an `ANY ARRAY`'s element tested for null and
+compared with a number's box (`ComputedArrayServiceTests`); and, with no service, that no
+collection's box, a map's among them, and no box of an `ANY` Calcite computes is written under
+either target, nor anything holding it, while the box of `StringToNumber` still is
+(`CosmosRexTranslatorTests.ACollectionInAVariantBoxIsComputedInProcess`,
+`AnAnyCalciteComputesInAVariantBoxIsComputedInProcess`).
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against
@@ -4761,13 +4771,16 @@ raw value, which names no test.
 
 **A box is not a reading, and the box is seen through.** Calcite's coercion puts a `CAST(… AS VARIANT)`
 around a side compared with a `VARIANT` — a literal, or the accessor where a promoted column is the
-other side — and the box carries the value unchanged. `WriteCast` writes the value underneath, and the
-comparison, `LIKE` and the null test each asked their question of the box: measured over `typed`,
+other side — and the box carries the value unchanged. `WriteCast` writes the value underneath, but for
+a box Calcite alone builds, of a collection or of an `ANY` it computes (*An array, a multiset or a map
+cast to `VARIANT` is Calcite's to box*), and the comparison, `LIKE` and the null test each asked their
+question of the box: measured over `typed`,
 `label = CAST('30' AS VARIANT)` pushed as `c.label = '30'` and lost the stored number 30, which Calcite
 renders as `'30'` and keeps; `CAST(CAST(label AS VARIANT) AS VARCHAR) LIKE '3%'` pushed as
 `STARTSWITH(c.label, '3')` and lost it too; and `CAST(label AS VARIANT) IS NULL` tested the path's null
 set and lost the array and the object. Each now asks of what is in the box, through
-`StripVariantCoercion`. Against unambiguous text the box changes nothing, and the equality pushes.
+`StripVariantCoercion`, and the box Calcite alone builds is refused where it is written. Against
+unambiguous text the box changes nothing, and the equality pushes.
 
 **And the document an accessor reads through has to be a document.** `TryResolveJsonPath` took any base
 that resolved, a text `JSON_VALUE` among them, and its value is a rendering: Calcite parses the text as
