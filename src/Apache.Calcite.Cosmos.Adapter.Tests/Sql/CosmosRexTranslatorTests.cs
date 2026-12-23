@@ -988,10 +988,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite and equal at the service, and a box
         /// written as the array beneath it is read back with no declared type. Nor is whether the box is null whether the
         /// collection is: Calcite fails every statement that boxes a collection whose type holds <c>ANY</c>, and a nested
-        /// collection's box raises over a stored element that is neither null nor a collection. So a cast of an array, a multiset or a map to
-        /// <c>VARIANT</c> is written under no target, and whatever holds the box is not sent either: the box alone in a
-        /// value, boxed again, in a <c>COALESCE</c> or in a <c>CASE</c>, a null test of it, and every comparison of one, as a
-        /// condition and in a value. A box of a number is still written as the number, and a null test of an array or a
+        /// collection's box raises over a stored element that is neither null nor a collection. So a cast of an array, a
+        /// multiset or a map to <c>VARIANT</c> is written under no target, and whatever holds the box is not sent either: the
+        /// box alone in a value, boxed again, in a <c>COALESCE</c> or in a <c>CASE</c>, a null test of it, and every
+        /// comparison of one, as a condition and in a value. A box of a number is still written as the number, and a null test of an array or a
         /// multiset with no box is still sent, as its <c>IS_ARRAY</c> guard.
         /// </para>
         /// <para>
