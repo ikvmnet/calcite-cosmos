@@ -36,8 +36,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// So do a slice, an intersection and an ordering of two arrays, which the service answers otherwise, under either
     /// target; an array's or a multiset's <c>VARIANT</c> box compared with another collection's box, in a condition or in a
     /// value; an array's compared with the box of a plain <c>JSON_QUERY</c> or of a number, on either side, in a condition;
-    /// an array's tested for null, selected, grouped by or taken apart; and the box of an <c>ANY ARRAY</c>'s element, which
-    /// Calcite fails; the boxes' values each compared with its CLR type. Service-gated, in a database of its own.
+    /// an array's tested for null, selected or grouped by, or an item of it selected; and the box of an
+    /// <c>ANY ARRAY</c>'s element, which Calcite fails; the boxes' values each compared with its CLR type. Service-gated,
+    /// in a database of its own.
     /// </summary>
     public sealed class ComputedArrayServiceTests : IClassFixture<ComputedArrayServiceTests.Fixture>
     {
