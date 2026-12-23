@@ -352,14 +352,16 @@ the provider corpus's statements that compare with a cast parameter, as `EachSha
 `RexDecidersTests.EveryRexDeciderIsClassed` reads the built adapter and finds every member that decides on a Calcite
 expression, or on a plan object a push branches on, and holds `Tests/Coverage/rex-deciders.tsv` to what it finds. When a
 change adds such a member, or a read to one listed, the test fails and names the member and the read. Add it to the file
-by hand, one row for each class its reads fall in, with the reads separated by commas and a sentence on what they decide:
+by hand, one row for each class its reads fall in and each pull request that moves them, with the reads separated by
+commas and a sentence on what they decide:
 
 - `a`: it reads an input into facts;
 - `b`: it decides what is legal to send;
 - `c`: it writes the statement;
 - `d`: it evaluates on concrete cells;
-- `defect`: it decides what is true, refuses or chooses in C# what the graph should. Name the pull request that removes it
-  in `goes`.
+- `defect`: it decides what is true, refuses or chooses in C# what the graph should.
+
+Name in `goes` the pull request that removes or moves a row's reads; a `defect` row always names one.
 
 Mark the member `reader` where another member calls it: its callers are then flagged for the call, and the test names
 each one to list. A change that removes a decider takes its row out. The test prints how many rows each class and each
