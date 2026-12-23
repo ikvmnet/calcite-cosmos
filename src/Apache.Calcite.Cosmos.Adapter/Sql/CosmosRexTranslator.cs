@@ -3261,12 +3261,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // What each side is beneath the box Calcite's coercion puts around it where the other side
             // is a VARIANT. The box carries the value unchanged, and WriteCast writes it as the value
             // underneath -- so a rendering inside one is still a rendering, and the tests below are
-            // asked of it. But for a box Calcite alone builds (IsCalcitesBox), of a collection or of an
-            // ANY it computes, which WriteCast refuses when the operands are written below. Asked of
-            // the box, they saw no rendering: measured over the typed container, `label = CAST('30' AS
-            // VARIANT)` pushed as `c.label = '30'` and lost the stored number 30, which Calcite renders
-            // as '30' and keeps. Which is also the shape of an accessor compared with a promoted
-            // column, the validator boxing the accessor.
+            // asked of it. Asked of the box, they saw no rendering: measured over the typed container,
+            // `label = CAST('30' AS VARIANT)` pushed as `c.label = '30'` and lost the stored number 30,
+            // which Calcite renders as '30' and keeps. Which is also the shape of an accessor compared
+            // with a promoted column, the validator boxing the accessor. The tests are asked beneath a
+            // box Calcite alone builds too (IsCalcitesBox), but WriteCast refuses that box when the
+            // operands are written below, so such a comparison is never sent.
             var leftValue = StripVariantCoercion(left);
             var rightValue = StripVariantCoercion(right);
 
