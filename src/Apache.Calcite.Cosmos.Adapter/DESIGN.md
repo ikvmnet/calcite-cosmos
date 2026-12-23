@@ -3414,21 +3414,50 @@ oddly-shaped document reads null for its own row rather than failing every row w
 `JSON_QUERY`'s array form is guarded rather than bare, and `CosmosFilterSplitRule` takes the same care
 on the filter side.
 
-**A collection column is read to its element type.** `CosmosJson.GetList` takes the component type the
-plan declared, so `INTEGER ARRAY` holds `java.lang.Integer` rather than the `java.lang.Long` an
-integral JSON number is discovered as where there is no schema to consult, and `VARCHAR ARRAY` over
-`[1,2]` fails with *Expected a JSON string, got Number* rather than handing back boxes of the wrong
-class. The same refusal a scalar column makes, for the same reason: a wrong `RETURNING` fails rather
-than lies. Where Calcite's own plan renders such an element instead, a traversal over the column fails
-where Calcite answers (`TODO.md`, *An array the request carries as a typed column is read to its
-element type where Calcite renders it*). The value itself is a `java.util.List`, which is what Calcite
-holds a collection in and what `CalciteArrayReadingMeasurementTests` pins reaching a `DbDataReader` as
-a CLR array — the last link a caller mapping the column to a primitive collection depends on.
+**A collection column is held as Calcite holds it.** Calcite's `JSON_QUERY … RETURNING <type> ARRAY`
+answers the list its JSON reader parsed and converts no element of it; the operator that reads an
+element converts it. `CosmosJson.GetHeldList` hands Calcite that list, parsed by the function Calcite
+parses it with, so what stands above the column answers what it answers over Calcite's own: a
+traversal of `[30]` yields `'30'`, as Calcite's merged traversal does, and an operator Calcite fails
+in fails alike. A `VARIANT ARRAY` holds its elements in no `VARIANT` box, as Calcite's does: an item
+of it Calcite computes in process equals no value cast to `VARIANT`, and through a connection the
+column fails at the reader where it holds anything but nulls (`ClrTypeMappingException`), as Calcite's
+own does. A traversal's element compared at the service is not covered (`TODO.md`, *A traversal's
+element of a `VARIANT ARRAY` compared with a value cast to `VARIANT` is sent as the service's
+equality*), nor is the cast a `COALESCE` of a typed array makes: Calcite's fails over an element of
+another kind, and the adapter's plan answers (`TODO.md`, *A typed array's `COALESCE` answers where
+Calcite's cast fails*). The value itself is a `java.util.List`, which is what Calcite holds a
+collection in and what `CalciteArrayReadingMeasurementTests` pins reaching a `DbDataReader` as a CLR
+array — the last link a caller mapping the column to a primitive collection depends on.
+
+**The `IS_ARRAY` guard stays, so nothing of a guarded collection can refuse.** Over an object where the
+array is, Calcite raises and the column reads null: a refinement where only some documents hold one,
+and where every document does, the null a scalar `RETURNING` answers over a string too. A reading that
+raised there would be read under a `CASE` branch Calcite does not take, and fail a statement Calcite
+answers. So `CosmosJson.CanRefuse` is false of every collection, and a view's array is selected
+beneath a condition kept in process.
 
 The bookkeeping moved with it. `CosmosProject` recorded the rendered expression wherever the *reading*
 was not `Typed`, which was a proxy for "the rendering is not the path" and held while the only guarded
-column was also the only rendered one. An array column is guarded and read as its declared type, so
-the proxy stopped holding; the question is now asked of the two texts directly.
+column was also the only rendered one. An array column is guarded and read by its type, so the proxy
+stopped holding; the question is now asked of the two texts directly.
+
+**Under the emulator the functions that compute an array, and a comparison of two, run in process.**
+The emulator prints an integer written in [2^63, 2^64) as a double inside the array `ARRAY_CONCAT`,
+`SETUNION` or `ARRAY_SLICE` computes, where a document and a path's array print it as written, and
+`SETUNION`, `SETINTERSECT` and a comparison of two arrays compare it as that double, so each would answer
+other rows than Calcite (`CosmosRexTranslator.RequireArraysAsStored`, `ComputedArrayServiceTests`).
+Azure stores such an integer as a double, so there both plans read the double. `ARRAY_SLICE` runs in
+process under every target: over a window that passes the array's end Calcite's answers an empty
+array where the service's clips the window, and over a negative start or length Calcite's fails where
+the service's answers, counting a negative start from the end. So does `ARRAY_INTERSECT`: Calcite's
+keeps the first array's order, the service's the shorter array's. So does `<`, `<=`, `>` or `>=` of an
+array: Calcite compares two arrays element by element, and the service holds no such comparison true
+(`CosmosRexTranslator.OrderOperand`). So does any comparison of an array in a `VARIANT` box: Calcite's
+box keeps the array's declared type, which the service, comparing the arrays beneath, does not see, so
+`[1]` boxed as an `INTEGER ARRAY` and as a `BIGINT ARRAY` are unequal in Calcite and equal at the
+service. A box selected as a column is not covered (`TODO.md`, *A projected array in a `VARIANT` box is
+read back unlike Calcite's box*). Each is pinned live under both targets (`ComputedArrayServiceTests`).
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against
@@ -4617,11 +4646,16 @@ case is the one that was asked for, so it needs its own answer whether or not th
 registered.
 
 The accessor's own shape test is applied rather than assumed, and it is the guard written out: an
-array `RETURNING` answers the value only where it is an array, a text accessor only where it is a
-primitive, null otherwise. The path grammar is the one a document column is held to — a wildcard, a
-descent or a filter is refused here as it is there, one grammar rather than two. The value is bound as
-a parameter in plain CLR form, so the service is sent the JSON the constant is and the column's own
-reading converts what comes back, exactly as for a path.
+array `RETURNING` answers null over a scalar, a text accessor over anything but a primitive. The path
+grammar is the one a document column is held to — a wildcard, a descent or a filter is refused here
+as it is there, one grammar rather than two. The value is bound as a parameter in plain CLR form, so
+the service is sent the JSON the constant is.
+
+A collection constant that is an object or an array holding a number is computed in process.
+Calcite raises over an object on every row, where a null would answer; and the service hands a number
+back in a form of its own, `[1.0]` as `[1]`, which renders otherwise. A constant, scalar or collection,
+that holds an escaped lone surrogate, in text or in a member's name, is computed in process too, since
+no parameter can carry one.
 
 #### What an accessor reads, stated once
 
@@ -5748,7 +5782,7 @@ first Calcite operator that casts it, a long way from where it was produced.
 | number, fractional | `java.lang.Double` | `REAL`, `FLOAT`, `DOUBLE` |
 | `true` / `false` | `java.lang.Boolean` | `BOOLEAN` |
 | object | `java.util.LinkedHashMap` | `MAP` |
-| array | `java.util.ArrayList` | `ARRAY`, `MULTISET` |
+| array | `java.util.ArrayList` | `ARRAY`, `MULTISET`, held as Calcite holds it |
 | `null`, or absent | `null` | `null` |
 
 `UUID` is the one row of that column a container has to earn. Cosmos has no such type, so the value is
@@ -5767,7 +5801,9 @@ Two choices worth stating. A whole number reads as a `Long` rather than a `Doubl
 identifier or a count does not surface as `42.0`; the choice is the value's, there being no schema to
 consult. And a document that disagrees with the declared type is **refused**, not coerced — reading
 `42` as `VARCHAR` throws rather than yielding `"42"`, because a row type that bends to the data is a
-suggestion rather than a declaration.
+suggestion rather than a declaration. A declared collection's elements are the exception, held as
+Calcite's own `JSON_QUERY` holds them, a whole number within 32 bits as an `Integer` among them, and
+none refused (*A collection column is held as Calcite holds it*).
 
 **A whole number is read within its type's range, and refused outside it, never saturated.** Every
 integral reading — `TINYINT` to `BIGINT`, and a `DATE`, `TIME` or `TIMESTAMP` stored as a number — goes
@@ -5977,12 +6013,13 @@ rendered only over a value typed `ANY`, for the reason recorded there.
 
 The path argument must be a literal, and the grammar is `$` with `.name`, `['name']` and `[0]` steps —
 a wildcard, a descent or a filter has no Cosmos rendering and is refused. `RETURNING` is not rendered:
-it told the plan what the service will return, and a clause that disagrees with the document fails in
-materialisation rather than answering wrongly, which is what makes it worth trusting. `UNNEST` wants
-`RETURNING <type> ARRAY`, and **either accessor may carry it** — this used to say `JSON_QUERY` is
-`VARCHAR` whatever it is asked for and can never be an unnest source, which is wrong twice. A wrapper
-clause does not change its type, but a `RETURNING` does, and measured, `JSON_QUERY` is the accessor
-whose array `RETURNING` actually produces an array:
+it told the plan what the service will return, and a scalar clause that disagrees with the document
+fails in materialisation rather than answering wrongly, which is what makes it worth trusting. An
+array clause's elements render or fail where Calcite's operators read them (*A collection column is
+held as Calcite holds it*). `UNNEST` wants `RETURNING <type> ARRAY`, and **either accessor may carry
+it** — this used to say `JSON_QUERY` is `VARCHAR` whatever it is asked for and can never be an unnest
+source, which is wrong twice. A wrapper clause does not change its type, but a `RETURNING` does, and
+measured, `JSON_QUERY` is the accessor whose array `RETURNING` actually produces an array:
 
 ```
 JSON_QUERY(doc, '$.v' RETURNING VARCHAR ARRAY)          ->  string[2]{a,b}
@@ -6017,9 +6054,8 @@ ARRAY` reads back as `int?[]`: nullability in SQL is a constraint rather than pa
 `RETURNING` clause names a type, and measured, `INTEGER NOT NULL ARRAY` and `INTEGER ARRAY NOT NULL`
 are both parse errors. Calcite forces the array *and* its elements nullable deliberately —
 [CALCITE-6208](https://issues.apache.org/jira/browse/CALCITE-6208) — because non-null elements let a
-`WHERE c IS NOT NULL` over an unnested array be optimised away and rows be lost. `CosmosJson.GetList`
-reads each element as the declared component type and carries a JSON null through as a null entry,
-which is the same reading.
+`WHERE c IS NOT NULL` over an unnested array be optimised away and rows be lost.
+`CosmosJson.GetHeldList` holds a JSON null as a null entry, as Calcite's own `JSON_QUERY` does.
 
 That is also what Calcite does with it in process, and it is worth knowing how literally. Measured
 against Calcite's runtime, `RETURNING` a numeric or boolean type other than `DECIMAL` performs no
@@ -11656,11 +11692,10 @@ it is. So the question is given the element, as a path of its own.
   from Chapter 14.2's reading of only the documents the request returns: the request reads whole documents, filtered
   only by the conditions on the document the decorrelation moved beneath the traversal, and the array is Calcite's own
   computation over the same rows. Where the request carries the array as a column, as it may beneath a sub-select, a
-  view or a CTE, and in a statement that also holds a sub-query, it is not: the array is read as a typed column (*A
-  collection column is read to its element type*), so the statement fails where Calcite answers, over an element that is
-  no string, and answers where Calcite raises, over an object where the array is (`TODO.md`, *An array the request
-  carries as a typed column is read to its element type where Calcite renders it*). What it costs is what the request
-  returns (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in process*). Its row of seven fields or
+  view or a CTE, and in a statement that also holds a sub-query, that is sound too: the array is held as Calcite holds
+  it (*A collection column is held as Calcite holds it*), so each element renders as Calcite's traversal renders it; an
+  object where the array is reads null, so no row, where Calcite raises. What it costs is what the request returns
+  (`TODO.md`, *A traversal Calcite's decorrelation merges is computed in process*). Its row of seven fields or
   more casts no field it reads, but a key of seven fields or more, which a grouping builds, casts each to `Comparable`,
   and the array stays in the row, so `SELECT DISTINCT *` over a traversal written `WITH ORDINALITY` groups every field
   but the array, seven: through the README's connection it raises `InvalidCastException` where the partition key's
@@ -13164,14 +13199,13 @@ where the transpose declines, the filter stays above the projection whatever the
 the weakenings only narrow what the service selects beneath it
 (`CosmosToClrCursorConverterTests.ShouldPushWhatRendersBeneathAViewsReadingThatCanRefuseWhereTheTransposeWillNotCarryTheFilter`);
 beneath a filter it is stacked on, likewise, only where the transpose carries that filter as well
-(`CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteOverAViewsArrayBeneathAFilterTheTransposeWillNotCarry`),
+(`CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteOverAViewsReadingBeneathAFilterTheTransposeWillNotCarry`),
 in any form of it the set holds, its reduction to a `SEARCH` among them
 (`CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteOverAViewsReadingBeneathAFilterTheTransposeCarriesOnceReduced`).
-A collection whose elements are read to a type can refuse too (`CosmosJson.CanRefuse`): its guard
-is the collection's, so an element of another kind arrives, and neither this pair nor the residual
-projection selects a `VARCHAR ARRAY` a traversal above reads beneath the condition, where it would
-fail over `[1]` in a document the condition drops
-(`CosmosConnectionPlanningTests.AnArrayATraversalReadsIsReadOnlyForTheRowsTheConditionKeptInProcessKeeps`).
+A collection is held as Calcite holds it and refuses nothing (`CosmosJson.CanRefuse`), so this pair
+and the residual projection select it beneath the condition as any reading that cannot refuse, and a
+traversal above a `VARCHAR ARRAY` answers as Calcite over `[1]` in a document the condition drops
+(`CosmosConnectionPlanningTests.AnArrayATraversalReadsBeneathAConditionKeptInProcessAnswersAsCalcite`).
 So a filter over a projection is weakened as any other is, where these allow: over a view that
 renames the document, `INITCAP` of its name sends `IS_DEFINED(c.name)`
 (`CosmosToClrCursorConverterTests.ShouldPushAWeakeningOverAViewThatRenamesTheDocument`). And over

@@ -647,8 +647,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </summary>
         /// <remarks>
         /// The reader's own, because what a collection's element type is <em>for</em> is the reading:
-        /// a JSON array carries no element type, so <see cref="CosmosJson.GetList(JsonElement, SqlTypeName?)"/>
-        /// is told one. Kept as a forwarder so the call sites below read as they did.
+        /// a JSON array carries no element type, so <see cref="CosmosJson.GetHeldList"/> is told one, and
+        /// asks of it only whether it has a reading. Kept as a forwarder so the call sites below read as
+        /// they did.
         /// </remarks>
         static SqlTypeName? ComponentTypeNameOf(org.apache.calcite.rel.type.RelDataType type) =>
             CosmosJson.ComponentTypeNameOf(type);

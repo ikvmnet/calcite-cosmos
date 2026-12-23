@@ -11,7 +11,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 
 | SQL | Cosmos SQL | notes |
 | --- | --- | --- |
-| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null |
+| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process; between two arrays, in process on the emulator |
 | `AND` `OR` `NOT` | `AND` `OR` `NOT` | with null guards |
 | `+` `-` `*` `%`, unary `-` | the same | not with a decimal fraction (`price * 1.1`), which Calcite computes exactly and Cosmos in doubles; integer overflow is computed rather than wrapped (Chapter 8) |
 | `/` | `/` | a `DOUBLE` quotient only; an integer or `DECIMAL` division stays in process |
@@ -111,10 +111,10 @@ These are the service's own, with nothing of Calcite's to agree with, and are wr
 | SQL | Cosmos | notes |
 | --- | --- | --- |
 | `CARDINALITY(arr)` | `ARRAY_LENGTH` | not over a `MAP` |
-| `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT` | not against an array literal |
-| `ARRAY_INTERSECT(a, b)` | `SETINTERSECT` | not against an array literal |
-| `ARRAY_UNION(a, b)` | `SETUNION` | not against an array literal |
-| `ARRAY_SLICE(a, start, n)` | `ARRAY_SLICE(a, start - 1, n)` | |
+| `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT` | not against an array literal; in process on the emulator |
+| `ARRAY_INTERSECT(a, b)` | — | in process (Chapter 11.4) |
+| `ARRAY_UNION(a, b)` | `SETUNION` | not against an array literal; in process on the emulator |
+| `ARRAY_SLICE(a, start, n)` | — | in process (Chapter 11.4) |
 | `UNNEST(arr)` | `JOIN t IN arr` | Chapter 11 |
 
 ## B.5 Type tests (Cosmos functions)

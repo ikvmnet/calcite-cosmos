@@ -100,15 +100,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // SQL repeats a string with REPEAT and Cosmos with REPLICATE. Same arguments, same order,
             // same meaning.
             ["REPEAT"] = ("REPLICATE", 2, 2),
-            // The array functions, mapped from their SQL counterparts. ARRAY_SLICE differs only in
-            // index origin and is adjusted like SUBSTRING, below; these three agree outright.
+            // The array functions, mapped from their SQL counterparts. ARRAY_SLICE is not one: over a
+            // window that passes the array's end Calcite's answers an empty array where the service's
+            // clips the window, and over a negative start or length Calcite's fails where the service's
+            // answers, counting a negative start from the end. Nor is ARRAY_INTERSECT: Calcite's keeps
+            // the first array's order and elements, where the service's keeps the shorter array's.
             ["ARRAY_CONCAT"] = ("ARRAY_CONCAT", 2, int.MaxValue),
-            ["ARRAY_INTERSECT"] = ("SETINTERSECT", 2, 2),
             ["ARRAY_UNION"] = ("SETUNION", 2, 2),
-            // Under its own name, and this one is not an index origin: a regular expression dialect
-            // is a semantic difference a query cannot see. Cosmos documents PCRE with constructs it
-            // does not support, so REGEXP_LIKE and this are two languages, not two spellings — the
-            // LIKE bracket measurement is the standing argument.
+            // Under its own name: a regular expression dialect is a semantic difference a query
+            // cannot see. Cosmos documents PCRE with constructs it does not support, so REGEXP_LIKE
+            // and this are two languages, not two spellings — the LIKE bracket measurement is the
+            // standing argument.
             ["REGEXMATCH"] = ("REGEXMATCH", 2, 3),
             // The JSON conversions. Cosmos spells these in camel case and the service is
             // case-insensitive about function names, but they are emitted as documented.

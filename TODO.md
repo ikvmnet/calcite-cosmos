@@ -507,14 +507,12 @@ all. The guard and the reading now follow the accessor and its declared type: `I
 for the bare accessor it was written for, the bare path and the declared type for a scalar
 `RETURNING`, and — on `JSON_QUERY` — `IS_ARRAY` and a `java.util.List` for an array one. An array
 `RETURNING` on `JSON_VALUE` is refused outright rather than rendered, which reverses what #119 first
-shipped; the paragraph below says why. A collection is read to its element type as well, so
-`INTEGER ARRAY` holds `Integer` rather than the `Long` a schemaless read discovers.
-`DESIGN.md` records it under *Projecting a cast to text*. **`JSON_QUERY`, the mirror, is handled too
-now** — it was wrong in the way this was and in the other direction besides: the bare path was sent
-and read as the declared `VARCHAR`, so the object or array the function exists to return was refused
-by `CosmosJson.GetString` while a scalar came back as itself, where SQL/JSON says null. It renders
-guarded by the complement of the scalar guard, `IS_OBJECT(p) OR IS_ARRAY(p)`, and reads as
-`CosmosReading.JsonText`.
+shipped; the paragraph below says why. `DESIGN.md` records it under *Projecting a cast to text*.
+**`JSON_QUERY`, the mirror, is handled too now** — it was wrong in the way this was and in the other
+direction besides: the bare path was sent and read as the declared `VARCHAR`, so the object or array
+the function exists to return was refused by `CosmosJson.GetString` while a scalar came back as
+itself, where SQL/JSON says null. It renders guarded by the complement of the scalar guard,
+`IS_OBJECT(p) OR IS_ARRAY(p)`, and reads as `CosmosReading.JsonText`.
 
 **And the array `RETURNING` on `JSON_VALUE` is refused rather than rendered — a reversal of what #119
 shipped, on the same measurement read differently.** Measured at `JsonFunctions.jsonValue` itself,
@@ -887,9 +885,8 @@ that rewrites them before the translator sees them — they look missing in the 
 `ROUND` pushes at one argument and not two, which is Cosmos's arity rather than an omission. The
 numeric probes first ran over `CAST(JSON_VALUE(…) AS INTEGER)` and declined *for the cast*, which is
 section 6's subject and not the function's — every row below was re-run over an accessor that renders
-on its own. And `ARRAY_CONCAT`, `ARRAY_UNION` and `ARRAY_INTERSECT` decline against an array
-**literal** while pushing against two paths, which is a gap in one rendering rather than three
-functions.
+on its own. And `ARRAY_CONCAT` and `ARRAY_UNION` decline against an array **literal** while
+pushing against two paths, which is a gap in one rendering rather than two functions.
 
 **Renames — a row in `DirectFunctions` and nothing else.** *Small, each.* The Cosmos function takes
 the same arguments in the same order and means the same thing; what is missing is the entry.
@@ -958,9 +955,9 @@ aggregate set is `AVG`, `COUNT`, `MAX`, `MIN` and `SUM`, and nothing there accum
 
 **Not a function, and it blocks a family.** *Small, and it is the cheapest thing here.* An **array
 literal** does not render — measured, `ARRAY['x','y']` declines — so `ARRAY_CONCAT(<path>, ARRAY[…])`,
-`SETINTERSECT`, `SETUNION` and an `ARRAY_CONTAINS` against a constant set all decline for the operand
-rather than for themselves. Cosmos writes one as JSON, `["x","y"]`, so this is a rendering and a null
-question and nothing more.
+`SETUNION` and an `ARRAY_CONTAINS` against a constant set all decline for the operand rather than for
+themselves. Cosmos writes one as JSON, `["x","y"]`, so this is a rendering and a null question and
+nothing more.
 
 **Cosmos has it and Calcite has no spelling for it**, so reaching these means declaring an operator in
 `CosmosOperators` the way `IS_DEFINED` and `ToString` already are — a feature rather than a pushdown,
@@ -2815,8 +2812,13 @@ across documents* and *A join of a container to itself* is the record.
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
-  from EN20261019. So a pushed projection answers another number than the plan that reads the document. Nothing else
-  printed two ways on EN20260907, where it was measured: 2^53 + 1, 2^63 - 1, -2^63 - 1 and 2^64 each read back one way.
+  from EN20261019. So a pushed projection answers another number than the plan that reads the document. `ARRAY_CONCAT`,
+  `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute, and `SETUNION`, `SETINTERSECT` and a
+  comparison of two arrays compare it as its double, so under the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a
+  comparison of two arrays are computed in process (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until
+  Stage 3's rows for them hold such integers, and `ARRAY_SLICE` and `ARRAY_INTERSECT` are computed in process under
+  every target. No other integer printed two ways on EN20260907, where it was measured: 2^53 + 1, 2^63 - 1, -2^63 - 1
+  and 2^64 each read back one way.
   Azure stores every integer written outside int64 as a double and prints it one way, whole or projected
   (`Service.IntegerOutsideLongIsStoredAsADouble`), so there the two plans agree (`reports/verify-bytes.md` §1). The
   `ORDER BY` yardstick's family *a double printed two ways* is exactly this now: it is named only where reading each
@@ -2835,19 +2837,21 @@ across documents* and *A join of a container to itself* is the record.
   that one stays the emulator's.
 - **Whether a reading can refuse is asked by its type alone** — *small; it decides how often a filter in
   process reads whole documents.* A typed reading that can refuse a value (`CosmosJson.CanRefuse`: an
-  integral width, a date or time, a UUID, GeoJSON, base64, and a collection whose elements are read to a type,
-  its guard being the collection's) is no longer moved beneath a filter that stays in
+  integral width, a date or time, a UUID, GeoJSON, base64) is no longer moved beneath a filter that stays in
   process, nor carried beneath one for the filter (`CosmosProjectResidualRule.CollectPaths`), nor selected beneath one
   under a weakening the split pushes over a view's projection where the transpose would carry the filter beneath it
   instead (`CosmosFilterSplitRule.ReadsWhatCanRefuse`), since there it was read for rows the filter drops, or for rows
   that never reach the branch reading it, and failed the statement where Calcite answers.
   The ORDER BY yardstick found it on CI's linux-x64 emulator, which prints a stored 2^63 as Azure does
   (`DESIGN.md`, *A residual filter was the same wall*). Such a statement reads whole documents now, as it
-  did before #210. A path the schema declares an integer within the width's bounds, or an array of the
-  element's type, cannot be refused, and could move. That is a fact about documents, so the question
-  belongs to the theory rather than to a second list in C#. A path the filter reads for every row it tests
-  could be carried, as it was before #272, since it is then read for the rows Calcite reads it for; telling
-  it from one read under a branch Calcite may not take waits on value positions in the IR (the entry below).
+  did before #210. A path the schema declares an integer within the width's bounds cannot be refused, and
+  could move. That is a fact about documents, so the question belongs to the theory rather than to a
+  second list in C#. `CanRefuse` answers for the guarded reading, but a traversal's element is selected
+  bare, so one of a collection type refuses what is no array, as a `VARCHAR` one refuses a number. No plan
+  is known to move such a reading beneath a filter, and the theory's answer must tell the two apart. A path
+  the filter reads for every row it tests could be carried, as it was before #272, since it is then read for
+  the rows Calcite reads it for; telling it from one read under a branch Calcite may not take waits on value
+  positions in the IR (the entry below).
 - **A refusing reading under a branch Calcite does not take** — *small, a failure where Calcite answers;
   found beside the fix above, and not yet fixed.* `CosmosProjectSplitRule` pushes the sub-expressions of a
   projection it cannot push whole, and each is read for every row the service sends. Calcite computes a
@@ -2863,15 +2867,59 @@ across documents* and *A join of a container to itself* is the record.
   set-aside cells the strata use, and nothing added in C#; its gates are the statement and a document in the
   differential, recorded as a divergence the day value positions open, source A sampling a branch's false condition
   beside a refusing reading, and C6 running projections.
-- **A selected `JSON_QUERY … RETURNING VARIANT ARRAY` is read back with its elements boxed** — *small, soundness; on
-  `main`.* Calcite's `JSON_QUERY` holds each element of a `VARIANT ARRAY` in no box, and the reader returns a selected
-  column of one with each element in a `VARIANT` box (`CosmosJson`'s collection reading). So where a plan selects the
-  array beneath a condition kept in process, `SELECT t."id" FROM (SELECT c."id", c."DOC", JSON_QUERY(c."DOC", '$.x'
-  RETURNING VARIANT ARRAY) AS "a" FROM products AS c) AS t WHERE t."a"[1] = CAST('a' AS VARIANT) AND
-  INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel'` keeps `{"x":["a"],"name":"steel"}`, which Calcite drops, `<>`
-  answers otherwise than Calcite too, and `SELECT t."a"[1]` reads `a` in a box where Calcite's holds none. The proper
-  fix is the read-back's: read a `VARIANT` collection's elements unboxed, as Calcite's `JSON_QUERY` holds them, or
-  refuse the column, as `RETURNING VARIANT` is refused, until a row measures how Calcite's value reads back.
+- **A traversal's element of a `VARIANT ARRAY` compared with a value cast to `VARIANT` is sent as the service's
+  equality** — *small, soundness; on `main`.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i" FROM items AS c,
+  UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARIANT ARRAY)) AS u(t) WHERE u.t = CAST('30' AS VARIANT)` sends `… JOIN
+  t0 IN c.tags WHERE (t0 = @p0)`, `@p0` being `"30"`, and keeps `{"tags":["30"]}`, which Calcite drops: it holds the
+  element in no `VARIANT` box, and so equal to no value cast to `VARIANT`. `u.t = CAST(30 AS VARIANT)` keeps
+  `{"tags":[30]}` alike, and `u.t <> CAST('30' AS VARIANT)` drops `{"tags":["30"]}`, which Calcite keeps. `WriteCast`
+  writes a cast to `VARIANT` as the value beneath it, which is right beside a promoted column, whose value Calcite holds
+  in a box, and wrong beside an element it holds in none. An item of the array compared so,
+  `JSON_QUERY(…)[1] = CAST('30' AS VARIANT)`, is computed in process and answers as Calcite. The proper fix is the
+  comparison's: where one side is an element held in no box and the other a value cast to `VARIANT`, it is not the
+  service's equality, and is computed in process.
+- **A projected array in a `VARIANT` box is read back unlike Calcite's box** — *small, soundness; on `main`, and the
+  held reading does not change it.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i", CASE WHEN CAST(JSON_QUERY(c."DOC",
+  '$.tags' RETURNING VARCHAR ARRAY) AS VARIANT) <> CAST(JSON_QUERY(c."DOC", '$.more' RETURNING BIGINT ARRAY) AS
+  VARIANT) THEN 'y' ELSE 'n' END AS "k" FROM items AS c` answers `n` over `{"tags":[1],"more":[1]}`, `["a"]` beside
+  `["a"]` and `[1,2]` beside `[1,2]`, where Calcite answers `y`: its box keeps the declared type, and two boxes of two
+  types are unequal. Over two `BIGINT ARRAY`s it answers `n` on the emulator over `[9223372036854775808]` beside
+  `[9223372036854775809]`, the same inside an object or an array, and `[18446744073709551615]` beside
+  `[18446744073709551614]`, where Calcite answers `y`. The comparison in a `WHERE` above a view or a `WITH` selecting
+  the two boxes, and across a self-join on `id`, drops those documents alike. Measured on EN20261123, as before the held
+  reading: 52 cells a target over 22 documents of number pairs, and 21 over six of two declared types. The cause is
+  `WriteCast`, which writes a cast to `VARIANT` as the value beneath it, so the box is selected as the array and read
+  back with no declared type, and on the emulator an integer past long as a double. A comparison of such boxes is
+  computed in process (`CosmosRexTranslator.RequireArraysAsStored`), but over the boxes the service selected. The
+  proper fix is `WriteCast` writing a `VARIANT` box as the value beneath it only where that value is no collection, so
+  that Calcite boxes the array it holds; measured so, every such cell agrees.
+- **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
+  '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
+  string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`
+  answers 9007199254740992 where Calcite answers 9007199254740993; and a `COALESCE` of a column with either answers
+  alike. The cause is `CosmosRexTranslator.Plain`, whose conditional over a number is typed `double`, beside the
+  service, which hands a whole number back as its digits. The proper fix is the one a collection constant has: a scalar
+  constant whose binding would not read back as Calcite holds it is computed in process.
+- **A typed array's `COALESCE` answers where Calcite's cast fails** — *small; on `main` over `DOUBLE` and `INTEGER`
+  arrays, and now over every element type.* `COALESCE(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY),
+  JSON_QUERY('[]', '$' RETURNING VARCHAR ARRAY))` over `[30]`: Calcite's own plan casts the list its `JSON_QUERY` answers
+  to the `COALESCE`'s type and raises `InvalidCastException`, `Integer` to `String`. The adapter's plan converts nothing,
+  whether it sends the `COALESCE`, the cast rendered as nothing, or computes it over the pushed column, so the reader
+  answers `["30"]`. A number array answers the reader's conversion too, the one Calcite's own plain column gives: a
+  `BIGINT ARRAY` reads `[9223372036854775808]` as -9223372036854775808, `[18446744073709551615]` as -1 and `[1e20]` as
+  9223372036854775807. Where only some documents hold such an element, that is a refinement; where a declaration puts
+  one in every document, Calcite fails every row and the adapter answers. Why Calcite's cast converts over its own
+  `JSON_QUERY`'s list and not over the adapter's column is not yet known.
+- **`MEMBER OF` a typed collection is sent as `ARRAY_CONTAINS`, which equates what Calcite tells apart** — *small,
+  soundness; older than the held reading, which does not change it.* `SELECT JSON_VALUE(c."DOC", '$.id') FROM items AS c
+  WHERE CAST(1 AS BIGINT) MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING BIGINT MULTISET)` sends `WHERE
+  ARRAY_CONTAINS(c.tags, @p0)` and keeps `{"tags":[1]}`, which Calcite drops: its `MEMBER OF` compares the needle, a
+  `Long`, with the element it holds, an `Integer`, by Java's `equals`. A `DOUBLE` needle keeps `[1]` and `[1.0]` alike,
+  and 9.223372036854775808E18 keeps `[9223372036854775808]`, which Calcite holds as a `BigInteger`; `NOT (… MEMBER OF
+  …)` drops what Calcite keeps, a projected `MEMBER OF` answers true where Calcite answers false, and a null needle
+  drops `[1,"x",null]`, which Calcite keeps. Measured under both targets' plans on EN20261123. The proper fix is the
+  operator's: `MEMBER OF` is sent only where the needle cannot be null and is of the Java class Calcite holds every
+  element the array may hold in.
 - **An item of the partition key's column is read back in a `VARIANT` box** — *small, soundness; on `main`.*
   `c."$.category"['a']` addresses the path `c.category.a`, and the reader returns a selected column of it in a `VARIANT`
   box where Calcite's `ITEM` over the key's column holds the member in none. So `SELECT c."id", c."$.category"['a'] AS
@@ -2879,7 +2927,7 @@ across documents* and *A join of a container to itself* is the record.
   INITCAP(JSON_VALUE(c."DOC", '$.name')) = 'Steel'`, which selects the item beneath the condition kept in process, keeps
   `{"name":5,"category":{"a":"bikes"}}`, which Calcite drops, bare, as a host plans and through the connection, on both
   targets; selected alone, the item reads `"bikes"` in a box where Calcite's reads `'bikes'`. The proper fix is the
-  read-back's, as above: read a `VARIANT` member selected through its path unboxed, as Calcite's `ITEM` holds it, or
+  read-back's: read a `VARIANT` member selected through its path unboxed, as Calcite's `ITEM` holds it, or
   refuse that column until a row measures how Calcite's value reads back.
 
 ---
@@ -3620,49 +3668,16 @@ across documents* and *A join of a container to itself* is the record.
 - **Selecting a sub-select's array and then its element fails** — *a failure as Calcite's own plan fails; new at build
   427.* Through the README's connection on an EN20261123 emulator, `SELECT * FROM (SELECT c."id", JSON_QUERY(c."DOC",
   '$.tags' RETURNING VARCHAR ARRAY) AS a FROM items AS c) AS v, UNNEST(v.a) AS u(t)` raises `InvalidCastException`,
-  `Flat3List` to `System.Object[]`, in the adapter's plan and in Calcite's own, over elements that are strings. The
+  `Flat3List` to `System.Object[]`, in the adapter's plan and in Calcite's own, whatever the elements are. The
   uncollect Calcite's decorrelation merges the traversal into then yields just the columns the statement selects, so it
   is the plan's root, with no projection above it, and calcite-dotnet reads a root's row as an array where an
   uncollect's is a list. The same columns named in that order, the `WITH` form, `LEFT JOIN … ON TRUE`, `WITH
   ORDINALITY`, two arrays, an `ORDER BY` and a `FETCH FIRST` raise alike, and a `UNION ALL` of two raises
-  `IllegalStateException`. Over strings, selecting the element first or leaving the array out answers, as do a condition
-  on the element alone, which keeps the correlate, and every form with decorrelation skipped.
+  `IllegalStateException`. Selecting the element first or leaving the array out answers, as do, over strings, a
+  condition on the element alone, which keeps the correlate, and every form with decorrelation skipped.
   `CalciteUnnestMeasurementTests.ATraversalCalcitesDecorrelationMergesYieldsTheRenderingOfEachElement` measures it with
   no adapter. What closes it: calcite-dotnet reading the root's row as the root yields it, or the adapter binding the
   merged form (*A traversal Calcite's decorrelation merges is computed in process*).
-- **An array the request carries as a typed column is read to its element type where Calcite renders it** — *a failure
-  where Calcite answers, new at build 427 but for a traversal of two fields, and an answer where Calcite raises.*
-  Through the README's connection on an EN20261123 emulator, beside Calcite's own plan: `SELECT u.t FROM (SELECT c."DOC"
-  FROM items c) v, UNNEST(JSON_QUERY(v."DOC", '$.tags' RETURNING VARCHAR ARRAY)) u(t)`, its `WITH` form, the same
-  selecting `v."id"` from a sub-select of `id` and `DOC` or of a `SELECT DISTINCT` of those and the partition key's
-  column, and `SELECT v."i", COUNT(*) FROM (SELECT JSON_VALUE(c."DOC", '$.id') AS "i", JSON_QUERY(c."DOC", '$.tags'
-  RETURNING VARCHAR ARRAY) AS "a" FROM items AS c) AS v, UNNEST(v."a") AS u(t) GROUP BY v."i"` fail with *Expected a
-  JSON string, got Number* over `[30]`, `[2.5]` and `["1",30]` (*Object* over `[{"a":1}]`), where Calcite answers, the
-  last a count of 1 over `[30]`; the planner pushes the merge's own projection, array included, even where the
-  sub-select projects only `DOC`. So do, at build 421 too, `… WITH ORDINALITY AS u(t, o) WHERE u.t = '30'`, `… WHERE u.o
-  = 1`, `UNNEST(tags, more) AS u(t, s) WHERE u.t = '30'` and `WHERE EXISTS (SELECT 1 FROM UNNEST(…) WITH ORDINALITY AS
-  u(t, o) WHERE u.o > 1)`. A traversal of the container itself may fail so too in a statement that also holds a
-  sub-query, or an `IN` list of twenty values or more, which Calcite plans as one, as `SELECT c."id", u.t FROM items AS
-  c CROSS JOIN UNNEST(…) AS u(t) WHERE c."id" IN (SELECT k.a FROM (VALUES ('1'), ('2')) AS k(a))` and its `COUNT(*)` do
-  (`CosmosConnectionPlanningTests.ATraversalCalcitesDecorrelationMergesIsComputedInProcess` pins three of these
-  requests). Over `{"a":"1"}` where the array is, each that fails so, and the one-field correlates kept in process by a
-  condition on the element the adapter cannot send (`u.t < 'b'`, `u.t > 'a'`, `UPPER(u.t) = '30'`, `CHAR_LENGTH(u.t) =
-  2`, `CAST(u.t AS INTEGER) = 30`, a `LIKE` suffix under Emulator, `LEFT JOIN … ON u.t = '30'`), answer as though the
-  document had no array where Calcite raises `InvalidCastException`. So do the one-field correlates Calcite keeps with
-  no condition on the element, measured with nothing declared under both targets at builds 420 and 427: `CROSS JOIN
-  LATERAL (SELECT UPPER(u.t) AS x FROM UNNEST(…) AS u(t))`, the same sub-select of `u.t` with `FETCH FIRST 1 ROWS ONLY`
-  or a `WHERE` on the document, and a scalar `(SELECT COUNT(*) FROM UNNEST(…) AS u(t))`. Other element types part as
-  well: beside such a sub-query an `INTEGER ARRAY` holding `[1.5]` fails where Calcite answers 1, and `CAST(u.t AS
-  VARCHAR)` of a `DECIMAL(10, 2) ARRAY`'s `12.345` prints `12.345` where Calcite prints every digit of the double. The
-  cause: the request carries the array as a column, `(IS_ARRAY(c.tags) ? c.tags : null)`, which is read to its element
-  type, and an object as a null column (`DESIGN.md`, *A collection column is read to its element type*; Chapter 11.1).
-  Calcite's one-field correlate refused a non-string alike, but its correlate of two fields or more and its merged
-  traversal render the element, and every form of it raises over an object where the array is. The fix reads such a
-  column as Calcite holds the value `JSON_QUERY` returns in process; `CosmosJson.CanRefuse` then answers otherwise for a
-  collection, which moves plans, so it is a change of its own. Under "fail like Calcite" it also changes Chapter 11.1's
-  column, which Calcite answers over a `VARCHAR ARRAY` holding numbers, and `DESIGN.md`'s "a wrong `RETURNING` fails
-  rather than lies"; that change measures what Calcite's column holds over an object, and revises "an object gives a
-  null column" to match.
 - **An `UNNEST` of `StringToArray` fails through the README's connection** — *small, a failure where a planner a host
   builds answers; older, measured the same at build 420.* Through a connection that decorrelates, as the README's does,
   Calcite's decorrelation moves the array of `UNNEST("StringToArray"(JSON_QUERY(c."DOC", '$.tags'))) AS t` into a
@@ -4685,13 +4700,10 @@ across documents* and *A join of a container to itself* is the record.
   it (`CosmosFilterSplitRule.ReadsWhatCanRefuse`), only the conjuncts it admits, the pair `main` registers; where the
   transpose declines, the filter stays above the view either way and the pair is registered whole, so sixty `LIKE`s of a
   case fold of one text column of the view beside `t."a" = 'k'` on another select the column under `WHERE (c.a = @p0)`
-  and fail, through a connection, over `{"a":"k","b":"q","n":1.5}`, which Calcite drops on the `LIKE`s. A `VARCHAR
-  ARRAY` holding a number is refused there even where the filter reads it, which Calcite reads without refusing: over a
-  view selecting `JSON_QUERY(c."DOC", '$.x' RETURNING VARCHAR ARRAY)`, `t."a"[1] = 'a' OR INITCAP(…) = 'Steel'`,
-  planned without a connection, selects the array and fails over `[5]`, where Calcite answers. The residual projection
-  neither moves such a column beneath its filter nor carries a path the filter reads by such a reading; but the view's
-  own shape puts the projection there and the converter's width prefers it to the item whole. Which plan the cost
-  model takes over those pairs is not the split's. Planned without the trimmer, a member of a weakening that a filter
+  and fail, through a connection, over `{"a":"k","b":"q","n":1.5}`, which Calcite drops on the `LIKE`s. The residual
+  projection neither moves such a column beneath its filter nor carries a path the filter reads by such a reading; but
+  the view's own shape puts the projection there and the converter's width prefers it to the item whole. Which plan the
+  cost model takes over those pairs is not the split's. Planned without the trimmer, a member of a weakening that a filter
   beneath or the declaration applies is not pushed (`CosmosFilterSplitRule.Admitted`), and the half left can be the
   one the transpose writes beneath the view's projection for the pair over it, so the two are one node and the cost
   model takes the narrower projection: over a view filtered on `JSON_VALUE(c."DOC", '$.name') > 'R'` projecting the

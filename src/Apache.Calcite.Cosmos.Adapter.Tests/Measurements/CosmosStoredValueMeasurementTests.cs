@@ -42,7 +42,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
     /// which run anywhere.
     /// </para>
     /// <para>
-    /// One partition and two containers, sharing the database's 400 RU/s; the database is deleted when the class ends.
+    /// One partition and three containers, sharing the database's 400 RU/s; the database is deleted when the class ends.
     /// </para>
     /// </remarks>
     public class CosmosStoredValueMeasurementTests : IClassFixture<CosmosStoredValueMeasurementTests.Fixture>
@@ -141,6 +141,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 var numbers = await Fresh("numbers", cts.Token);
                 foreach (var (id, written) in Wide.Append(("p63m1", "9223372036854775807")))
                     (await Write(numbers, Encoding.UTF8.GetBytes($$"""{"id":"{{id}}","pk":"a","v":{{written}}}"""), cts.Token)).Should().BeTrue();
+
+                // The arrays apart: over two integers past int64 in one array an emulator stored both as doubles.
+                var arrays = await Fresh("arrays", cts.Token);
+                (await Write(arrays, Encoding.UTF8.GetBytes("""{"id":"one","pk":"a","tags":[9223372036854775808],"more":[9223372036854775809]}"""), cts.Token)).Should().BeTrue();
+                (await Write(arrays, Encoding.UTF8.GetBytes("""{"id":"two","pk":"a","tags":[9223372036854775808,1],"more":[2]}"""), cts.Token)).Should().BeTrue();
 
                 var bytes = await Fresh("bytes", cts.Token);
                 (await Write(bytes, Encoding.UTF8.GetBytes("""{"id":"good","pk":"a","n":1,"s":"ok"}"""), cts.Token)).Should().BeTrue();
@@ -325,6 +330,41 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             }
 
             whole["p63m1"].GetRawText().Should().Be("9223372036854775807", "an integer within int64 is stored as written");
+        }
+
+        /// <summary>
+        /// The emulator prints an integer in [2^63, 2^64) as written where a path's array is projected, as in the document
+        /// read whole, and as its double inside the array <c>ARRAY_CONCAT</c>, <c>SETUNION</c> or <c>ARRAY_SLICE</c>
+        /// computes; <c>SETUNION</c>, <c>SETINTERSECT</c> and a comparison of two arrays compare it as its double, so 2^63 and
+        /// 2^63 + 1 are one element.
+        /// </summary>
+        /// <remarks>
+        /// Why the translator computes <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and the comparison in process under the
+        /// emulator alone (<c>CosmosRexTranslator.RequireArraysAsStored</c>): Azure stores the double, and prints it one way.
+        /// </remarks>
+        [Fact]
+        public async Task TheEmulatorsArrayFunctionsPrintAndCompareAnIntegerPastLongAsItsDouble()
+        {
+            var arrays = Container("arrays");
+
+            async Task<string> Of(string id, string value) =>
+                (await Values(arrays, $"SELECT VALUE {value} FROM c WHERE c.id = '{id}'")).Should().ContainSingle().Which.Value.GetRawText();
+
+            var whole = JsonDocument.Parse(await Of("one", "c")).RootElement.GetProperty("tags").GetRawText();
+            if (whole != "[9223372036854775808]")
+                Assert.Skip($"This service stores an integer past int64 as a double, {whole}, as Azure does, so it prints it one way.");
+
+            (await Of("one", "c.tags")).Should().Be("[9223372036854775808]");
+            (await Of("one", "(IS_ARRAY(c.tags) ? c.tags : null)")).Should().Be("[9223372036854775808]");
+            (await Of("two", "(IS_ARRAY(c.tags) ? c.tags : null)")).Should().Be("[9223372036854775808,1]");
+
+            (await Of("one", "ARRAY_CONCAT(c.tags, c.more)")).Should().Be("[9.223372036854776E+18,9.223372036854776E+18]");
+            (await Of("one", "SETUNION(c.tags, c.more)")).Should().Be("[9.223372036854776E+18]");
+            (await Of("two", "ARRAY_SLICE(c.tags, 0, 1)")).Should().Be("[9.223372036854776E+18]");
+
+            (await Of("one", "ARRAY_LENGTH(SETUNION(c.tags, c.more))")).Should().Be("1");
+            (await Of("one", "ARRAY_LENGTH(SETINTERSECT(c.tags, c.more))")).Should().Be("1");
+            (await Of("one", "c.tags = c.more")).Should().Be("true");
         }
 
         /// <summary>
