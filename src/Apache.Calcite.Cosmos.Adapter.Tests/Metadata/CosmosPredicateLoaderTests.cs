@@ -318,14 +318,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// <summary>
         /// A <c>JSON_QUERY</c> with no clause is its own reading of the path (G8), tested for null as written:
         /// what it answers of each class is its row's (<c>Calcite.JsonQueryAnswersStructureOnly</c>), the structure test its
-        /// template's.
+        /// template's. So is one <c>RETURNING ANY</c> or <c>VARIANT</c>, null over a scalar as text is, and never the value
+        /// stored: read as it, a comparison of it was sent as the service's over a stored scalar, which Calcite keeps nowhere.
         /// </summary>
         [Fact]
         public void AJsonQueryIsItsOwnReading()
         {
-            var query = _rex.makeCall(Sql(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.label")));
-            Load(Call(SqlStdOperatorTable.IS_NOT_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.Not(new SqlPredicate.IsNull(new SqlValue.Query(Label))));
-            Load(Call(SqlStdOperatorTable.IS_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.IsNull(new SqlValue.Query(Label)));
+            foreach (var type in new[] { SqlTypeName.VARCHAR, SqlTypeName.ANY, SqlTypeName.VARIANT })
+            {
+                var query = _rex.makeCall(_types.createTypeWithNullability(Sql(type), true), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.label")));
+                Load(Call(SqlStdOperatorTable.IS_NOT_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.Not(new SqlPredicate.IsNull(new SqlValue.Query(Label))));
+                Load(Call(SqlStdOperatorTable.IS_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.IsNull(new SqlValue.Query(Label)));
+            }
         }
 
         /// <summary>

@@ -546,8 +546,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     // of each class its row's (Calcite.JsonQueryAnswersStructureOnly), an element's as of a path holding it
                     // (Calcite.ReadingsOfAnIndexAreAsOfAPath), and how a test of it is written its template's. A clause answers
                     // what the path does not hold (Calcite.JsonQueryClausesSubstitute), and is read as a call; so is one
-                    // RETURNING an ARRAY, whose row none is, and which raises over an object.
-                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && IsCharacter(call.getType()?.getSqlTypeName()) && Document(call) is JsonDocumentPath query:
+                    // RETURNING an ARRAY, whose row none is, and which raises over an object. One RETURNING ANY or VARIANT holds
+                    // the structure as text holds it, null over a scalar, and is no stored value.
+                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && (IsCharacter(call.getType()?.getSqlTypeName()) || CosmosRexShapes.IsDocumentValueType(call.getType()?.getSqlTypeName()))
+                        && Document(call) is JsonDocumentPath query:
                         return new SqlValue.Query(query);
 
                     case RexCall call when Cast(call) is SqlValue cast:
