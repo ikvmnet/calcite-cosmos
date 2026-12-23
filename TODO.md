@@ -2894,6 +2894,18 @@ across documents* and *A join of a container to itself* is the record.
   value beneath it, so the box is selected as that value and read back with no declared type. The proper fix is the
   one a collection's box has: a cast of a scalar to `VARIANT` written as the value beneath it only where the service
   holds what Calcite boxes, as beside a promoted column, and otherwise computed in process with Calcite's own box.
+- **A typed collection's null test is a plain `JSON_QUERY`'s** — *small, soundness; on `main`.* `JSON_QUERY(c."DOC",
+  '$.tags' RETURNING INTEGER ARRAY) IS NOT NULL` in a `WHERE` is sent as `(IS_ARRAY(c.tags) OR IS_OBJECT(c.tags))`, and
+  keeps `{"tags":{"a":1}}`, whose column reads null and whose null test in a value, sent as the column's guard
+  `IS_ARRAY`, answers false. A map's, `JSON_QUERY(c."DOC", '$.tags' RETURNING MAP<VARCHAR, INTEGER>) IS NOT NULL`, is
+  sent alike in a `WHERE` and as `IS_OBJECT OR IS_ARRAY` in a value, and over `[1]`, `[]` or `["a"]` answers where
+  Calcite's own plan fails reading the array as a map. Measured under Azure on EN20261123, beside Calcite's own plan
+  over each document alone; the null test of either's `VARIANT` box is computed in process. The cause in a `WHERE` is
+  the facts graph's loader, which reads a `JSON_QUERY` with its `RETURNING` type unread as the plain `JSON_QUERY`'s
+  reading, whose null test is `IS_ARRAY OR IS_OBJECT` (`Calcite.JsonQueryAnswersStructureOnly`), and in a value, for a
+  map, the translator's reading, which is the plain `JSON_QUERY`'s too. The proper fix is the graph's: a typed
+  collection's `JSON_QUERY` read as a reading of its own, the null test of an array or a multiset the column's guard,
+  `IS_ARRAY` alone, and a map's computed in process, since over a stored array Calcite fails, which no request can.
 - **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
   '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
   string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`

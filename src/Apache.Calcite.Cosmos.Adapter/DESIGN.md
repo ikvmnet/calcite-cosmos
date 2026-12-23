@@ -3484,7 +3484,12 @@ StringToNumber(@p0)`: Calcite never builds it, and the service's value is the on
 (`WriteIsNull`), sees through neither, since whether that box is null is not whether what it boxes
 is: Calcite has no box for `ANY`, or for a collection whose type holds it, and fails every statement
 that holds one, and a nested collection's box raises over a document holding an element that is
-neither null nor a collection. A null test of the collection with no box is still sent.
+neither null nor a collection. A null test of the collection with no box is still sent: in a value
+as its reading's guard, `IS_ARRAY` for an array or a multiset and `IS_OBJECT OR IS_ARRAY` for a map,
+and in a condition as the facts graph writes the plain `JSON_QUERY`'s, `IS_ARRAY OR IS_OBJECT`. So an
+array's in a condition keeps an object, where the column reads null, and a map's keeps an array
+either way, where Calcite fails (`TODO.md`, *A typed collection's null test is a plain
+`JSON_QUERY`'s*).
 
 Measured under both targets on both emulator releases, beside Calcite's own plan over each document
 alone: 47 shapes over the boxes of an `INTEGER` and a `BIGINT` array, of two `VARCHAR` arrays and of
