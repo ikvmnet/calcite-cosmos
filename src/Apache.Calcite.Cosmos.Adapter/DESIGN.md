@@ -10479,8 +10479,7 @@ took a literal's box alone: what a box equals is the box rules', which read a re
 F's reading keeps each branch, its IR being the digests': the raw value in a test, the bracket refused, the literal
 unboxed, a `JSON_QUERY`'s null test and a comparison with SQL's null opaque. `RenderingFamily`'s legality reads
 through a box (`Unboxed`), so S owns what it owned until G10 deletes it at h15. A call over a box is spelled over what
-the box holds, the service holding no box and the translator writing a box as what it holds, where the loader
-declined it (`PlaceSpelling`). Its image is S's image rules': those that gather an operand gather none from a box,
+the box holds, the service holding no box, where the loader declined it (`PlaceSpelling`). Its image is S's image rules': those that gather an operand gather none from a box,
 which reads no path, so they decline it; the D class's, which reads no operand, images it as it does the call over
 what the box holds, whose spelling, imported characters (`RenderingImporter` keys them by spelling) and accessor
 (`AccessorsOf` keeps a spelling's first node) it shares. The D class's image is every kind of its type and absent,
