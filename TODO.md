@@ -808,9 +808,12 @@ has to bridge.
   run that measures the geography renames, the crossing's `PR 6`.* Over a `MultiPoint`, a `MultiLineString`, a
   `GeometryCollection`, a `Feature`, a ring that crosses itself, coordinates out of range or a line of one repeated
   point, a distance, `WITHIN`, `INTERSECTS` and `DWITHIN` are null on the emulator, where Calcite computes each: so a
-  `COUNT` of one passes the document over, and its `IS NULL` keeps it. `ISVALID` is false over the first four, where
-  Calcite's is true, and `GEOMETRYTYPE` of a `Feature` is `FEATURE`, where Calcite's is its geometry's, so `= 'POINT'`
-  drops one of a point. Nothing declares which shapes a path holds, so the functions are sent over them all.
+  `COUNT` of one passes the document over, and its `IS NULL` keeps it. So are they over a shape of no coordinates, a
+  point of one, an empty collection, a `FeatureCollection` and a line between antipodes, where `NOT INTERSECTS` drops
+  what Calcite keeps. `ISVALID` is false over the first four and these, where Calcite's is true, and `GEOMETRYTYPE` of a
+  `Feature` is `FEATURE` and of a `FeatureCollection` `FEATURECOLLECTION`, where Calcite's is its geometry's and
+  `GEOMETRYCOLLECTION`, so `= 'POINT'` drops one of a point. Nothing declares which shapes a path holds, so the
+  functions are sent over them all.
 - **A mixed expression is not refused** — *not available; recorded so nobody looks again.* There is no
   `GEOGRAPHY` type — a geography and a geometry are the same type carried by the same class — so
   `CLR_ST_GEOG_DISTANCE(ST_BUFFER(g, 0.1), h)` buffers in degrees, measures in metres, and both halves run.
