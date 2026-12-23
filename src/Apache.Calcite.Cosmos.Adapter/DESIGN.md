@@ -3474,7 +3474,7 @@ rule of its own. Calcite boxes a box again where it converts a `COALESCE` of a b
 `CASE(IS NOT NULL(box), CAST(box):VARIANT NOT NULL, …)`, and in a condition moves a comparison of two
 such `COALESCE`s into the `CASE`'s arms; either way the outer cast writes the box beneath it, which is
 refused. Nor does `WriteCast` write a box over an `ANY` Calcite computes, an element of an `ANY ARRAY`
-taken apart or an item of one: Calcite has no box for `ANY` and fails every statement that holds one
+taken apart or an item of one among them: Calcite has no box for `ANY` and fails every statement that holds one
 (*Unexpected type ANY*), and written as the element beneath it, `CAST(u.t AS VARIANT) IS NOT NULL`
 kept every document holding an element and `CAST(u.t AS VARIANT) = CAST(1 AS VARIANT)` kept `[1]`.
 Computed in process, such a statement fails as Calcite's does. The box of a value only the service

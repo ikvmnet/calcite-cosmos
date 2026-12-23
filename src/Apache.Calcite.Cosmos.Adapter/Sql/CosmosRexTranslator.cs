@@ -440,10 +440,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Determines whether a <c>VARIANT</c> box over an operand is Calcite's alone to build (<see cref="WriteCast"/>,
-        /// <see cref="WriteIsNull"/>): the box of an array, a multiset or a map, which keeps the declared type the service
-        /// does not see, or of an <c>ANY</c> Calcite computes, which it has no box for, failing every statement that holds
-        /// one (<i>Unexpected type ANY</i>).
+        /// Determines whether a <c>VARIANT</c> box over an operand is one the adapter leaves to Calcite
+        /// (<see cref="WriteCast"/>, <see cref="WriteIsNull"/>): the box of an array, a multiset or a map, which Calcite
+        /// keeps the declared type in and the service does not see, or of an <c>ANY</c> Calcite computes, which Calcite
+        /// cannot box at all, failing every statement that holds one (<i>Unexpected type ANY</i>).
         /// </summary>
         /// <remarks>
         /// Not the box of a value only the service computes (<see cref="CosmosOperators.ReferencesServiceOnlyFunction"/>),

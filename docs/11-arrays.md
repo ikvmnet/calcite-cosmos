@@ -177,11 +177,12 @@ element, and the service holds no such comparison true. So do an array, a multis
 that hold its box. Calcite's box keeps the collection's declared type, so `[1]` as an `INTEGER
 ARRAY` and as a `BIGINT ARRAY` are unequal, and Calcite has no box for a collection holding `ANY`,
 so a statement that boxes one fails, as it does in Calcite; the collection beneath the box is still
-read from the service. So does an element of an `ANY ARRAY` taken apart, or an item of one, cast to
-`VARIANT`, and whatever holds that box: Calcite has no box for `ANY`, so the statement fails, as it
-does in Calcite. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and every comparison of two
-arrays run in process too: it prints an integer written in [2^63, 2^64) as a double inside the
-arrays they compute, and compares it as one where two arrays are compared.
+read from the service. So does an element of an `ANY ARRAY` taken apart, an item of one, or any
+other `ANY` value Calcite computes, cast to `VARIANT`, and whatever holds that box: Calcite has no
+box for `ANY`, so the statement fails, as it does in Calcite. On the emulator `ARRAY_CONCAT`,
+`ARRAY_UNION` and every comparison of two arrays run in process too: it prints an integer written
+in [2^63, 2^64) as a double inside the arrays they compute, and compares it as one where two arrays
+are compared.
 
 ## 11.5 An empty array constant
 
