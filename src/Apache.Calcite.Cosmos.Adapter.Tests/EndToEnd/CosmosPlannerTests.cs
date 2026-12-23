@@ -2181,6 +2181,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
+        /// An array of a <c>DECIMAL</c> of a scale is selected at the service: the array is held as Calcite's
+        /// <c>JSON_QUERY</c> holds it, each element as stored, so no scale is lost.
+        /// </summary>
+        [Fact]
+        public void AnArrayOfADecimalOfAScaleIsSelectedAtTheService()
+        {
+            var best = PlanToCosmos("SELECT JSON_QUERY(c.\"DOC\", '$.tags' RETURNING DECIMAL(10, 2) ARRAY) AS \"t\" FROM products AS c");
+
+            Render(best).Should().Be("SELECT VALUE { \"t\": (IS_ARRAY(c.tags) ? c.tags : null) } FROM products c");
+        }
+
+        /// <summary>
         /// A type test computed in process reads the document, its body asking it what the path holds: neither a projection's
         /// split nor a projection moved beneath a residual filter hands it a column of its accessor's value.
         /// </summary>
