@@ -906,10 +906,10 @@ has to bridge.
   (`Calcite.JsonQueryAnswersStructureOnly`; `CosmosRexShapes.IsConvertingJsonQuery` counts neither as converting): the
   null test is sent as `(IS_ARRAY(c.a) OR IS_OBJECT(c.a))`, `CARDINALITY` as `ARRAY_LENGTH(c.a)`, the selected array as
   `(IS_ARRAY(c.a) ? c.a : null)`, null over an object, and a traversal as `JOIN t0 IN c.a`. Measured on the emulator at
-  build 478 under both targets, 274 statements: over documents of every kind, 88 answer where Calcite fails over some of
-  them, which refines the failure, and 2 part as a typed array holding another kind does (Chapter 11.1); over a
-  container whose declaration makes `a` an object and `o` an array, 109 of 137 answer where Calcite fails over every
-  document, where they must fail as Calcite does. The fix reads a `JSON_QUERY` returning a collection as the array,
+  build 478 under both targets, 274 statements: over documents of every kind, 97 answer where Calcite fails over some of
+  them, which refines the failure, and none answers otherwise where Calcite answers; over a container whose declaration
+  makes `a` an object and `o` an array, 114 of 137 answer where Calcite fails over every document, where they must fail
+  as Calcite does. The fix reads a `JSON_QUERY` returning a collection as the array,
   raising over an object, and one returning a map as the object, raising over an array, a reading of its own measured as
   a row beside `Calcite.JsonQueryAnswersStructureOnly`; sends the null test, `CARDINALITY`, a selected column and a
   traversal only where the path is proved to hold no object (no array for a map), and leaves them to Calcite otherwise,
@@ -3674,9 +3674,9 @@ across documents* and *A join of a container to itself* is the record.
   '5'` keeps `["5"]`, which Calcite holds unboxed and drops). Calcite fails over every document under a unary minus of
   any element, and under `Production` a `VARIANT` element ordered against a text, where 2 statements under the
   emulator's target and 4 under Azure's answer; and over containers whose declaration makes every element a string or
-  every one a number, where it fails an ordering or arithmetic over strings, `LIKE` over numbers, and a cast, `LIKE` or
-  `UPPER` of a `VARIANT` element, 45 of 280 under the emulator's target and 51 under Azure's answer, where each must
-  fail as Calcite does. The fix gives such an element a reading of its own in the binding and the loader, its rows
+  every one a number, where it fails an ordering or arithmetic over strings, `LIKE` over numbers, and a cast or `LIKE`
+  of a `VARIANT` element, 35 of 280 under the emulator's target and 41 under Azure's answer, where each must fail as
+  Calcite does. The fix gives such an element a reading of its own in the binding and the loader, its rows
   measured as the `VARCHAR` element's were: Calcite's arithmetic and numeric functions read numeric text and fail on
   other text, a boolean or a structure; an `ANY` compared with a decimal compares exactly; an ordering or a text
   function across kinds fails; a `VARIANT` element is unboxed, unequal to every box, and fails every cast. The rendering
