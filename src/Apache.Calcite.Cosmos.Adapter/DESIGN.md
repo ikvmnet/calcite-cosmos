@@ -3510,9 +3510,9 @@ collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back as a 64
 Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a scalar is read back as its
 JSON kind*). The tests pin, under both targets, the comparisons of two arrays' and of two multisets'
 boxes and of an array's box beside a box of another kind, and an array's box selected, grouped by and
-tested for null, and an item of it selected, over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN` and `ANY`
-arrays and an array of `INTEGER` arrays, and the box of an `ANY ARRAY`'s element tested for null and
-compared with a number's box (`ComputedArrayServiceTests`); and, with no service, that no
+tested for null, and an item of it selected, over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN`
+and `ANY` arrays and an array of `INTEGER` arrays, and the box of an `ANY ARRAY`'s element tested for
+null and compared with a number's box (`ComputedArrayServiceTests`); and, with no service, that no
 collection's box, a map's among them, and no box of an `ANY` Calcite computes is written under
 either target, nor anything holding it, while the box of `StringToNumber` still is
 (`CosmosRexTranslatorTests.ACollectionInAVariantBoxIsComputedInProcess`,
