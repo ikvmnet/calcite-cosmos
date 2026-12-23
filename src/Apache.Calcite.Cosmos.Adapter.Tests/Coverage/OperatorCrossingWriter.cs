@@ -143,9 +143,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["WEEK"], StoredFormRewrite, "DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART, FLOOR, IIF, +, -, /, %", "", "PR 8", Enumeration, "as the ISO 8601 week Calcite computes: the days since the Monday of the week holding 4 January, divided by 7 and floored, plus 1, a date before that Monday in the previous year's last week and one from the next year's such Monday in week 1, each Monday found from the day of the week of 4 January, counted from a Monday the statement writes: the service's DATETIMEPART reads no week and no day of the week (query/datetimepart, 2025-11-21)"),
             new(["TIMESTAMPADD", "DATEADD"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD(unit, $1, $2), $0 the unit", "PR 8", Enumeration),
             new(["@SqlLibraryOperators.DATE_ADD", "DATETIME_ADD", "TIMESTAMP_ADD"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD(unit, n, $0), $1 an interval of n units", "PR 8", Enumeration),
-            new(["@SqlLibraryOperators.DATE_SUB", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD(unit, -n, $0), $1 an interval of n units", "PR 8", Enumeration),
+            new(["@SqlLibraryOperators.DATE_SUB", "DATETIME_SUB", "TIMESTAMP_SUB"], StoredFormRewrite, "DATETIMEADD, -", "DATETIMEADD(unit, -n, $0), $1 an interval of n units", "PR 8", Enumeration),
             new(["@SqlLibraryOperators.DATE_ADD_SPARK"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD('dd', $1, $0)", "PR 8", Enumeration),
-            new(["@SqlLibraryOperators.DATE_SUB_SPARK"], StoredFormRewrite, "DATETIMEADD", "DATETIMEADD('dd', -($1), $0)", "PR 8", Enumeration),
+            new(["@SqlLibraryOperators.DATE_SUB_SPARK"], StoredFormRewrite, "DATETIMEADD, -", "DATETIMEADD('dd', -($1), $0)", "PR 8", Enumeration),
             new(["TIMESTAMPDIFF", "DATEDIFF"], StoredFormRewrite, "DATETIMEDIFF", "DATETIMEDIFF(unit, $1, $2), $0 the unit", "PR 8", Enumeration),
             new(["DATE_DIFF", "DATETIME_DIFF"], StoredFormRewrite, "DATETIMEDIFF", "DATETIMEDIFF(unit, $1, $0), $2 the unit", "PR 8", Enumeration),
             new(["@SqlStdOperatorTable.FLOOR", "@SqlLibraryOperators.FLOOR_BIG_QUERY", "DATE_TRUNC", "TIMESTAMP_TRUNC", "DATETIME_TRUNC"], StoredFormRewrite, "DATETIMEBIN", "DATETIMEBIN($0, unit), $1 the unit", "PR 8", Enumeration),
@@ -159,15 +159,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             // The datetime arithmetic, which the service's + and - do not compute, by the review.
             new(["@SqlStdOperatorTable.MINUS_DATE"], StoredFormRewrite, "DATETIMEDIFF", "-($0, $1) as an interval of unit -> DATETIMEDIFF(unit, $1, $0)", "PR 8", Review),
             new(["TIMESTAMP_DIFF", "TIME_DIFF"], StoredFormRewrite, "DATETIMEDIFF", "DATETIMEDIFF(unit, $1, $0), $2 the unit", "PR 8", Review),
-            new(["@SqlInternalOperators.MINUS_DATE2"], StoredFormRewrite, "DATETIMEADD", "-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)", "PR 8", Review),
+            new(["@SqlInternalOperators.MINUS_DATE2"], StoredFormRewrite, "DATETIMEADD, -", "-($0, $1), $1 an interval of n units -> DATETIMEADD(unit, -n, $0)", "PR 8", Review),
             new(["@SqlStdOperatorTable.DATETIME_PLUS"], StoredFormRewrite, "DATETIMEADD", "+($0, $1), $1 an interval of n units -> DATETIMEADD(unit, n, $0)", "PR 8", Review),
 
             // Aggregates written in the service's five, and BOOLAND_AGG and BOOLOR_AGG, which the enumeration predates, by the review.
             new(["COUNTIF"], Rewrite, "SUM, IIF", "SUM(IIF($0, 1, 0))", "PR 12", Enumeration),
-            new(["EVERY", "BOOL_AND", "LOGICAL_AND"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Enumeration, NoNull),
-            new(["SOME", "BOOL_OR", "LOGICAL_OR"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Enumeration, NoNull),
-            new(["BOOLAND_AGG"], Rewrite, "MIN, IIF", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Review, NoNull),
-            new(["BOOLOR_AGG"], Rewrite, "MAX, IIF", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Review, NoNull),
+            new(["EVERY", "BOOL_AND", "LOGICAL_AND"], Rewrite, "MIN, IIF, =", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Enumeration, NoNull),
+            new(["SOME", "BOOL_OR", "LOGICAL_OR"], Rewrite, "MAX, IIF, =", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Enumeration, NoNull),
+            new(["BOOLAND_AGG"], Rewrite, "MIN, IIF, =", "=(MIN(IIF($0, 1, 0)), 1)", "PR 12", Review, NoNull),
+            new(["BOOLOR_AGG"], Rewrite, "MAX, IIF, =", "=(MAX(IIF($0, 1, 0)), 1)", "PR 12", Review, NoNull),
             new(["VAR_POP", "VAR_SAMP", "STDDEV_POP", "STDDEV_SAMP"], Rewrite, "SUM, COUNT, *", "SUM($0), SUM(*($0, $0)) and COUNT($0), combined above the scan", "PR 12", Enumeration),
             new(["ANY_VALUE"], Rewrite, "MIN, MAX", "MIN($0)", "PR 12", Enumeration),
 
@@ -194,12 +194,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new(["COALESCE"], Shape, "??", "??($0, $1)", "PR 10", Review, "only where $0 is never null: the service's ?? replaces an undefined, and what it makes of a null is unmeasured"),
             new(["@SqlStdOperatorTable.CASE"], Shape, "?:", "?:($0, $1, $2)", "PR 10", Review),
             new(["@SqlStdOperatorTable.CASE"], Shape, "IIF", "IIF($0, $1, $2)", "PR 10", Review),
-            new(["@SqlStdOperatorTable.ITEM"], Shape, "[index]", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
+            new(["@SqlStdOperatorTable.ITEM"], Shape, "[index], -", "$0[-($1, 1)]", "PR 6", Review, "only where $0 is an array, an object or null: Calcite raises over a string or a number"),
             new(["@SqlStdOperatorTable.ITEM"], Shape, ".property", "$0.$1", "PR 6", Review, "a character key: only where $0 is an object or null: Calcite raises over an array"),
             new(["@SqlLibraryOperators.OFFSET"], Shape, "[index]", "$0[$1]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
-            new(["@SqlLibraryOperators.ORDINAL"], Shape, "[index]", "$0[-($1, 1)]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
+            new(["@SqlLibraryOperators.ORDINAL"], Shape, "[index], -", "$0[-($1, 1)]", "PR 7", Review, ItemWithin + " and where $1 lies outside it"),
             new(["@SqlLibraryOperators.SAFE_OFFSET"], Shape, "[index]", "$0[$1]", "PR 7", Review, ItemWithin + " and where $1 is its length or one past it"),
-            new(["@SqlLibraryOperators.SAFE_ORDINAL"], Shape, "[index]", "$0[-($1, 1)]", "PR 7", Review, ItemWithin),
+            new(["@SqlLibraryOperators.SAFE_ORDINAL"], Shape, "[index], -", "$0[-($1, 1)]", "PR 7", Review, ItemWithin),
             new(["@SqlLibraryOperators.LOG_MYSQL"], Shape, "LOG", "LOG_MYSQL($0) -> LOG($0); LOG_MYSQL($0, $1) -> LOG($1, $0)", "PR 7", Review),
             new(["@SqlLibraryOperators.LOG_POSTGRES"], Shape, "LOG", "LOG_POSTGRES($0) -> LOG($0, 10); LOG_POSTGRES($0, $1) -> LOG($1, $0)", "PR 7", Review),
             new(["POSITION"], Shape, "INDEX_OF, +", "+(INDEX_OF($1, $0), 1)", "PR 7", Review, "two operands only: the template drops the start and the occurrence Calcite's POSITION also takes"),
@@ -362,7 +362,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             new("INTBITNOT", null, Integers("INTBITNOT")),
             new("INTBITLEFTSHIFT", null, Integers("INTBITLEFTSHIFT", " and a count not negative, and over an INTEGER a count below 32 and a result within its type") + ", where Calcite shifts an INTEGER in 32 bits and shifts the other way by a negative count"),
             new("INTBITRIGHTSHIFT", null, Integers("INTBITRIGHTSHIFT", " and a count not negative, and over an INTEGER a count below 32") + ", where Calcite shifts an INTEGER in 32 bits and shifts the other way by a negative count"),
-            new("%", null, "only where the divisor is not zero and each operand is a double or an integer within 2^53: Calcite raises at a zero divisor and computes a DECIMAL and an integer past 2^53 exactly, where the service computes in doubles (Service.IntegerArithmeticIsExactWithinLong)"),
+            new("%", ["MOD", "%"], "only where the divisor is not zero and each operand is a double or an integer within 2^53: Calcite raises at a zero divisor and computes a DECIMAL and an integer past 2^53 exactly, where the service computes in doubles (Service.IntegerArithmeticIsExactWithinLong)"),
             new("+", ["@SqlStdOperatorTable.PLUS", "@SqlStdOperatorTable.CHECKED_PLUS"], InDoubles),
             new("-", ["@SqlStdOperatorTable.MINUS", "@SqlStdOperatorTable.CHECKED_MINUS"], InDoubles),
             new("*", ["@SqlStdOperatorTable.MULTIPLY", "@SqlStdOperatorTable.CHECKED_MULTIPLY"], InDoubles),
@@ -474,6 +474,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         internal static string? OtherMeaningOf(SqlOperator op) =>
             OtherMeanings.Where(m => m.Operator == CosmosOperatorKey.DeclaringFieldOf(op) || CosmosOperatorKey.DeclaringFieldOf(op) is null && m.Operator == CosmosOperatorKey.Of(op)).Select(m => m.Differs).FirstOrDefault();
 
+        /// <summary>What a key's write today gets wrong, where it is one of <see cref="TodaysDefects"/>, or <c>null</c>.</summary>
+        internal static string? DefectOf(SqlOperator op) =>
+            TodaysDefects.Where(d => d.Field == CosmosOperatorKey.DeclaringFieldOf(op)).Select(d => d.Defect).FirstOrDefault();
+
         /// <summary>What a candidate a key takes by meaning says: the form is another key's, not yet read over this key's operands.</summary>
         internal const string Unreviewed = "adopted by meaning, unreviewed over this operator's own operands";
 
@@ -492,6 +496,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             ("SqlLibraryOperators.SAFE_OFFSET", "the path reads one element off, and reads undefined where Calcite raises"),
             ("SqlLibraryOperators.ORDINAL", "the path reads undefined where Calcite raises, past either end and over a value not an array"),
             ("SqlLibraryOperators.SAFE_ORDINAL", "the path reads undefined where Calcite raises, over a value not an array"),
+            ("SqlLibraryOperators.ARRAY_INTERSECT", "the service's SETINTERSECT keeps the shorter array's order, where Calcite keeps the first array's"),
         ];
 
         /// <summary>
@@ -586,8 +591,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// <summary>
         /// A regeneration at the running build writes the crossing as committed. Its frozen column keeps what the older
         /// translator answered for each key the crossing holds, which the translator of a later commit does not answer for
-        /// every key: it refuses BigQuery's item operators, <c>ARRAY_SLICE</c>, Spark's <c>REVERSE</c>, PostgreSQL's
-        /// <c>POWER</c>, and <c>ILIKE</c>, <c>NOT ILIKE</c> and <c>NOT LIKE</c>, it writes a geography's validity, its type
+        /// every key: it refuses BigQuery's item operators, <c>ARRAY_SLICE</c>, <c>ARRAY_INTERSECT</c>, Spark's <c>REVERSE</c>,
+        /// PostgreSQL's <c>POWER</c>, and <c>ILIKE</c>, <c>NOT ILIKE</c> and <c>NOT LIKE</c>, it writes a geography's validity, its type
         /// and a distance test otherwise, and the aggregate rule sends no boolean aggregate as <c>MIN</c> or <c>MAX</c>,
         /// whose writes the column records.
         /// </summary>
@@ -722,7 +727,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 if (rows.Count > 0)
                     crossing.AddRange(rows);
                 else if (bodies.Contains(op))
-                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? NotPublished, today[op], delivered[op], "", NoFormSource(op) ?? "generated"));
+                    crossing.Add(new Row(keys[op], None, [], "", OtherMeaningOf(op) ?? DefectOf(op) ?? NotPublished, today[op], delivered[op], "", NoFormSource(op) ?? "generated"));
             }
 
             crossing.AddRange(CompositionRows.Select(c => Caveated(new Row("", Composition, c.Functions.Split(", "), c.Template, "", "", "", c.Closer, c.Source), null)));

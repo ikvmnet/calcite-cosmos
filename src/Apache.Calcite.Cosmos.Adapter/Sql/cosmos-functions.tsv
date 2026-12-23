@@ -43,7 +43,7 @@ ARRAY_LENGTH	function	Array	query/functions, 2026-11-17
 ARRAY_SLICE	function	Array	query/functions, 2026-11-17					
 CHOOSE	function	Array	query/functions, 2026-11-17					
 OBJECTTOARRAY	function	Array	query/functions, 2026-11-17					
-SETINTERSECT	function	Array	query/functions, 2026-11-17					
+SETINTERSECT	function	Array	query/functions, 2026-11-17					Cosmos has it and no Calcite operator keeps the shorter array's order: ARRAY_INTERSECT keeps the first array's
 SETUNION	function	Array	query/functions, 2026-11-17					
 AVG	function	Aggregation	query/functions, 2026-11-17					
 COUNT	function	Aggregation	query/functions, 2026-11-17					

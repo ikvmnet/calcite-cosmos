@@ -582,8 +582,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
         /// The frozen column records what the older translator writes for an integer index over a document value, the
         /// write the item reading changes: each item operator's first element at index 1 is <c>c.r0[0]</c>. That write is
         /// wrong for the library's four, one element off or reading where Calcite raises, so it is no candidate of theirs;
-        /// each has only its element access with the caveat under which it holds. Only <c>ITEM</c> is asked a map's
-        /// character key, which Calcite computes for no other.
+        /// each has only its element access with the caveat under which it holds, the service's <c>-</c> named where its
+        /// index counts from 1. Only <c>ITEM</c> is asked a map's character key, which Calcite computes for no other.
         /// </summary>
         [Fact]
         public void AnItemOperatorsIndexWriteIsOnRecord()
@@ -598,14 +598,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
             foreach (var op in library)
             {
                 CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
-                    row => row.Candidate == CosmosFunctionCrossing.Shape && row.Functions.SequenceEqual(new[] { "[index]" }) && row.Reason.StartsWith("only where $0 is an array and $1 lies within it", StringComparison.Ordinal),
+                    row => row.Candidate == CosmosFunctionCrossing.Shape && row.Functions.SequenceEqual(((org.apache.calcite.sql.fun.SqlItemOperator)op).offset == 0 ? new[] { "[index]" } : new[] { "[index]", "-" }) && row.Reason.StartsWith("only where $0 is an array and $1 lies within it", StringComparison.Ordinal),
                     "{0} reads an element only within an array", op.getName());
                 probe.Calls(op).Should().NotBeEmpty();
                 probe.Calls(op).Where(Character).Should().BeEmpty("{0} takes an integer index alone", op.getName());
             }
 
             probe.Calls(SqlStdOperatorTable.ITEM).Where(Character).Should().NotBeEmpty("ITEM reads a map's key");
-            CosmosFunctionCrossing.CandidatesOf("ITEM").Select(row => string.Join(", ", row.Functions)).Should().BeEquivalentTo("[index]", ".property");
+            CosmosFunctionCrossing.CandidatesOf("ITEM").Select(row => string.Join(", ", row.Functions)).Should().BeEquivalentTo("[index], -", ".property");
         }
 
         /// <summary>
@@ -853,7 +853,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         /// <summary>
         /// No key reads "none" where a rule finds it a candidate: by its name in the published list; by the older
-        /// translator's answer frozen in the crossing's own column; or, for a key with a body, by meaning, sharing the
+        /// translator's answer frozen in the crossing's own column, but where that write is wrong and the "none" says what
+        /// it gets wrong; or, for a key with a body, by meaning, sharing the
         /// method Calcite's implementor binds, or a kind but <c>OTHER_FUNCTION</c> and <c>OTHER</c>, with a key that has one;
         /// but where the review finds the key computes another function under its name, and the "none" says what differs.
         /// A "none" that names a form in its template is that form's, beside the key's candidates for its other forms.
@@ -874,7 +875,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     wrong.Add($"{row.Key}: a candidate beside its none");
                 if (published.Contains(CosmosOperatorKey.NameOf(row.Key)) && (op is null || OperatorCrossingWriter.OtherMeaningOf(op) != row.Reason))
                     wrong.Add($"{row.Key}: by name");
-                if (row.Today.StartsWith("writes", StringComparison.Ordinal))
+                if (row.Today.StartsWith("writes", StringComparison.Ordinal) && (op is null || OperatorCrossingWriter.DefectOf(op) != row.Reason))
                     wrong.Add($"{row.Key}: by today's spelling, {row.Today}");
                 if (op is not null && OperatorImplementors.HasBody(op) && OperatorCrossingWriter.OtherMeaningOf(op) is null)
                 {
@@ -1026,9 +1027,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                 .Select(CosmosOperatorKey.Of)
                 .Should().BeEmpty("a rename is a function Calcite computes, lowers into one, or the service's own");
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlStdOperatorTable.SUBSTRING)).Should().ContainSingle().Which.Functions.Should().Equal("SUBSTRING", "-");
-            foreach (var (op, function) in new (SqlOperator, string)[] { (SqlStdOperatorTable.MINUS_DATE, "DATETIMEDIFF"), (SqlInternalOperators.MINUS_DATE2, "DATETIMEADD"), (SqlStdOperatorTable.DATETIME_PLUS, "DATETIMEADD") })
+            foreach (var (op, functions) in new (SqlOperator, string[])[] { (SqlStdOperatorTable.MINUS_DATE, ["DATETIMEDIFF"]), (SqlInternalOperators.MINUS_DATE2, ["DATETIMEADD", "-"]), (SqlStdOperatorTable.DATETIME_PLUS, ["DATETIMEADD"]) })
                 CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Should().Match<CosmosFunctionCrossing.Row>(
-                    row => row.Candidate == CosmosFunctionCrossing.StoredFormRewrite && row.Functions.SequenceEqual(new[] { function }));
+                    row => row.Candidate == CosmosFunctionCrossing.StoredFormRewrite && row.Functions.SequenceEqual(functions));
             foreach (var op in new SqlOperator[] { SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR, SqlLibraryOperators.ARRAY })
                 CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(op)).Should().ContainSingle().Which.Functions.Should().Equal("[array]");
             CosmosFunctionCrossing.CandidatesOf(CosmosOperatorKey.Of(SqlLibraryOperators.EXISTS)).Should().ContainSingle().Which.Functions.Should().Equal("EXISTS", "FROM ... IN");

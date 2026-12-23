@@ -18,7 +18,7 @@ $THROW_UNLESS	none	Calcite's alone: no Cosmos form
 -#CHECKED_UNARY_MINUS	rename	Calcite's, the emulator's and the probe account's rows of -	PR 6
 -#MINUS	rename, shape	Calcite's, the emulator's and the probe account's rows of -, INTSUB	PR 6, PR 7
 -#MINUS_DATE	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
--#MINUS_DATE2	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+-#MINUS_DATE2	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
 -#UNARY_MINUS	rename	Calcite's, the emulator's and the probe account's rows of -	PR 6
 /#CHECKED_DIVIDE	shape	Calcite's, the emulator's and the probe account's rows of INTDIV	PR 7
 /#DIVIDE	rename, shape	Calcite's, the emulator's and the probe account's rows of /, INTDIV	PR 6, PR 7
@@ -67,7 +67,7 @@ ARRAY_CONTAINS	rename	Calcite's, the emulator's and the probe account's rows of 
 ARRAY_DISTINCT	none	Calcite's alone: no Cosmos form	
 ARRAY_EXCEPT	none	Calcite's alone: no Cosmos form	
 ARRAY_INSERT	none	Calcite's alone: no Cosmos form	
-ARRAY_INTERSECT	rename	Calcite's, the emulator's and the probe account's rows of SETINTERSECT	PR 6
+ARRAY_INTERSECT	none	Calcite's alone: no Cosmos form	
 ARRAY_JOIN	shape	Calcite's, the emulator's and the probe account's rows of STRINGJOIN	PR 7
 ARRAY_LENGTH	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
 ARRAY_MAX	none	Calcite's alone: no Cosmos form	
@@ -107,10 +107,10 @@ BIT_GET	none	Calcite's alone: no Cosmos form
 BIT_LENGTH	none	Calcite's alone: no Cosmos form	
 BIT_OR	none	Calcite's alone: no Cosmos form	
 BIT_XOR	none	Calcite's alone: no Cosmos form	
-BOOLAND_AGG	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MIN	PR 12
-BOOLOR_AGG	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MAX	PR 12
-BOOL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MIN	PR 12
-BOOL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MAX	PR 12
+BOOLAND_AGG	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+BOOLOR_AGG	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
+BOOL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+BOOL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
 CARDINALITY	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
 CASE	shape	Calcite's, the emulator's and the probe account's rows of ?:, IIF	PR 10
 CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
@@ -313,15 +313,15 @@ DATEPART	stored-form rewrite	Calcite's, the emulator's and the probe account's r
 DATETIME	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEFROMPARTS	PR 8
 DATETIME_ADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
 DATETIME_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
-DATETIME_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+DATETIME_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
 DATETIME_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
 DATE_ADD#DATE_ADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
 DATE_ADD#DATE_ADD_SPARK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
 DATE_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
 DATE_FROM_UNIX_DATE	none	Calcite's alone: no Cosmos form	
 DATE_PART	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
-DATE_SUB#DATE_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
-DATE_SUB#DATE_SUB_SPARK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+DATE_SUB#DATE_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
+DATE_SUB#DATE_SUB_SPARK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
 DATE_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
 DAYNAME	none	Calcite's alone: no Cosmos form	
 DAYOFMONTH	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
@@ -334,7 +334,7 @@ DOT	shape	Calcite's, the emulator's and the probe account's rows of .property	PR
 ELEMENT	none	Calcite's alone: no Cosmos form	
 ENDSWITH	rename	Calcite's, the emulator's and the probe account's rows of ENDSWITH	PR 6
 ENDS_WITH	rename	Calcite's, the emulator's and the probe account's rows of ENDSWITH	PR 6
-EVERY	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MIN	PR 12
+EVERY	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
 EXISTS#SqlLibraryOperators.EXISTS	shape	Calcite's, the emulator's and the probe account's rows of EXISTS, FROM ... IN	PR 17
 EXISTS#SqlStdOperatorTable.EXISTS	rename	Calcite's, the emulator's and the probe account's rows of EXISTS	PR 6
 EXISTSNODE	none	Calcite's alone: no Cosmos form	
@@ -407,7 +407,7 @@ IS_NUMBER	rename	Calcite's, the emulator's and the probe account's rows of IS_NU
 IS_OBJECT	rename	Calcite's, the emulator's and the probe account's rows of IS_OBJECT	PR 6
 IS_PRIMITIVE	rename	Calcite's, the emulator's and the probe account's rows of IS_PRIMITIVE	PR 6
 IS_STRING	rename	Calcite's, the emulator's and the probe account's rows of IS_STRING	PR 6
-ITEM	shape	Calcite's, the emulator's and the probe account's rows of .property, [index]	PR 6
+ITEM	shape	Calcite's, the emulator's and the probe account's rows of -, .property, [index]	PR 6
 JSON_ARRAY	shape	Calcite's, the emulator's and the probe account's rows of [array]	PR 7
 JSON_ARRAYAGG_ABSENT_ON_NULL	none	Calcite's alone: no Cosmos form	
 JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	none	Calcite's alone: no Cosmos form	
@@ -456,8 +456,8 @@ LOG#LOG_POSTGRES	shape	Calcite's, the emulator's and the probe account's rows of
 LOG10	rename	Calcite's, the emulator's and the probe account's rows of LOG10	PR 6
 LOG1P	none	Calcite's alone: no Cosmos form	
 LOG2	shape	Calcite's, the emulator's and the probe account's rows of LOG	PR 7
-LOGICAL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MIN	PR 12
-LOGICAL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MAX	PR 12
+LOGICAL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+LOGICAL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
 LOWER	rename	Calcite's, the emulator's and the probe account's rows of LOWER	PR 6
 LPAD	none	Calcite's alone: no Cosmos form	
 LTRIM	rename	Calcite's, the emulator's and the probe account's rows of LTRIM	PR 6
@@ -500,7 +500,7 @@ NTILE	none	Calcite's alone: no Cosmos form
 OCTET_LENGTH	none	Calcite's alone: no Cosmos form	
 OFFSET#SqlLibraryOperators.OFFSET	shape	Calcite's, the emulator's and the probe account's rows of [index]	PR 7
 OR	rename	Calcite's, the emulator's and the probe account's rows of OR	PR 6
-ORDINAL	shape	Calcite's, the emulator's and the probe account's rows of [index]	PR 7
+ORDINAL	shape	Calcite's, the emulator's and the probe account's rows of -, [index]	PR 7
 OVERLAY	none	Calcite's alone: no Cosmos form	
 ObjectToArray	rename	Calcite's, the emulator's and the probe account's rows of OBJECTTOARRAY	PR 6
 PARSE_DATE	none	Calcite's alone: no Cosmos form	
@@ -561,7 +561,7 @@ SAFE_DIVIDE	none	Calcite's alone: no Cosmos form
 SAFE_MULTIPLY	none	Calcite's alone: no Cosmos form	
 SAFE_NEGATE	none	Calcite's alone: no Cosmos form	
 SAFE_OFFSET	shape	Calcite's, the emulator's and the probe account's rows of [index]	PR 7
-SAFE_ORDINAL	shape	Calcite's, the emulator's and the probe account's rows of [index]	PR 7
+SAFE_ORDINAL	shape	Calcite's, the emulator's and the probe account's rows of -, [index]	PR 7
 SAFE_SUBTRACT	none	Calcite's alone: no Cosmos form	
 SEARCH	shape	Calcite's, the emulator's and the probe account's rows of =, OR	PR 6
 SEC	none	Calcite's alone: no Cosmos form	
@@ -577,7 +577,7 @@ SIN	rename	Calcite's, the emulator's and the probe account's rows of SIN	PR 6
 SIND	none	Calcite's alone: no Cosmos form	
 SINGLE_VALUE	none	Calcite's alone: no Cosmos form	
 SINH	none	Calcite's alone: no Cosmos form	
-SOME	rename, rewrite	Calcite's, the emulator's and the probe account's rows of IIF, MAX	PR 12
+SOME	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
 SORT_ARRAY	none	Calcite's alone: no Cosmos form	
 SOUNDEX#SOUNDEX	none	Calcite's alone: no Cosmos form	
 SOUNDEX#SOUNDEX_SPARK	none	Calcite's alone: no Cosmos form	
@@ -802,7 +802,7 @@ TIMESTAMP_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe accou
 TIMESTAMP_MICROS	none	Calcite's alone: no Cosmos form	
 TIMESTAMP_MILLIS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of TIMESTAMPTODATETIME	PR 8
 TIMESTAMP_SECONDS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of TIMESTAMPTODATETIME	PR 8
-TIMESTAMP_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+TIMESTAMP_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
 TIMESTAMP_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
 TIME_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
 TIME_TRUNC	shape, stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN, FLOOR	PR 7, PR 8
