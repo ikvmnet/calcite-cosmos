@@ -92,10 +92,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// level down.
         /// </summary>
         /// <remarks>
-        /// An element is read as the type the <c>RETURNING</c> named — see
-        /// <c>ShouldReadArrayElementsAsTheDeclaredComponentType</c> — so an unreadable element is an
-        /// unreadable column. Where no element type is given the elements are read by their own JSON
-        /// type and there is nothing to refuse.
+        /// The elements are held as Calcite holds them, none read to its type — see
+        /// <see cref="ShouldHoldAnArraysElementsAsCalcitesOwnPathReadDoes"/> — but an element type with no
+        /// reading is still an unreadable column, and the reader refuses it as <c>CanRead</c> does, an
+        /// empty array's too. Where no element type is given there is nothing to refuse.
         /// </remarks>
         [Fact]
         public void ACollectionIsReadableOnlyWhereItsElementIs()
@@ -104,7 +104,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             CosmosJson.CanRead(SqlTypeName.ARRAY, SqlTypeName.INTERVAL_DAY).Should().BeFalse();
             CosmosJson.CanRead(SqlTypeName.MULTISET, SqlTypeName.INTERVAL_DAY).Should().BeFalse();
 
-            CosmosJson.CanRead(SqlTypeName.ARRAY).Should().BeTrue("an element type nobody named is read by its own JSON type");
+            CosmosJson.CanRead(SqlTypeName.ARRAY).Should().BeTrue("an element type nobody named has nothing to refuse");
+
+            var act = () => CosmosJson.GetValue(Value("[]"), SqlTypeName.ARRAY, SqlTypeName.INTERVAL_DAY);
+            act.Should().Throw<CosmosMaterializationException>("the reader and CanRead agree").WithMessage("*No Cosmos JSON reading*");
         }
 
         /// <summary>
@@ -117,8 +120,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         /// and the values tried are the ones each reading has a refusal for: 2^63 written whole, 1E+19
         /// and 42.5 for the integral widths, text that is no date, UUID, GeoJSON or base64. A
         /// collection's guard is the collection's, <c>(IS_ARRAY(c.x) ? c.x : null)</c>, so an element of
-        /// another kind arrives as it is: each value is tried as an array's one element, and any refusal
-        /// of it counts.
+        /// another kind arrives as it is: each value is tried as an array's one element, and none is
+        /// refused, the array being held as Calcite holds it.
         /// </remarks>
         [Fact]
         public void EveryTypeAgreesWithWhatCanRefuseSays()
@@ -149,8 +152,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
                 }
             }
 
-            RefusesAnElement("[1]", SqlTypeName.ARRAY, SqlTypeName.VARCHAR).Should().BeTrue("an element is read as its type, under no guard of its own");
-            CosmosJson.CanRefuse(SqlTypeName.ARRAY).Should().BeFalse("an element type nobody named is read by its own JSON type");
+            RefusesAnElement("[1]", SqlTypeName.ARRAY, SqlTypeName.VARCHAR).Should().BeFalse("an element is held as Calcite holds it, and converted where Calcite reads it");
+            CosmosJson.CanRefuse(SqlTypeName.ARRAY).Should().BeFalse("an element type nobody named refuses nothing");
 
             static bool RefusesAnElement(string json, SqlTypeName type, SqlTypeName component)
             {
@@ -543,43 +546,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         [Fact]
         public void ShouldReadArrayAsJavaList()
         {
-            var list = (java.util.List)Read("""[ 1, "two", null ]""", SqlTypeName.ARRAY)!;
+            const string json = """[ 1, "two", null ]""";
 
-            list.size().Should().Be(3);
-            list.get(0).Should().Be(java.lang.Long.valueOf(1L));
-            list.get(1).Should().Be("two");
-            list.get(2).Should().BeNull();
+            Held(Read(json, SqlTypeName.ARRAY)).Should().Equal(Held(CalcitesPathRead(json)));
         }
 
         /// <summary>
-        /// An element is read as the declared component type where the caller has one.
+        /// A collection holds, element for element, the value and the Java class Calcite's own
+        /// <c>JSON_QUERY</c> holds over the same text, whatever element type the plan declared.
         /// </summary>
         /// <remarks>
-        /// The reading above has no element type to consult and discovers each element's; a column
-        /// typed <c>INTEGER ARRAY</c> does have one, and the difference shows: an integral JSON number
-        /// is a <see cref="java.lang.Long"/> discovered and a <see cref="java.lang.Integer"/> declared,
-        /// and a plan that said <c>INTEGER</c> wants the latter.
+        /// Calcite converts an element where it reads one and not here, so an element that contradicts
+        /// the declared type is held and not refused: <c>2</c> in a <c>VARCHAR ARRAY</c>, 2.5 or an object in
+        /// an <c>INTEGER ARRAY</c>. The expected list is Calcite's path read of the same text, taken as
+        /// the test runs, so no class is named here and the test follows the build as the reading does.
         /// </remarks>
-        [Fact]
-        public void ShouldReadArrayElementsAsTheDeclaredComponentType()
+        [Theory]
+        [InlineData("VARCHAR", """[ "a", 2 ]""")]
+        [InlineData("INTEGER", """[ 1, 3000000000, 9223372036854775808, 2.5, true, null, { "a": 1 }, [ 1 ] ]""")]
+        [InlineData("VARIANT", """[ "a", 1, { "a": 1 } ]""")]
+        [InlineData("ANY", """[ 1, { "a": [ 1, 1.0 ] } ]""")]
+        public void ShouldHoldAnArraysElementsAsCalcitesOwnPathReadDoes(string component, string json)
         {
-            var list = CosmosJson.GetList(Value("""[ 1, 2 ]"""), SqlTypeName.INTEGER);
-
-            list.size().Should().Be(2);
-            list.get(0).Should().Be(java.lang.Integer.valueOf(1));
-            list.get(1).Should().Be(java.lang.Integer.valueOf(2));
+            Held(CosmosJson.GetValue(Value(json), SqlTypeName.ARRAY, SqlTypeName.valueOf(component))).Should().Equal(Held(CalcitesPathRead(json)));
         }
 
-        /// <remarks>
-        /// And refuses one that contradicts it, rather than coercing — the same refusal a scalar
-        /// column makes, for the same reason.
-        /// </remarks>
-        [Fact]
-        public void ShouldRefuseAnElementThatContradictsTheDeclaredComponentType()
+        /// <summary>What Calcite's <c>JSON_QUERY</c> of the whole text returns under the plain accessor's clauses, through its own path read.</summary>
+        internal static object? CalcitesPathRead(string json) =>
+            new org.apache.calcite.runtime.JsonFunctions.StatefulFunction().jsonQuery(json, "$", org.apache.calcite.sql.SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY,
+                org.apache.calcite.sql.SqlJsonQueryEmptyOrErrorBehavior.NULL, org.apache.calcite.sql.SqlJsonQueryEmptyOrErrorBehavior.NULL, false);
+
+        /// <summary>The elements of a list, each with the Java class it is held in, and those inside one that holds others.</summary>
+        internal static List<string> Held(object? list) => [.. ((java.util.List)list!).toArray().Select(Shown)];
+
+        static string Shown(object? value) => value switch
         {
-            var act = () => CosmosJson.GetList(Value("""[ "a", 2 ]"""), SqlTypeName.VARCHAR);
-            act.Should().Throw<CosmosMaterializationException>().WithMessage("*Expected a JSON string*");
-        }
+            null => "null",
+            java.util.List list => "[" + string.Join(", ", list.toArray().Select(Shown)) + "]",
+            java.util.Map map => "{" + string.Join(", ", map.entrySet().toArray().Cast<java.util.Map.Entry>().Select(e => Shown(e.getKey()) + "=" + Shown(e.getValue()))) + "}",
+            _ => value.GetType().Name + ":" + value,
+        };
 
         [Fact]
         public void ShouldReadNestedStructureUnderAny()

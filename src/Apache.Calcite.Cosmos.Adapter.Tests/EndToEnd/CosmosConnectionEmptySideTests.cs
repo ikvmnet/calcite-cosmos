@@ -47,13 +47,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// </para>
     /// <para>
     /// The container holds a hundred documents, the number Calcite plans a container of no known count as, so a plan is the
-    /// one these tests mean whether the service counts them at once (the emulator's EN20261123), reports zero (its releases
-    /// before) or reports zero for a while (Azure). At the three documents the statements are about it is not: planned at
-    /// 3 or 4 rows <c>sj2</c> and <c>j6</c> keep the filter by <c>kind</c> above their lookup join, and at 3 to 11
-    /// <c>sj1</c>'s undeclared twin keeps the cast there. Measured on EN20261123, each statement plans alike in each schema
-    /// from 12 documents to 2,000, and as it does on EN20261019 and EN20260907 with no count. The other ninety-seven are as
-    /// small, a document's size moving a plan as a count does, and hold nothing a statement raises on or keeps: their
-    /// <c>kind</c> is declared, and their <c>body</c> is a number other than 1.
+    /// one these tests mean whether the service counts them at once (the emulator from EN20261123), reports zero (its
+    /// releases before) or reports zero for a while (Azure). At the three documents the statements are about it is not:
+    /// planned at 3 or 4 rows <c>sj2</c> and <c>j6</c> keep the filter by <c>kind</c> above their lookup join, and at
+    /// 3 to 11 <c>sj1</c>'s undeclared twin keeps the cast there. Measured on EN20261123, each statement plans alike in
+    /// each schema from 12 documents to 2,000, and as it does on EN20261019 and EN20260907 with no count. The other
+    /// ninety-seven are as small, a document's size moving a plan as a count does, and hold nothing a statement raises on
+    /// or keeps: their <c>kind</c> is declared, and their <c>body</c> is a number other than 1.
     /// </para>
     /// </remarks>
     public class CosmosConnectionEmptySideTests : IClassFixture<CosmosConnectionEmptySideTests.Fixture>
@@ -77,11 +77,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static bool IsEmulator => CosmosEmulator.IsEmulator;
 
         /// <summary>
-        /// The database this fixture builds, named per target framework, since every framework may run at once against
-        /// one account.
+        /// The database this fixture builds, named by <see cref="CosmosEmulator.DatabaseName"/>.
         /// </summary>
-        static readonly string DatabaseName = "calcite_cosmos_sides_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("sides");
 
         /// <summary><c>kind</c> is never <c>C</c>, <c>body</c> is any string, and <c>n</c> is 1 or 2.</summary>
         const string Schema = """{ "type": "object", "required": ["kind", "body", "n"], "properties": { "kind": { "enum": ["A", "B"] }, "body": { "type": "string" }, "n": { "enum": [1, 2] } } }""";
@@ -90,6 +88,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         const int Documents = 100;
 
         static CosmosClient? _client;
+        static Database? _made;
         static string? _initializationFailure;
 
         static async Task ClassInitialize()
@@ -117,6 +116,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var client = new CosmosClient(Endpoint, Key, options);
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 try { await database.GetContainer("sides").DeleteContainerAsync(cancellationToken: cts.Token); } catch (CosmosException) { }
                 var container = (await database.CreateContainerIfNotExistsAsync(new ContainerProperties("sides", "/category"), cancellationToken: cts.Token)).Container;
@@ -156,10 +156,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
         }
 
         static void RequireService()

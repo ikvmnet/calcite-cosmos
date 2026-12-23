@@ -144,9 +144,9 @@ not fail: they are sent and answer what the service finds, where Calcite fails (
 
 **`CosmosMaterializationException: Expected a JSON string, got Number` (or similar).**
 A document holds something the query's type cannot hold — `RETURNING INTEGER` over a property that is
-sometimes `30.7`, `VARCHAR ARRAY` over an array of numbers. Fix the declaration or the data; the
-adapter refuses rather than coerces. (A property that is sometimes a string or an object under
-`RETURNING INTEGER` reads null instead.) Chapter 7.
+sometimes `30.7`. Fix the declaration or the data; the adapter refuses rather than coerces. (A
+property that is sometimes a string or an object under `RETURNING INTEGER` reads null instead.)
+Chapter 7.
 
 **`CosmosMaterializationException: A value read as a UUID is not one`.**
 A document contradicts a declared UUID form. The schema is wrong for this container, or a writer wrote
@@ -216,7 +216,7 @@ statement runs (Chapter 8.7) is sent without the value, and answers; so does any
 that `AND` and `OR` alone lead to from a conjunct of the `WHERE` but one in a condition Chapter 23 names, the
 keyset seek's equality among them, its conjunct sent as `true` and rechecked in process, and a weaker form
 sent for a comparison kept in process, sent as `true` too. Beneath a `NOT`, in a `CASE`, beneath a truth
-test but `IS TRUE` or in `IS DISTINCT FROM`, beneath an aggregate such as `COUNT(*)`, a grouping, a
+test but `IS TRUE` or in `IS [NOT] DISTINCT FROM`, beneath an aggregate such as `COUNT(*)`, a grouping, a
 `DISTINCT` or a ranking, in a join's looked-up side, or in a condition Chapter 23 names, which is written
 whole as before, the statement may still fail. A parameter of a sized type, `VARCHAR(2)` say, holds the value
 cut to that length, which may leave half of a character beyond U+FFFF where a whole one was bound. Bind a

@@ -9,16 +9,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 {
 
     /// <summary>
-    /// The SQL types the adapter reads a document's value as: every <c>SqlTypeName</c>
-    /// <see cref="CosmosJson.CanRead(SqlTypeName?, SqlTypeName?)"/> holds for, computed from Calcite's own list, never
-    /// written by hand, so that a type the reader gains is a type the completeness probe draws document values from
-    /// (<see cref="OperatorCompleteness"/>).
+    /// Every SQL type the adapter's reader reads a value of (<see cref="CosmosJson.CanRead(SqlTypeName?, SqlTypeName?)"/>),
+    /// computed over <c>SqlTypeName.values()</c>, so a type the reader gains is one every test reading this list asks: what
+    /// a probe types its declared fields and readings with.
     /// </summary>
     internal static class CosmosReadableTypes
     {
 
-        /// <summary>Gets the readable types, in Calcite's order.</summary>
-        public static IReadOnlyList<SqlTypeName> All { get; } = [.. SqlTypeName.values().Where(type => CosmosJson.CanRead(type))];
+        /// <summary>The readable types, in <c>SqlTypeName</c>'s own order.</summary>
+        public static readonly IReadOnlyList<SqlTypeName> All = [.. SqlTypeName.values().Where(type => CosmosJson.CanRead(type))];
 
     }
 

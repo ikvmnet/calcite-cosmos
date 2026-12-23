@@ -73,11 +73,12 @@ Every operator in a plan is evaluated in one of two places:
   data. Only the result crosses the network.
 - **In process** — evaluated by Calcite in your application, over the rows the service returned.
 
-Both give the same answer. They do not cost the same. A filter pushed down returns the matching
-documents; the same filter in process returns *every* document in the container and then discards
-most of them. A sort with a row limit pushed down returns one page; in process, it reads every
-matching document to find the first page. The whole craft of using this adapter well is keeping the
-expensive operators on the service side — and most of this manual is about what makes that possible.
+Both give the same answer, apart from the cases Chapter 23 lists, a polygon's ring among them
+(Chapter 18.9). They do not cost the same. A filter pushed down returns the matching documents; the
+same filter in process returns *every* document in the container and then discards most of them. A
+sort with a row limit pushed down returns one page; in process, it reads every matching document to
+find the first page. The whole craft of using this adapter well is keeping the expensive operators on
+the service side — and most of this manual is about what makes that possible.
 
 The adapter decides operator by operator, and **partially where it can**: in `WHERE a AND b`, if `a`
 can be rendered and `b` cannot, `a` is sent to Cosmos and `b` is rechecked in process over what comes
@@ -90,9 +91,9 @@ holds itself to. Knowing them makes the rest of the manual predictable.
 
 **It declines rather than approximates.** When Cosmos would answer a question slightly differently
 from SQL — a null placed differently in a sort, a number compared with text, an aggregate that treats
-JSON `null` differently — the adapter does not push that operator down. The query still runs; the
-operator runs in process, where Calcite gives the SQL answer. Declining costs speed. Approximating
-would cost correctness, silently.
+JSON `null` differently — the adapter does not push that operator down, apart from the cases
+Chapter 23 lists. The query still runs; the operator runs in process, where Calcite gives the SQL
+answer. Declining costs speed. Approximating would cost correctness, silently.
 
 **It never infers a document's shape by sampling.** A container has no row schema, and the adapter
 does not guess one from the documents it happens to see. A wrong guess about a key, a type or an
@@ -102,12 +103,13 @@ container's own definition (its partition key and indexing policy), from what th
 
 **It never emits a statement it is unsure of.** Every rule and every expression translation has a
 refusal path. A statement Cosmos would reject — or worse, accept and answer differently — is never
-sent.
+sent, apart from the cases Chapter 23 lists.
 
 **Its contract is Calcite's semantics.** The question the adapter asks of every pushdown is whether
 the service's answer is the answer Calcite would have computed in process. Where Calcite's own
 behaviour is surprising (it is, in places, and the manual says where), the adapter reproduces it
-rather than "fixing" it, so that a query gives the same rows with and without the adapter.
+rather than "fixing" it, so that a query gives the same rows with and without the adapter, apart from
+the cases Chapter 23 lists.
 
 **What you declare is trusted.** A JSON Schema or a `UNIQUE` constraint you put in the model is
 believed, not checked against every document. That is what lets it make queries faster, and it is

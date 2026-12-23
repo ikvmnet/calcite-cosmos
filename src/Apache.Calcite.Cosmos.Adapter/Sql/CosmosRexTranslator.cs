@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -405,6 +406,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return;
 
             RequireImaged(call);
+            RequireArraysAsStored(call);
             foreach (var rule in CosmosFunctionSpellings.Refusals(call, Set))
                 foreach (var ordinal in rule.Asked)
                     if (ordinal < call.getOperands().size() && Unproved(Operand(call, ordinal), rule.Refused) is string input)
@@ -413,6 +415,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             for (var i = 0; i < call.getOperands().size(); i++)
                 RequireStringFunctionsAgree(Operand(call, i));
         }
+
+        /// <summary>
+        /// Refuses a comparison of an array in a <c>VARIANT</c> box; and <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and a
+        /// comparison of two arrays under the emulator, which prints and compares an integer written in [2^63, 2^64)
+        /// otherwise inside those arrays than in the document.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Calcite's box keeps the array's declared type, which the service does not see, the box being written as the array
+        /// beneath it (<see cref="WriteCast"/>): <c>[1]</c> boxed as an <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c>
+        /// are unequal in Calcite and equal at the service. So such a comparison is computed in process under every set.
+        /// </para>
+        /// <para>
+        /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c> and
+        /// <c>SETUNION</c> print it as its double, and <c>SETUNION</c> and a comparison of two arrays compare it as its
+        /// double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the
+        /// document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays the service
+        /// returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the
+        /// operator's identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
+        /// [2^63, 2^64). <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are computed in process under every set
+        /// (<see cref="CosmosFunctionSpellings.DirectFunctions"/>).
+        /// </para>
+        /// </remarks>
+        void RequireArraysAsStored(RexCall call)
+        {
+            var function = call.getOperator();
+            if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Select(i => Operand(call, i)).Any(IsBoxedArray))
+                throw new CosmosTranslationException($"{function.getName()} of an array in a VARIANT box is computed in process: Calcite's box keeps the array's declared type, which the service does not see.");
+
+            if (Rendering.Serves[Set].Contains(Apache.Calcite.Cosmos.Facts.Rendering.RenderingTarget.Emulator) == false)
+                return;
+
+            if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION))
+                throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
+
+            if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Any(i => SqlTypeUtil.isCollection(Operand(call, i).getType())))
+                throw new CosmosTranslationException($"{function.getName()} between arrays is computed in process under the emulator, which compares an integer from 2^63 to 2^64 in an array as a double, where the document holds it as written.");
+        }
+
+        /// <summary>Determines whether an expression is an array cast to <c>VARIANT</c>.</summary>
+        static bool IsBoxedArray(RexNode node) => StripVariantCoercion(node) is var under && ReferenceEquals(under, node) == false && SqlTypeUtil.isCollection(under.getType());
 
         /// <summary>
         /// Refuses a call within an expression that S gives no image, where its rows name it (<see cref="RequireImaged"/>): what
@@ -1153,12 +1196,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// one asked for, needs its own answer whether or not that rule is ever registered.
         /// </para>
         /// <para>
-        /// <b>The accessor own shape test is applied rather than assumed</b>, and it is the guard
-        /// written out: an array <c>RETURNING</c> answers the value only where it is an array, a text
-        /// accessor only where it is a primitive, null otherwise — the same line
-        /// <see cref="WriteGuardedAccessor"/> draws at the service. The value is bound as a parameter
-        /// in plain CLR form, so the service is sent the JSON the constant is and the column own
-        /// reading converts what comes back, exactly as for a path.
+        /// <b>The accessor own shape test is applied rather than assumed</b>: an array <c>RETURNING</c>
+        /// answers null over a scalar, a text accessor over anything but a primitive, the line
+        /// <see cref="WriteGuardedAccessor"/> draws at the service. The value is bound as a parameter in
+        /// plain CLR form, so the service is sent the JSON the constant is.
+        /// </para>
+        /// <para>
+        /// <b>An array is sent only where what comes back is the list Calcite holds</b>
+        /// (<see cref="Client.CosmosJson.GetHeldList"/>), and is Calcite's to compute otherwise. Over an
+        /// object Calcite fails on every row, its generated code casting the object to a list, and the
+        /// statement fails as it does. No binding carries a number's spelling: a number is bound as a double
+        /// and the service hands a whole one back as its digits, so <c>[1.0]</c> came back <c>[1]</c>, whose
+        /// element renders <c>1</c> where Calcite's renders <c>1.0</c>.
         /// </para>
         /// </remarks>
         bool TryWriteConstantAccessor(StringBuilder builder, RexCall call)
@@ -1221,12 +1270,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         continue;
                     }
 
-                    if (value.ValueKind != JsonValueKind.Object || value.TryGetProperty(segment.Name!, out value) == false)
+                    if (value.ValueKind != JsonValueKind.Object || TryGetMember(value, segment.Name!, out value) == false)
                         return WriteJsonNull(builder);
                 }
 
                 if (IsCollectionJsonQuery(call))
-                    return value.ValueKind == JsonValueKind.Array ? WriteJsonConstant(builder, value) : WriteJsonNull(builder);
+                    return value.ValueKind switch
+                    {
+                        JsonValueKind.Object => false,
+                        JsonValueKind.Array when HoldsNumber(value) => false,
+                        JsonValueKind.Array => WriteJsonConstant(builder, value),
+                        _ => WriteJsonNull(builder),
+                    };
 
                 // A plain JSON_QUERY answers the fragment as *text*, which the reading produces rather
                 // than the service -- see TryJsonQueryProjection. There is no reading over a constant
@@ -1246,6 +1301,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             return value.ValueKind is JsonValueKind.String or JsonValueKind.Number
                 or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null;
         }
+
+        /// <summary>
+        /// Reads a member of a constant object. One whose names the reader cannot unescape to compare is refused, as
+        /// <see cref="ToParameterValue"/> refuses such text.
+        /// </summary>
+        static bool TryGetMember(JsonElement value, string name, out JsonElement member)
+        {
+            try
+            {
+                return value.TryGetProperty(name, out member);
+            }
+            catch (InvalidOperationException e)
+            {
+                throw Undecodable(e);
+            }
+        }
+
+        /// <summary>Whether a value is a number or holds one at any depth.</summary>
+        static bool HoldsNumber(JsonElement value) => value.ValueKind switch
+        {
+            JsonValueKind.Number => true,
+            JsonValueKind.Array => value.EnumerateArray().Any(HoldsNumber),
+            JsonValueKind.Object => value.EnumerateObject().Any(member => HoldsNumber(member.Value)),
+            _ => false,
+        };
 
         static bool WriteJsonNull(StringBuilder builder)
         {
@@ -1267,8 +1347,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Calcite runtime holds. Those are what a column is read <em>back</em> as; what goes
         /// <em>out</em> has to survive whichever serialiser the SDK is configured with, and lists and
         /// dictionaries of primitives do where a <c>JsonElement</c> or a <c>java.util.List</c> does not.
+        /// <para>
+        /// Text holding an escaped lone surrogate, which <c>JsonElement</c> refuses to decode, is refused as
+        /// <see cref="CosmosParameterList.Add"/> refuses a value holding one: it cannot be bound, so the
+        /// constant is computed in process.
+        /// </para>
         /// </remarks>
+        /// <exception cref="CosmosTranslationException">The value holds an escaped lone surrogate.</exception>
         static object? ToParameterValue(JsonElement value)
+        {
+            try
+            {
+                return Plain(value);
+            }
+            catch (InvalidOperationException e)
+            {
+                throw Undecodable(e);
+            }
+        }
+
+        /// <summary>The refusal of a constant whose text the JSON reader will not decode, an escaped lone surrogate's.</summary>
+        static CosmosTranslationException Undecodable(InvalidOperationException e) =>
+            new("A constant holding a lone surrogate cannot be bound, so it is computed in process.", e);
+
+        /// <summary>The plain CLR shape of a JSON value, a string or a member's name decoded (<see cref="ToParameterValue"/>).</summary>
+        static object? Plain(JsonElement value)
         {
             switch (value.ValueKind)
             {
@@ -1283,13 +1386,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 case JsonValueKind.Array:
                     var items = new List<object?>(value.GetArrayLength());
                     foreach (var item in value.EnumerateArray())
-                        items.Add(ToParameterValue(item));
+                        items.Add(Plain(item));
 
                     return items;
                 case JsonValueKind.Object:
                     var members = new Dictionary<string, object?>(StringComparer.Ordinal);
                     foreach (var member in value.EnumerateObject())
-                        members[member.Name] = ToParameterValue(member.Value);
+                        members[member.Name] = Plain(member.Value);
 
                     return members;
                 default:
@@ -3307,6 +3410,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <c>CASE</c>, a cast of a constant or one that hands its operand through, and a path of a type no comparison
         /// here reads, an instant among them: read by its type, with every other JSON type in its null class where the
         /// type admits a null (<see cref="Metadata.CosmosOrderOperandKind.Expression"/>).</description></item>
+        /// <item><description><b>An array <c>RETURNING</c> is the array, not its text</b> (<see cref="IsRendering"/>), so it
+        /// is one of those, and refused: read as the stored value, <c>CASE WHEN tags &lt; more</c> under a declaration of
+        /// two arrays was sent, and the service took the else arm on every row, where Calcite compares the two
+        /// lists.</description></item>
         /// </list>
         /// </remarks>
         /// <param name="node">The side.</param>
@@ -3326,7 +3433,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             // A JSON_QUERY typed ANY or VARIANT is the fragment against a number too: it is Calcite's accessor, compared as the
             // statement wrote it and null over every scalar, and no bound the split rule names.
-            if (_paths.IsTextRendering(node))
+            if (IsRendering(node))
             {
                 var at = _paths.TryResolvePath(node, out var rendered) ? DocumentOf(rendered) : null;
                 return text || IsDocumentValueType(type)
@@ -4172,8 +4279,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (target is not RexInputRef && (target is not RexCall inner || KindOf(inner) != nameof(SqlKind.__Enum.ITEM)))
                 throw new CosmosTranslationException("ITEM may only be applied to a field reference or another ITEM.");
 
-            // A field holding a typed array or map is read to its element type, and an item of it is the member so converted,
-            // which no path addresses (CosmosRexShapes.IsConvertingItem).
+            // An item of a field holding a typed array or map is the member Calcite converts to the element type, which no
+            // path addresses (CosmosRexShapes.IsConvertingItem).
             if (IsConvertingItem(call))
                 throw new CosmosTranslationException("An item of a typed array or map is the member converted to the element type, which no path addresses.");
 
@@ -4431,11 +4538,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// is the one the service was going to want anyway rather than a fallback. The comparison is
         /// parenthesized: the service's <c>NOT</c> binds tighter than <c>&lt;=</c>.
         /// <para>
-        /// <b>The comparison is inclusive.</b> That is PostGIS's reading of <c>ST_DWithin</c>, which is
-        /// what the operator is named after. Whether the package's own in-process implementation agrees
-        /// at exactly the boundary is unverified, and it matters only once a pushed predicate is
-        /// rechecked in process — which <c>DESIGN.md</c> holds until agreement with the service has been
-        /// measured.
+        /// <b>The comparison is inclusive</b>, as the service's own is: measured against an account,
+        /// <c>&lt;=</c> matches at the distance the service reports and <c>&lt;</c> does not. The package's
+        /// distance in process agrees with the service's closely but not exactly, and not at all to a
+        /// polygon whose ring the two read as different regions, which is why a pushed predicate is never
+        /// rechecked in process (<c>DESIGN.md</c>).
         /// </para>
         /// </remarks>
         void WriteGeographyDWithin(StringBuilder builder, RexCall call)

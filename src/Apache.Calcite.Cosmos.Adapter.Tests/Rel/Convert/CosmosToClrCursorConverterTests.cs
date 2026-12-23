@@ -718,7 +718,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// <para>
         /// The read half of the fix. The statement asks for <c>IS_ARRAY(c.tags) ? c.tags : null</c>
         /// — asserted in <see cref="EndToEnd.CosmosPlannerTests"/> — and this is what the row
-        /// builder then does with the answer: <c>CosmosJson.GetList</c> builds the
+        /// builder then does with the answer: <c>CosmosJson.GetHeldList</c> builds the
         /// <see cref="java.util.List"/> Calcite holds a collection in, which
         /// <see cref="Measurements.CalciteArrayReadingMeasurementTests"/> shows reaching a
         /// <c>DbDataReader</c> as a CLR array.
@@ -760,40 +760,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         }
 
         /// <summary>
-        /// The elements are read as the type the <c>RETURNING</c> named, not by their own JSON type.
+        /// The elements are held as Calcite's own path read holds them, whatever type the <c>RETURNING</c> named: an
+        /// element is converted where Calcite reads it.
         /// </summary>
-        /// <remarks>
-        /// <c>INTEGER ARRAY</c> holds <see cref="java.lang.Integer"/>, where reading each element
-        /// naturally would hand back a <see cref="java.lang.Long"/> — a Cosmos number being a double
-        /// and an integral one arriving as a Long wherever there is no schema to consult. Here there
-        /// is one.
-        /// </remarks>
         [Fact]
-        public async Task ShouldReadArrayElementsAsTheDeclaredComponentType()
+        public async Task ShouldHoldArrayElementsAsCalciteHoldsThem()
         {
             Given("""{ "T": [1, 2] }""");
 
             var rows = await Execute(PlanToClr("SELECT JSON_QUERY(c.\"DOC\", '$.tags' RETURNING INTEGER ARRAY) AS \"T\" FROM products AS c"));
 
-            var list = (java.util.List)rows[0];
-            list.get(0).Should().Be(java.lang.Integer.valueOf(1));
-            list.get(1).Should().Be(java.lang.Integer.valueOf(2));
+            Client.CosmosJsonTests.Held(rows.Should().ContainSingle().Which).Should().Equal(Client.CosmosJsonTests.Held(Client.CosmosJsonTests.CalcitesPathRead("[1, 2]")));
         }
 
+        /// <summary>
+        /// An element that contradicts the type the <c>RETURNING</c> named is held, and not refused, as Calcite holds it.
+        /// </summary>
         /// <remarks>
-        /// An element contradicting the declaration fails rather than lies, which is the same refusal
-        /// <c>CosmosJson.GetString</c> makes for a scalar column and the reason a <c>RETURNING</c>
-        /// clause is worth trusting at all.
+        /// The service's guard asks whether the value is an array and nothing of its elements, and Calcite's own list holds
+        /// them as the document does: a traversal over this one yields <c>1</c> and <c>2</c> as text.
         /// </remarks>
         [Fact]
-        public async Task ShouldRefuseAnElementThatContradictsTheDeclaredComponentType()
+        public async Task ShouldHoldAnElementOfAnotherKindAsCalciteDoes()
         {
             Given("""{ "T": [1, 2] }""");
 
-            var plan = PlanToClr("SELECT JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY) AS \"T\" FROM products AS c");
+            var rows = await Execute(PlanToClr("SELECT JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY) AS \"T\" FROM products AS c"));
 
-            var act = async () => await Execute(plan);
-            (await act.Should().ThrowAsync<CosmosMaterializationException>()).WithMessage("*Expected a JSON string*");
+            Client.CosmosJsonTests.Held(rows.Should().ContainSingle().Which).Should().Equal(Client.CosmosJsonTests.Held(Client.CosmosJsonTests.CalcitesPathRead("[1, 2]")));
         }
 
         /// <summary>
@@ -1552,9 +1546,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// </para>
         /// <para>
         /// A condition that reads the column only in a <c>CASE</c> branch, or in a later operand of <c>COALESCE</c>, does not
-        /// read it for every row, so it was selected there too and failed; and a <c>JSON_QUERY</c> returning an
-        /// <c>INTEGER ARRAY</c> refuses <c>[1.5]</c>, though the walk reads it as JSON text, and one returning a
-        /// <c>VARCHAR ARRAY</c> refuses <c>[1]</c>, an element the array's guard lets through.
+        /// read it for every row, so it was selected there too and failed.
         /// </para>
         /// <para>
         /// A view over a filtered view passes the column up as a bare reference, and the transpose carries the half beneath
@@ -1574,12 +1566,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             "IS_DEFINED(c.name)")]
         [InlineData(false, ViewOfARefusingReading + "CASE WHEN INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel' THEN t.\"n\" > 10 ELSE FALSE END",
             "(IS_DEFINED(c.name) AND (c.n > @p0))")]
-        [InlineData(true, "SELECT t.\"a\" FROM (SELECT c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.n' RETURNING INTEGER ARRAY) AS \"a\" FROM products AS c) AS t WHERE INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'",
-            "IS_DEFINED(c.name)")]
-        [InlineData(true, "SELECT t.\"a\" FROM (SELECT c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.n' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c) AS t WHERE INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'",
-            "IS_DEFINED(c.name)")]
-        [InlineData(false, "SELECT t.\"DOC\" FROM (SELECT c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.n' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c) AS t WHERE INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'",
-            "IS_DEFINED(c.name)")]
         [InlineData(false, "SELECT u.\"d\"" + ThroughAFilteredViewOfARefusingReading,
             "((c.type = @p0) AND IS_DEFINED(c.name))")]
         [InlineData(false, "SELECT u.\"n\"" + ThroughAFilteredViewOfARefusingReading,
@@ -1600,6 +1586,138 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
 
             System.Text.RegularExpressions.Regex.IsMatch(sent[..from], @"c\.n\b").Should().BeFalse("the view's reading that can refuse is not selected beneath the condition kept in process: {0}", sent);
             sent[(conditions + " WHERE ".Length)..].Should().Be(where, "the split beneath the view sends what it pushes: {0}", sent);
+        }
+
+        /// <summary>
+        /// A view's array is selected under a condition a split over the view leaves in process, since it is held as Calcite
+        /// holds it and no element of it is refused.
+        /// </summary>
+        [Theory]
+        [InlineData(true, "t.\"a\"", "INTEGER")]
+        [InlineData(true, "t.\"a\"", "VARCHAR")]
+        [InlineData(false, "t.\"DOC\"", "VARCHAR")]
+        public void ShouldSelectAViewsArrayUnderAConditionASplitLeavesInProcess(bool trimmed, string selected, string element)
+        {
+            var sql = ArrayOfAViewUnderACaseFold(selected, element);
+            var best = trimmed ? PlanToClrAsAHostDoes(sql) : PlanToClrWithHostRules(sql);
+            var sent = Sent(best).Should().ContainSingle(RelOptUtil.toString(best)).Which;
+
+            var from = sent.IndexOf(" FROM products c", StringComparison.Ordinal);
+            from.Should().BePositive("{0}", sent);
+
+            sent[..from].Should().Contain("(IS_ARRAY(c.n) ? c.n : null)", "the array refuses nothing of a row the case fold drops: {0}", sent);
+            sent[from..].Should().Be(" FROM products c WHERE IS_DEFINED(c.name)", "the split sends what it pushes: {0}", sent);
+        }
+
+        /// <summary>
+        /// Over a document the condition kept in process drops, whose array holds an element that is not of the type the view
+        /// named, the plan answers as Calcite does: no row, and no failure, on either target.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure, "INTEGER", "[1.5]")]
+        [InlineData(CosmosServiceTarget.Azure, "VARCHAR", "[1]")]
+        [InlineData(CosmosServiceTarget.Emulator, "INTEGER", "[1.5]")]
+        [InlineData(CosmosServiceTarget.Emulator, "VARCHAR", "[1]")]
+        public async Task ShouldAnswerAsCalciteOverAViewsArrayUnderAConditionASplitLeavesInProcess(CosmosServiceTarget target, string element, string array)
+        {
+            Register(new CosmosTable(Products.WithServiceTarget(target), new AnsweringExecutor(["{ \"id\": \"x1\", \"n\": " + array + ", \"name\": \"x\" }"], target)));
+
+            var best = PlanToClrWithHostRules(ArrayOfAViewUnderACaseFold("t.\"DOC\"", element));
+            var sent = Sent(best).Should().ContainSingle(RelOptUtil.toString(best)).Which;
+            sent.Should().Contain("(IS_ARRAY(c.n) ? c.n : null)", "the statement reads the array of the row it drops: {0}", sent);
+
+            (await Execute(best)).Should().BeEmpty("Calcite drops the document on the case fold: {0}", sent);
+        }
+
+        /// <summary>
+        /// A statement over a view holding the document and an array of a type read from it, filtered above on a case fold.
+        /// </summary>
+        static string ArrayOfAViewUnderACaseFold(string selected, string element) =>
+            $"SELECT {selected} FROM (SELECT c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.n' RETURNING {element} ARRAY) AS \"a\" FROM products AS c) AS t WHERE INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'";
+
+        /// <summary>
+        /// An item of a view's typed array, in a condition the plan computes in process over the array the request carries,
+        /// is the member converted to the element type, as Calcite converts it: over <c>[5]</c> a <c>VARCHAR ARRAY</c>'s first
+        /// item is <c>'5'</c>.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure)]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        public async Task ShouldAnswerAsCalciteWhereAConditionKeptInProcessReadsAnItemOfAViewsArray(CosmosServiceTarget target)
+        {
+            const string document = "{ \"id\": \"x1\", \"x\": [5], \"name\": \"steel\" }";
+            const string sql = "SELECT t.\"id\" FROM (SELECT c.\"id\", c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c) AS t "
+                + "WHERE t.\"a\"[1] = 'a' OR INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'";
+
+            var calcite = EndToEnd.CosmosConnectionPlanningTests.CalcitesOwn(sql, "products", document);
+            calcite.Should().Equal(["x1"], "the case fold keeps the document");
+
+            Register(new CosmosTable(Products.WithServiceTarget(target), new AnsweringExecutor([document], target)));
+            var best = PlanToClrWithHostRules(sql);
+
+            (await Execute(best)).Should().Equal(calcite, RelOptUtil.toString(best));
+        }
+
+        /// <summary>
+        /// An element of a view's <c>VARIANT ARRAY</c> equals no value cast to <c>VARIANT</c> in a condition computed in
+        /// process, as in Calcite, which holds the element in no <c>VARIANT</c> box.
+        /// </summary>
+        [Theory]
+        [InlineData(CosmosServiceTarget.Azure)]
+        [InlineData(CosmosServiceTarget.Emulator)]
+        public async Task ShouldAnswerAsCalciteWhereAViewsVariantElementIsComparedBesideAConditionKeptInProcess(CosmosServiceTarget target)
+        {
+            const string document = "{ \"id\": \"x1\", \"x\": [\"a\"], \"name\": \"steel\" }";
+            const string sql = "SELECT t.\"id\" FROM (SELECT c.\"id\", c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARIANT ARRAY) AS \"a\" FROM products AS c) AS t "
+                + "WHERE t.\"a\"[1] = CAST('a' AS VARIANT) AND INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'";
+
+            var calcite = EndToEnd.CosmosConnectionPlanningTests.CalcitesOwn(sql, "products", document);
+            calcite.Should().BeEmpty("the element is held in no box");
+
+            Register(new CosmosTable(Products.WithServiceTarget(target), new AnsweringExecutor([document], target)));
+            var best = PlanToClrWithHostRules(sql);
+            Sent(best).Should().ContainSingle(RelOptUtil.toString(best)).Which.Should().Contain("(IS_ARRAY(c.x) ? c.x : null)", "the item is computed over the array the request carries");
+
+            (await Execute(best)).Should().Equal(calcite, RelOptUtil.toString(best));
+        }
+
+        /// <summary>
+        /// A constant array holding a number, or text the service cannot be sent, is the list Calcite's own path read holds
+        /// over the same literal: Calcite computes it.
+        /// </summary>
+        [Theory]
+        [InlineData("[1.0]")]
+        [InlineData("[[9007199254740993]]")]
+        [InlineData("[\"\\ud800\"]")]
+        public async Task ShouldHoldAConstantArrayTheServiceWouldReturnOtherwiseAsCalciteDoes(string constant)
+        {
+            Given("{ \"id\": \"x1\" }");
+
+            var best = PlanToClrWithHostRules($"SELECT JSON_QUERY('{constant}', '$' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c");
+            Sent(best).Should().ContainSingle(RelOptUtil.toString(best)).Which.Should().NotContain("@p", "the constant is computed in process, and nothing of it is bound");
+
+            var rows = await Execute(best);
+
+            Client.CosmosJsonTests.Held(rows.Should().ContainSingle().Which).Should().Equal(Client.CosmosJsonTests.Held(Client.CosmosJsonTests.CalcitesPathRead(constant)));
+        }
+
+        /// <summary>
+        /// An object read as an array from a constant fails the statement, as it fails in Calcite, which casts it to a list.
+        /// </summary>
+        [Fact]
+        public async Task ShouldFailAsCalciteWhereAConstantReadAsAnArrayIsAnObject()
+        {
+            const string document = "{ \"id\": \"x1\" }";
+            const string sql = "SELECT JSON_QUERY('{\"a\":1}', '$' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c";
+
+            var calcite = Record.Exception(() => EndToEnd.CosmosConnectionPlanningTests.CalcitesOwn(sql, "products", document));
+            calcite.Should().NotBeNull("Calcite casts the object to a list");
+
+            Given(document);
+            var adapter = await Record.ExceptionAsync(async () => await Execute(PlanToClrWithHostRules(sql)));
+
+            adapter.Should().NotBeNull("the adapter fails where Calcite does");
+            adapter!.GetBaseException().GetType().Should().Be(calcite!.GetBaseException().GetType());
         }
 
         /// <summary>
@@ -1624,7 +1742,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// statement selects it: the item whole. Calcite drops the document on the case fold, or reads the column only in a
         /// branch or an operand it never reaches there, so it never reads the 1.5 or the 11.5 at <c>n</c>, and a statement that
         /// selected the column beneath the condition failed with "A JSON number of '1.5' is not a whole number and cannot be
-        /// read as INTEGER", and over a <c>VARCHAR ARRAY</c> holding 1 with "Expected a JSON string".
+        /// read as INTEGER".
         /// </remarks>
         [Theory]
         [InlineData(ViewOfARefusingReading + "INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'",
@@ -1633,10 +1751,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             "{ \"id\": \"x1\", \"n\": 1.5, \"name\": \"x\", \"s\": \"q\" }")]
         [InlineData(ViewOfARefusingReading + "CASE WHEN INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel' THEN t.\"n\" > 10 ELSE FALSE END",
             "{ \"id\": \"x1\", \"n\": 11.5, \"name\": \"x\" }")]
-        [InlineData("SELECT t.\"DOC\" FROM (SELECT c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.n' RETURNING INTEGER ARRAY) AS \"a\" FROM products AS c) AS t WHERE INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'",
-            "{ \"id\": \"x1\", \"n\": [1.5], \"name\": \"x\" }")]
-        [InlineData("SELECT t.\"DOC\" FROM (SELECT c.\"DOC\", JSON_QUERY(c.\"DOC\", '$.n' RETURNING VARCHAR ARRAY) AS \"a\" FROM products AS c) AS t WHERE INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'",
-            "{ \"id\": \"x1\", \"n\": [1], \"name\": \"x\" }")]
         [InlineData("SELECT u.\"n\"" + ThroughAFilteredViewOfARefusingReading,
             "{ \"id\": \"x1\", \"type\": \"Park\", \"n\": 1.5, \"name\": \"x\" }")]
         public async Task ShouldAnswerAsCalciteOverAViewsReadingThatCanRefuseUnderAConditionASplitLeavesInProcess(string sql, string document)
@@ -1737,28 +1851,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// Sixty equalities of the view's text column, read through the view's projection, grow past the transpose's bloat, so
         /// they stay a filter over the view, the service's <c>WHERE</c> beneath the view's projection, and the case fold of
         /// the name is left above. Its split was declined as though the transpose would carry it beneath the view, which it
-        /// does only once it has carried the filter there, so the statement selected the view's <c>VARCHAR ARRAY</c> under
-        /// the equalities alone, and over a document with no name, which Calcite drops on the case fold without reading the
-        /// array, its reading refused the element that is no string. Planned bare, with the engine's rules and the calc pass,
-        /// and run over the stub, which answers each request as the service does on the target.
+        /// does only once it has carried the filter there, so the statement selected the view's column under the equalities
+        /// alone, and over a document with no name, which Calcite drops on the case fold without reading the column, an
+        /// <c>INTEGER</c>'s reading refuses 1.5. That row guards the split: a <c>VARCHAR ARRAY</c>'s reading refuses nothing,
+        /// so its rows pin the answer alone. Planned bare, with the engine's rules and the calc pass, and run over the stub,
+        /// which answers each request as the service does on the target.
         /// </remarks>
         [Theory]
-        [InlineData(CosmosServiceTarget.Azure, "{ \"id\": \"q1\", \"a\": \"w1\", \"x\": [\"5\", 5] }")]
-        [InlineData(CosmosServiceTarget.Azure, "{ \"id\": \"q2\", \"a\": \"w1\", \"x\": [\"5\", 1.5] }")]
-        [InlineData(CosmosServiceTarget.Azure, "{ \"id\": \"q3\", \"a\": \"w1\", \"x\": [\"5\", { \"b\": 1 }] }")]
-        [InlineData(CosmosServiceTarget.Emulator, "{ \"id\": \"q1\", \"a\": \"w1\", \"x\": [\"5\", 5] }")]
-        [InlineData(CosmosServiceTarget.Emulator, "{ \"id\": \"q2\", \"a\": \"w1\", \"x\": [\"5\", 1.5] }")]
-        [InlineData(CosmosServiceTarget.Emulator, "{ \"id\": \"q3\", \"a\": \"w1\", \"x\": [\"5\", { \"b\": 1 }] }")]
-        public async Task ShouldAnswerAsCalciteOverAViewsArrayBeneathAFilterTheTransposeWillNotCarry(CosmosServiceTarget target, string document)
+        [InlineData(CosmosServiceTarget.Azure, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY)", "{ \"id\": \"q1\", \"a\": \"w1\", \"x\": [\"5\", 5] }")]
+        [InlineData(CosmosServiceTarget.Azure, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY)", "{ \"id\": \"q2\", \"a\": \"w1\", \"x\": [\"5\", 1.5] }")]
+        [InlineData(CosmosServiceTarget.Azure, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY)", "{ \"id\": \"q3\", \"a\": \"w1\", \"x\": [\"5\", { \"b\": 1 }] }")]
+        [InlineData(CosmosServiceTarget.Azure, "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)", "{ \"id\": \"q4\", \"a\": \"w1\", \"n\": 1.5 }")]
+        [InlineData(CosmosServiceTarget.Emulator, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY)", "{ \"id\": \"q1\", \"a\": \"w1\", \"x\": [\"5\", 5] }")]
+        [InlineData(CosmosServiceTarget.Emulator, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY)", "{ \"id\": \"q2\", \"a\": \"w1\", \"x\": [\"5\", 1.5] }")]
+        [InlineData(CosmosServiceTarget.Emulator, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY)", "{ \"id\": \"q3\", \"a\": \"w1\", \"x\": [\"5\", { \"b\": 1 }] }")]
+        [InlineData(CosmosServiceTarget.Emulator, "JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER)", "{ \"id\": \"q4\", \"a\": \"w1\", \"n\": 1.5 }")]
+        public async Task ShouldAnswerAsCalciteOverAViewsReadingBeneathAFilterTheTransposeWillNotCarry(CosmosServiceTarget target, string column, string document)
         {
             Register(new CosmosTable(Products.WithServiceTarget(target), new AnsweringExecutor([document], target)));
 
-            var sql = "SELECT t.\"id\" FROM (SELECT c.\"id\", c.\"DOC\", JSON_VALUE(c.\"DOC\", '$.a') AS \"a\", JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY) AS \"m\" FROM products AS c) AS t WHERE ("
+            var sql = "SELECT t.\"id\" FROM (SELECT c.\"id\", c.\"DOC\", JSON_VALUE(c.\"DOC\", '$.a') AS \"a\", " + column + " AS \"m\" FROM products AS c) AS t WHERE ("
                 + string.Join(" OR ", Enumerable.Range(1, 60).Select(i => $"t.\"a\" = 'w{i}'")) + ") AND INITCAP(JSON_VALUE(t.\"DOC\", '$.name')) = 'Steel'";
             var best = PlanToClrWithHostRules(sql);
             var sent = Sent(best).Should().ContainSingle(RelOptUtil.toString(best)).Which;
 
-            (await Execute(best)).Should().BeEmpty("Calcite drops a document with no name on the case fold without reading the view's array: {0}", sent);
+            (await Execute(best)).Should().BeEmpty("Calcite drops a document with no name on the case fold without reading the view's column: {0}", sent);
         }
 
         /// <summary>
@@ -1772,10 +1889,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// service may select beneath the filter holds a reading that can refuse, the walk met the view's projection first
         /// through the equalities, which the transpose declines, remembered it by itself alone, and met through the
         /// <c>SEARCH</c> did not ask it again. So the split of the case fold was registered, the statement selected the
-        /// view's <c>VARCHAR ARRAY</c> or <c>INTEGER</c> under the condition kept in process, and its reading refused the
-        /// element that is no string, or 1.5, of a document Calcite drops on the case fold without reading the column. Planned
-        /// bare, with the engine's rules, its reduction of filters and the calc pass, and run over the stub, which answers
-        /// each request as the service does on the target.
+        /// view's column under the condition kept in process, and an <c>INTEGER</c>'s reading refuses the 1.5 of a document
+        /// Calcite drops on the case fold without reading the column. That row guards the walk: a <c>VARCHAR ARRAY</c>'s
+        /// reading refuses nothing, so its row pins the answer alone. Planned bare, with the engine's rules, its reduction of
+        /// filters and the calc pass, and run over the stub, which answers each request as the service does on the target.
         /// </remarks>
         [Theory]
         [InlineData(CosmosServiceTarget.Azure, "JSON_QUERY(c.\"DOC\", '$.x' RETURNING VARCHAR ARRAY) AS \"m\"")]

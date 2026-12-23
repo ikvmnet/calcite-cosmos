@@ -888,13 +888,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
-        /// Over a window that does not lie within the array Calcite's answers an empty array, where the service's clips
-        /// the window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.
+        /// Over a window that passes the array's end Calcite's answers an empty array, where the service's clips the
+        /// window: <c>ARRAY_SLICE(ARRAY['k', 'v'], 1, 2)</c> is <c>[]</c> in Calcite and <c>["v"]</c> at the service.
+        /// Over a negative start or length Calcite's fails, where the service's answers. So it is computed in process under
+        /// every target, as a value and inside a condition.
         /// </remarks>
         [Fact]
         public void ArraySliceIsComputedInProcess()
         {
             CanTranslate(Translator(), Call(SqlLibraryOperators.ARRAY_SLICE, Ref(2, SqlTypeName.ANY), Num(1), Num(2))).Should().BeFalse();
+
+            var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
+            var slice = Call(SqlLibraryOperators.ARRAY_SLICE, held, Num(1), Num(5));
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var asked in new[] { slice, Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CARDINALITY, slice), Num(2)) })
+                    CanTranslate(For(target), asked).Should().BeFalse($"{asked} under {target}");
         }
 
         /// <remarks>
@@ -943,11 +951,175 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             Translate(Call(SqlLibraryOperators.ARRAY_CONCAT, Ref(2, SqlTypeName.ANY), Ref(2, SqlTypeName.ANY)))
                 .Should().Be("ARRAY_CONCAT(c, c)");
 
-            Translate(Call(SqlLibraryOperators.ARRAY_INTERSECT, Ref(2, SqlTypeName.ANY), Ref(2, SqlTypeName.ANY)))
-                .Should().Be("SETINTERSECT(c, c)");
-
             Translate(Call(SqlLibraryOperators.ARRAY_UNION, Ref(2, SqlTypeName.ANY), Ref(2, SqlTypeName.ANY)))
                 .Should().Be("SETUNION(c, c)");
+        }
+
+        /// <remarks>
+        /// Calcite's intersection keeps the first array's order and its element of two equal, where the service's keeps the
+        /// shorter array's: over <c>["c", "a", "b"]</c> and <c>["b", "a"]</c> Calcite answers <c>["a", "b"]</c> and the
+        /// service <c>["b", "a"]</c>. So it is computed in process under every target, as a value and inside a condition.
+        /// </remarks>
+        [Fact]
+        public void ArrayIntersectIsComputedInProcess()
+        {
+            var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
+            var intersection = Call(SqlLibraryOperators.ARRAY_INTERSECT, held, held);
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                foreach (var asked in new[] { intersection, Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CARDINALITY, intersection), Num(1)) })
+                    CanTranslate(For(target), asked).Should().BeFalse($"{asked} under {target}");
+        }
+
+        /// <remarks>
+        /// The emulator prints an integer written in [2^63, 2^64) as its double in the arrays these compute, and compares it
+        /// as its double in the set function, where the document holds it as written
+        /// (<see cref="Measurements.CosmosStoredValueMeasurementTests"/>). So they are refused for an emulator's container,
+        /// as a value and inside a condition, and translate for Azure's. <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are
+        /// refused for both (<see cref="ArrayIntersectIsComputedInProcess"/>, <see cref="ArraySliceIsComputedInProcess"/>).
+        /// </remarks>
+        [Fact]
+        public void TheArrayFunctionsAreComputedInProcessUnderTheEmulatorAlone()
+        {
+            var held = _rex.makeInputRef(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), 2);
+            RexNode[] arrays =
+            [
+                Call(SqlLibraryOperators.ARRAY_CONCAT, held, held),
+                Call(SqlLibraryOperators.ARRAY_UNION, held, held),
+            ];
+
+            foreach (var array in arrays)
+                foreach (var asked in new[] { array, Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CARDINALITY, array), Num(1)) })
+                {
+                    var act = () => For(CosmosServiceTarget.Emulator).Translate(asked);
+                    act.Should().Throw<CosmosTranslationException>(asked.ToString()).WithMessage("*computed in process under the emulator*");
+                    CanTranslate(For(CosmosServiceTarget.Azure), asked).Should().BeTrue(asked.ToString());
+                }
+        }
+
+        /// <remarks>
+        /// The emulator compares such an integer as its double inside an array too: <c>c.tags = c.more</c> is true over
+        /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c>, which Calcite holds apart
+        /// (<see cref="Measurements.CosmosStoredValueMeasurementTests"/>). So a comparison of two arrays is refused for an
+        /// emulator's container, in a condition and in a value, and the inequality translates for Azure's.
+        /// </remarks>
+        [Fact]
+        public void AComparisonOfTwoArraysIsComputedInProcessUnderTheEmulatorAlone()
+        {
+            RexNode Held(string path) => _rex.makeCall(
+                _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(SqlTypeName.BIGINT), -1), true),
+                SqlStdOperatorTable.JSON_QUERY,
+                Of(Ref(2, SqlTypeName.VARCHAR), Str(path),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+
+            var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, Held("$.tags"), Held("$.more"));
+            var equal = Call(SqlStdOperatorTable.EQUALS, Held("$.tags"), Held("$.more"));
+            var chosen = Call(SqlStdOperatorTable.CASE, unequal, Str("y"), Str("n"));
+
+            foreach (var condition in new[] { unequal, equal })
+            {
+                var act = () => For(CosmosServiceTarget.Emulator).Translate(condition);
+                act.Should().Throw<CosmosTranslationException>(condition.ToString()).WithMessage("*between arrays is computed in process under the emulator*");
+            }
+
+            var value = () => For(CosmosServiceTarget.Emulator).TranslateValue(chosen);
+            value.Should().Throw<CosmosTranslationException>().WithMessage("*between arrays is computed in process under the emulator*");
+
+            For(CosmosServiceTarget.Azure).Translate(unequal).Should().EndWith("(c.tags != c.more))");
+            For(CosmosServiceTarget.Azure).TryTranslateValue(chosen, out _).Should().BeTrue();
+        }
+
+        /// <remarks>
+        /// Calcite's box keeps the array's declared type, which the service does not see: <c>[1]</c> boxed as an
+        /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite, and <c>c.tags != c.more</c> dropped the
+        /// document. Under the emulator the box hid the array from the comparison refused there, and over
+        /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c> boxed as two <c>BIGINT ARRAY</c>s the emulator
+        /// dropped it too. So a <c>&lt;&gt;</c> of a boxed array, and the <c>NOT IN</c> Calcite plans as two, are refused
+        /// under every target, in a condition and in a value.
+        /// </remarks>
+        [Fact]
+        public void AComparisonOfAnArrayInAVariantBoxIsComputedInProcess()
+        {
+            RexNode Boxed(SqlTypeName element, string path) => _rex.makeCast(
+                _types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true),
+                _rex.makeCall(
+                    _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(element), -1), true),
+                    SqlStdOperatorTable.JSON_QUERY,
+                    Of(Ref(2, SqlTypeName.VARCHAR), Str(path),
+                        _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                        _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                        _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL))));
+
+            foreach (var element in new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT })
+            {
+                var tags = Boxed(element, "$.tags");
+                var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.more"));
+                var notIn = Call(SqlStdOperatorTable.AND, unequal, Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.o")));
+
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                    foreach (var condition in new[] { unequal, notIn })
+                    {
+                        var act = () => For(target).Translate(condition);
+                        act.Should().Throw<CosmosTranslationException>($"{condition} under {target}").WithMessage("*in a VARIANT box is computed in process*");
+                        For(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, condition, Str("y"), Str("n")), out _).Should().BeFalse($"{condition} in a value under {target}");
+                    }
+            }
+        }
+
+        /// <remarks>
+        /// The service orders no two arrays as Calcite compares two lists: under a declaration of two arrays,
+        /// <c>CASE WHEN tags &lt; more</c> was sent, and over <c>["a","b"]</c> beside <c>["b","a"]</c> the service took
+        /// the else arm where Calcite takes the then arm. So an ordering comparison of an array, of text or of numbers, with
+        /// another or with a constant one, is refused under every target, in a value and in a condition, and the inequality
+        /// still translates for Azure's.
+        /// </remarks>
+        [Fact]
+        public void AnOrderingOfTwoArraysIsComputedInProcess()
+        {
+            RexNode Held(SqlTypeName element, RexNode document, string path) => _rex.makeCall(
+                _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(element), -1), true),
+                SqlStdOperatorTable.JSON_QUERY,
+                Of(document, Str(path),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+
+            CosmosRexTranslator Arrays(CosmosServiceTarget target)
+            {
+                _parameters = new CosmosParameterList();
+                var declared = new[] { "tags", "more" }.Select(name => JsonFactRule.Unconditional(new JsonFact(JsonDocumentPath.Root.Property(name), new JsonClaim.OfType(JsonType.Array))));
+                var container = TestReasoning.Bind(new CosmosContainerMetadata("names").WithFacts(declared).WithServiceTarget(target));
+                return TranslatorRendering.Translator(_rex, _fields, _parameters, container.Facts.Declared, null, container);
+            }
+
+            SqlOperator[] orderings = [SqlStdOperatorTable.LESS_THAN, SqlStdOperatorTable.LESS_THAN_OR_EQUAL, SqlStdOperatorTable.GREATER_THAN, SqlStdOperatorTable.GREATER_THAN_OR_EQUAL];
+
+            foreach (var element in new[] { SqlTypeName.VARCHAR, SqlTypeName.BIGINT })
+            {
+                var tags = Held(element, Ref(2, SqlTypeName.VARCHAR), "$.tags");
+                RexNode[] others = [Held(element, Ref(2, SqlTypeName.VARCHAR), "$.more"), Held(element, Str("[\"b\"]"), "$")];
+
+                foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                    foreach (var ordering in orderings)
+                        foreach (var other in others)
+                        {
+                            var compared = Call(ordering, tags, other);
+                            CanTranslate(Arrays(target), compared).Should().BeFalse($"{compared} under {target}");
+                            Arrays(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, compared, Str("y"), Str("n")), out _).Should().BeFalse($"{compared} in a value under {target}");
+                        }
+
+                Arrays(CosmosServiceTarget.Azure).TryTranslateValue(Call(SqlStdOperatorTable.CASE, Call(SqlStdOperatorTable.NOT_EQUALS, tags, others[0]), Str("y"), Str("n")), out _)
+                    .Should().BeTrue($"the service's inequality of two {element} arrays is Calcite's");
+            }
+        }
+
+        /// <summary>A translator over a container served by this target, its declaration empty.</summary>
+        CosmosRexTranslator For(CosmosServiceTarget target)
+        {
+            _parameters = new CosmosParameterList();
+            var container = TestReasoning.Bind(new CosmosContainerMetadata("names").WithServiceTarget(target));
+            return TranslatorRendering.Translator(_rex, _fields, _parameters, container.Facts.Declared, null, container);
         }
 
         /// <remarks>

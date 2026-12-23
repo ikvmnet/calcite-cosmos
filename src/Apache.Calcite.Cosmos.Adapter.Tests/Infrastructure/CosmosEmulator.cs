@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -41,7 +42,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
     {
 
         /// <summary>
-        /// The emulator image, over plain HTTP: release EN20261123, pinned by digest.
+        /// The emulator image, over plain HTTP: release EN20261202, pinned by digest.
         /// </summary>
         /// <remarks>
         /// <para>
@@ -50,14 +51,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
         /// told to trust and takes minutes. This is the image the tests already documented.
         /// </para>
         /// <para>
-        /// Pinned to the digest <c>vnext-preview</c> has named since 2026-11-23, release EN20261123, for both
+        /// Pinned to the digest <c>vnext-preview</c> has named since 2026-12-02, release EN20261202, for both
         /// platforms, rather than to the tag, which moves each time Microsoft publishes a release. CI's build job
         /// reads this constant and its test job starts the emulator from it, so CI and an emulator started here run
         /// one release. A new release reaches both by a pull request that moves the digest, which a release that
         /// answers otherwise fails alone, where the tag turned every branch red the day it moved (Appendix E).
         /// </para>
         /// </remarks>
-        const string Image = "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:c274ac17c19a5f74dbadbc99f259bc49a8640a03f6789f54d7f76cbfc33ff6b6";
+        const string Image = "mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator@sha256:84c17aaea89478e4bad9a6136ef3980952c4e19d482d82306c8d756127082c37";
 
         const int Port = 8081;
 
@@ -106,6 +107,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
 
         /// <summary>Gets <see cref="ServiceTarget"/> as a model's <c>serviceTarget</c> operand spells it.</summary>
         public static string ServiceTargetOperand => ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "emulator" : "azure";
+
+        /// <summary>
+        /// Names the database a class seeds: its stem and the target framework, since every framework may run at once
+        /// against one account, and on an emulator this run as well.
+        /// </summary>
+        /// <remarks>
+        /// An emulator that has run for hours answers a delete with a 500 and keeps what it was asked to delete (Appendix
+        /// E.2), so under a name of its framework alone a class met what an earlier run left there: a create of a fixed id
+        /// answering 409, which skipped or failed the class, or a document an earlier run's test wrote. Named for the run,
+        /// the database holds what this run seeds alone, which no run beside it on that emulator deletes, and the class
+        /// deletes it as it ends, seeded or not; an emulator that cannot delete keeps every database a run makes, and any
+        /// emulator those of a run killed part-way. On Azure the name is one, which a run killed part-way leaves for the
+        /// next to reuse rather than to bill.
+        /// </remarks>
+        public static string DatabaseName(string stem) =>
+            "calcite_cosmos_" + stem + "_" + Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_") +
+            (ServiceTarget == Adapter.Metadata.CosmosServiceTarget.Emulator ? "_" + Run : "");
+
+        /// <summary>This run's part of a database's name on an emulator, the same for every class the run seeds.</summary>
+        static readonly string Run = Guid.NewGuid().ToString("N").Substring(0, 8);
 
         /// <summary>
         /// Gets why no account is available, or <c>null</c> where one is.
@@ -178,12 +199,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
                 return;
             }
 
-            // The image is published for amd64 only, so starting one anywhere else is a slow way to
-            // arrive at the same answer -- a pull that cannot succeed, or an emulated run that will
-            // not finish inside any sensible budget. CI's arm64 jobs are exactly this case.
+            // No emulator is started on a host that is not x64, CI's arm64 jobs among them.
             if (System.Runtime.InteropServices.RuntimeInformation.OSArchitecture != System.Runtime.InteropServices.Architecture.X64)
             {
-                _unavailable = $"No Cosmos DB account reachable at {EmulatorEndpoint}, and the emulator image is published for x64 only.";
+                _unavailable = $"No Cosmos DB account reachable at {EmulatorEndpoint}, and no emulator is started on a host that is not x64.";
                 return;
             }
 

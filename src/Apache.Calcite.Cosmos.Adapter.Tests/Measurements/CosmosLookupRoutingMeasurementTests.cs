@@ -4,6 +4,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure;
+
 using FluentAssertions;
 
 using Microsoft.Azure.Cosmos;
@@ -50,13 +52,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         static readonly string? Endpoint = Environment.GetEnvironmentVariable("COSMOS_TEST_ENDPOINT");
         static readonly string? Key = Environment.GetEnvironmentVariable("COSMOS_TEST_KEY");
 
-        static readonly string DatabaseName = "calcite_cosmos_routing_" +
-            System.Text.RegularExpressions.Regex.Replace(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription, "[^A-Za-z0-9]", "_");
+        static string DatabaseName => CosmosEmulator.DatabaseName("routing");
 
         /// <summary>Distinct partition key values seeded, two documents each.</summary>
         const int KeyCount = 300;
 
         static CosmosClient? _client;
+        static Database? _made;
         static Container? _container;
         static int _feedRangeCount;
         static string? _initializationFailure;
@@ -75,6 +77,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 var client = new CosmosClient(Endpoint, Key, new CosmosClientOptions { ConnectionMode = ConnectionMode.Gateway });
 
                 var database = (await client.CreateDatabaseIfNotExistsAsync(DatabaseName, cancellationToken: cts.Token)).Database;
+                _made = database;
 
                 // 21,000 RU/s: a physical partition serves at most 10,000, so the container splits
                 // into at least three — which is what makes fan-out visible in the charge.
@@ -88,11 +91,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 async Task Seed(string key, string json)
                 {
                     using var stream = new System.IO.MemoryStream(Encoding.UTF8.GetBytes(json));
-                    using var response = await container.CreateItemStreamAsync(stream, new PartitionKey(key), cancellationToken: cts.Token);
-
-                    // A conflict is a rerun against a surviving database, and the document is there.
-                    if (response.StatusCode != System.Net.HttpStatusCode.Conflict)
-                        response.EnsureSuccessStatusCode();
+                    using var response = await container.UpsertItemStreamAsync(stream, new PartitionKey(key), cancellationToken: cts.Token);
+                    response.EnsureSuccessStatusCode();
                 }
 
                 var seed = new List<Task>();
@@ -128,10 +128,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         static void ClassCleanup()
         {
-            try { _client?.GetDatabase(DatabaseName).DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
+            // The database the class made, half made among them: none where it reached no service.
+            try { _made?.DeleteAsync().GetAwaiter().GetResult(); } catch (CosmosException) { }
 
             _client?.Dispose();
             _client = null;
+            _made = null;
             _container = null;
         }
 

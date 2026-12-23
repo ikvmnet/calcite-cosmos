@@ -495,8 +495,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
         /// <summary>
         /// The adapter's raw accessor is the raw value at its path. A statement's <c>RETURNING ANY</c>, Calcite's operator typed
-        /// alike, is the scalar Calcite reads there, null over an array or an object, which no reading is: a test of it is an
-        /// opaque term, as a test of a cast of it to text is.
+        /// alike, whatever its nullability, is the scalar Calcite reads there, null over an array or an object, which the raw
+        /// value is not: it is read as the reading of its own that no row reads, <c>typed(p, ANY)</c>.
         /// </summary>
         [Fact]
         public void TheRawAccessorIsTheRawValueAndAnAnyReturningIsNot()
@@ -505,10 +505,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
             One(Call(SqlStdOperatorTable.EQUALS, raw, Str("x"))).Should().Be(Eq(Raw(Label), "x"));
 
-            var any = _rex.makeCall(_types.createTypeWithNullability(Sql(SqlTypeName.ANY), true), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.label")));
-            One(Call(SqlStdOperatorTable.EQUALS, any, Str("x"))).Should().BeOfType<SqlPredicate.Opaque>();
-            One(Call(SqlStdOperatorTable.IS_NULL, any)).Should().BeOfType<SqlPredicate.Opaque>();
-            One(Call(SqlStdOperatorTable.EQUALS, _rex.makeCast(_types.createTypeWithNullability(Sql(SqlTypeName.VARCHAR), true), any), Str("x"))).Should().BeOfType<SqlPredicate.Opaque>();
+            foreach (var type in new[] { Sql(SqlTypeName.ANY), _types.createTypeWithNullability(Sql(SqlTypeName.ANY), true) })
+            {
+                var any = _rex.makeCall(type, SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.label")));
+                One(Call(SqlStdOperatorTable.EQUALS, any, Num(1))).Should().Be(Eq(Typed(Label, "ANY"), 1m));
+                One(Call(SqlStdOperatorTable.IS_NULL, any)).Should().Be(IsNull(Typed(Label, "ANY")));
+            }
         }
 
         /// <summary>

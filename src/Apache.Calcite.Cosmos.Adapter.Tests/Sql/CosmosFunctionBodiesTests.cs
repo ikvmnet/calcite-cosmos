@@ -112,10 +112,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 foreach (var (_, json) in Kinds)
                 {
                     using var stream = new System.IO.MemoryStream(Encoding.UTF8.GetBytes(json));
-                    using var response = await container.CreateItemStreamAsync(stream, new PartitionKey(Partition), cancellationToken: cts.Token);
-
-                    if (response.StatusCode != System.Net.HttpStatusCode.Conflict)
-                        response.EnsureSuccessStatusCode();
+                    using var response = await container.UpsertItemStreamAsync(stream, new PartitionKey(Partition), cancellationToken: cts.Token);
+                    response.EnsureSuccessStatusCode();
                 }
 
                 _client = client;

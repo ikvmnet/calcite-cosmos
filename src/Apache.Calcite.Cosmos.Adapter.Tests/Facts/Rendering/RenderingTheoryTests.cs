@@ -192,15 +192,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a cast of a raw value compares the text it renders a value as, which the cell decides",
                     "a raw reading's comparison its column does not compile fails the statement",
                     "a raw reading's answer on a key is the union of its columns', and a column's reading's its own",
-                    "a raw column no row measured answers each key as the union of those that were",
                     "a raw reading's comparison with a parameter over a class answers what its column answers beside any class",
                     "a raw column answers a parameter as the column a row says it answers one as",
                     "a raw column's reading reads each class as its column's rows say, and the reading through every column as each",
-                    "a raw column no row measured reads each class as the union of those that were",
                     "a raw column's reading is evaluated as its reading through every column is",
-                    "a raw column no row measured is evaluated as the reading through every column is",
-                    "a raw column no row measured is null over an absent path where the union's reading is",
-                    "a raw column no row measured holds each order the union's reading holds",
                 ],
                 ["roles"] =
                 [
@@ -405,7 +400,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                     "a LIKE over a fold S images proposes each case-insensitive affix its set's rows match alike that says its pattern, over the fold's subject",
                 ],
             });
-            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(220, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, the vocabulary's two that read the element a traversal yields and its three that derive which reading reads each class from the rows naming each reading's evaluator, but for its comparison with a parameter, an atom of the facts graph's alone; the five that read a parameter as a place of its own, the six of the anchored copy and the one that reads REVERSE's comparison in a WHERE with a parameter as Azure answers it (3B)");
+            ProbeTheory.Graph.Rulesets.Sum(r => r.Rules.Count).Should().Be(215, "the raw columns' nine rules moved into the readings vocabulary, its two that give a comparison with a parameter its column's answer, the two that give a raw column's reading its rows, which the rendering graph runs as the facts graph does, the vocabulary's two that read the element a traversal yields and its three that derive which reading reads each class from the rows naming each reading's evaluator, but for its comparison with a parameter, an atom of the facts graph's alone; the five that read a parameter as a place of its own, the six of the anchored copy and the one that reads REVERSE's comparison in a WHERE with a parameter as Azure answers it (3B); less the five that read a raw column no row measured as the measured columns' union, since every column the loader names is read by a row of its own");
         }
 
         /// <summary>
@@ -688,7 +683,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             built.AddRange([.. built
                 .Where(reader => PredicateAtom.IsRaw(reader)
                     || reader.EndsWith(":" + PredicateAtom.RawReader, StringComparison.Ordinal))
-                .SelectMany(reader => PredicateAtom.Columns.Select(column => PredicateAtom.InColumn(reader, column)))]);
+                .SelectMany(reader => PredicateAtom.RawColumns.Select(column => PredicateAtom.InColumn(reader, column)))]);
 
             // A numeric cast of the raw value is held back until a Calcite row measures it, through a column or not.
             var covered = built.Where(reader => reader.StartsWith("cast:", StringComparison.Ordinal) == false || reader.EndsWith(":" + PredicateAtom.TextReader, StringComparison.Ordinal)

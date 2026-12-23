@@ -41,9 +41,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
     /// parse, and <see cref="Raises"/> counts that row as one an order of evaluation decides;</item>
     /// <item>a column typed as <c>typed</c> reads (<see cref="TypedAs.Column"/>) holds what the adapter's reader makes of
     /// the value, which is not what <c>RETURNING</c> asserts (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>);</item>
-    /// <item><c>raw</c> is one of three columns (<see cref="RawAs"/>), whose comparisons and null were measured
-    /// (<c>Calcite.RawStringEqualityIsOrdinal</c>, <c>Calcite.RawNullIsSqlNull</c>), and so was the cast of one to text
-    /// (<c>Calcite.CastOfARawValueToText</c>);</item>
+    /// <item><c>raw</c> is one of four columns (<see cref="RawAs"/>), whose comparisons and null were measured
+    /// (<c>Calcite.RawStringEqualityIsOrdinal</c>, <c>Calcite.RawNullIsSqlNull</c>, and a <c>CHAR</c> column's
+    /// <c>Calcite.ACharColumnComparesTheStringItHolds</c>), and so was the cast of one to text
+    /// (<c>Calcite.CastOfARawValueToText</c>, the <c>CHAR</c> column's row);</item>
     /// <item>the element a traversal yields is read on each row a document joins (<see cref="Joined"/>) as its row measured
     /// it, a <c>VARCHAR ARRAY</c>'s traversed without ordinality as the text of a path holding the same value, and through
     /// no other reading (<c>Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText</c>).</item>
@@ -78,8 +79,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// The column a <c>raw</c> reading reads, which the IR does not say (<c>CosmosPredicateLoader</c> reads all three as
-        /// one): a promoted path's <c>VARIANT</c>, an <c>ANY</c>, or a <c>VARCHAR</c> column read as the value it holds.
+        /// The column a <c>raw</c> reading reads, where the IR does not name it (<c>SqlValue.Raw.Column</c>): a promoted
+        /// path's <c>VARIANT</c>, an <c>ANY</c>, or a <c>VARCHAR</c> or <c>CHAR</c> column read as the value it holds.
         /// </summary>
         public enum RawAs
         {
@@ -89,6 +90,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             Any,
 
             Varchar,
+
+            /// <summary>
+            /// A <c>CHAR</c> column, read as a <c>VARCHAR</c> column beside a literal
+            /// (<c>Calcite.ACharColumnComparesTheStringItHolds</c>): the IR keeps no length, and Calcite compares the
+            /// column as written with every literal the loader reads it beside.
+            /// </summary>
+            Char,
 
         }
 
@@ -126,8 +134,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 // so within the literal's kind's box the raw value compared with the literal decides. Null where it holds null.
                 case SqlPredicate.Compare { Op: PredicateAtom.Equal or PredicateAtom.NotEqual, Right: SqlValue.Box { Value: SqlValue.Literal literal } right } c:
                 {
+                    // RETURNING VARIANT holds what it reads in no box, so it is within none: unequal to every box over a scalar,
+                    // and null over a structure, a null and an absent path.
                     var held = c.Left is SqlValue.Box box ? box.Value : c.Left;
-                    var alike = c.Left is SqlValue.Box ? BoxOf(Apache.Calcite.Cosmos.Facts.Rendering.RenderingFamily.ReaderOf(held)) is { } own && own == BoxOf(right.Type)
+                    var alike = c.Left is SqlValue.Typed { Type: "VARIANT" } ? false
+                        : c.Left is SqlValue.Box ? BoxOf(Apache.Calcite.Cosmos.Facts.Rendering.RenderingFamily.ReaderOf(held)) is { } own && own == BoxOf(right.Type)
                         : BoxOf(literal.Kind) is { } kind && kind == BoxOf(right.Type);
                     if (alike)
                         return Truth(new SqlPredicate.Compare(c.Op, held, literal), document, world, typed, raw);
@@ -159,17 +170,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlPredicate.Compare c:
                 {
                     var (left, right) = (Read(c.Left, document, world, typed), c.Right is SqlValue.Literal or SqlValue.Parameter
-                        ? Operand(c.Left, Read(c.Right, document, world, typed)) : Read(c.Right, document, world, typed));
+                        ? Operand(c.Left, c.Right, Read(c.Right, document, world, typed)) : Read(c.Right, document, world, typed));
                     return Compare(c.Op, right is SqlDatum.Text ? AsText(c.Left, left) : left, left is SqlDatum.Text ? AsText(c.Right, right) : right);
                 }
 
                 case SqlPredicate.In i when IsRaw(i.Value):
                     return Any(i.Points.Select(point => RawCompare(PredicateAtom.Equal, i.Value, new SqlValue.Literal(point), document, world, raw)).ToArray());
 
+                // Calcite gives a list one type: where an element is an approximate literal, a DOUBLE, to which it widens the
+                // reading and every element, as Compare widens a number beside a double. Elsewhere each element is compared as a
+                // literal is beside the reading, an integer's cast beside a fraction unmodelled (TODO.md, An integer reading
+                // compared with a fraction raises once its digits pass what the fraction's scale leaves).
                 case SqlPredicate.In i:
                 {
                     var value = Read(i.Value, document, world, typed);
-                    return Any(i.Points.Select(point => Compare(PredicateAtom.Equal, value, Operand(i.Value, Datum(point)))).ToArray());
+                    var doubles = i.Points.Any(point => Datum(point) is SqlDatum.Double);
+                    return Any(i.Points.Select(point => Compare(PredicateAtom.Equal, value, doubles && Number(Datum(point)) is double d
+                        ? new SqlDatum.Double(d) : Operand(i.Value, new SqlValue.Literal(point), Datum(point)))).ToArray());
                 }
 
                 case SqlPredicate.IsNull n when IsRaw(n.Value):
@@ -240,7 +257,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         };
 
         /// <summary>
-        /// <c>LIKE</c> over text, as Calcite's runtime matches it: UNKNOWN over null. A cast to text of a raw value is read
+        /// <c>LIKE</c> over text, as Calcite's runtime matches it: UNKNOWN over null. A raw value is read as it stands, a
+        /// <c>VARCHAR</c> or a <c>CHAR</c> column's as that column reads it, and any other's as an <c>ANY</c>'s, the only
+        /// raw value <c>LIKE</c> reads uncast (the validator casting a <c>VARIANT</c> to <c>VARCHAR</c> first): a string
+        /// matched, and anything else cast to a string, which raises, but under <c>%</c> alone, which Calcite reads as a
+        /// null test (<c>Calcite.LikeReadsItsPatternsUnits</c>). A cast to text of a raw value is read
         /// through its column, or unnamed as either a <c>VARIANT</c> or an <c>ANY</c> reads it, an <c>ANY</c>'s structure as
         /// Java's map or list renders, between its brackets, a coin where the pattern may match that; and a cast of a
         /// rendering to a character type, whose length the IR does not keep, is a coin where it is not null.
@@ -260,6 +281,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var question = affix + " @ " + Documents.Json(document);
             switch (affix.Value)
             {
+                case SqlValue.Raw r when Own(r, raw) is RawAs.Varchar or RawAs.Char && r.Column is null:
+                    return Of(Read(r with { Column = Own(r, raw) is RawAs.Char ? "CHAR" : "VARCHAR" }, document, world, typed));
+
+                case SqlValue.Raw r when Own(r, raw) is not (RawAs.Varchar or RawAs.Char):
+                    return At(document, r.Path) switch
+                    {
+                        null or J.Null => U,
+                        J.Str s => Of(new SqlDatum.Text(s.Value)),
+                        _ => affix.Pattern.Length > 0 && affix.Pattern.All(c => c == '%') ? T : R,
+                    };
+
                 case SqlValue.Cast { Value: SqlValue.Raw r }:
                     raw = Own(r, raw);
                     var stored = At(document, r.Path);
@@ -344,18 +376,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             });
 
         /// <summary>
-        /// The value a literal is compared as: itself, but beside <c>RETURNING DECIMAL</c>, which Calcite types
+        /// The value a literal or a parameter is compared as: itself, but beside <c>RETURNING DECIMAL</c>, which Calcite types
         /// <c>DECIMAL(19, 0)</c>, cast to that scale — <c>2.5</c> is compared as <c>2</c>, and the value read keeps its
-        /// fraction; and beside a <c>REAL</c>, cast to the float nearest its double.
+        /// fraction; and beside a <c>REAL</c>, an exact literal and a parameter cast to the float nearest its double. An
+        /// approximate literal is a <c>DOUBLE</c>, beside which Calcite widens the <c>REAL</c> to a double instead, so a stored
+        /// 3.4028235677973366E+38, which the column reads as the float Infinity, is unequal to 1.7976931348623157E+308.
         /// </summary>
-        static SqlDatum Operand(SqlValue reading, SqlDatum operand) => (reading, operand) switch
+        static SqlDatum Operand(SqlValue reading, SqlValue operand, SqlDatum value) => (reading, operand, value) switch
         {
-            (SqlValue.Typed { Type: "DECIMAL" }, SqlDatum.Exact e) => new SqlDatum.Exact(decimal.Truncate(e.Value)),
+            (SqlValue.Typed { Type: "DECIMAL" }, _, SqlDatum.Exact e) => new SqlDatum.Exact(decimal.Truncate(e.Value)),
 
-            // A REAL compares floats, what it is compared with cast to REAL (Calcite.ColumnReadsWholeNumbersAsItsType).
-            (SqlValue.Typed { Type: "REAL" }, SqlDatum.Exact e) => new SqlDatum.Double((float)DoubleBound.Of(e.Value)),
-            (SqlValue.Typed { Type: "REAL" }, SqlDatum.Double d) => new SqlDatum.Double((float)d.Value),
-            _ => operand,
+            // A REAL compares floats beside an exact literal cast to REAL (Calcite.ColumnReadsWholeNumbersAsItsType) and
+            // beside a parameter, which is typed as it is (Calcite.AParameterComparesAsItsComparand).
+            (SqlValue.Typed { Type: "REAL" }, _, SqlDatum.Exact e) => new SqlDatum.Double((float)DoubleBound.Of(e.Value)),
+            (SqlValue.Typed { Type: "REAL" }, SqlValue.Parameter, SqlDatum.Double d) => new SqlDatum.Double((float)d.Value),
+            _ => value,
         };
 
         /// <summary>
@@ -389,9 +424,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// The element type and the form whose traversal was measured
-        /// (<c>Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText</c>): it yields each string and null its array holds,
-        /// read as the text of a path holding the same value; and over an array holding anything else, or an object where the
-        /// array is, it raises before anything reads a row.
+        /// (<c>Calcite.AVarcharArrayYieldsItsStringsAndNullsAsTheText</c>), planned as a correlate over an uncollect of the
+        /// element alone, with <c>FILTER_CORRELATE</c> or without: it yields each string and null its array holds, read as
+        /// the text of a path holding the same value; and over an array holding anything else, or an object where the array
+        /// is, it raises before anything reads a row.
         /// </summary>
         static readonly (string Type, string Form) MeasuredElement = ("VARCHAR", "ARRAY");
 
@@ -496,6 +532,35 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         };
 
         /// <summary>
+        /// Returns what <c>JSON_QUERY</c> answers a structure as: the JSON Jackson writes of what it read, compactly, a
+        /// number as <c>JSON_VALUE</c> renders one (<see cref="Rendering"/>), an integer in its digits and any other as Java
+        /// spells a double, and a string with a quote, a backslash and a control character escaped and every other character
+        /// as itself.
+        /// </summary>
+        static string Written(J value) => value switch
+        {
+            J.Null => "null",
+            J.Str s => Quoted(s.Value),
+            J.Obj o => "{" + string.Join(",", o.Properties.Select(kv => Quoted(kv.Key) + ":" + Written(kv.Value))) + "}",
+            J.Arr a => "[" + string.Join(",", a.Elements.Select(Written)) + "]",
+            _ => Rendering(value)!,
+        };
+
+        /// <summary>A string as Jackson writes it: a quote and a backslash escaped, a control character by its short escape or its code, and nothing else.</summary>
+        static string Quoted(string text) => "\"" + string.Concat(text.Select(c => c switch
+        {
+            '"' => "\\\"",
+            '\\' => "\\\\",
+            '\b' => "\\b",
+            '\t' => "\\t",
+            '\n' => "\\n",
+            '\f' => "\\f",
+            '\r' => "\\r",
+            < ' ' => "\\u" + ((int)c).ToString("X4", CultureInfo.InvariantCulture),
+            _ => c.ToString(),
+        })) + "\"";
+
+        /// <summary>
         /// Whether Jackson reads a stored number as an integer: written without a point or an exponent.
         /// </summary>
         static bool IntegerSpelled(J.Num number) => number.Value.ToString(CultureInfo.InvariantCulture).IndexOfAny(new[] { '.', 'E', 'e' }) < 0;
@@ -581,10 +646,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 case SqlValue.Null:
                     return SqlDatum.Null;
 
-                // JSON_QUERY with no clause answers an object or an array as its JSON and null for anything else
-                // (Calcite.JsonQueryAnswersStructureOnly, G8).
+                // JSON_QUERY with no clause answers an object or an array as the JSON Jackson writes of it and null for
+                // anything else (Calcite.JsonQueryAnswersStructureOnly, G8).
                 case SqlValue.Query q:
-                    return At(document, q.Path) is J.Obj or J.Arr ? new SqlDatum.Text(Documents.Json(At(document, q.Path)!)) : SqlDatum.Null;
+                    return At(document, q.Path) is J.Obj or J.Arr ? new SqlDatum.Text(Written(At(document, q.Path)!)) : SqlDatum.Null;
 
                 // A number Calcite wrote cast, as a loading that reads places reads one (G8): to DOUBLE the double nearest it.
                 case SqlValue.Cast { Target: "DOUBLE", PathRead: null } c:
@@ -607,8 +672,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                         : Named(r.Column) is RawAs column && CastText(stored, column) is SqlDatum castText ? castText
                         : world.Unread("cast " + r.Column + " " + Documents.Json(document));
 
-                // A VARCHAR column reads a string as itself, a null as null, and fails over anything else (Calcite.RawNullIsSqlNull).
-                case SqlValue.Raw { Column: "VARCHAR" } r:
+                // A VARCHAR or a CHAR column reads a string as itself, unpadded, a null as null, and fails over anything else
+                // (Calcite.RawNullIsSqlNull, Calcite.ACharColumnComparesTheStringItHolds).
+                case SqlValue.Raw { Column: "VARCHAR" or "CHAR" } r:
                     return At(document, r.Path) switch { null or J.Null => SqlDatum.Null, J.Str s => new SqlDatum.Text(s.Value), _ => SqlDatum.Raise };
 
                 case SqlValue.Parameter p:
@@ -792,7 +858,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         };
 
         /// <summary>
-        /// <c>JSON_VALUE … RETURNING type</c>: the value Jackson read, cast to the type's class, which raises on any other.
+        /// <c>JSON_VALUE … RETURNING type</c>: the value Jackson read, cast to the type's class, which raises on any other;
+        /// <c>VARIANT</c> holds a scalar of any class in no box.
         /// </summary>
         static SqlDatum Returning(J? value, string type)
         {
@@ -822,6 +889,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
                 case "BOOLEAN":
                     return value is J.Bool b ? new SqlDatum.Boolean(b.Value) : SqlDatum.Raise;
+
+                // A scalar held in no box, of whatever kind (Calcite.VariantEqualsOnlyItsOwnBox): never a raise, and null
+                // where the value is a structure, as above.
+                case "VARIANT":
+                    return new SqlDatum.Unboxed();
 
                 default:
                     // SMALLINT, TINYINT, REAL, FLOAT: Jackson never reads a value of their class.
@@ -872,7 +944,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                         _ => SqlDatum.Raise,
                     };
 
-                // The float nearest the number's double, which compares as a float (Operand casts what it is compared with).
+                // The float nearest the number's double (Operand says what it is compared with).
                 case "REAL":
                     return value switch
                     {
@@ -1000,10 +1072,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             "VARIANT" => RawAs.Variant,
             "ANY" => RawAs.Any,
             "VARCHAR" => RawAs.Varchar,
+            "CHAR" => RawAs.Char,
             _ => null,
         };
 
         static JsonDocumentPath PathOf(SqlValue value) => value.PathRead ?? throw new InvalidOperationException(value + " reads no path.");
+
+        /// <summary>
+        /// Whether a raw value's column fails the statement over the value stored, whatever a cast then makes of it: a
+        /// <c>VARCHAR</c> or a <c>CHAR</c> column over anything but a string or a null (<c>Calcite.RawNullIsSqlNull</c>,
+        /// <c>Calcite.ACharColumnComparesTheStringItHolds</c>).
+        /// </summary>
+        static bool ColumnFails(J? stored, RawAs? raw) => raw is RawAs.Varchar or RawAs.Char && stored is not (null or J.Null or J.Str);
 
         /// <summary>
         /// A comparison over a raw reading, whose behaviour is a coin wherever it was not measured.
@@ -1013,9 +1093,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             raw = Own(reading, raw);
             var stored = At(document, PathOf(reading));
 
-            // A CHAR column beside a parameter answers class by class as a VARCHAR column (Calcite.AParameterComparesAsItsComparand):
-            // it fails over anything but a string, null bound or not, and a string, read against a CHAR of the column's length, is a coin.
-            if (reading is SqlValue.Raw { Column: "CHAR" } && operand is SqlValue.Parameter)
+            // A cast reads the value its column read, so it raises where the column does.
+            if (reading is SqlValue.Cast && ColumnFails(stored, raw))
+                return R;
+
+            // A CHAR column beside a parameter answers class by class as a VARCHAR column (Calcite.AParameterComparesAsItsComparand,
+            // Calcite.ACharColumnComparesTheStringItHolds): it fails over anything but a string, null bound or not, and a string,
+            // read against the string bound cut or padded to the column's length, which the IR does not keep, is a coin.
+            if (reading is SqlValue.Raw && raw == RawAs.Char && operand is SqlValue.Parameter)
                 return stored is null or J.Null ? U : stored is J.Str ? world.Choose(T | F | U, reading + " " + op + " " + operand + " @ " + Documents.Json(stored)) : R;
 
             // A number Calcite wrote cast (G8) is the value the cast makes, a cast that raises raising on every row; beside the
@@ -1156,13 +1241,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             if (stored is null or J.Null)
                 return U;
 
-            if (raw == RawAs.Varchar)
+            if (raw is RawAs.Varchar or RawAs.Char)
             {
                 // Beside anything but a string Calcite casts the column, which the loader reads as a cast, not as raw.
                 if (IsString(literal) == false)
-                    throw new InvalidOperationException($"A VARCHAR column is compared with {literal} through a cast: the generator built one the loader never does.");
+                    throw new InvalidOperationException($"A {raw.ToString().ToUpperInvariant()} column is compared with {literal} through a cast: the generator built one the loader never does.");
 
-                // The reader reads a string alone into a VARCHAR column, and fails the statement over anything else.
+                // The reader reads a string alone into a VARCHAR or a CHAR column, and fails the statement over anything else;
+                // a CHAR column's string is compared as a VARCHAR column's is.
                 if (stored is not J.Str)
                     return R;
             }
@@ -1224,14 +1310,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The cast to text of a stored value through one column (<c>Calcite.CastOfARawValueToText</c>): a string is itself
         /// and a null null; a <c>VARIANT</c> casts a number or a boolean to null and raises over a structure, a
-        /// <c>VARCHAR</c> column reads nothing else, and an <c>ANY</c> renders a scalar as Java renders the reader's box, a
-        /// long in its digits. An <c>ANY</c>'s structure, Java's map or list, is <c>null</c>: <see cref="RawText"/>'s coin.
+        /// <c>VARCHAR</c> or a <c>CHAR</c> column reads nothing else, and an <c>ANY</c> renders a scalar as Java renders the
+        /// reader's box, a long in its digits. An <c>ANY</c>'s structure, Java's map or list, is <c>null</c>:
+        /// <see cref="RawText"/>'s coin.
         /// </summary>
         static SqlDatum? CastText(J stored, RawAs raw) => (stored, raw) switch
         {
             (J.Null, _) => SqlDatum.Null,
             (J.Str s, _) => new SqlDatum.Text(s.Value),
-            (_, RawAs.Varchar) or (J.Obj or J.Arr, RawAs.Variant) => SqlDatum.Raise,
+            (_, RawAs.Varchar or RawAs.Char) or (J.Obj or J.Arr, RawAs.Variant) => SqlDatum.Raise,
             (_, RawAs.Variant) => SqlDatum.Null,
             (J.Bool b, _) => new SqlDatum.Text(b.Value ? "true" : "false"),
             (J.Num n, _) when LongSpelled(n) => new SqlDatum.Text(n.Value.ToString(CultureInfo.InvariantCulture)),
@@ -1284,13 +1371,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             return (reading, stored) switch
             {
                 (_, null) => T,
+                (SqlValue.Cast, _) when ColumnFails(stored, raw) => R,
                 (SqlValue.Cast { Target: "VARCHAR" or "CHAR" }, _) when raw is RawAs column => CastText(stored, column) switch { SqlDatum.NullDatum => T, SqlDatum.Raised => R, _ => F },
 
                 // Through no named column, as an ANY renders it, as the comparisons read it.
                 (SqlValue.Cast { Target: "VARCHAR" or "CHAR" }, _) when raw is null && Unnamed(stored) is SqlDatum unnamed => IsNullOf(unnamed),
                 (SqlValue.Raw, J.Null) => T,
                 (SqlValue.Raw, J.Str) => F,
-                (SqlValue.Raw, _) => raw == RawAs.Varchar ? R : F,
+                (SqlValue.Raw, _) => raw is RawAs.Varchar or RawAs.Char ? R : F,
                 (SqlValue.Cast { Target: not ("VARCHAR" or "CHAR") }, J.Num or J.Huge) => F,
                 (SqlValue.Cast { Target: not ("VARCHAR" or "CHAR") }, J.Null or J.Obj or J.Arr) => world.Choose(T | R, question),
                 (SqlValue.Cast { Target: not ("VARCHAR" or "CHAR") }, _) => world.Choose(F | R, question),

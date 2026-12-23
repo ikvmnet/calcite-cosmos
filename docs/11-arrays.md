@@ -13,14 +13,21 @@ FROM "products" AS c
 ```
 
 The column is a SQL array of the element type, and arrives in .NET as an array — `string?[]` for
-`VARCHAR ARRAY`, `int?[]` for `INTEGER ARRAY`. Elements are read as the declared type: a `VARCHAR
-ARRAY` over `[1, 2]` fails with *Expected a JSON string*, rather than handing back numbers. Element
-nullability always follows SQL's rule that array elements are nullable; there is no syntax to say
-otherwise.
+`VARCHAR ARRAY`, `int?[]` for `INTEGER ARRAY`. Element nullability always follows SQL's rule that
+array elements are nullable; there is no syntax to say otherwise.
 
-A document with no array at the path — absent, null or a scalar — gives a null column. So does one
-with an object there, where Calcite fails, as it does under the null test of such a column, its
-`CARDINALITY` and an `UNNEST` of it, each of which answers (Chapter 23).
+The array is held as Calcite's own `JSON_QUERY` holds it, and an element is converted to the element
+type where it is read, as Calcite converts it:
+
+- A `VARCHAR ARRAY` over `[1, 2]` reads `"1"` and `"2"`.
+- An `INTEGER ARRAY` holding a string fails where the string is read, as it fails in Calcite.
+- A `DECIMAL ARRAY` read through a connection fails wherever it holds a number, as Calcite's own does,
+  since Calcite holds the number as an integer or a double.
+- A `VARIANT ARRAY` read through a connection fails wherever it holds anything but nulls, as Calcite's
+  own does, since Calcite holds its elements outside a `VARIANT`.
+
+A document with no array at the path — absent, null, a scalar or an object — gives a null column,
+where over an object Calcite fails instead (Chapter 23).
 
 **Use `JSON_QUERY`, not `JSON_VALUE`, for arrays.** `JSON_VALUE` extracts scalars only; with an array
 `RETURNING` it is null for every document in Calcite, and the adapter answers the same way rather than
@@ -36,9 +43,29 @@ WHERE t."tag" = 'steel'
 → SELECT VALUE { "id": c.id } FROM products c JOIN t0 IN c.tags WHERE (t0 = @p0)
 ```
 
-The traversal and a predicate over the element are both evaluated by the service. A predicate over
-the element is written as a `WHERE` after the `JOIN`, which is exactly traverse-then-filter. When the
-element itself is selected, it is added to the object the statement returns.
+Through the connection the README opens, the traversal and a predicate over the element are both
+evaluated by the service. A predicate over the element is written as a `WHERE` after the `JOIN`, which
+is exactly traverse-then-filter. When the element itself is selected, it is added to the object the
+statement returns.
+
+Where `JSON_QUERY … RETURNING` names the collection, a condition on the element alone that the
+adapter can translate for the target can keep the traversal at the service, on an inner traversal of
+one array or multiset written without `WITH ORDINALITY`. An equality, `<>`, an `IN` list of fewer
+than twenty values, and `OR` and `NOT` of them, a `LIKE` prefix, a null test, and an equality or an
+ordering over an `INTEGER ARRAY` can be sent; an ordering of text, a function of the element such as
+`UPPER` or `CHAR_LENGTH`, a cast, a longer `IN` list and a sub-query cannot, and whether a `LIKE`
+suffix can depends on the service the schema names (`serviceTarget`, Chapter 4). The rest of the
+statement can still leave the traversal in process: a condition on the document that the adapter has
+to check again, one in the traversal's own `ON`, or a join on a key that is not a plain column.
+`EXPLAIN PLAN FOR` shows where it runs (Chapter 20). A condition the adapter cannot send leaves the
+traversal in process, and the array may then be read as a column, as 11.1 reads it. Calcite rewrites
+a plain traversal, also under a `COUNT(*)` or a `WHERE` on the document alone, and the other forms
+Chapter 23 lists beside it, before the adapter plans the statement, into a form the adapter does not
+send: over the container's documents the request reads whole documents, still filtered by the
+conditions on the document Calcite moves beneath the traversal, and the traversal is computed in
+process, as Calcite computes it. In a statement that also holds a sub-query, or an `IN` list of
+twenty values or more, the request may read the array as a column beside the document, as 11.1 reads
+it.
 
 Over an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`, a comparison, arithmetic, a
 function or a cast of the element is written into the request as it stands, and may answer otherwise
@@ -80,13 +107,17 @@ Where the plan evaluates the traversal in process, a condition on the document t
 beside it is evaluated on every document the request returns, those whose array yields no element
 among them, as Calcite's own rule evaluates it, and can fail there (Chapter 23).
 
-Write the array as `JSON_QUERY(… RETURNING … ARRAY)`, which Calcite can evaluate in process too.
-`StringToArray(JSON_QUERY(…))` names the same path and is pushed in a planner you build (Chapter 21),
-and through a connection the statement fails. `StringToArray` over `JSON_VALUE` is not the array at the
-path: `JSON_VALUE` is null over an array, so the call is the service's function, which parses a string
-the path holds (11.4), and an `UNNEST` of it fails, whatever the container declares (Chapter 23). Nor is
-`StringToArray` over a `JSON_QUERY` that returns an array, which is the array itself rather than its
-text: the function is undefined over it, and an `UNNEST` of it fails.
+In a planner you build (Chapter 21), a traversal pushes the same way whichever accessor names the
+array — `JSON_QUERY(… RETURNING … ARRAY)` or `StringToArray(JSON_QUERY(…))` — because the adapter
+reads the path, not the function. Through the connection the README opens, an `UNNEST` of
+`StringToArray` fails: Calcite moves the call where the adapter cannot read the path, and the call has
+no in-process body (Chapter 23). Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that
+gives the right answer where a plan evaluates the traversal in process. `StringToArray` over
+`JSON_VALUE` is not the array at the path: `JSON_VALUE` is null over an array, so the call is the
+service's function, which parses a string the path holds (11.4), and an `UNNEST` of it fails, whatever
+the container declares (Chapter 23). Nor is `StringToArray` over a `JSON_QUERY` that returns an array,
+which is the array itself rather than its text: the function is undefined over it, and an `UNNEST` of
+it fails.
 
 Limits on what can share the statement:
 
@@ -112,9 +143,8 @@ A SQL array subscript, which counts from **one**, over a typed array is computed
 Calcite converts the element to the array's element type, a stored 5 to '5' for a `VARCHAR ARRAY`, which
 need not be what the path holds: nothing of `(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY))[1]`
 is sent, and Calcite takes it over the document or over the array read as a column, whose elements
-are read as 11.1 says. Compare an element at the service through its JSON path. `ARRAY_SLICE`, which
-counts from zero in Calcite as at the service, is computed in process too: where the window does not lie
-within the array, Calcite answers an empty array and the service the part of the window that does.
+are read as 11.1 says. Compare an element at the service through its JSON path. `SUBSTRING`, which
+counts from one, is adjusted for Cosmos's origin of zero.
 
 BigQuery's subscripts, `a[OFFSET(n)]`, `a[ORDINAL(n)]`, `a[SAFE_OFFSET(n)]` and `a[SAFE_ORDINAL(n)]`,
 are computed in process wherever they appear. Each fails the statement where the service's path
@@ -150,7 +180,6 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `CARDINALITY(a)` | `ARRAY_LENGTH(a)` |
 | `x MEMBER OF a` | `ARRAY_CONTAINS(a, x)` |
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT(a, b, …)` |
-| `ARRAY_INTERSECT(a, b)` | `SETINTERSECT(a, b)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
 | `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY`. Over `JSON_VALUE` read as text, only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it. Over a `RETURNING` of another type, wherever that accessor is sent; the function is undefined over a number or a boolean |
 
@@ -161,9 +190,18 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR MULTISET)
 → WHERE (ARRAY_CONTAINS(c.tags, @p0) AND (ARRAY_LENGTH(c.tags) > @p1))
 ```
 
-`CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT`,
-`ARRAY_INTERSECT` and `ARRAY_UNION` push between two paths but not against an **array literal** —
-`ARRAY['x', 'y']` does not render yet, so a comparison with a constant set stays in process.
+`CARDINALITY` of a `MAP` has no Cosmos counterpart and runs in process. `ARRAY_CONCAT` and
+`ARRAY_UNION` push between two paths but not against an **array literal** — `ARRAY['x', 'y']` does
+not render yet, so a comparison with a constant set stays in process. `ARRAY_SLICE` and
+`ARRAY_INTERSECT` run in process: where a slice's window passes the end of the array, Calcite
+answers an empty array and the service the part of the window within it, and over a negative start
+or length Calcite fails; Calcite's intersection keeps the first array's order, the service's the
+shorter array's. So does `<`, `<=`, `>` or `>=` of an array: Calcite compares two arrays element by
+element, and the service holds no such comparison true. So does any comparison of an array cast to
+`VARIANT`: Calcite's box keeps the array's declared type, so `[1]` as an `INTEGER ARRAY` and as a
+`BIGINT ARRAY` are unequal. On the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and every comparison of
+two arrays run in process too: it prints an integer written in [2^63, 2^64) as a double inside the
+arrays they compute, and compares it as one where two arrays are compared.
 
 ## 11.5 An empty array constant
 
@@ -171,6 +209,10 @@ WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR MULTISET)
 once and sent as a parameter, so an expression like
 `COALESCE(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY), JSON_QUERY('[]', '$' RETURNING VARCHAR ARRAY))`
 still pushes.
+
+An array holding no number is sent alike. One holding a number is computed in process, since the
+service hands a number back in a form of its own, `[1.0]` as `[1]`; so are an object, over which
+Calcite fails on every row, and a constant whose text holds a lone surrogate, which cannot be sent.
 
 ---
 

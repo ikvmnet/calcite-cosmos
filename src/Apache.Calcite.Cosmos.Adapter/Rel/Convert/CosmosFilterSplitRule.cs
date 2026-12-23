@@ -370,8 +370,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// <b>Asked of the column's type alone</b>, as <see cref="CosmosProjectResidualRule"/> asks it of the projection it
         /// moves (<c>TODO.md</c>, section 7). Implementation reads a column of every type that can refuse as that type, its
         /// other readings being of text and of the document, which refuse nothing; the walk's reading is not implementation's,
-        /// since it reads a <c>JSON_QUERY</c> returning an <c>INTEGER ARRAY</c> as JSON text where implementation reads the
-        /// array and refuses <c>[1.5]</c>. A projection Calcite implements is its own evaluation, not the service's.
+        /// since it reads a <c>JSON_QUERY</c> returning an array as JSON text where implementation reads the array. A
+        /// projection Calcite implements is its own evaluation, not the service's.
         /// </para>
         /// <para>
         /// <b>Every projection beneath, too.</b> A bare reference stands for a column of the projection's input, which a
@@ -392,8 +392,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// (<c>CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteWhereASplitOverAViewsReadingThatCanRefuseAdmitsAConjunct</c>).
         /// Beneath a filter the filter is stacked on, likewise only where the transpose carries that filter beneath as well,
         /// which it moves first: over a filter on a view too wide for it, the case fold's weakening taken away there was sent
-        /// nowhere, and the view's <c>VARCHAR ARRAY</c> was read for documents that weakening excludes and failed over
-        /// <c>["5",5]</c>.
+        /// nowhere, and the view's <c>INTEGER</c> was read for documents that weakening excludes and failed over 1.5
+        /// (<c>CosmosToClrCursorConverterTests.ShouldAnswerAsCalciteOverAViewsReadingBeneathAFilterTheTransposeWillNotCarry</c>).
         /// </para>
         /// </remarks>
         /// <param name="node">The filter's input.</param>

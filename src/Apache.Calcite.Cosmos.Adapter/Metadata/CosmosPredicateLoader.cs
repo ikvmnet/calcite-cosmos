@@ -545,8 +545,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     // A JSON_QUERY with no clause is its own reading of the path (G8): what it answers
                     // of each class its row's (Calcite.JsonQueryAnswersStructureOnly), an element's as of a path holding it
                     // (Calcite.ReadingsOfAnIndexAreAsOfAPath), and how a test of it is written its template's. A clause answers
-                    // what the path does not hold (Calcite.JsonQueryClausesSubstitute), and is read as a call.
-                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && Document(call) is JsonDocumentPath query:
+                    // what the path does not hold (Calcite.JsonQueryClausesSubstitute), and is read as a call; so is one
+                    // RETURNING an ARRAY, whose row none is, and which raises over an object.
+                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && IsCharacter(call.getType()?.getSqlTypeName()) && Document(call) is JsonDocumentPath query:
                         return new SqlValue.Query(query);
 
                     case RexCall call when Cast(call) is SqlValue cast:
@@ -758,7 +759,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
             /// <summary>
             /// An operand's spelling in a computed place's: a path's, a literal's own, a nested place's, and a box's what it
-            /// holds, the service holding no box; none for the rest. Whether S images a call over a box is its image rules'
+            /// holds, the service holding no box; none for a cast (<see cref="SqlValue.PathSpelled"/>) or the rest. Whether S
+            /// images a call over a box is its image rules'
             /// (G8): those that gather an operand gather none from a box, which reads no path, and the D class's, which reads
             /// no operand, images it as the call over what the box holds, whose spelling it shares.
             /// </summary>
@@ -767,7 +769,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 SqlValue.Call call => call.Spelled,
                 SqlValue.Literal literal => literal.Value,
                 SqlValue.Box box => PlaceSpelling(box.Value),
-                _ when operand.PathRead is JsonDocumentPath path => SqlValue.Spell(path),
+                _ when operand.PathSpelled is JsonDocumentPath path => SqlValue.Spell(path),
                 _ => null,
             };
 
@@ -810,7 +812,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     return null;
 
                 // The field's declared type is the column Calcite reads it through, named (rawtyped), as read: what each
-                // column reads is its rows', a CHAR's the union's until a row measures its padding (PredicateAtom.UnionColumns).
+                // column reads is its rows', a CHAR's its own (Calcite.ACharColumnComparesTheStringItHolds).
                 if (CosmosRexShapes.IsDocumentValueType(type) || IsCharacter(type))
                     return new SqlValue.Raw(path) { Column = type?.getName() };
 
@@ -819,16 +821,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
             /// <summary>
             /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, the adapter's raw accessor is the raw
-            /// value, a statement's <c>RETURNING ANY</c> is read as nothing, and under any other <c>RETURNING</c> it is that
-            /// reading of the path, <c>RETURNING DECIMAL</c> among them, whose parse of the rendering is the reading's own
-            /// (<c>Calcite.ReturningDecimalParsesTheRendering</c>), though the translator addresses no path through it
-            /// (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
+            /// value, and under any other <c>RETURNING</c> it is that reading of the path, <c>RETURNING DECIMAL</c> among them,
+            /// whose parse of the rendering is the reading's own (<c>Calcite.ReturningDecimalParsesTheRendering</c>), though
+            /// the translator addresses no path through it (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
             /// </summary>
             /// <remarks>
             /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> like the rest, not the raw value: it holds what it reads in no box,
             /// so it equals no value cast to <c>VARIANT</c>, where a <c>VARIANT</c> column holding the same equals its own
-            /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). Read as the raw value, <c>= 'bikes'</c> over it was sent exactly
-            /// and kept the documents Calcite drops.
+            /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). So is <c>RETURNING ANY</c> written in a statement
+            /// (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>): null over an object or an array, where the raw value
+            /// holds one (<c>CalciteLikeMeasurementTests</c>), and read by no row; no path is read through it either. The
+            /// adapter's raw accessor (<see cref="CosmosOperators.RawAccessor"/>), which no statement can write, is the raw
+            /// value.
             /// </remarks>
             SqlValue? Accessor(RexCall call)
             {
@@ -844,11 +848,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 if (IsCharacter(type))
                     return new SqlValue.Text(path);
 
-                // The adapter's raw accessor is the value at the path; a statement's RETURNING ANY, Calcite's operator
-                // typed alike, is a scalar the path holds as Calcite reads it, which no row reads
-                // (CosmosRexShapes.IsAnyReturningJsonValue).
-                if (type == SqlTypeName.ANY)
-                    return CosmosRexShapes.IsRawAccessor(call) ? new SqlValue.Raw(path) : null;
+                // The adapter's raw accessor is the value at the path; a statement's RETURNING ANY, Calcite's operator typed
+                // alike, is the reading it is (CosmosRexShapes.IsAnyReturningJsonValue).
+                if (type == SqlTypeName.ANY && CosmosRexShapes.IsRawAccessor(call))
+                    return new SqlValue.Raw(path);
 
                 return Returning(type) is string returned ? new SqlValue.Typed(path, returned) : null;
             }
@@ -965,8 +968,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 _ => null,
             };
 
-            /// <summary>The type a <c>RETURNING</c> is read as: a scalar's, and <c>VARIANT</c>'s, which holds no box.</summary>
-            static string? Returning(SqlTypeName? type) => type == SqlTypeName.VARIANT ? type.getName() : Scalar(type);
+            /// <summary>The type a <c>RETURNING</c> is read as: a scalar's, and <c>VARIANT</c>'s and <c>ANY</c>'s, which hold no one type.</summary>
+            static string? Returning(SqlTypeName? type) => type == SqlTypeName.VARIANT || type == SqlTypeName.ANY ? type.getName() : Scalar(type);
 
             /// <summary>
             /// Numbers what is not read by the node itself, beside this reader, so that one predicate is one term and two are

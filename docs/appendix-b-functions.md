@@ -11,7 +11,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 
 | SQL | Cosmos SQL | notes |
 | --- | --- | --- |
-| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null |
+| `=` `<>` `<` `<=` `>` `>=` | `=` `!=` `<` `<=` `>` `>=` | over `JSON_VALUE`, see Chapter 8; selected, grouped by or compared with something, in process where it can be null; `<` `<=` `>` `>=` of an array, in process; of an array cast to `VARIANT`, in process; between two arrays, in process on the emulator |
 | `AND` `OR` `NOT` | `AND` `OR` `NOT` | with null guards |
 | `+` `-` `*` `%`, unary `-` | the same | not with a decimal fraction (`price * 1.1`), which Calcite computes exactly and Cosmos in doubles; integer overflow is computed rather than wrapped (Chapter 8); `%`, or `MOD`, compared in a filter is computed in process (Chapter 8.8), but sent in a condition the adapter's older writer keeps whole, which a function such as `FLOOR`, a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand makes one (Chapter 23) |
 | `/` | `/` | a `DOUBLE` quotient only; an integer or `DECIMAL` division stays in process |
@@ -30,7 +30,7 @@ them with the connection's `Fun` setting (Chapter 6), e.g. `Fun = "all"`.
 | `arr[OFFSET(n)]`, `arr[ORDINAL(n)]`, `arr[SAFE_OFFSET(n)]`, `arr[SAFE_ORDINAL(n)]` *library* | — | in process: each fails where the path reads nothing: over a value that is not an array, `OFFSET` and `ORDINAL` past either end, and `SAFE_OFFSET` at its length and one past it (Chapter 11.3) |
 | `x MEMBER OF arr` | `ARRAY_CONTAINS(arr, x)` | |
 | `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, `IS NOT FALSE` | `c.x = true`, … | over a boolean cast where the schema declares a boolean, and over a comparison where the plan proves a form of it; in process otherwise. Selected, `IS TRUE` is sent as `IS_DEFINED(x) AND x = true`, false where `x` is missing |
-| `IS DISTINCT FROM` | via `? :` | where the plan proves a form of it; `IS NOT DISTINCT FROM` in process |
+| `IS DISTINCT FROM` | via `? :` | Calcite rewrites it and `IS NOT DISTINCT FROM` before the plan is made: against a value into `=` or a truth test of `=`, sent where the plan proves a form of it; against a parameter into a condition holding the parameter's null test, the part holding it written whole by the older writer, or in process where that writer refuses a part of it (Chapter 8.4) |
 | `SIMILAR TO`, `REGEXP_LIKE` | — | in process; use `REGEXMATCH` for Cosmos regular expressions |
 
 ## B.2 String functions
@@ -113,9 +113,10 @@ These are the service's own, with nothing of Calcite's to agree with, and are wr
 | SQL | Cosmos | notes |
 | --- | --- | --- |
 | `CARDINALITY(arr)` | `ARRAY_LENGTH` | not over a `MAP` |
-| `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT` | not against an array literal |
-| `ARRAY_INTERSECT(a, b)` | `SETINTERSECT` | not against an array literal |
-| `ARRAY_UNION(a, b)` | `SETUNION` | not against an array literal |
+| `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT` | not against an array literal; in process on the emulator |
+| `ARRAY_INTERSECT(a, b)` | — | in process (Chapter 11.4) |
+| `ARRAY_UNION(a, b)` | `SETUNION` | not against an array literal; in process on the emulator |
+| `ARRAY_SLICE(a, start, n)` | — | in process (Chapter 11.4) |
 | `UNNEST(arr)` | `JOIN t IN arr` | Chapter 11 |
 
 ## B.5 Type tests (Cosmos functions)

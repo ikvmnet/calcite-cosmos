@@ -242,7 +242,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
             ClassType = Calcite.ClassType;
             RawColumn = Calcite.RawColumn;
             RawUnion = Calcite.RawUnion;
-            UnionColumn = Calcite.UnionColumn;
             // Which raw column refines the text over every class the text reads, and so reads as it over a function's rows (G5).
             ReadsClasses = Graph.DefineFunction<string, ValueSet<CosmosValueClass>>("readsclasses", ValueLattice.Union<CosmosValueClass>());
             RefinesText = Graph.DefineFunction<string, ValueSet<CosmosValueClass>>("refinestext", ValueLattice.Union<CosmosValueClass>());
@@ -578,9 +577,6 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         /// <summary>The raw columns' answers, joined key by key from every column's: what a raw reading's cells read, the vocabulary's.</summary>
         public Function<RawTruths> RawUnion { get; }
-
-        /// <summary>A column a raw value is read through that no row measured, read as the measured columns' union (<see cref="PredicateAtom.UnionColumns"/>).</summary>
-        public Relation<string> UnionColumn { get; }
 
         /// <summary>The classes a reading's rows say it reads: what refining it is over (G5).</summary>
         public Function<string, ValueSet<CosmosValueClass>> ReadsClasses { get; }
@@ -2717,31 +2713,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
 
         // What each reading reads each class as, from its rows (G7, DESIGN.md "Calcite's readings as rows"): the readings
         // vocabulary's rules, which the facts graph runs too, the raw columns' answers and their union and a raw column's
-        // reading's rows through its column and through every column among them; and, S's alone, a column no row measured
-        // null over an absent path where the union's reading is, and its order what the union's holds.
-        void DefineReadings(Ruleset reads)
-        {
-            Calcite.Define(reads);
-
-            reads.DefineRule("a raw column no row measured is null over an absent path where the union's reading is", r =>
-            {
-                var (rd, c, a, u) = r.Vars<string, string, string, string>("rd", "c", "a", "u");
-                var k = r.Var<CosmosValueClass>("k");
-                r.When(a.Is(RawReads.Of(rd, c, k)), UnionColumn.Of(u), StrictReader.Of(rd));
-                r.Then(StrictReader.Of(Compute.Of(rd, u, PredicateAtom.InColumn)));
-            });
-
-            // An order is an analysis, read beside the terms, so the rule reads the orders and the columns alone, and which
-            // reading reads every column is what its name says of its shape (reads-every-column).
-            reads.DefineRule("a raw column no row measured holds each order the union's reading holds", r =>
-            {
-                var (rd, u) = r.Vars<string, string>("rd", "u");
-                var o = r.Var<ValueSet<string>>("o");
-                r.When(o.Is(ReaderOrder.Of(rd)), UnionColumn.Of(u));
-                r.Where(RenderingPrimitives.ReadsEveryColumn.Of(rd));
-                r.Then(ReaderOrder.Of(Compute.Of(rd, u, PredicateAtom.InColumn)).Is(o));
-            });
-        }
+        // reading's rows through its column and through every column among them.
+        void DefineReadings(Ruleset reads) => Calcite.Define(reads);
 
         // Two readings compared (DESIGN.md, "A comparison of two readings"): an atom of their pair where both are of one
         // kind, which Calcite compares as written, with what each reading's order holds; whose import beneath a stratum is

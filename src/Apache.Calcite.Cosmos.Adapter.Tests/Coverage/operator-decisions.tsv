@@ -2676,7 +2676,7 @@ ARRAY_EXCEPT	0		a connection's planning				ARRAY_EXCEPT($, ARRAY#ARRAY_VALUE_CON
 ARRAY_INSERT	3	ARRAY_INSERT($9, $3, CAST($0):VARCHAR)	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY_INSERT'.	computed in Calcite
 ARRAY_INSERT	0		a connection's conversion				ARRAY_INSERT($, $, CAST($))
 ARRAY_INSERT	0		a connection's planning				ARRAY_INSERT($, $, $); CAST($)
-ARRAY_INTERSECT	2	ARRAY_INTERSECT($9, ARRAY('x'))	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY'.	computed in Calcite
+ARRAY_INTERSECT	2	ARRAY_INTERSECT($9, ARRAY('x'))	IS NULL	opaque	not owned	refused: Unsupported function 'ARRAY_INTERSECT'.	computed in Calcite
 ARRAY_INTERSECT	0		a connection's conversion				ARRAY_INTERSECT($, ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))
 ARRAY_INTERSECT	0		a connection's planning				ARRAY_INTERSECT($, ARRAY#ARRAY_VALUE_CONSTRUCTOR(lit))
 ARRAY_JOIN	3	ARRAY_JOIN($9, $0, 'x')	comparand, a literal	opaque	not owned	refused: Unsupported function 'ARRAY_JOIN'.	computed in Calcite
