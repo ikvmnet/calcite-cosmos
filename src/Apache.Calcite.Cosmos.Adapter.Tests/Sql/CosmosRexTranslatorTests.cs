@@ -986,17 +986,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <para>
         /// Calcite's box keeps the collection's declared type, which the service does not see: <c>[1]</c> boxed as an
         /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite and equal at the service, and a box
-        /// written as the array beneath it is read back with no declared type. Nor is the box null exactly where the
+        /// written as the array beneath it is read back with no declared type. Nor is whether the box is null whether the
         /// collection is: Calcite fails every statement that boxes a collection whose type holds <c>ANY</c>, and a nested
-        /// collection's box raises where a stored element is no collection. So a cast of an array, a multiset or a map to
+        /// collection's box raises over a stored element that is neither null nor a collection. So a cast of an array, a multiset or a map to
         /// <c>VARIANT</c> is written under no target, and whatever holds the box is not sent either: the box alone in a
         /// value, boxed again, in a <c>COALESCE</c> or in a <c>CASE</c>, a null test of it, and every comparison of one, as a
         /// condition and in a value. A box of a number is still written as the number, and a null test of an array or a
-        /// multiset with no box is still sent beneath its guard.
+        /// multiset with no box is still sent, as its <c>IS_ARRAY</c> guard.
         /// </para>
         /// <para>
         /// The comparisons: two boxes, by <c>&lt;&gt;</c>, by <c>=</c>, and by the <c>NOT IN</c> and the <c>IN</c> Calcite plans
-        /// as two of them; the array's box on one side alone, on the right and on the left, beside the box of a plain
+        /// as two of them; the collection's box on one side alone, on the right and on the left, beside the box of a plain
         /// <c>JSON_QUERY</c> or of a number; each with the boxes boxed again as <c>VARIANT NOT NULL</c>, as Calcite writes a
         /// <c>COALESCE</c> of a box; two <c>COALESCE</c>s of boxes compared whole, as Calcite leaves them in a value, and one
         /// beside a number's box; the box of a <c>CASE</c> whose arm holds a box, as Calcite writes a <c>COALESCE</c> over a
