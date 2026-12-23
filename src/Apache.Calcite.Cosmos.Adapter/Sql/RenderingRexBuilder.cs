@@ -171,7 +171,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // (h15), or where neither, over the field, which the filter beneath reads back as the raw column's ordering.
             RexNode? StringComparison(SqlOperator comparison, RexNode raw, Accessor accessor, string literal)
             {
-                var text = rexBuilder.makeLiteral(JsonValues.StringOf(literal));
+                var text = Text(rexBuilder, JsonValues.StringOf(literal));
                 if (raw.getType()?.getSqlTypeName() != org.apache.calcite.sql.type.SqlTypeName.VARIANT)
                     return rexBuilder.makeCall(comparison, raw, text);
 
@@ -260,6 +260,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             CosmosServiceTest.IsArray => CosmosOperators.IsArray,
             _ => null,
         };
+
+        /// <summary>
+        /// A character literal of the text: in the type factory's default character set where that set encodes it, as
+        /// <c>RexBuilder.makeLiteral</c> writes one, and otherwise in UTF-16, as Calcite's parser writes a Unicode literal.
+        /// A path or a string written back holds what the statement's own literal held, a member named <c>名</c> among
+        /// them, which the default set, ISO-8859-1, cannot hold.
+        /// </summary>
+        internal static RexLiteral Text(RexBuilder rexBuilder, string text) =>
+            rexBuilder.getTypeFactory().getDefaultCharset().newEncoder().canEncode(text) ? rexBuilder.makeLiteral(text)
+                : rexBuilder.makeCharLiteral(new org.apache.calcite.util.NlsString(text, org.apache.calcite.util.ConversionUtil.NATIVE_UTF16_CHARSET_NAME, SqlCollation.IMPLICIT));
 
         /// <summary>
         /// Names the raw value at the path a rendering reads, so that a comparison written over it is

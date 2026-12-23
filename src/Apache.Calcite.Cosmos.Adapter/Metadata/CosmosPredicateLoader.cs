@@ -650,7 +650,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                     var operands = new java.util.ArrayList();
                     operands.add(document);
-                    operands.add(rexBuilder.makeLiteral(text));
+                    operands.add(RenderingRexBuilder.Text(rexBuilder, text));
                     return rexBuilder.makeCall(rexBuilder.getTypeFactory().createSqlType(SqlTypeName.ANY), CosmosOperators.RawAccessor, operands);
                 }
 

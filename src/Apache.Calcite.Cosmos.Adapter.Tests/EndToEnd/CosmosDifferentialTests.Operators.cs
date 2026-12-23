@@ -41,15 +41,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>
         /// Names one letter's case apart; texts that hold a JSON array, an object, a string and no JSON; the greatest and the
         /// least <c>INTEGER</c>; a divisor of zero; booleans true, false and absent, and one null; arrays of one to three; a
-        /// value of each kind and none; and arrays of strings, some of them JSON.
+        /// value of each kind and none; arrays of strings, some of them JSON; and a number and a text at a member named
+        /// <c>名</c>, under <c>k</c> and <c>t</c>.
         /// </summary>
         static readonly string[] OperatorsDocuments =
         [
-            """{ "id": "o1", "category": "a", "name": "Apple", "text": "[\"x\",\"y\"]", "n": 2147483647, "m": 3, "g": "p", "b": true, "w": true, "tags": ["a", "b", "c"], "v": "text", "lines": ["{\"a\":1}", "x", "[5]"] }""",
-            """{ "id": "o2", "category": "a", "name": "apple", "text": "[]", "n": 7, "m": 2, "g": "p", "w": null, "tags": ["b", "a"], "v": 12.5, "lines": ["{\"a\":\"y\"}"] }""",
-            """{ "id": "o3", "category": "a", "name": "APRICOT", "text": "{\"x\":1}", "n": -7, "m": 1, "g": "q", "b": false, "w": false, "tags": ["a"], "v": { "a": 7 }, "lines": [] }""",
+            """{ "id": "o1", "category": "a", "name": "Apple", "text": "[\"x\",\"y\"]", "n": 2147483647, "m": 3, "g": "p", "b": true, "w": true, "tags": ["a", "b", "c"], "v": "text", "lines": ["{\"a\":1}", "x", "[5]"], "k": { "\u540d": 7 }, "t": { "\u540d": "ab" } }""",
+            """{ "id": "o2", "category": "a", "name": "apple", "text": "[]", "n": 7, "m": 2, "g": "p", "w": null, "tags": ["b", "a"], "v": 12.5, "lines": ["{\"a\":\"y\"}"], "k": { "\u540d": 4 }, "t": { "\u540d": "Zz" } }""",
+            """{ "id": "o3", "category": "a", "name": "APRICOT", "text": "{\"x\":1}", "n": -7, "m": 1, "g": "q", "b": false, "w": false, "tags": ["a"], "v": { "a": 7 }, "lines": [], "k": { "\u540d": -3 }, "t": { "\u540d": "b" } }""",
             """{ "id": "o4", "category": "b", "name": "banana", "text": "\"x\"", "n": 8, "m": 4, "g": "q", "b": true, "w": true, "tags": ["c", "c"], "v": [1], "lines": null }""",
-            """{ "id": "o5", "category": "b", "name": "grape", "text": "no array", "n": -2147483648, "m": 0, "g": "r", "tags": ["b"] }""",
+            """{ "id": "o5", "category": "b", "name": "grape", "text": "no array", "n": -2147483648, "m": 0, "g": "r", "tags": ["b"], "k": { "\u540d": 0 }, "t": { "\u540d": "" } }""",
         ];
 
         static readonly Lazy<Task<IReadOnlyList<(CosmosContainerMetadata Metadata, Container Container)>>> OperatorsContainers = new(() => SeededOnce(async (database, token) =>
@@ -329,6 +330,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Tested, null, null, $"SELECT c.\"id\", \"IS_OBJECT\"(JSON_QUERY(c.\"DOC\", '$.v')) AS v{From}");
             yield return new(Tested, null, null, $"SELECT c.\"id\", INITCAP(JSON_VALUE(c.\"DOC\", '$.name')) || CAST(\"IS_DEFINED\"(JSON_QUERY(c.\"DOC\", '$.v')) AS VARCHAR) AS v{From}");
             yield return new(Tested, null, null, $"SELECT JSON_VALUE(c.\"DOC\", '$.g') AS g{From} WHERE INITCAP(JSON_VALUE(c.\"DOC\", '$.name')) = 'Grape' OR \"IS_NUMBER\"(JSON_VALUE(c.\"DOC\", '$.v'))");
+
+            const string Named = "a member named with a character ISO-8859-1 cannot hold is read at its path";
+            foreach (var at in new[] { ".\\540D", "[''\\540D'']" })
+            {
+                var number = $"JSON_VALUE(c.\"DOC\", U&'$.k{at}' RETURNING INTEGER)";
+                var text = $"JSON_VALUE(c.\"DOC\", U&'$.t{at}')";
+                yield return new(Named, null, null, $"SELECT c.\"id\"{From} WHERE MOD({number}, 2) = 1");
+                yield return new(Named, null, "LENIENT", $"SELECT c.\"id\"{From} WHERE {number} % 2 = 1");
+                yield return new(Named, null, null, $"SELECT c.\"id\"{From} WHERE {number} + 1 = 8");
+                yield return new(Named, null, null, $"SELECT c.\"id\"{From} WHERE UPPER({text}) = 'AB'");
+                yield return new(Named, null, null, $"SELECT c.\"id\"{From} WHERE {text} < 'b'");
+            }
         }
 
         /// <summary>
@@ -428,8 +441,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// twice, whole and a page at a time, an accessor over the text of a query or an array's element, a text in a box and a
         /// number in one, compared as well, in a <c>COALESCE</c>'s arm among them, a rendering compared there, a
         /// <c>RETURNING ANY</c> selected, cast, grouped, tested, compared and subscripted, a <c>JSON_QUERY</c> typed <c>ANY</c>
-        /// or <c>VARIANT</c> cast to text and to a boolean and compared, at the id and the partition key too, a decimal at its scale, and a type
-        /// test, and an accessor and <c>UPPER</c> over an element of a <c>VARIANT</c> array.
+        /// or <c>VARIANT</c> cast to text and to a boolean and compared, at the id and the partition key too, a decimal at its scale, a type
+        /// test, a member named <c>名</c> through a remainder, a sum, <c>UPPER</c> and an ordering, and an accessor and <c>UPPER</c>
+        /// over an element of a <c>VARIANT</c> array.
         /// </summary>
         [Fact]
         public async Task AReadingThroughAConnectionAnswersAsCalcites() => await EachAnswersAsCalcite(Operators, OperatorsDocuments, ReadingStatements());
