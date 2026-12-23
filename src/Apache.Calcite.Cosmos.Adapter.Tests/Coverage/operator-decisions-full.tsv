@@ -4709,58 +4709,46 @@ APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, distinct				C
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, distinct				COUNT($, $, $, $, $, $, $, $, $, $); JSON_VALUE($, lit)	4
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, distinct				COUNT($, $, $, $, $, $, $, $, $, $); StringToNumber($)	1
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, distinct				no call	20
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($)	10
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $)	10
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($)	2
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $)	2
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				CAST($); COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, ordered					240
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, grouped, within distinct					240
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped				CAST($); COUNT($)	6
@@ -4823,58 +4811,46 @@ APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, distinct			
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, distinct				COUNT($, $, $, $, $, $, $, $, $); StringToNumber($)	1
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, distinct				COUNT($, $, $, $, $, $, $, $, $, $)	17
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, distinct				COUNT($, $, $, $, $, $, $, $, $, $); StringToNumber($)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($)	10
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $)	10
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, $, lit); COUNT($, $, $, $, $, $, $, $, $, $)	12
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, CAST($), lit); COUNT($, $, $, $, $, $, $, $, $, $)	6
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, JSON_VALUE($, lit), lit); COUNT($, $, $, $, $, $, $, $, $, $)	4
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CASE($, StringToNumber($), lit); COUNT($, $, $, $, $, $, $, $, $, $)	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($)	2
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $)	2
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
-APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $); OR(AND(IS TRUE($), $), AND(lit, IS NOT TRUE($)))	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				CAST($); COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	6
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($)	13
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($); JSON_VALUE($, lit)	4
+APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, filtered				COUNT($, $, $, $, $, $, $, $, $, $) filtered; IS TRUE($); StringToNumber($)	1
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, ordered					240
 APPROX_COUNT_DISTINCT	a connection's planning, aggregate, ungrouped, within distinct					240
 APPROX_COUNT_DISTINCT	aggregate, grouped, a call no connection delivers				computed in Calcite: an aggregate the rule does not read	20
@@ -19346,7 +19322,7 @@ IFNULL	a connection's planning				CASE(IS NOT NULL(CAST(?)), CAST(?), lit)	4
 IFNULL	a connection's planning				CASE(IS NOT NULL(StringToNumber($)), StringToNumber($), lit)	2
 IFNULL	a connection's planning				CAST($)	6
 IFNULL	a connection's planning				OR($, AND($, IS NULL($)))	1
-IFNULL	a connection's planning				OR(CAST($), IS NULL($))	1
+IFNULL	a connection's planning				OR($, IS NULL($))	1
 IFNULL	a connection's planning				StringToNumber($)	1
 IFNULL	a connection's planning				no call	44
 IFNULL	beneath an OR	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	74
@@ -28431,7 +28407,7 @@ NVL	a connection's planning				CASE(IS NOT NULL(CAST(?)), CAST(?), lit)	4
 NVL	a connection's planning				CASE(IS NOT NULL(StringToNumber($)), StringToNumber($), lit)	2
 NVL	a connection's planning				CAST($)	6
 NVL	a connection's planning				OR($, AND($, IS NULL($)))	1
-NVL	a connection's planning				OR(CAST($), IS NULL($))	1
+NVL	a connection's planning				OR($, IS NULL($))	1
 NVL	a connection's planning				StringToNumber($)	1
 NVL	a connection's planning				no call	44
 NVL	beneath an OR	opaque	not owned	refused: A cast of anything but a literal has no Cosmos equivalent.	computed in Calcite	74
