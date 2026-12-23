@@ -8970,15 +8970,16 @@ chose, each node reading the fault switch's `volatile bool`, and a junction its 
 
 **What it writes.** `Sql/RenderingRexBuilder.Build` writes the weakening S read for a residual conjunct as the Rex the
 split rule pushes beneath it (g16): writing code, which decides nothing about a document. It writes over the conjunct's
-own accessors, which the loader reads (`CosmosPredicateLoader.Loading.AccessorsOf`): for each path, its raw value — a raw
-reading itself, a rendering, or a typed `JSON_VALUE` or a `JSON_QUERY` written as the raw accessor by `RawValue`, moved
-here from the split rule, whose J calls it here until g18 — and an accessor typed as a number or a boolean. A comparison
-with a string is written over the raw value; with a number or a boolean over the typed accessor, as it stands; a type
-test as its `CosmosOperators` call over the raw value; an `IN` as its points' equalities, the membership the loader reads
-back; a constant, `NOT`, `AND` and `OR` as Calcite's, in the form's order. A view's column that is no rendering has no
-raw value to re-type: the translator writes a cast to `ANY` only over a rendering, and re-typing every accessor left 81
-of the pull request's weakenings under the three sets unwritten (`IS_DEFINED(CAST($1):ANY)` over a raw string column). So
-the builder is handed a path's raw value and its typed accessor apart, not one node a path as the spec drew it.
+own accessors, which the loader reads (`CosmosPredicateLoader.Loading.AccessorsOf`): for each path, its raw value — a
+raw reading itself, a rendering, or a typed `JSON_VALUE` or a `JSON_QUERY` written as the raw accessor by `RawValue`,
+moved here from the split rule, whose J calls it here until g18 — and an accessor typed as a number or a boolean. A
+comparison with a string is written over the raw value; with a number or a boolean over the typed accessor, as it
+stands; a type test as its `CosmosOperators` call over the raw value; an `IN` as its points' equalities, the membership
+the loader reads back; a constant, `NOT`, `AND` and `OR` as Calcite's, in the form's order. A view's column that is no
+rendering has no raw value to re-type: the translator writes a cast to `ANY` only over a rendering, and re-typing every
+accessor left 81 of the pull request's weakenings under the three sets unwritten (`IS_DEFINED(CAST($1):ANY)` over a raw
+string column). So the builder is handed a path's raw value and its typed accessor apart, not one node a path as the
+spec drew it.
 
 **The reader is S's, not the builder's.** S admits a comparison into `implied` over the reader of the atom it was proven
 from (`rex-writable` judges `Writes(form, reader)`), and the form keeps no reader. Where a conjunct reads one path
@@ -10893,12 +10894,11 @@ alike, and S's emulator `LIKE` and the Rex builder's type test are settled besid
   `JSON_VALUE(DOC, path)` (`RenderingRexBuilder.Accessor.Retyped`), which the body takes apart and whose row is the
   raw value's own, and a test is written over that where the conjunct reads the path through a field, an item or a
   cast alone; where the input holds no document column, a weakening holding a test of the path is not pushed (since
-  review 3 written over the field and declined beneath). The grammar's `Raising` named a call's place alone, and went
-  at review
-  3. The 127 names went from `OwnerDecisions`, none answering a push since the switch, and every digest line h15 listed
-  as declined for that reason, or for a weakening's test of a declared field, sends the test again (below). Line 13's 17
-  tests of `label` above a projection, whose input holds no document column (differential 41, 42, 44, 45 and 62), are
-  not pushed there, and each statement sends its test beneath the projection, as at h15.
+  review 3 written over the field and declined beneath). The grammar's `Raising` named a call's place alone, and went at
+  review 3. The 127 names went from `OwnerDecisions`, none answering a push since the switch, and every digest line h15
+  listed as declined for that reason, or for a weakening's test of a declared field, sends the test again (below). Line
+  13's 17 tests of `label` above a projection, whose input holds no document column (differential 41, 42, 44, 45 and
+  62), are not pushed there, and each statement sends its test beneath the projection, as at h15.
 - **The fold and the regroup lift no vacuous agreement.** *A junction holding its connective's unit agrees as Kleene's
   logic folds it* and *a junction holding its own connective or a part twice agrees as its connective's laws regroup
   it* read `lifted` since h15's first commit, the exact agreements the lift lifts asking `vacuous` false and those the
@@ -13205,6 +13205,8 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   or an array's element, one in a condition over a `VARIANT` array's element, held to the failure it raises, a text and a
   number in a `VARIANT` box, a `RETURNING ANY` and a `JSON_QUERY` typed `ANY` or `VARIANT` wherever it is read, a
   `COALESCE`'s arm over a rendering, a decimal at its scale and a type test computed in process.
+  `EveryAccessorOfAStatementAnswersAsCalcites` asks it of every SQL/JSON accessor a statement writes, under each
+  `RETURNING`, form, cast and position, over a container of every class and one container a class.
 
 ---
 
