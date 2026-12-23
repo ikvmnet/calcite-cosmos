@@ -865,12 +865,12 @@ has to bridge.
   elements*), and computes it in process otherwise; the box's comparisons and its null test are computed in process
   wherever they stand, where they fail as Calcite does.
 - **An item of a `JSON_QUERY` typed `ANY` reads the member's path, where Calcite fails over a member of another kind** —
-  *small, an answer where Calcite fails; on `main`, and the next pull request builds the fix.* Calcite's item by name
-  fails over a member that is a scalar or an array (`NoSuchFieldException`, `IndexOutOfRangeException`), and by index
-  over one that is a scalar (*Field name cannot be null*). The adapter resolves an item over a `JSON_QUERY` typed `ANY`,
-  and an item of one, to the member's path: `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n']['x'] IS NOT NULL` sends
-  `(IS_DEFINED(c.o.n.x) AND NOT IS_NULL(c.o.n.x))`, a comparison of it sends the member's presence or the member, and so
-  does one through an inner `DISTINCT` or grouping. Measured on the emulator at build 478 under both targets, 182
+  *small, an answer where Calcite fails; on `main`, and the fix is a reading of the item's raise.* Calcite's item by
+  name fails over a member that is a scalar or an array (`NoSuchFieldException`, `IndexOutOfRangeException`), and by
+  index over one that is a scalar (*Field name cannot be null*). The adapter resolves an item over a `JSON_QUERY` typed
+  `ANY`, and an item of one, to the member's path: `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n']['x'] IS NOT NULL`
+  sends `(IS_DEFINED(c.o.n.x) AND NOT IS_NULL(c.o.n.x))`, a comparison of it sends the member's presence or the member,
+  and so does one through an inner `DISTINCT` or grouping. Measured on the emulator at build 478 under both targets, 182
   statements: over documents of every kind, 47 answer where Calcite fails over some of them, which refines the failure,
   and none answers otherwise where Calcite answers; over a container whose declaration makes `o.n` a string and `v` an
   array, 47 of 91 answer where Calcite fails over every document, where they must fail as Calcite does. The fix reads
@@ -900,7 +900,7 @@ has to bridge.
   `'["a"]'` for `StringToArray`, where the selected value is null, and `ToString`'s drops an absent `tags`, whose
   operand Calcite reads as null and the function as `'null'`.
 - **A `JSON_QUERY` returning an array or a map is read as the path, where Calcite fails over the other structure** —
-  *small, an answer where Calcite fails; on `main`, and the next pull request builds the fix.* Calcite casts the
+  *small, an answer where Calcite fails; on `main`, and the fix is a reading of the cast's raise.* Calcite casts the
   structure its reader built to the type the `RETURNING` names, so every `RETURNING … ARRAY` fails over an object at the
   path and every `RETURNING MAP` over an array. The adapter reads both as the path
   (`Calcite.JsonQueryAnswersStructureOnly`; `CosmosRexShapes.IsConvertingJsonQuery` counts neither as converting): the
@@ -3661,8 +3661,8 @@ across documents* and *A join of a container to itself* is the record.
   other than the text accessor reads it, as an `INTEGER`'s reads as `RETURNING INTEGER` does, also wants the binding and
   the loader to write that reading.
 
-  **An element of an `ANY` or a `VARIANT` array costs answers, not only a read** — *on `main`, and the next pull request
-  builds the fix.* The traversal rule binds the element of `UNNEST(JSON_QUERY(… RETURNING ANY ARRAY))` or `RETURNING
+  **An element of an `ANY` or a `VARIANT` array costs answers, not only a read** — *on `main`; the fix is a reading of
+  such an element.* The traversal rule binds the element of `UNNEST(JSON_QUERY(… RETURNING ANY ARRAY))` or `RETURNING
   VARIANT ARRAY` whatever its type, so a conjunct over it is opaque and the rendering graph leaves it to the translator,
   which writes a comparison, arithmetic, a function or a cast of it whole: `e.v = 0.1` is sent as `JOIN t0 IN c.a WHERE
   (t0 = @p0)`. Its null test answers as Calcite's does. Measured on the emulator at build 478, 420 statements under each
