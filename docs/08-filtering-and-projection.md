@@ -55,7 +55,7 @@ each is sent as the weakening proved for it and rechecked.
 | --- | --- |
 | `=`, `<>`, `<`, `<=`, `>`, `>=` | the same operators (`<>` as `!=`) — subject to 8.3 |
 | `AND`, `OR`, `NOT` | the same, with guards that keep SQL's three-valued logic (8.4) |
-| `+`, `-`, `*`, `%`, unary `-` | the same; compared in a filter, in process (8.8), but in a condition the adapter's older writer keeps whole, which a function such as `FLOOR`, a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand makes one (Chapter 23) |
+| `+`, `-`, `*`, `%`, unary `-` | the same; compared in a filter, in process (8.8), but in a condition the adapter's older writer keeps whole (Chapter 23) |
 | `/` | the same, where Calcite computes the quotient as a `DOUBLE`; an integer or `DECIMAL` division runs in process |
 | `x IS NULL` | `(NOT IS_DEFINED(x) OR IS_NULL(x))`, and over an accessor whatever else it reads as null (8.4) |
 | `x IS NOT NULL` | `(IS_DEFINED(x) AND NOT IS_NULL(x))`, likewise |
@@ -577,8 +577,9 @@ string that compares so with the value, as against text a number renders as (8.3
 `(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
 condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
 through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `FLOOR`, a `CASE` whose
-value is compared or tested, a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand of
-arithmetic — is the exception, written whole as the adapter wrote it before (Chapter 23). So a comparison
+value is compared or tested, a unary minus, a `CARDINALITY`, a `COALESCE` or `CASE` as an operand of
+arithmetic, or a term over an element of an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`
+(Chapter 11.2) — is the exception, written whole as the adapter wrote it before (Chapter 23). So a comparison
 the plan cannot prove is computed in process where it was sent: a `REAL` one over a property that may hold a
 number, which Calcite compares as floats where the service compares the double it is sent, and which fails
 as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or `FLOAT` one over a
