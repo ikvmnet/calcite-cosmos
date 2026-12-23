@@ -99,7 +99,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// to the type, which raises over every one: <c>JSON_QUERY(… RETURNING INTEGER)</c> is null over a scalar and raises
         /// over a structure. So it addresses no path, and Calcite computes it and whatever reads it, its null test among
         /// them, which was sent as the path's kind and kept the documents Calcite raises over
-        /// (<c>CosmosPlannerTests.AJsonQueryReturningAScalarTypeIsCalcites</c>).
+        /// (<c>CosmosPlannerTests.AJsonQueryReturningAScalarTypeIsCalcites</c>). An array or a map is cast too, raising
+        /// over the other structure, and is read as the path still, which <c>TODO.md</c> records.
         /// </remarks>
         internal static bool IsConvertingJsonQuery(RexNode node) =>
             IsJsonQuery(node) && node.getType() is org.apache.calcite.rel.type.RelDataType type

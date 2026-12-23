@@ -281,13 +281,16 @@ the other side a number, as Calcite's does.
 **And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is
 null wherever the property holds a scalar, and the object or the array where it holds one, as
 `RETURNING VARIANT` is. Its null test is sent as `JSON_QUERY`'s (8.4), and an item of it reads the
-member the service holds; whatever else reads it is computed in process from the document, a cast of
-it to text or to a boolean, compared or selected, and a comparison of it alike, and the answer is
-Calcite's. Of the `VARIANT` one, a cast to text of it or of an item of it is computed in process
-too, and fails where Calcite's does: over an object or an array, and over any member an item finds.
-A `JSON_QUERY` returning another type, `RETURNING INTEGER` among them, is computed in process
-wherever it stands, its null test too: Calcite's is null over a scalar and fails over an object or
-an array.
+member the service holds, even where Calcite's item fails over a member of another kind (Chapter
+23); whatever else reads it is computed in process from the document, a cast of it to text or to a
+boolean, compared or selected, and a comparison of it alike, and the answer is Calcite's. Of the
+`VARIANT` one, a cast to text of it or of an item of it is computed in process too, and fails where
+Calcite's does: over an object or an array, and over any member an item finds. A `JSON_QUERY`
+returning another scalar type, a number, a boolean or a date, `RETURNING INTEGER` among them, is
+computed in process wherever it stands, its null test too: Calcite's is null over a scalar and fails
+over an object or an array. One returning an array or a map is read as the path (Chapter 11), and
+answers where Calcite's fails over the other structure, an object for an array and an array for a
+map (Chapter 23).
 
 ### `CAST` to text: exact
 
@@ -729,8 +732,8 @@ documents it has to read.
 | on the emulator, `CHAR_LENGTH`, `LENGTH`, `SUBSTRING`, `LEFT`, `RIGHT`, `REVERSE`, `POSITION`, `REPLACE`, `\|\|`, `REPEAT`, and a `LIKE` whose pattern holds `_`, `0` or `1` beyond a prefix, over a string that may hold U+0000, U+FDD0 or another character from U+E000 up | the emulator's functions work on the two units it stores each escape as, and count, cut and match them as two (Appendix B.2) |
 | a column computed from parameters alone, such as `UPPER(CAST(? AS VARCHAR))` | the service would hand back what it was sent, and a parameter holding a lone surrogate could not be sent |
 | an integer or `DECIMAL` division | Calcite truncates or rounds in the operands' type; the service divides in doubles |
-| `+`, `-`, `*` or `%` with a decimal fraction, such as `price * 1.1` | Calcite computes it exactly; the service in doubles, where `1.1` is not exact |
-| `%` or `MOD` compared in a filter, `MOD(n, 3) = 1`, but in a condition the adapter's older writer keeps (Chapter 23) | Calcite raises at a zero divisor, where the service does not, and Azure takes a `BIGINT`'s remainder in doubles past 2^53. A selected remainder is sent, as a selected sum is |
+| `+`, `-`, `*` or `%` with a decimal fraction, such as `price * 1.1`, but over the element of an `ANY` array (11.2) | Calcite computes it exactly; the service in doubles, where `1.1` is not exact |
+| `%` or `MOD` compared in a filter, `MOD(n, 3) = 1`, but in a condition the adapter's older writer keeps (Chapter 23) or over the element of an `ANY` array (11.2) | Calcite raises at a zero divisor, where the service does not, and Azure takes a `BIGINT`'s remainder in doubles past 2^53. A selected remainder is sent, as a selected sum is |
 | a comparison selected, grouped by, or compared with something, where it can be null | the service's comparison is false where SQL's is null (8.4) |
 | `<`, `<=`, `>`, `>=` or `=` between a computed value — arithmetic, a function, a `CASE` — and a path or another computed value, where either side may be null | where SQL reads null the service may hold a JSON null or another value, and compares it: a `CASE` writing `NULL` against a null property is true there |
 | `GROUP BY` or `DISTINCT` over `JSON_VALUE`, where the path is not declared a string | Calcite groups the text, the service the value — `30` and `"30"` are one group or two (Chapter 10) |

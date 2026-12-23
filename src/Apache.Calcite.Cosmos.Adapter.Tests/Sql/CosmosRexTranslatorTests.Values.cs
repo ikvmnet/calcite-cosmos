@@ -362,8 +362,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <remarks>
         /// A <c>JSON_QUERY</c> returning a scalar type casts the structure Calcite's reader built to the type, raising over
         /// every one, and is null over a scalar, so it addresses no path and its null test is no test of the path's kind:
-        /// one was sent as <c>(IS_ARRAY(c.x) OR IS_OBJECT(c.x))</c>. A character type, <c>ANY</c>, <c>VARIANT</c> and an
-        /// array still address it.
+        /// one was sent as <c>(IS_ARRAY(c.x) OR IS_OBJECT(c.x))</c>. A character type, <c>ANY</c> and <c>VARIANT</c> hold
+        /// the structure as it stands and address it. An array addresses it too, which pins today's reading and not
+        /// Calcite's: Calcite casts an object to the array and raises, so the array's null test answers there where
+        /// Calcite fails, which <c>TODO.md</c> records until an array is read with that raise.
         /// </remarks>
         [Fact]
         public void AJsonQueryReturningAScalarTypeIsNoPath()

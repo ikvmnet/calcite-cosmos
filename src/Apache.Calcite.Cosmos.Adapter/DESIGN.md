@@ -13206,7 +13206,11 @@ same live container. Equal rows or a defect; there is no third outcome to hide i
   number in a `VARIANT` box, a `RETURNING ANY` and a `JSON_QUERY` typed `ANY` or `VARIANT` wherever it is read, a
   `COALESCE`'s arm over a rendering, a decimal at its scale and a type test computed in process.
   `EveryAccessorOfAStatementAnswersAsCalcites` asks it of every SQL/JSON accessor a statement writes, under each
-  `RETURNING`, form, cast and position, over a container of every class and one container a class.
+  `RETURNING`, form, cast and position, over a container of every class and one container a class; and
+  `EveryRecordedReadingStillPartsFromCalcite` holds each reading `TODO.md` records as open to the way it parts from
+  Calcite, refining a failure, answering otherwise, or answering where Calcite fails over every document a declaration
+  admits, and fails once one stops parting so, whose statement then moves to the differential of the change that read
+  it. `EveryRecordedDivergenceStillDiverges` cannot hold them, since `Refines` takes any answer where Calcite fails.
 
 ---
 

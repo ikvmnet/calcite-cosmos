@@ -786,6 +786,21 @@ is not offered, and one thing that cannot be fixed here at all.
   build 465. The fix sends the member only where every element is proved an object (section 6, *Facts about array
   elements*), and computes it in process otherwise; the box's comparisons and its null test are computed in process
   wherever they stand, where they fail as Calcite does.
+- **An item of a `JSON_QUERY` typed `ANY` reads the member's path, where Calcite fails over a member of another kind** —
+  *small, an answer where Calcite fails; on `main`, and the next pull request builds the fix.* Calcite's item by name
+  fails over a member that is a scalar or an array (`NoSuchFieldException`, `IndexOutOfRangeException`), and by index
+  over one that is no array (*Field name cannot be null*). The adapter resolves an item over a `JSON_QUERY` typed `ANY`,
+  and an item of one, to the member's path: `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n']['x'] IS NOT NULL` sends
+  `(IS_DEFINED(c.o.n.x) AND NOT IS_NULL(c.o.n.x))`, a comparison of it sends the member's presence or the member, and so
+  does one through an inner `DISTINCT` or grouping. Measured on the emulator at build 478 under both targets, 182
+  statements: over documents of every kind, 47 answer where Calcite fails over some of them, which refines the failure,
+  and none answers otherwise where Calcite answers; over a container whose declaration makes `o.n` a string and `v` an
+  array, 47 of 91 answer where Calcite fails over every document, where they must fail as Calcite does. The fix reads
+  the item over a `JSON_QUERY` typed `ANY`, and over an item of one, by the measured raise; proves its null test, and
+  the presence a comparison sends, only where the member is shown to be an object (an array for an index), and leaves it
+  to Calcite otherwise, so that it fails as Calcite's own plan does; and adds cells for a nested item over each class to
+  `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
+  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds the statements until then.
 - **`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read** — *small, and the fix lands when the
   graph reads the service-only calls itself.* Over a `JSON_QUERY` read as text, the composition is the path's array
   where the path holds one, and null over a scalar, where `JSON_QUERY` is null
@@ -806,6 +821,23 @@ is not offered, and one thing that cannot be fixed here at all.
   emulator, the filter of each `StringTo…` function keeps a document whose `tags` holds a string the function parses,
   `'["a"]'` for `StringToArray`, where the selected value is null, and `ToString`'s drops an absent `tags`, whose
   operand Calcite reads as null and the function as `'null'`.
+- **A `JSON_QUERY` returning an array or a map is read as the path, where Calcite fails over the other structure** —
+  *small, an answer where Calcite fails; on `main`, and the next pull request builds the fix.* Calcite casts the
+  structure its reader built to the type the `RETURNING` names, so every `RETURNING … ARRAY` fails over an object at the
+  path and every `RETURNING MAP` over an array. The adapter reads both as the path
+  (`Calcite.JsonQueryAnswersStructureOnly`; `CosmosRexShapes.IsConvertingJsonQuery` counts neither as converting): the
+  null test is sent as `(IS_ARRAY(c.a) OR IS_OBJECT(c.a))`, `CARDINALITY` as `ARRAY_LENGTH(c.a)`, the selected array as
+  `(IS_ARRAY(c.a) ? c.a : null)`, null over an object, and a traversal as `JOIN t0 IN c.a`. Measured on the emulator at
+  build 478 under both targets, 274 statements: over documents of every kind, 88 answer where Calcite fails over some of
+  them, which refines the failure, and 2 part as a typed array holding another kind does (Chapter 11.1); over a
+  container whose declaration makes `a` an object and `o` an array, 109 of 137 answer where Calcite fails over every
+  document, where they must fail as Calcite does. The fix reads a `JSON_QUERY` returning a collection as the array,
+  raising over an object, and one returning a map as the object, raising over an array, a reading of its own measured as
+  a row beside `Calcite.JsonQueryAnswersStructureOnly`; sends the null test, `CARDINALITY`, a selected column and a
+  traversal only where the path is proved to hold no object (no array for a map), and leaves them to Calcite otherwise,
+  counting those types as converting wherever the path is not proved until the reading exists; and adds cells for an
+  object and an array to `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
+  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds the statements until then.
 - **`ILIKE` and `NOT ILIKE` are computed in process** — *small, a measurement.* Each matches an ASCII letter without
   regard to case and every other character exactly, and the translator's `LIKE` writer is reached for `LIKE` alone
   (`DESIGN.md`, *A pattern and an aggregate are known by their operators*). The service's case-insensitive
@@ -3411,6 +3443,29 @@ across documents* and *A join of a container to itself* is the record.
   other than the text accessor reads it, as an `INTEGER`'s reads as `RETURNING INTEGER` does, also wants the binding and
   the loader to write that reading.
 
+  **An element of an `ANY` or a `VARIANT` array costs answers, not only a read** — *on `main`, and the next pull request
+  builds the fix.* The traversal rule binds the element of `UNNEST(JSON_QUERY(… RETURNING ANY ARRAY))` or `RETURNING
+  VARIANT ARRAY` whatever its type, so a conjunct over it is opaque and the rendering graph leaves it to the translator,
+  which writes a comparison, arithmetic, a function or a cast of it whole: `e.v = 0.1` is sent as `JOIN t0 IN c.a WHERE
+  (t0 = @p0)`. Its null test answers as Calcite's does. Measured on the emulator at build 478, 420 statements under each
+  target. Over documents of every kind, 16 under the emulator's target and 18 under Azure's answer where Calcite fails
+  over some of them, which refines the failure, and 20 under each answer otherwise where Calcite answers: an `ANY`
+  element compared with a decimal by `=`, `<>` or `IN`, ordered against one or added to one (`e.v = 0.1` keeps `[0.1]`,
+  which Calcite compares exactly and drops), `MOD`, `%`, `ABS`, `POWER`, `FLOOR` and `CEIL` over numeric text (each
+  drops `["5"]`, which Calcite's arithmetic over `ANY` reads as 5), and a `VARIANT` element compared with a text (`e.v =
+  '5'` keeps `["5"]`, which Calcite holds unboxed and drops). Calcite fails over every document under a unary minus of
+  any element, and under `Production` a `VARIANT` element ordered against a text, where 2 statements under the
+  emulator's target and 4 under Azure's answer; and over containers whose declaration makes every element a string or
+  every one a number, where it fails an ordering or arithmetic over strings, `LIKE` over numbers, and a cast, `LIKE` or
+  `UPPER` of a `VARIANT` element, 45 of 280 under the emulator's target and 51 under Azure's answer, where each must
+  fail as Calcite does. The fix gives such an element a reading of its own in the binding and the loader, its rows
+  measured as the `VARCHAR` element's were: Calcite's arithmetic and numeric functions read numeric text and fail on
+  other text, a boolean or a structure; an `ANY` compared with a decimal compares exactly; an ordering or a text
+  function across kinds fails; a `VARIANT` element is unboxed, unequal to every box, and fails every cast. The rendering
+  graph then owns the conjunct and declines what it cannot prove, the translator writes no comparison, arithmetic,
+  function or cast of such an element, its null test staying sent, and the traversal rule declines the traversal, which
+  Calcite computes. `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds the statements until then.
+
   **A traversal written `WITH ORDINALITY` wants more than a row.** Its element binds with that form, which no row names,
   so fr0 written `WITH ORDINALITY AS u(t, o)` reads every document (`CosmosDeclaredFactPlanningTests`, fr0o). The form
   yields every element, a number, a boolean, an object or an array among them, and raises only over an object where the
@@ -3548,22 +3603,24 @@ across documents* and *A join of a container to itself* is the record.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
   `TRY_CAST`, geography, full text, a function the plan does not read such as `FLOOR`, a `CASE` whose value is compared,
-  a unary minus, a `CARDINALITY`, or a `COALESCE` or `CASE` as an operand of arithmetic) or a `UUID` cast compared with
-  a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a
-  correctness fix where the conjunct is its own is written in it as before; a term the translator refuses, a parse among
-  them, takes its conjunct into process whole. So a remainder or a sum compared in such a conjunct is the service's:
-  `MOD(-j, k) = 1` is sent as `(((-c.j) % c.k) = @p0)` and answers where Calcite fails at a zero divisor, and `-(j * 2)
-  = 2` drops a `j` of 2147483647 that Calcite keeps; measuring the unary minus would let the graph read it and decline
-  it. The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's
-  declaration proves its order — under `Production` where it holds no string or only characters below U+D800, under
-  `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=`
-  is sent under both sets whatever the key's declaration, and through Calcite's own driver, which hands the bind the
-  value as it came, the service keeps the documents holding it where Calcite keeps none; so is one with a number cast to
-  `VARIANT`: `c."$.category" = CAST(42 AS VARIANT) OR FLOOR(x) = 1` is sent as `((c.category = @p0) OR (FLOOR(c.x) =
-  @p1))` and keeps a stored 42, where Calcite compares a `BIGINT`'s box with an `INTEGER`'s and drops it. On Azure
-  `REVERSE` of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where
-  the value holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison
-  with such a value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  a unary minus, a `CARDINALITY`, a `COALESCE` or `CASE` as an operand of arithmetic, or a term over an element of an
+  `ANY` or `VARIANT` array, whose wrong answers *An element of a type or a form no row measures reads nothing* lists)
+  or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
+  rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
+  translator refuses, a parse among them, takes its conjunct into process whole. So a remainder or a sum compared in
+  such a conjunct is the service's: `MOD(-j, k) = 1` is sent as `(((-c.j) % c.k) = @p0)` and answers where Calcite
+  fails at a zero divisor, and `-(j * 2) = 2` drops a `j` of 2147483647 that Calcite keeps; measuring the unary minus
+  would let the graph read it and decline it. The partition key's `VARIANT` ordered against a parameter is sent as
+  `(c.ref < @p0)`, no recheck, where the key's declaration proves its order — under `Production` where it holds no
+  string or only characters below U+D800, under `Emulator` where it holds no string — though Calcite fails to compile
+  it. A `VARIANT` compared with a parameter by `=` is sent under both sets whatever the key's declaration, and through
+  Calcite's own driver, which hands the bind the value as it came, the service keeps the documents holding it where
+  Calcite keeps none; so is one with a number cast to `VARIANT`: `c."$.category" = CAST(42 AS VARIANT) OR FLOOR(x) = 1`
+  is sent as `((c.category = @p0) OR (FLOOR(c.x) = @p1))` and keeps a stored 42, where Calcite compares a `BIGINT`'s box
+  with an `INTEGER`'s and drops it. On Azure `REVERSE` of a property compared with a parameter is sent: `REVERSE(c.s) =
+  @p0` keeps nothing in Azure's filter where the value holds a character beyond U+FFFF, where Calcite keeps the document
+  reversed to it, and no other comparison with such a value is vouched for
+  (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two

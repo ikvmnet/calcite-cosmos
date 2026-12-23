@@ -18,7 +18,9 @@ ARRAY` over `[1, 2]` fails with *Expected a JSON string*, rather than handing ba
 nullability always follows SQL's rule that array elements are nullable; there is no syntax to say
 otherwise.
 
-A document with no array at the path — absent, null, a scalar or an object — gives a null column.
+A document with no array at the path — absent, null or a scalar — gives a null column. So does one
+with an object there, where Calcite fails, as it does under the null test of such a column, its
+`CARDINALITY` and an `UNNEST` of it, each of which answers (Chapter 23).
 
 **Use `JSON_QUERY`, not `JSON_VALUE`, for arrays.** `JSON_VALUE` extracts scalars only; with an array
 `RETURNING` it is null for every document in Calcite, and the adapter answers the same way rather than
@@ -37,6 +39,14 @@ WHERE t."tag" = 'steel'
 The traversal and a predicate over the element are both evaluated by the service. A predicate over
 the element is written as a `WHERE` after the `JOIN`, which is exactly traverse-then-filter. When the
 element itself is selected, it is added to the object the statement returns.
+
+Over an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`, a comparison, arithmetic, a
+function or a cast of the element is written into the request as it stands, and may answer otherwise
+than Calcite: the service compares an `ANY` element with a decimal in doubles where Calcite compares
+it exactly, its arithmetic reads no number in numeric text where Calcite's does, a `VARIANT` element
+equals a text Calcite holds it unequal to, and over an element of a kind Calcite fails on, a string
+ordered against a number among them, the statement answers (Chapter 23). A null test of the element
+answers as Calcite's does.
 
 `JSON_VALUE` or `JSON_QUERY` over the element reads a string as a document, as Calcite does, and is
 computed in process, as is a type test such as `IS_DEFINED` over it; over an element that is no string,
