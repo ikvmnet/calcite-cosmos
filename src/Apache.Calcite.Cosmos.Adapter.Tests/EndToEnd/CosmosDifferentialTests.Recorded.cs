@@ -259,7 +259,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 var verdict = reading.Kind switch
                 {
                     Parting.Wrong when expected is null => "Calcite fails: " + Failure(oracle),
-                    Parting.Wrong when answered is not null && answered.SequenceEqual(expected) => "answers as Calcite does",
+                    Parting.Wrong when answered is null => "fails where Calcite answers: " + Failure(pushed),
+                    Parting.Wrong when answered.SequenceEqual(expected) => "answers as Calcite does",
                     Parting.Wrong => null,
                     _ when expected is not null => "Calcite answers: [" + string.Join("; ", expected) + "]",
                     Parting.Refines when answersAlone.Count == 0 => "Calcite fails over every document alone",
