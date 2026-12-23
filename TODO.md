@@ -867,7 +867,7 @@ has to bridge.
 - **An item of a `JSON_QUERY` typed `ANY` reads the member's path, where Calcite fails over a member of another kind** —
   *small, an answer where Calcite fails; on `main`, and the next pull request builds the fix.* Calcite's item by name
   fails over a member that is a scalar or an array (`NoSuchFieldException`, `IndexOutOfRangeException`), and by index
-  over one that is no array (*Field name cannot be null*). The adapter resolves an item over a `JSON_QUERY` typed `ANY`,
+  over one that is a scalar (*Field name cannot be null*). The adapter resolves an item over a `JSON_QUERY` typed `ANY`,
   and an item of one, to the member's path: `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n']['x'] IS NOT NULL` sends
   `(IS_DEFINED(c.o.n.x) AND NOT IS_NULL(c.o.n.x))`, a comparison of it sends the member's presence or the member, and so
   does one through an inner `DISTINCT` or grouping. Measured on the emulator at build 478 under both targets, 182

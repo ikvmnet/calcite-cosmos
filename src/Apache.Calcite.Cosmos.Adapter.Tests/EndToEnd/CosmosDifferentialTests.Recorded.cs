@@ -178,7 +178,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             yield return new(Element, Parting.Vacuous, Elements("recorded_counts", "l", "ANY", "-e.v = -5"));
 
             // An item of a JSON_QUERY typed ANY is read as the member's path. Calcite's item by name fails over a member
-            // that is a scalar or an array, and by index over one that is not an array.
+            // that is a scalar or an array, and by index over one that is a scalar.
             yield return new(Item, Parting.Refines, Where("recorded_mixed", $"{Member} IS NOT NULL"));
             yield return new(Item, Parting.Refines, Where("recorded_mixed", $"{Member} = 1"));
             yield return new(Item, Parting.Refines, Where("recorded_mixed", $"{Named} IS NOT NULL"));
