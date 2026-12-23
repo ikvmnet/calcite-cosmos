@@ -2887,13 +2887,15 @@ across documents* and *A join of a container to itself* is the record.
   array's, `COALESCE(CAST(JSON_QUERY(…) AS VARIANT), CAST(1 AS VARIANT))` selected over a document with no array.
   `CAST(JSON_VALUE(c."DOC", '$.tags' RETURNING VARCHAR) AS VARIANT)` selected over `{"tags":1}` reads back the number
   1, over `1.5` a double, over `true` a boolean and over 2^63 a double, where Calcite boxes the text. Over a box of an
-  `INTEGER`, `BIGINT`, `DOUBLE` or `BOOLEAN` `JSON_VALUE` Calcite's own plan fails reading the box (*Unable to cast
-  object*), where the adapter answers. Measured under both targets on EN20261123 and EN20261202, beside Calcite's own
-  plan over six documents alone: 35 cells a target answer otherwise and 55 answer where Calcite fails, alike before
-  and after a collection's box became Calcite's. The cause is `WriteCast`, which writes a cast to `VARIANT` as the
-  value beneath it, so the box is selected as that value and read back with no declared type. The proper fix is the
-  one a collection's box has: a cast of a scalar to `VARIANT` written as the value beneath it only where the service
-  holds what Calcite boxes, as beside a promoted column, and otherwise computed in process with Calcite's own box.
+  `INTEGER`, `DOUBLE` or `BOOLEAN` `JSON_VALUE` whose stored value Calcite reads as another Java type, a whole number
+  for `DOUBLE` among them, and over every stored value measured for `BIGINT`, Calcite's own plan fails reading the box
+  (*Unable to cast object*), where the adapter answers. Measured under both targets on EN20261123 and EN20261202,
+  beside Calcite's own plan over six documents alone: in 35 cells a target answers otherwise and in 55 it answers where
+  Calcite fails, alike before and after a collection's box became Calcite's. The cause is `WriteCast`, which writes a
+  cast of a scalar to `VARIANT` as the value beneath it, so the box is selected as that value and read back with no
+  declared type. The proper fix is the one a collection's box has: a cast of a scalar to `VARIANT` written as the value
+  beneath it only where the service holds what Calcite boxes, as beside a promoted column, and otherwise computed in
+  process with Calcite's own box.
 - **A typed collection's null test is a plain `JSON_QUERY`'s** — *small, soundness; on `main`.* `JSON_QUERY(c."DOC",
   '$.tags' RETURNING INTEGER ARRAY) IS NOT NULL` in a `WHERE` is sent as `(IS_ARRAY(c.tags) OR IS_OBJECT(c.tags))`, and
   keeps `{"tags":{"a":1}}`, whose column reads null and whose null test in a value, sent as the column's guard
