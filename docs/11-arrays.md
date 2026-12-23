@@ -68,19 +68,12 @@ twenty values or more, the request may read the array as a column beside the doc
 it.
 
 Over an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`, a comparison, arithmetic, a
-function or a cast of the element is written into the request as it stands, and may answer otherwise
-than Calcite: the service compares an `ANY` element with a decimal in doubles where Calcite compares
-it exactly, its arithmetic reads no number in numeric text where Calcite's does, a `VARIANT` element
-equals a text Calcite holds it unequal to, and over an element of a kind Calcite fails on, a string
-ordered against a number among them, the statement answers (Chapter 23). A null test of the element
-answers as Calcite's does.
+numeric or string function or a cast of the element is sent as it stands and may answer otherwise than
+Calcite: `e.v = 0.1` keeps `[0.1]`, which Calcite compares exactly and drops (Chapter 23).
 
 `JSON_VALUE` or `JSON_QUERY` over the element reads a string as a document, as Calcite does, and is
 computed in process, as is a type test such as `IS_DEFINED` over it; over an element that is no string,
-an object among them, the statement fails where Calcite fails. Over an array read `RETURNING VARIANT
-ARRAY`, such a call or test in a condition fails even over a string, where Calcite answers: the adapter
-holds the element in a `VARIANT` box where Calcite holds its text. Selected, it answers; in a condition,
-read the array `RETURNING ANY ARRAY`.
+an object among them, the statement fails where Calcite fails.
 
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved

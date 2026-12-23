@@ -278,19 +278,19 @@ filter and in a select list: a comparison, a null test, a cast of it to text and
 alike, and the answer is Calcite's. An ordering of it fails where the property holds a string and
 the other side a number, as Calcite's does.
 
-**And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is
-null wherever the property holds a scalar, and the object or the array where it holds one, as
-`RETURNING VARIANT` is. Its null test is sent as `JSON_QUERY`'s (8.4), and an item of it reads the
-member the service holds, even where Calcite's item fails over a member of another kind (Chapter
-23); whatever else reads it is computed in process from the document, a cast of it to text or to a
-boolean, compared or selected, and a comparison of it alike, and the answer is Calcite's. Of the
-`VARIANT` one, a cast to text of it or of an item of it is computed in process too, and fails where
-Calcite's does: over an object or an array, and over any member an item finds. A `JSON_QUERY`
-returning another scalar type, a number, a boolean or a date, `RETURNING INTEGER` among them, is
-computed in process wherever it stands, its null test too: Calcite's is null over a scalar and fails
-over an object or an array. One returning an array or a map is read as the path (Chapter 11), and
-answers where Calcite's fails over the other structure, an object for an array and an array for a
-map (Chapter 23).
+**And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is null
+wherever the property holds a scalar, and the object or the array where it holds one, as
+`RETURNING VARIANT` is. Its null test is sent as `JSON_QUERY`'s (8.4). An item of it reads the member's
+path, so `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n'] IS NOT NULL` answers over a document whose `o`
+is an array, where Calcite fails (Chapter 23). Whatever else reads it is computed in process from the
+document, a cast of it to text or to a boolean, compared or selected, and a comparison of it alike, and
+the answer is Calcite's. Of the `VARIANT` one, a cast to text of it or of an item of it is computed in
+process too, and fails where Calcite's does: over an object or an array, and over any member an item
+finds. A `JSON_QUERY` returning another scalar type, a number, a boolean or a date, `RETURNING INTEGER`
+among them, is computed in process wherever it stands, its null test too: Calcite's is null over a
+scalar and fails over an object or an array. One returning an array or a map is read as the path
+(Chapter 11), and answers where Calcite's fails over the other structure, an object for an array and an
+array for a map (Chapter 23).
 
 **And except `RETURNING ANY`.** Calcite's `JSON_VALUE(c."DOC", '$.a' RETURNING ANY)` is null where the
 property holds an array or an object, where the service has the structure: its `IS NULL` is true over
