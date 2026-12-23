@@ -24,10 +24,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Determines whether a call is one of the SQL/JSON accessors this can render as a path.
         /// </summary>
         /// <remarks>
-        /// A plain <c>JSON_VALUE</c> that neither parses nor returns an array or a <c>VARIANT</c>, or a plain
-        /// <c>JSON_QUERY</c>; by name, since a call resolved through a schema carries an operator Calcite built around the
-        /// declaration. The single gate every consumer of a path goes through, so refusing a spelling here refuses it
-        /// everywhere. See DESIGN.md, <i>Casts over document values</i> and <i>The document column</i>.
+        /// A plain <c>JSON_VALUE</c> that neither parses nor returns an array, a <c>VARIANT</c> or the <c>ANY</c> a statement
+        /// writes, or a plain <c>JSON_QUERY</c>; by name, since a call resolved through a schema carries an operator Calcite
+        /// built around the declaration. The single gate every consumer of a path goes through, so refusing a spelling here
+        /// refuses it everywhere. See DESIGN.md, <i>Casts over document values</i> and <i>The document column</i>.
         /// </remarks>
         internal static bool IsJsonAccessor(RexCall call)
         {
@@ -35,7 +35,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             {
                 if (IsPlainJsonValue(call) == false)
                     return false;
-                if (IsParsingJsonValue(call) || IsVariantReturningJsonValue(call))
+                if (IsParsingJsonValue(call) || IsVariantReturningJsonValue(call) || IsAnyReturningJsonValue(call))
                     return false;
                 return IsArrayReturningJsonValue(call) == false;
             }
@@ -160,6 +160,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return false;
 
             return call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT;
+        }
+
+        /// <summary>
+        /// Determines whether an expression is a <c>JSON_VALUE</c> whose <c>RETURNING</c> is the <c>ANY</c> a statement writes:
+        /// typed nullable, as Calcite types every <c>JSON_VALUE</c> it validates, and no raw value.
+        /// </summary>
+        /// <remarks>
+        /// Calcite answers it null where the path holds an array or an object (<c>CalciteLikeMeasurementTests</c>), where the
+        /// raw value is the structure, and no row reads it. So it is refused as a path (<see cref="IsJsonAccessor"/>), as
+        /// <c>RETURNING VARIANT</c> is, and so is what reads through it: an item of it, an accessor over it, a cast of it to
+        /// text. The oracle's loader reads it as the reading it is, <c>typed:ANY</c>. The adapter's own accessor re-typed
+        /// <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>) is typed <c>NOT NULL</c>, which no statement spells, and is
+        /// the raw value.
+        /// </remarks>
+        internal static bool IsAnyReturningJsonValue(RexNode node)
+        {
+            if (node is not RexCall call || call.getOperator().getName() != "JSON_VALUE")
+                return false;
+
+            return call.getType() is { } type && type.getSqlTypeName() == SqlTypeName.ANY && type.isNullable();
         }
 
         /// <summary>

@@ -251,8 +251,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .Distinct()];
 
         /// <summary>
-        /// One row per reading a <c>Calcite</c> row names, by its readings, the readings it reads as another and the tests it
-        /// takes through, beside the row (G7): what a reading's answers rest on, <c>calciterows</c>.
+        /// One row per reading a <c>Calcite</c> row names, by its readings, the readings it reads as another, the tests it
+        /// takes through and the raw columns it states, each through its column, beside the row (G7): what a reading's answers
+        /// rest on, <c>calciterows</c>.
         /// </summary>
         public static IReadOnlyList<(string Reader, string Row)> ReadCalciteRows(IEnumerable<CosmosAxiom> axioms) =>
         [
@@ -260,6 +261,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 .SelectMany(axiom => (axiom.CalciteReadings ?? []).Select(r => r.Reader)
                     .Concat((axiom.ReadAs ?? []).Select(r => r.Reader))
                     .Concat((axiom.Through ?? []).Select(r => r.Reader))
+                    .Concat((axiom.Columns ?? []).Select(c => PredicateAtom.InColumn(c.Reader, c.Name)))
                     .Select(reader => (reader, axiom.Id)))
                 .Distinct(),
         ];
@@ -368,17 +370,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             [.. axioms.SelectMany(axiom => axiom.ReadAs ?? []).Select(read => (read.Reader, read.As)).Distinct()];
 
         /// <summary>
-        /// One row per evaluator a <c>Calcite</c> row names for a reading, with the SQL type it evaluates a value of and the kinds
+        /// One row per evaluator a <c>Calcite</c> row names for a reading, with the SQL type it evaluates a value of, the kinds
         /// of value Calcite's type system says that type holds (<see cref="Metadata.CosmosRendering.ReadTypeKinds"/>, the one
-        /// reader of those families), citing the row (G7), <c>calciteevaluator</c>: which evaluator reads the reading's rows, and
-        /// the rows that say so. It merges no rows and chooses nothing.
+        /// reader of those families) and the modes rows state of that evaluator of that type (<see cref="ReadEvaluatorModes"/>,
+        /// keyed by the two and the type's whole spelling), citing the row (G7), <c>calciteevaluator</c>: which evaluator reads
+        /// the reading's rows, and the rows that say so. It merges no rows and chooses nothing: every reading named an evaluator
+        /// of one type carries every mode stated of it.
         /// </summary>
         public static IReadOnlyList<(string Reader, ReadingEvaluator Evaluator, string Row)> ReadCalciteEvaluators(IEnumerable<CosmosAxiom> axioms)
         {
             var kinds = Metadata.CosmosRendering.ReadTypeKinds();
-            return [.. axioms.SelectMany(axiom => (axiom.Evaluators ?? [])
-                .Select(e => (e.Reader, new ReadingEvaluator(e.Evaluator, e.Type, ValueSet.From(kinds.Where(t => t.Type == e.Type).Select(t => t.Kind))), axiom.Id))).Distinct()];
+            var read = axioms.ToList();
+            var modes = ReadEvaluatorModes(read);
+            return [.. read.SelectMany(axiom => (axiom.Evaluators ?? [])
+                .Select(e => (e.Reader, new ReadingEvaluator(e.Evaluator, e.Type, ValueSet.From(kinds.Where(t => t.Type == e.Type).Select(t => t.Kind)))
+                {
+                    Modes = ValueSet.From(modes.Where(m => m.Evaluator == e.Evaluator && m.Type == e.Type).Select(m => m.Mode)),
+                }, axiom.Id))).Distinct()];
         }
+
+        /// <summary>
+        /// One row per mode a <c>Calcite</c> or <c>Service</c> row states of an evaluator of a SQL type, citing the row whose
+        /// measurement shows it: what the evaluator of every reading a row names it for carries
+        /// (<see cref="ReadCalciteEvaluators"/>). It merges no rows and chooses nothing.
+        /// </summary>
+        public static IReadOnlyList<(CalciteEvaluator Evaluator, string Type, ReadingMode Mode, string Row)> ReadEvaluatorModes(IEnumerable<CosmosAxiom> axioms) =>
+            [.. axioms.SelectMany(axiom => (axiom.Modes ?? []).Select(m => (m.Evaluator, m.Type, m.Mode, axiom.Id))).Distinct()];
 
         /// <summary>One row per test of a reading a <c>Calcite</c> row says is its operand's (G7), <c>calcitethrough</c>.</summary>
         public static IReadOnlyList<(string Reader, CosmosServiceTest Test, string Operand)> ReadCalciteThrough(IEnumerable<CosmosAxiom> axioms) =>

@@ -33,16 +33,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
         readonly IReadOnlyList<(string Name, SqlTypeName Type)> _columns;
         readonly IReadOnlyList<(string Document, string?[] Values)> _rows;
+        readonly int? _length;
 
-        public MaterialisedTable(IReadOnlyList<(string Name, SqlTypeName Type)> columns, IReadOnlyList<(string Document, string?[] Values)> rows)
+        /// <summary>A table of these columns and rows, each column of its type's default length, or of <paramref name="length"/> where one is given.</summary>
+        public MaterialisedTable(IReadOnlyList<(string Name, SqlTypeName Type)> columns, IReadOnlyList<(string Document, string?[] Values)> rows, int? length = null)
         {
             _columns = columns;
             _rows = rows;
+            _length = length;
         }
 
         /// <summary>A table of one column <c>v</c>, a row a value.</summary>
         public static MaterialisedTable Of(SqlTypeName type, IEnumerable<string?> values) =>
             new(new[] { ("v", type) }, values.Select(v => ("{}", new[] { v })).ToArray());
+
+        /// <summary>A table of one column <c>v</c> of a type of a length, a <c>CHAR(3)</c>, a row a value.</summary>
+        public static MaterialisedTable Of(SqlTypeName type, int length, IEnumerable<string?> values) =>
+            new(new[] { ("v", type) }, values.Select(v => ("{}", new[] { v })).ToArray(), length);
 
         /// <summary>A table of documents alone, read through <c>d</c>.</summary>
         public static MaterialisedTable Of(IEnumerable<string> documents) =>
@@ -58,7 +65,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
                 .add("k", typeFactory.createSqlType(SqlTypeName.INTEGER))
                 .add("d", typeFactory.createSqlType(SqlTypeName.VARCHAR));
             foreach (var (name, type) in _columns)
-                builder = builder.add(name, typeFactory.createTypeWithNullability(typeFactory.createSqlType(type), true));
+                builder = builder.add(name, typeFactory.createTypeWithNullability(_length is int length ? typeFactory.createSqlType(type, length) : typeFactory.createSqlType(type), true));
 
             return builder.build();
         }

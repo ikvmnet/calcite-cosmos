@@ -11,6 +11,8 @@ using Apache.Calcite.Cosmos.Adapter.Tests.Measurements;
 
 using Eggnog;
 
+using FluentAssertions;
+
 using org.apache.calcite.sql.type;
 
 using Xunit;
@@ -187,9 +189,80 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                         mismatches.Add($"{predicates[0]} ({drawn}) is {answer[0]} of {Documents.Json(d)} in Calcite, and raises to the evaluator");
             }
 
-            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared over three columns");
+            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared over {Enum.GetValues<IrEval.RawAs>().Length} columns");
             if (mismatches.Count > 0)
                 Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(20)));
+        }
+
+        /// <summary>
+        /// The readings the audits reach only through what the loader builds: <c>RETURNING VARIANT</c>, which holds a scalar
+        /// in no box, unequal to every box and null over a structure (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>), and
+        /// <c>JSON_QUERY</c>, which answers a structure as its JSON and null for anything else
+        /// (<c>Calcite.JsonQueryAnswersStructureOnly</c>), under the null test, an equality with a box and <c>LIKE</c>: over
+        /// population D's values and the witnesses a reading may part, a padded string, U+0000, a noncharacter and a lone
+        /// surrogate, a negative zero, 2^53's neighbours and an int's edge, a structure holding them or a number Java spells
+        /// otherwise and a character past ASCII, null and an absent path.
+        /// </summary>
+        [Fact]
+        public void TheReadingsOnlyTheLoaderReachesAgreeWithCalcite()
+        {
+            var (variant, query) = (new SqlValue.Typed(Declaration.A, "VARIANT"), new SqlValue.Query(Declaration.A));
+            SqlPredicate[] predicates = [new SqlPredicate.IsNull(variant),
+                .. new[] { new SqlValue.Box("VARCHAR", SqlValue.Of("x")), new SqlValue.Box("BOOLEAN", SqlValue.Of(true)), new SqlValue.Box("INTEGER", SqlValue.Of(30m)) }
+                    .SelectMany(box => new[] { "=", "<>" }.Select(op => new SqlPredicate.Compare(op, variant, box))),
+                new SqlPredicate.IsNull(query),
+                .. new[] { "%", "", "{%", "[%", "%]", "%\u0000%", "{\"%", "x%", "%.0E%", "%\u00E9%" }.Select(pattern => new SqlPredicate.Affix("LIKE", query, pattern))];
+            J[] witnesses = [new J.Str("a  "), new J.Str("\u0000"), new J.Str("\uFDD0"), new J.Str("\uD800"), new J.Num(-0.0m), new J.Num(9007199254740993m), new J.Num(9007199254740992m),
+                new J.Num(2147483647m), new J.Num(2147483648m), new J.Arr([new J.Null(), new J.Str("\u0000")]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["\uD800"] = new J.Num(-0.0m) }),
+                new J.Arr([new J.Huge(1e300), new J.Num(0.0000001m), new J.Str("\u00E9")]), new J.Arr([]), new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))];
+            var documents = Values.Concat(witnesses).Select(v => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }))
+                .Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))).ToArray();
+            var (world, drawn, mismatches, compared) = (new World(0), new Drawn(IrEval.TypedAs.Returning, IrEval.RawAs.Any), new List<string>(), 0);
+
+            using var connection = MaterialisedTable.Open();
+            foreach (var predicate in predicates)
+            {
+                var truths = documents.Select(d => IrEval.Truth(predicate, d, world)).ToArray();
+                truths.Should().NotContain(Truths.Raises, $"neither reading raises under {predicate}");
+                var rows = Ask(connection, predicate, drawn, documents);
+                rows.Should().NotBeNull($"Calcite answers {predicate} over every document");
+                for (var k = 0; k < documents.Length; k++)
+                {
+                    compared++;
+                    if (rows![k] != Letter(truths[k]))
+                        mismatches.Add($"{predicate} is {rows[k]} of {Documents.Json(documents[k])} in Calcite, and {truths[k]} to the evaluator");
+                }
+            }
+
+            world.Tossed.Should().Be(0, "no coin is tossed where a row says what Calcite answers");
+            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared");
+            if (mismatches.Count > 0)
+                Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(30)));
+        }
+
+        /// <summary>
+        /// <c>JSON_QUERY</c> answers a structure as the text the evaluator reads it as, to the character: Jackson's writing
+        /// of what it read, a number not written as an integer as Java spells its double, <c>1.0E300</c>, <c>1.0E-7</c> and
+        /// <c>9.007199254740992E15</c>, and a string with a quote, a backslash and a control character escaped, a character
+        /// past ASCII, a line separator and a noncharacter as themselves.
+        /// </summary>
+        [Fact]
+        public void JsonQueryAnswersTheTextTheEvaluatorReads()
+        {
+            J[] held = [new J.Huge(1e300), new J.Huge(-1e300), new J.Huge(1e-300), new J.Num(0.0000001m), new J.Num(0.0001m), new J.Num(0.001m), new J.Num(9007199254740993.0m),
+                new J.Num(9007199254740993m), new J.Num(30.0m), new J.Num(30m), new J.Num(2.5m), new J.Num(-0.0m), new J.Num(12345678.9m), new J.Num(10000000.0m),
+                new J.Num(123456789012345678901234567m), new J.Num(-2147483649m), new J.Str("\u00E9"), new J.Str("\u0001"), new J.Str("\u007F"), new J.Str("\u2028"),
+                new J.Str("\uFDD0"), new J.Str("\""), new J.Str("\\"), new J.Str("/"), new J.Str("<>&'+`"), new J.Str("\t\n\r\b\f"), new J.Str("\u0000"), new J.Str("a  "),
+                new J.Str(""), new J.Bool(true), new J.Null()];
+            var structures = held.Select(value => (J)new J.Arr([value])).Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal)
+                { ["\u00E9"] = new J.Huge(1e300), ["b"] = new J.Arr([new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal)), new J.Num(2.5m)]) }));
+            var documents = structures.Select(s => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = s })).ToList();
+
+            using var connection = MaterialisedTable.Open();
+            var answered = MaterialisedTable.Of(documents.Select(Documents.Json)).Values(connection, "JSON_QUERY(\"d\", '$.a')");
+            var read = documents.Select(d => IrEval.Read(new SqlValue.Query(Declaration.A), d, new World(0)) is SqlDatum.Text text ? text.Value : null);
+
+            answered.Select(a => a as string).Should().Equal(read, "Calcite writes each structure as the evaluator reads it");
         }
 
         /// <summary>
@@ -241,6 +314,68 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
+        /// A numeric or boolean cast of a raw value read through a <c>VARCHAR</c> or a <c>CHAR</c> column, which the loader
+        /// builds where such a field is compared with a number or a boolean: Calcite fails the statement over every value
+        /// but a string or a null, whatever the cast would make of it, since the column's reader does
+        /// (<c>Calcite.RawNullIsSqlNull</c>, <c>Calcite.ACharColumnComparesTheStringItHolds</c>), and the evaluator raises
+        /// there too, each such value asked alone; every other value it answers without a coin is asked in one statement.
+        /// </summary>
+        [Fact]
+        public void ACastOfAStringColumnRaisesWhereTheColumnDoes()
+        {
+            J[] values = [new J.Num(0m), new J.Num(-1m), new J.Num(30m), new J.Num(2.5m), new J.Num(100000000000000000000m), new J.Num(9007199254740993m), new J.Huge(1.5e308),
+                new J.Bool(true), new J.Bool(false), new J.Obj(new(StringComparer.Ordinal)), new J.Obj(new(StringComparer.Ordinal) { ["a"] = new J.Num(1m) }), new J.Arr([]),
+                new J.Arr([new J.Str("1")]), new J.Str("1"), new J.Str("x"), new J.Null()];
+            var documents = values.Select(v => new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v })).Append(new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal))).ToArray();
+            var (world, mismatches, compared, raised) = (new World(0), new List<string>(), 0, 0);
+
+            using var connection = MaterialisedTable.Open();
+            foreach (var raw in new[] { IrEval.RawAs.Varchar, IrEval.RawAs.Char })
+            {
+                var drawn = new Drawn(IrEval.TypedAs.Returning, raw);
+                SqlValue Cast(string target) => new SqlValue.Cast(target, new SqlValue.Raw(Declaration.A) { Column = raw.ToString().ToUpperInvariant() });
+                SqlPredicate[] predicates = [new SqlPredicate.Compare("=", Cast("INTEGER"), SqlValue.Of(1m)), new SqlPredicate.Compare("<", Cast("BIGINT"), SqlValue.Of(5m)),
+                    new SqlPredicate.Compare(">", Cast("DOUBLE"), SqlValue.Of(0.5m)), new SqlPredicate.Compare("=", Cast("BOOLEAN"), SqlValue.Of(true)), new SqlPredicate.IsNull(Cast("INTEGER"))];
+                foreach (var predicate in predicates)
+                {
+                    Truths? Truth(J.Obj d)
+                    {
+                        var tossed = world.Tossed;
+                        var truth = IrEval.Truth(predicate, d, world, drawn.Typed, raw);
+                        return world.Tossed == tossed ? truth : null;
+                    }
+
+                    var truths = documents.Select(Truth).ToArray();
+                    foreach (var (document, truth) in documents.Zip(truths))
+                        if (IrEval.At(document, Declaration.A) is not (null or J.Null or J.Str) && truth != Truths.Raises)
+                            mismatches.Add($"{predicate} is {truth?.ToString() ?? "a coin"} of {Documents.Json(document)} to the evaluator, where the column fails the statement");
+
+                    var answered = Enumerable.Range(0, documents.Length).Where(i => truths[i] is Truths t && t != Truths.Raises).ToArray();
+                    if (Ask(connection, predicate, drawn, [.. answered.Select(i => documents[i])]) is { } rows)
+                        for (var k = 0; k < answered.Length; k++)
+                        {
+                            compared++;
+                            if (rows[k] != Letter(truths[answered[k]]!.Value))
+                                mismatches.Add($"{predicate} is {rows[k]} of {Documents.Json(documents[answered[k]])} in Calcite, and {truths[answered[k]]} to the evaluator");
+                        }
+                    else
+                        mismatches.Add($"{predicate} fails over {string.Join(", ", answered.Select(i => Documents.Json(documents[i])))} in Calcite, where the evaluator answers each");
+
+                    foreach (var i in Enumerable.Range(0, documents.Length).Where(i => truths[i] == Truths.Raises))
+                    {
+                        raised++;
+                        if (Ask(connection, predicate, drawn, [documents[i]]) is { } answer)
+                            mismatches.Add($"{predicate} is {answer[0]} of {Documents.Json(documents[i])} in Calcite, and raises to the evaluator");
+                    }
+                }
+            }
+
+            TestContext.Current.TestOutputHelper?.WriteLine($"{compared:N0} answers compared and {raised:N0} raises confirmed over two columns");
+            if (mismatches.Count > 0)
+                Assert.Fail($"{mismatches.Count} disagreements with Calcite:\n  " + string.Join("\n  ", mismatches.Take(30)));
+        }
+
+        /// <summary>
         /// A raw number through an <c>ANY</c>, in the box the reader built (<c>Calcite.RawNullIsSqlNull</c>): a long by its
         /// value and any other number by its double's exact value, 2^53 + 1 written with a point and a stored 0.1 among them.
         /// </summary>
@@ -257,6 +392,65 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
             using var connection = MaterialisedTable.Open();
             Assert.Equal(asked.Select(Evaluated), MaterialisedTable.Of(SqlTypeName.ANY, values).Ask(connection, [.. asked.Select(p => $"\"v\" {p.Op} {NumberOf(((SqlValue.Literal)p.Right).Value).ToString(CultureInfo.InvariantCulture)}")]));
+        }
+
+        /// <summary>
+        /// A <c>REAL</c> column beside an approximate literal, a <c>DOUBLE</c>, compares as Calcite widens it, to a double, where
+        /// beside an exact literal the literal is cast to <c>REAL</c> (<c>Calcite.ColumnReadsWholeNumbersAsItsType</c>): a stored
+        /// 3.4028235677973366E+38, the float's rounding midpoint, is read as the float Infinity, which is unequal to
+        /// 1.7976931348623157E+308 though that literal's float is Infinity too; a stored 1E+30 is read as the float nearest it,
+        /// unequal to the literal 1E+30; and a stored 0.1 is equal to the literal 0.1, which is cast to the same float.
+        /// </summary>
+        [Fact]
+        public void ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt()
+        {
+            J[] values = [new J.Huge(3.4028235677973366e38), new J.Huge(3.4028234663852886e38), new J.Huge(1e30), new J.Num(0.1m), new J.Num(1.5m)];
+            (string Literal, string Sql)[] literals = [(Of(1.7976931348623157e308), "1.7976931348623157E308"), (Of(1e30), "1.0E30"), (Of(0.1m), "0.1")];
+            var asked = literals.SelectMany(l => new[] { "=", "<>" }.Select(op => (Ir: new SqlPredicate.Compare(op, new SqlValue.Typed(Declaration.A, "REAL"), new SqlValue.Literal(l.Literal)), Sql: $"\"v\" {op} {l.Sql}"))).ToArray();
+            var world = new World(0);
+            string Evaluated(SqlPredicate p) => string.Concat(values.Select(v => Letter(IrEval.Truth(p,
+                new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }), world, IrEval.TypedAs.Column))));
+
+            using var connection = MaterialisedTable.Open();
+            var answered = MaterialisedTable.Of(SqlTypeName.REAL, values.Select(Documents.Json)).Ask(connection, [.. asked.Select(a => a.Sql)]);
+            Assert.Equal(new[] { "FFFFF", "TTTTT", "FFFFF", "TTTTT", "FFFTF", "TTTFT" }, answered);
+            Assert.Equal(answered, asked.Select(a => Evaluated(a.Ir)));
+        }
+
+        /// <summary>
+        /// An <c>IN</c> list holding an approximate literal is one <c>DOUBLE</c>, to which Calcite widens the column and every
+        /// element, where a list of exact literals is compared as each literal is beside the column: a stored 0.1 is in
+        /// <c>REAL</c> <c>(0.1, 1.5)</c> and not in <c>(0.1, 1.0E30)</c>, whose 0.1 is no float; a <c>BIGINT</c> 2^53 is in
+        /// <c>(2^53 + 1, 1.0E30)</c>, whose first element's double is 2^53; an <c>INTEGER</c> 30 is in
+        /// <c>(30.00000000000000001, 1.0E30)</c>; and a <c>DECIMAL</c> 2.7 is in <c>(2.7, 1.0E30)</c>, where beside exact
+        /// literals alone 2.5 is compared as 2.
+        /// </summary>
+        [Fact]
+        public void AListHoldingAnApproximateLiteralComparesDoublesAsCalciteTypesIt()
+        {
+            (string Type, J[] Values, (decimal[] Exact, double[] Approximate, string Sql, string Answered)[] Lists)[] columns =
+            [
+                ("REAL", [new J.Huge(3.4028235677973366e38), new J.Huge(1e30), new J.Num(0.1m), new J.Num(1.5m), new J.Num(30m)],
+                [([0.1m], [1e30], "0.1, 1.0E30", "FFFFF"), ([1.5m], [1e30], "1.5, 1.0E30", "FFFTF"), ([30m], [1e30], "30, 1.0E30", "FFFFT"), ([0.1m, 1.5m], [], "0.1, 1.5", "FFTTF")]),
+                ("BIGINT", [new J.Num(9007199254740992m), new J.Num(9007199254740993m), new J.Num(30m)],
+                [([9007199254740993m], [1e30], "9007199254740993, 1.0E30", "TTF"), ([30.00000000000000001m], [1e30], "30.00000000000000001, 1.0E30", "FFT"), ([9007199254740993m, 1m], [], "9007199254740993, 1", "FTF")]),
+                ("INTEGER", [new J.Num(30m), new J.Num(31m)],
+                [([30.00000000000000001m], [1e30], "30.00000000000000001, 1.0E30", "TF"), ([30.5m, 31m], [], "30.5, 31", "FT")]),
+                ("DECIMAL", [new J.Num(2.7m), new J.Num(2.5m), new J.Num(2m), new J.Num(3m)],
+                [([2.7m], [1e30], "2.7, 1.0E30", "TFFF"), ([2.5m], [1e30], "2.5, 1.0E30", "FTFF"), ([2.5m, 3m], [], "2.5, 3", "FFTT")]),
+            ];
+
+            var world = new World(0);
+            using var connection = MaterialisedTable.Open();
+            foreach (var (type, values, lists) in columns)
+            {
+                var table = MaterialisedTable.Of(SqlTypeName.valueOf(type), values.Select(Documents.Json));
+                var answered = table.Ask(connection, [.. lists.Select(l => $"\"v\" IN ({l.Sql})")]);
+                Assert.Equal(lists.Select(l => l.Answered), answered);
+                Assert.Equal(answered, lists.Select(l => string.Concat(values.Select(v => Letter(IrEval.Truth(
+                    new SqlPredicate.In(new SqlValue.Typed(Declaration.A, type), ValueSet.From(l.Exact.Select(Of).Concat(l.Approximate.Select(Of)))),
+                    new J.Obj(new SortedDictionary<string, J>(StringComparer.Ordinal) { ["a"] = v }), world, IrEval.TypedAs.Column))))));
+            }
         }
 
         /// <summary>
@@ -511,6 +705,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             _ when Column(value, drawn) is { } column => "\"" + Name(column) + "\"",
             SqlValue.Text t => $"JSON_VALUE(\"d\", '{Path(t.Path)}')",
             SqlValue.Typed t => $"JSON_VALUE(\"d\", '{Path(t.Path)}' RETURNING {t.Type})",
+            SqlValue.Query q => $"JSON_QUERY(\"d\", '{Path(q.Path)}')",
+            SqlValue.Box b => $"CAST({(b.Value is SqlValue.Literal { Value: var held } && TryNumberOf(held, out _) ? $"CAST({Sql(b.Value, drawn)} AS {b.Type})" : Sql(b.Value, drawn))} AS VARIANT)",
             SqlValue.Cast { Value: SqlValue.Text text } c => $"CAST(JSON_VALUE(\"d\", '{Path(text.Path)}') AS {c.Target})",
             SqlValue.Literal l when IsString(l.Value) => "'" + StringOf(l.Value).Replace("'", "''") + "'",
             SqlValue.Literal l when TypeOf(l.Value) == BooleanType => beside is SqlValue.Raw && drawn.Raw == IrEval.RawAs.Variant

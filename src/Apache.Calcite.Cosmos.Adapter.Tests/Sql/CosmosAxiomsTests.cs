@@ -136,7 +136,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 || a.Rewrites is not null || a.Unsent is not null || a.WholeReadings is not null || a.Folds is not null || a.AsOfAPath is not null
                 || a.ParametersAs is not null || a.Yields is not null || a.Evaluators is not null || a.FilterParts is not null || a.Keeps is not null
                 || a.KeptCasts is not null || a.Bounds is not null || a.ReadAs is not null || a.Through is not null || a.LikeUnits is not null
-                || a.TestReads is not null || a.ExactReadings is not null))
+                || a.TestReads is not null || a.ExactReadings is not null || a.Modes is not null))
                 (PinningTest(axiom)?.GetCustomAttributes<CosmosPinsAttribute>().Select(a => a.Id) ?? []).Should().Contain(axiom.Id, axiom.PinnedBy);
         }
 
@@ -279,7 +279,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             // A parameter's reading of each type orders as the typed reading of its type (3B).
             orders.Where(o => o.Claim == CosmosReaderOrder.Itself).Select(o => o.Reader).Should().BeEquivalentTo(PredicateAtom.TextReader, PredicateAtom.TypedReader("VARCHAR"), PredicateAtom.TypedReader("CHAR"),
                 PredicateAtom.RawIn("VARCHAR"), PredicateAtom.ParameterReader("VARCHAR"), PredicateAtom.ParameterReader("CHAR"));
-            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(24).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
+            orders.Where(o => o.Claim == CosmosReaderOrder.Reflexive).Should().HaveCount(25).And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "ANY"), CosmosReaderOrder.Reflexive))
+                .And.Contain((PredicateAtom.InColumn(PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader), "CHAR"), CosmosReaderOrder.Reflexive))
                 .And.NotContain(o => o.Reader == PredicateAtom.CastReader("DOUBLE", PredicateAtom.TextReader) || new[] { "DOUBLE", "FLOAT", "REAL" }.Any(t => o.Reader == PredicateAtom.TypedReader(t) || o.Reader == PredicateAtom.ParameterReader(t)),
                     "a double may hold a NaN, which compares as nothing alike");
             foreach (var reader in orders.Select(o => o.Reader).Where(r => PredicateAtom.ParameterTypeOf(r) is not null).Distinct())
@@ -319,10 +320,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 ? e.Reader.Substring(PredicateAtom.TypedReaders.Length + 1) : PredicateAtom.Outermost(e.Reader).Substring("cast:".Length)));
             evaluators.Except(takesType).Should().OnlyContain(e => e.Evaluator.Type.Length == 0 && e.Evaluator.Kinds.Count == 0);
 
-            // A parse's modes place these targets alone (TODO.md, "The typed and parse evaluators read their type as C#").
-            takesType.Where(e => e.Evaluator.Evaluator == CalciteEvaluator.NumberCast).Select(e => e.Evaluator.Type).Should().BeSubsetOf(["DECIMAL", "INTEGER", "BIGINT", "DOUBLE"],
-                "the number cast places no other target until the modes are rows");
-
             // A reading a row reads as another is read as it only where a row names the other's evaluator.
             CosmosAxiomRows.ReadCalciteReadAs(all).Should().OnlyContain(r => evaluators.Any(e => e.Reader == r.As),
                 "an alias to a reading no row names an evaluator for would be read by nothing rather than refused");
@@ -341,23 +338,100 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <summary>
-        /// The raw columns S answers keys from are two <c>Calcite</c> rows', read through the registry one fact a field (h12,
-        /// G5): what each reading reads each class as, the literals it is beside, the comparisons that compile, whether it
-        /// compares as the type or as text, and what it answers across types. What each key answers is S's rules' over them:
-        /// a VARIANT's number beside a string unequal and a VARCHAR column's raising; a VARIANT's ordering failing and an
-        /// ANY's left to the cell; an ordering across types failing; a null and an absent path SQL null; the cast's number
-        /// null through a VARIANT and its rendering through an ANY; a VARCHAR column beside nothing but a string.
+        /// The modes the rows state of each evaluator of a type read back as written, keyed by the two together: how each typed
+        /// reading reads a number and a boolean, the box <c>RETURNING INTEGER</c> and <c>RETURNING BIGINT</c> read a number in,
+        /// <c>RETURNING DOUBLE</c> raising over digits, each parse's saturation, timestamp, decimal and doubles, the magnitudes a
+        /// double rounds from and is exact to, and the first units of a number's rendering. Each is stated of an evaluator of a
+        /// type some row names, each way of reading a number, box, magnitude and range of units once for an evaluator of a type,
+        /// and every evaluator that takes a type or places text carries one. A constant kept beside a row, where no evaluator
+        /// reads it, is the row's.
         /// </summary>
         [Fact]
-        public void TheRawColumnsAreTwoCalciteRowsReadOneFactAField()
+        public void TheModesRowsReadBackAsWritten()
+        {
+            var all = CosmosAxioms.All;
+            var modes = CosmosAxiomRows.ReadEvaluatorModes(all);
+            var evaluators = CosmosAxiomRows.ReadCalciteEvaluators(all).Select(e => e.Evaluator).Distinct().ToList();
+
+            const string Exact = "ExactTo=9007199254740992", Rounds = "RoundsFrom=4503599627370496";
+            evaluators.Select(e => (e.Evaluator, e.Type, Modes: string.Join(",", e.Modes))).Should().BeEquivalentTo(new[]
+            {
+                (CalciteEvaluator.Typed, "TINYINT", "NumberReads=value," + Exact), (CalciteEvaluator.Typed, "SMALLINT", "NumberReads=value," + Exact),
+                (CalciteEvaluator.Typed, "INTEGER", "NumberReads=value,NumberBox=int," + Exact), (CalciteEvaluator.Typed, "BIGINT", "NumberReads=value,NumberBox=long," + Exact),
+                (CalciteEvaluator.Typed, "FLOAT", "NumberReads=double"), (CalciteEvaluator.Typed, "REAL", "NumberReads=float"),
+                (CalciteEvaluator.Typed, "DOUBLE", "NumberReads=double,RaisesOverDigits"), (CalciteEvaluator.Typed, "BOOLEAN", "BooleanPoint"),
+                (CalciteEvaluator.NumberCast, "INTEGER", "NumberReads=value,Saturates," + Rounds), (CalciteEvaluator.NumberCast, "BIGINT", "NumberReads=value,Saturates," + Rounds + ",ReadsTimestamp"),
+                (CalciteEvaluator.NumberCast, "DOUBLE", "NumberReads=double," + Rounds), (CalciteEvaluator.NumberCast, "DECIMAL", Rounds + ",ParsesDecimal,DecimalColumn," + Exact),
+                (CalciteEvaluator.Text, "", "FirstUnits=+..9"), (CalciteEvaluator.RawText, "", "FirstUnits=+..9"),
+                (CalciteEvaluator.Raw, "", ""), (CalciteEvaluator.BooleanCast, "", ""), (CalciteEvaluator.Raising, "", ""),
+            });
+
+            // The rows each mode rests on: each shown by the measurement of the row stating it. A parse's rounding from where a
+            // double's unit is whole is the service's read-back alone, the one measurement holding a number a double rounds; a
+            // parse within the type is the parse's row with the comparison's, the one measurement past BIGINT's range.
+            modes.Where(m => m.Mode == ReadingMode.RaisesOverDigits).Select(m => m.Row).Should().BeEquivalentTo("Calcite.ReturningAsserts", "Calcite.ScalarsCompareByValue", "Service.IntegralNumbersReadBackAsHeld");
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.NumberBox).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "Calcite.ColumnReadsWholeNumbersAsItsType", "Calcite.ScalarsCompareByValue" }
+                .SelectMany(row => new[] { ("INTEGER", row), ("BIGINT", row) }));
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.RoundsFrom).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "INTEGER", "BIGINT", "DOUBLE", "DECIMAL" }
+                .Select(target => (target, "Service.IntegralNumbersReadBackAsHeld")));
+            modes.Where(m => m.Mode == ReadingMode.Saturates).Select(m => (m.Type, m.Row)).Should().BeEquivalentTo(new[] { "Calcite.CastOfTheAccessorParsesTheRendering", "Calcite.ScalarsCompareByValue" }
+                .SelectMany(row => new[] { ("INTEGER", row), ("BIGINT", row) }));
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.FirstUnits).Select(m => (m.Evaluator, m.Row)).Should().BeEquivalentTo(new[]
+            {
+                (CalciteEvaluator.Text, "Calcite.JsonValueRendersScalarsAsText"), (CalciteEvaluator.Text, "Calcite.TextOrderIsByCodeUnit"),
+                (CalciteEvaluator.RawText, "Calcite.CastOfARawValueToText"), (CalciteEvaluator.RawText, "Calcite.TextOrderIsByCodeUnit"),
+            });
+            modes.Where(m => m.Mode == ReadingMode.ReadsTimestamp).Select(m => (m.Type, m.Row)).Should().Equal(new[] { ("BIGINT", "Calcite.CastOfTheAccessorParsesTheRendering") });
+            modes.Where(m => m.Mode == ReadingMode.ParsesDecimal).Select(m => m.Row).Should().Equal("Calcite.ReturningDecimalParsesTheRendering");
+            const string Columns = "Calcite.ColumnReadsWholeNumbersAsItsType", Compares = "Calcite.ScalarsCompareByValue";
+            (CalciteEvaluator, string, string, string)[] reads =
+            [
+                (CalciteEvaluator.Typed, "TINYINT", "NumberReads=value", Columns), (CalciteEvaluator.Typed, "REAL", "NumberReads=float", Columns),
+                .. new[] { ("SMALLINT", "NumberReads=value"), ("INTEGER", "NumberReads=value"), ("BIGINT", "NumberReads=value"), ("FLOAT", "NumberReads=double"),
+                    ("DOUBLE", "NumberReads=double"), ("BOOLEAN", "BooleanPoint") }
+                    .SelectMany(t => new[] { Columns, Compares }.Select(row => (CalciteEvaluator.Typed, t.Item1, t.Item2, row))),
+                (CalciteEvaluator.NumberCast, "INTEGER", "NumberReads=value", Compares), (CalciteEvaluator.NumberCast, "BIGINT", "NumberReads=value", Compares),
+                (CalciteEvaluator.NumberCast, "DOUBLE", "NumberReads=double", "Calcite.CastOfTheAccessorParsesTheRendering"),
+            ];
+            modes.Where(m => m.Mode.Kind is ReadingModeKind.NumberReads or ReadingModeKind.BooleanPoint).Select(m => (m.Evaluator, m.Type, m.Mode.ToString(), m.Row)).Should().BeEquivalentTo(reads);
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.ExactTo).Select(m => (m.Evaluator, m.Type, m.Row)).Should().BeEquivalentTo(new[] { "TINYINT", "SMALLINT", "INTEGER", "BIGINT" }
+                .Select(type => (CalciteEvaluator.Typed, type, Columns)).Append((CalciteEvaluator.NumberCast, "DECIMAL", "Service.IntegralNumbersReadBackAsHeld")));
+            modes.Where(m => m.Mode == ReadingMode.DecimalColumn).Select(m => (m.Type, m.Row)).Should().Equal(new[] { ("DECIMAL", Columns) });
+
+            // Each mode is of an evaluator of a type a row names, never of a type alone; one way, box, magnitude or range of units
+            // an evaluator of a type; and every evaluator that takes a type or places text carries one.
+            modes.Should().OnlyContain(m => evaluators.Any(e => e.Evaluator == m.Evaluator && e.Type == m.Type), "a mode no evaluator of its type carries would rest on nothing it reads");
+            CalciteEvaluator[] typedOrText = [CalciteEvaluator.Typed, CalciteEvaluator.NumberCast, CalciteEvaluator.Text, CalciteEvaluator.RawText];
+            evaluators.Where(e => typedOrText.Contains(e.Evaluator)).Should().OnlyContain(e => e.Modes.Count > 0);
+            ReadingModeKind[] single = [ReadingModeKind.NumberReads, ReadingModeKind.NumberBox, ReadingModeKind.RoundsFrom, ReadingModeKind.ExactTo, ReadingModeKind.FirstUnits];
+            foreach (var evaluator in evaluators)
+                foreach (var kind in single)
+                    evaluator.Modes.AsEnumerable().Count(m => m.Kind == kind).Should().BeLessThanOrEqualTo(1, $"{evaluator} reads one {kind}");
+
+            // A constant kept beside a row, where no evaluator reads the row, is the row's: a double's exact integers; and the
+            // text evaluator places a number's rendering between the sign and the digit its rows state.
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.ExactTo).Should().OnlyContain(m => m.Mode.Magnitude == PathCell.OwnDoubles);
+            modes.Where(m => m.Mode.Kind == ReadingModeKind.FirstUnits).Select(m => m.Mode.Units).Distinct().Should().Equal(new (char First, char Last)?[] { ('+', '9') });
+        }
+
+        /// <summary>
+        /// The raw columns S answers keys from are three <c>Calcite</c> rows', read through the registry one fact a field (h12,
+        /// G5): what each reading reads each class as, the literals it is beside, the comparisons that compile, whether it
+        /// compares as the type or as text, and what it answers across types. What each key answers is S's rules' over them:
+        /// a VARIANT's number beside a string unequal and a VARCHAR or CHAR column's raising; a VARIANT's ordering failing and
+        /// an ANY's left to the cell; an ordering across types failing; a null and an absent path SQL null; the cast's number
+        /// null through a VARIANT and its rendering through an ANY; a VARCHAR and a CHAR column beside nothing but a string.
+        /// </summary>
+        [Fact]
+        public void TheRawColumnsAreThreeCalciteRowsReadOneFactAField()
         {
             const Truths T = Truths.True, F = Truths.False, U = Truths.Unknown, R = Truths.Raises;
             var rows = CosmosAxiomRows.ReadColumns(CosmosAxioms.All);
             var cast = PredicateAtom.CastReader("VARCHAR", PredicateAtom.RawReader);
-            (rows.Reads.Count, rows.Beside.Count, rows.Compiles.Count, rows.AsType.Count, rows.Across.Count).Should().Be((48, 18, 30, 6, 6));
+            (rows.Reads.Count, rows.Beside.Count, rows.Compiles.Count, rows.AsType.Count, rows.Across.Count).Should().Be((64, 20, 40, 8, 6));
             rows.Reads.Select(r => (r.Reading, r.Column, r.Kind)).Should().OnlyHaveUniqueItems();
-            rows.Columns.Should().BeEquivalentTo("VARIANT", "ANY", "VARCHAR");
-            rows.Reads.Where(r => r.Kind is Class.Null or Class.Absent).Should().HaveCount(12).And.OnlyContain(r => r.Answer == CosmosCalciteReading.Null,
+            rows.Columns.Should().BeEquivalentTo(PredicateAtom.RawColumns, "every column a raw value is read through is a row's");
+            rows.Reads.Where(r => r.Kind is Class.Null or Class.Absent).Should().HaveCount(16).And.OnlyContain(r => r.Answer == CosmosCalciteReading.Null,
                 "a stored null and an absent path are SQL null in each column, read and cast alike (F3)");
 
             var union = ProbeRows.Columns;
@@ -371,6 +445,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             (At(cast, Class.Number, Test.Equal, Class.String, "VARIANT"), At(cast, Class.Number, Test.Equal, Class.String, "ANY"), At(cast, Class.Object, Test.IsNull, Class.None, "VARIANT"))
                 .Should().Be((RawAnswer.Stated(U), RawAnswer.OnTheCell, RawAnswer.Stated(R)));
             At("raw", Class.Number, Test.Equal, Class.Number, "VARCHAR").Should().Be(RawAnswer.Unanswered, "a VARCHAR column is raw beside a string alone");
+
+            // A CHAR column's row reads it as a VARCHAR column's, the raw value and its cast alike.
+            foreach (var reader in new[] { "raw", cast })
+                foreach (var kind in new[] { Class.String, Class.Number, Class.True, Class.Object, Class.Null, Class.Absent })
+                    foreach (var (test, operand) in new[] { (Test.Equal, Class.String), (Test.Less, Class.String), (Test.IsNull, Class.None), (Test.Equal, Class.Number) })
+                        At(reader, kind, test, operand, "CHAR").Should().Be(At(reader, kind, test, operand, "VARCHAR"), $"{reader} {kind} {test} {operand}");
+            (At("raw", Class.Number, Test.Equal, Class.String, "CHAR"), At("raw", Class.String, Test.Less, Class.String, "CHAR")).Should().Be((RawAnswer.Stated(R), RawAnswer.OnTheCell));
             System.GC.KeepAlive(ProbeRows.ProbeTheory);
         }
 
@@ -765,8 +846,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// <summary>
         /// A release a record names is held to every line of a row the records hold: its own line where it has one, else
         /// the line of the release the records are named for, and no line that neither holds
-        /// (<see cref="CosmosWitnessProbe.Parts"/>). So EN20261123, with lines of its own in two rows, is held to the rest of
-        /// EN20261019's lines as EN20260907 is beside its three, and a release no record names is held to none.
+        /// (<see cref="CosmosWitnessProbe.Parts"/>). So EN20261123 and EN20261202, each with lines of its own in two rows, are
+        /// held to the rest of EN20261019's lines as EN20260907 is beside its three, and a release no record names is held to none.
         /// </summary>
         [Fact]
         public void AReleaseARecordNamesIsHeldToEveryLineOfTheRowsTheRecordsHold()
@@ -774,7 +855,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             var lines = EmulatorRecords().ToList();
             var complete = lines.Select(l => Path.GetFileNameWithoutExtension(l.Record).Split('-')[^1]).Distinct().Should().ContainSingle().Which;
             var named = lines.Select(l => l.Release).Distinct().ToList();
-            named.Should().Contain(new[] { complete, "EN20260907", "EN20261123" });
+            named.Should().Contain(new[] { complete, "EN20260907", "EN20261123", "EN20261202" });
 
             const string Row = "Service.StringFunctionAnswersByBand";
             var changed = lines.Single(l => l.Release == complete && l.Row == Row && l.Expression == "LENGTH(c.v)" && l.Witness == "\"b\"");

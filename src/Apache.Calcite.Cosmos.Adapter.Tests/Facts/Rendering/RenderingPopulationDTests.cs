@@ -60,7 +60,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// h12's plant, caught by its answers: S's union with one raw column's rows dropped. Without <c>VARCHAR</c> a raw
         /// value that is no string is never a raise beside a string literal or under the null test, and a cell over a number,
         /// a boolean or a structure answers less than the <c>VARCHAR</c> column does; without <c>ANY</c> or <c>VARIANT</c>,
-        /// the truths that column alone answers go.
+        /// the truths that column alone answers go. A <c>CHAR</c> column's rows are a <c>VARCHAR</c> column's
+        /// (<c>Calcite.ACharColumnComparesTheStringItHolds</c>), so the union holds those raises through either, and
+        /// <c>VARCHAR</c>'s plant drops both.
         /// </summary>
         [Theory]
         [InlineData("VARCHAR")]
@@ -68,7 +70,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         [InlineData("VARIANT")]
         public void ARawColumnDroppedFromTheUnionIsCaught(string column)
         {
-            var planted = RenderingTheory.Define(Measured with { Columns = Measured.Columns.Without(column) });
+            var dropped = column == "VARCHAR" ? new[] { "VARCHAR", "CHAR" } : new[] { column };
+            var planted = RenderingTheory.Define(Measured with { Columns = dropped.Aggregate(Measured.Columns, (rows, each) => rows.Without(each)) });
             var tally = Run(Trials, [planted], [RenderingSet.Production]);
             Print(tally);
             tally.Faults.Should().NotBeEmpty();

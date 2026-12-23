@@ -99,21 +99,14 @@ three with the reasoning — chapters 2, 9 and 21.
    currently scores *cheaper* than the statement it replaces and would be chosen for the wrong
    reason.
 
-### A suite run on a long-lived emulator meets what the emulator kept — *small*
+### `CosmosReasoningTests` leaves its database behind — *small*
 
-Each emulator-backed class deletes its database or container before seeding and catches the failure,
-and the newer emulator image answers those deletes with a 500 and keeps what it was asked to delete
-(Appendix E.2). A class that then creates a document of a fixed id answers 409 and fails, or skips its
-tests, on any emulator a previous run seeded. Deleting each document by hand clears most of it, but a
-document whose id holds an escape (the differential's planted containers and the read-many escape
-test's) cannot be deleted either, its delete failing in the emulator's own store, so on 8089 in
-November 2026 these failed alike before and after a lookup join change, at seeding:
-`CosmosDifferentialTests.EveryPlantedStatementAnswersAsCalcite`, `EveryPlantedPredicatePartitionsTheRows`,
-`APlantedWriteStopsAtAnIdItCannotAddress`, `EveryOrderIsOneCalciteAllows`,
-`ASeekPastTwoKeysIsOneCalciteAllows` and `APlantedWindowBaseIsCaught`, and
-`CosmosReadManyMeasurementTests.AnIdHoldingAnEscapeIsNotReadByItsId`. Upserting the seed where a
-test does not rest on a create's 409, or seeding under names fresh to each run, would make a run
-independent of the ones before it; until then, a fresh emulator is the clean run.
+Every other class that makes a database deletes it as it ends, most naming it for the run on an
+emulator (Appendix E.5). `CosmosReasoningTests` seeds no document, so it keeps one name, but it also
+never deletes what it makes: the first test that asks for a service creates its database and an
+`items` container, and every account it ran on keeps them, on an emulator an empty container the next
+run reuses, on a provisioned Azure account a container with throughput of its own. A class fixture that
+deletes the database as the class ends, as the others do, would leave nothing.
 
 ---
 
@@ -660,10 +653,10 @@ has to bridge.
   column is the stored GeoJSON as the service sends it, not the text the function writes, which adds a `crs` member
   naming EPSG:4326: measured on both emulators, a view projecting
   `CLR_ST_GEOG_ASGEOJSON(CLR_ST_GEOG_GEOMFROMGEOJSON(JSON_QUERY(c."DOC", '$.location')))` answers
-  `{"type":"Point","coordinates":[-111.5,38.3]}` where Calcite's plan answers it with the `crs` member, and a filter
-  above it, computed in process, reads the stored text, so `= ?` bound to Calcite's text keeps nothing where Calcite
-  keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps every shape. The fix is the column read as
-  the function writes it, or computed in process.
+  `{"type":"Point","coordinates":[-111.5,38.3]}` on EN20261019 and the same indented on EN20260907, where Calcite's plan
+  answers it with the `crs` member, and a filter above it, computed in process, reads the stored text, so `= ?` bound to
+  Calcite's text keeps nothing where Calcite keeps the document, and `LIKE '%crs%'` keeps nothing where Calcite keeps
+  every shape. The fix is the column read as the function writes it, or computed in process.
 
 - **`ORDER BY` over a distance now pushes** — *built; one shape left to verify.* A distance-ordered
   query used to read every matching document and sort in process. `CosmosSort` now writes the
@@ -859,10 +852,9 @@ has to bridge.
   it); `LIKE` with `ESCAPE`, and a bracket-escaping rewrite that would lift the bracket-pattern
   decline (Cosmos `LIKE` reads `[…]` as a character range where SQL does not — measured, and why
   bracket and computed patterns are refused); `TRIM` of a non-space character and `TRUNCATE` to
-  decimal places, both needing Cosmos's two-argument arity **verified** first; `IS DISTINCT FROM`,
-  expressible with the `??` operator once the null-versus-undefined semantics are measured. `IS TRUE`
-  and its family are written over a stored boolean since #181 — `DESIGN.md` under *A cast to a boolean
-  is the stored boolean* — and remain declined over anything else, an arbitrary expression's undefined
+  decimal places, both needing Cosmos's two-argument arity **verified** first. `IS TRUE` and its
+  family are written over a stored boolean since #181 — `DESIGN.md` under *A cast to a boolean is the
+  stored boolean* — and remain declined over anything else, an arbitrary expression's undefined
   arising where a test written at the path cannot see it. `JSON_VALUE(…, RETURNING BOOLEAN)` is the
   nearest candidate to take next: it asserts a boolean rather than parsing one, so it needs no
   declaration to be the stored value, and nothing has asked.
@@ -1819,6 +1811,16 @@ old wording did not allow for.
   IS NOT TRUE FROM ordering AS c` sends `(IS_BOOL(c.b) ? c.b : null)` twice, with a filter kept in process or
   without. The answer is Calcite's. `CosmosProjectResidualRule` takes the whole column for a fragment equal to
   it, and the split would do the same.
+- **Over a view computing a column, the weakening derived over the view is sent beside the stronger one
+  derived beneath it** — *small, the request alone; since #272.* `CosmosFilterSplitRule` weakens a filter over
+  a projection as it weakens any other, and sends that weakening beside the one the transpose derives beneath
+  the view, so `SELECT t."id" FROM (SELECT c."id", c."DOC", LOWER(JSON_VALUE(c."DOC", '$.s')) AS "ls" FROM
+  products AS c) AS t WHERE CASE WHEN t."ls" = 'q' THEN JSON_VALUE(t."DOC", '$.k') = 'a' ELSE
+  INITCAP(JSON_VALUE(t."DOC", '$.name')) = 'Steel' END` sends `WHERE (((c.k = @p0) OR IS_DEFINED(c.name)) AND
+  (IS_DEFINED(c.name) OR ((c.k = @p1) AND IS_DEFINED(c.s))))` under both targets, where before #272 it sent
+  the second conjunct alone, which implies the first. No answer changes; the service evaluates a test its
+  sibling implies. The proper fix is the facts graph's: relating the two weakenings, so that one is found
+  applied beneath the other or deleted beside it, a change of its own.
 
 ### A row's width is weighed at the wire and nowhere else — *medium*
 
@@ -2860,15 +2862,15 @@ across documents* and *A join of a container to itself* is the record.
   `CASE` branch only where its condition holds, so
   `CASE WHEN LOWER(JSON_VALUE(c."DOC", '$.e')) = 'x' THEN JSON_VALUE(c."DOC", '$.w' RETURNING BIGINT) END`
   sends `(IS_NUMBER(c.w) ? c.w : null)` as a column, planned on 2026-10-20, and a 1E+19 at `w` would fail
-  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands, and the
-  right side of an `AND` or `OR` Calcite short-circuits, are the same question. The fix is the one above:
-  such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering graph's switch
-  (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS` holds that it is
-  never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once value positions
-  are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the set-aside cells the
-  strata use, and nothing added in C#; its gates are the statement and a document in the differential, recorded as a
-  divergence the day value positions open, source A sampling a branch's false condition beside a refusing reading, and
-  C6 running projections.
+  the statement where the condition is false and Calcite answers null. `COALESCE`'s later operands are the same
+  question; an `AND` or `OR` is not, Calcite evaluating both operands (`Calcite.ConnectivesAreKleene`). The fix is the
+  one above: such a fragment, where a branch guards it and its reading can refuse, is not pushed. The rendering
+  graph's switch (Stage 2) neither fixes nor worsens it: it writes `WHERE` conjuncts alone, `NoProjectionReachesS`
+  holds that it is never asked of a projected expression, and the loader reads `CASE` as opaque. Stage 3 owns it: once
+  value positions are in the IR, a branch's fragment is read beneath its condition and failure-free off it, with the
+  set-aside cells the strata use, and nothing added in C#; its gates are the statement and a document in the
+  differential, recorded as a divergence the day value positions open, source A sampling a branch's false condition
+  beside a refusing reading, and C6 running projections.
 - **A traversal's element of a `VARIANT ARRAY` compared with a value cast to `VARIANT` is sent as the service's
   equality** — *small, soundness; on `main`.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i" FROM items AS c,
   UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARIANT ARRAY)) AS u(t) WHERE u.t = CAST('30' AS VARIANT)` sends `… JOIN
@@ -3000,6 +3002,18 @@ across documents* and *A join of a container to itself* is the record.
   translator addition is a candidate. Probed and in: filters, sorts, the aggregate forms, `LIKE`,
   and the array traversal — the guess that the oracle could not evaluate an in-process unnest was
   wrong, and the corpus says so.
+- **No soundness check plans a statement through a connection** — *small, a gap.* The differential's
+  parameterised half (`CosmosDifferentialTests.Run`), `RenderingInputs` and `RenderingCheckRun` plan
+  through the harness, the adapter's rules and Calcite's `Calc` rules alone, and so do the pins in
+  `CosmosParameterSwitchPlanningTests`. A connection's planner runs Calcite's standard rules too,
+  which hand the adapter conditions the harness never builds: `IS [NOT] DISTINCT FROM ?` rewritten
+  into a condition holding the parameter's own null test (*A conjunct the translator keeps still
+  sends what the rendering graph declines elsewhere*), an equality's value substituted, a `HAVING`
+  on a group key moved beneath the aggregate, an `IN` list past 20 turned into a semi-join. Over
+  3,744 connection cases on each emulator #276's last review found nothing else outside a recorded
+  class. The fix is a connection leg for the parameterised half: each statement run through a
+  `CalciteDataSource` over the corpus's containers, the oracle the same connection with the pushdown
+  rules excluded through `Hook.PLANNER`.
 - **Emulator gaps, asserted — done for the two that were wrong; keep the shape.** A skip must be
   earned by detecting the gap, never by asking which endpoint answered: the flat request charge and
   the discarded composite index were both hard-coded to `IsEmulator`, so an emulator that fixed
@@ -3072,8 +3086,9 @@ across documents* and *A join of a container to itself* is the record.
     reader itself over the merge beside measuring it.
   - **A page sent with no order is judged as one done in process.** `OrderJudgement.Pushed` looks only for
     an `ORDER BY` or an extreme in what was sent, so a plan sending `OFFSET n LIMIT m` alone, a page, counts
-    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own,
-    or a finding of its own, wherever the same statement unpaged holds the right rows or is that finding.
+    as in process, and a window of the wrong rows the service chose there is called the CLR runtime's own, a
+    subquery's page always and another wherever the same statement unpaged holds the right rows, or a finding
+    of its own where the same statement unpaged is that finding.
     The gate's three pages are windows of tied rows, a `WHERE` pinning the key, so nothing is hidden today;
     the rule should count a page sent as pushed.
 
@@ -3082,6 +3097,16 @@ across documents* and *A join of a container to itself* is the record.
   multi-key text by culture, the count varying with the order the service returns ties in. The fix is
   `calcite-dotnet`'s: `JavaComparisons.Compare` should compare a string ordinally and route NaN through
   `Double.compare`.
+
+  The same comparator misjoins. The runtime's merge join over text keys sorts its inputs ordinally and
+  compares their keys by culture, so it misses a match where the two orders part, `A` beside `a`, and
+  `NOT EXISTS` and `NOT IN` answer wrongly wherever Volcano takes one: in Calcite's own plans, the
+  differential's reference among them, and in the adapter's, on `main` alike. Over four documents of
+  `products` whose `k` are `a`, `A`, `b` and `a`, the first and third holding `s` of `q`, `SELECT c."id"
+  FROM products AS c WHERE NOT EXISTS (SELECT 1 FROM products AS d WHERE JSON_VALUE(d."DOC", '$.k') =
+  JSON_VALUE(c."DOC", '$.k') AND JSON_VALUE(d."DOC", '$.s') = 'q')` answers the second, first and fourth
+  where SQL answers the second, a one-key sort of `k` ordering `A`, `a`, `a`, `b` and a two-key sort
+  `a`, `a`, `A`, `b`. It is the runtime's to fix, by the same `JavaComparisons.Compare`.
 - **The partition generator's vocabulary** — *small.* Its text expressions are an accessor, a
   column or a cast under `UPPER`, `LOWER`, `COALESCE` or `||`, and every one of those but the
   `COALESCE` is null for a null — which is why the run never met a function that answers a value
@@ -3105,14 +3130,16 @@ across documents* and *A join of a container to itself* is the record.
   selector, and which access produced it was never established. Worth knowing whether a malformed
   service response fails loudly or quietly.
 - **The raw reading leaves out raises Calcite was measured to make** — *medium, and it touches plans.* A `VARCHAR`
-  column's reader fails over anything but a string, an ordering over a `VARIANT` fails to compile, and `ANY` raises on
-  an ordering across types (`Calcite.RawNullIsSqlNull`). `PredicateAtom`'s raw reading answers there without
-  `Raises`, which `NeverTrue` and `AlwaysFalse` read as leave to decide. `id` and `_etag` hold strings, so the first
-  needs a field typed `VARCHAR` and read as stored; whether a plan reaches any of the three is unchecked. `IrEval`
-  reads them through a named column alone, and unnamed stays inside the table, so population D does not yet hold the
-  table to them. Adding `Raises` changes verdicts. The rendering graph's raw cells read them since g10, the raise alone
-  across types, outside the coarse answer, and the reduce's raise question reads those cells since 2026-11-10
-  (`PredicateAtom.RaisesOver`); the verdicts still read the coarse answer.
+  column's reader fails over anything but a string, as a `CHAR` column's does
+  (`Calcite.ACharColumnComparesTheStringItHolds`), an ordering over a `VARIANT` fails to compile, and `ANY` raises on an
+  ordering across types (`Calcite.RawNullIsSqlNull`). `PredicateAtom`'s raw reading answers there without `Raises`,
+  which `NeverTrue` and `AlwaysFalse` read as leave to decide. `id` and `_etag` hold strings, so the first needs a field
+  typed `VARCHAR` or `CHAR` and read as stored: a `CHAR(5)` field's `<> 'a'` is sent as its presence, its null test and
+  `c.v != "a    "`, which keeps a stored number over which Calcite fails the statement. Whether a plan reaches the other
+  two is unchecked. `IrEval` reads them through a named column alone, and unnamed stays inside the table, so population
+  D does not yet hold the table to them. Adding `Raises` changes verdicts. The rendering graph's raw cells read them
+  since g10, the raise alone across types, outside the coarse answer, and the reduce's raise question reads those cells
+  since 2026-11-10 (`PredicateAtom.RaisesOver`); the verdicts still read the coarse answer.
 - **The facts graph reads a raw number by its value, where an `ANY` reads one by its box** — *small, and it touches
   plans.* An `ANY` holds a number not written as a long as its double (`Calcite.RawNullIsSqlNull`), so a stored
   `29.9999999999999999` is equal to 30 and `9007199254740993.0` below 2^53 + 1. The coarse raw equality says no number of
@@ -3120,9 +3147,37 @@ across documents* and *A join of a container to itself* is the record.
   `readsexactly` rows call raw beside a number coarse, so no stratum rests on it. S's cells read the box (g10). `Kept`
   keeps the literal's rounding window since 2026-11-10, so what an assumption establishes loses no such number; the
   verdicts still read the value.
-- **A `BIGINT` compared with a fraction raises near its limit** — *small.* Calcite raises comparing 2^63 − 1 in a
-  `BIGINT` column with `42.5`, where it compares 2^53 + 1. Neither mode of `IrEval` models it, and nothing it is held
-  to reaches it; the typed orderings over number cells should.
+- **An integer reading compared with a fraction raises once its digits pass what the fraction's scale leaves** —
+  *small.* Calcite compares an `INTEGER` or `BIGINT` reading with a fraction literal of scale s by casting the reading
+  to `DECIMAL(19, s)`, and raises `Value N cannot be represented as a DECIMAL(19, s)` once the integer's whole digits
+  number more than 19 − s: the typed column, `RETURNING` and the text's casts alike. So an `INTEGER` reading compared
+  with `6.0000000000000001` (scale 16) answers over a stored 999 and raises over 1000, a `BIGINT` one compared with
+  `2.5` raises over 10^18 and -2^63, and with `42.5` over 2^63 − 1, where it compares 2^53 + 1. Both graphs' cells
+  answer TRUE or FALSE alone over all of these but the last, which they answer with the raise; a `SMALLINT` or `TINYINT`
+  column raises the same way, and its cells already answer the raise, since its `RETURNING` raises over every number.
+  `Calcite.ColumnReadsWholeNumbersAsItsType` states it of the column and measures it over a `TINYINT` (127 beside
+  0.10000000149011612), but no mode states it and neither mode of `IrEval` models it, so nothing either is held to
+  reaches it; a mode on that row, its measurement widened to `RETURNING` and the text's casts, read by the typed
+  orderings over number cells, would.
+- **The text's cast to `DOUBLE` reads a signed `NaN`, which Calcite's parse refuses** — *small; older than the
+  evaluators' modes.* `Renderings.ParseDouble` takes a sign before `NaN` as it does before `Infinity`, where Java's
+  parse takes one before `Infinity` alone: in process `CAST('+NaN' AS DOUBLE)` raises `NumberFormatException`, while
+  `'+Infinity'` and `'-Infinity'` parse. So over a stored `"+NaN"` or `"-NaN"`, a space before it or a tab after it
+  included, every comparison of the cast answers TRUE or FALSE in both graphs where Calcite raises; `"NaN"` and `" NaN"`
+  read as NaN in both, and `"nan"` raises in both. The proper fix is a mode the parse's row states, once its measurement
+  holds a signed `NaN`; no row may say so before.
+- **A `REAL` compared with a literal spelled approximately reads the stored spelling** — *small, soundness; older than
+  the evaluators' modes.* A `REAL` literal no decimal holds, such as `CAST(1.0E30 AS REAL)`, is spelled approximately
+  (`~1.0000000150474662E+30`), and the typed reading places a number against a `REAL`'s floats only beside an exact
+  literal (`Typed.Number`). Beside this one it falls to the coarse comparison on the point, which reads the stored
+  number's spelling rather than the float the column reads, so a stored 1E30 answers FALSE or a raise in both graphs
+  where Calcite's column, its float being the literal, answers TRUE. The raise is `RETURNING REAL`'s, which raises over
+  every number; the column's TRUE is missing. A `DOUBLE` literal beside a `REAL` column comes with Calcite's cast of the
+  column to `DOUBLE`, which the loader leaves opaque, so only a `REAL` literal reaches it (read from the code). The cell
+  check finds the same of `~1.7976931348623157E+308` over a stored 1.7976931348623157E+308, an atom no `REAL` literal
+  spells, now that `IrEval` widens a `REAL` beside an approximate literal to a double as Calcite does
+  (`IrEvalCalciteTests.ARealColumnBesideAnApproximateLiteralComparesAsCalciteWidensIt`). The fix places an approximate
+  literal through the `REAL`'s float as an exact one is placed, which changes what a cell answers.
 - **A `VARIANT`'s numeric equality is exact in type** — *small.* `"$.pk" = CAST(42 AS VARIANT)` is false of a stored 42
   in process, which reads it as a `BIGINT`; the service keeps it. Whether the translator writes such a comparison as
   `c.pk = 42` is unchecked.
@@ -3134,7 +3189,20 @@ across documents* and *A join of a container to itself* is the record.
   reads those cells; rows of its own would let S send the null test and the type tests. It addresses no path
   (`CosmosRexShapes.IsJsonAccessor`), so a select list holding it reads the document, and through a connection fails
   where the path holds a scalar, as Calcite's own does, its value in no `VARIANT` box; a row measuring how Calcite's
-  value reads back would let it be sent as a guarded column.
+  value reads back would let it be sent as a guarded column. The audits of a reading ask it its null, presence and type
+  tests and a parameter bound null, the only value the driver binds to a `VARIANT`; every atom over it may raise
+  everywhere, no row reading it, so the raise audit asks nothing of it (`PredicateAtomRaiseTests.RaiseEverywhere`). In
+  scratch alone it was seen that an ordering over it fails to compile and that `LIKE` over it fails at run time over
+  every value, strings among them; rows of its own would measure both.
+- **A filter over `RETURNING ANY` runs in process** — *small; RU, never rows.* The loader reads the `ANY` a statement
+  writes as `typed:ANY`, which no row reads, so every atom over it keeps every value and may raise over every class
+  (`LoaderReadings.Unchecked`), it addresses no path, and Calcite evaluates every filter over it, an item of it and an
+  accessor over it. That costs request units: its `= 'x'` and `IN` read every document where they could be sent as
+  `c.a = @p0`, its null test could be sent as `NOT IS_DEFINED(c.a) OR IS_NULL(c.a) OR IS_ARRAY(c.a) OR IS_OBJECT(c.a)`,
+  and its `LIKE 'x%'`, `+ 1 > 5` and `ABS(…) > 1` send nothing of the path's presence. Rows of its own, measured as
+  `CalciteItemMeasurementTests` already reads it (null over an absent path, a null and a structure, a scalar as itself),
+  would bring each back, and paths read through it. The reader is shared with a computed place typed `ANY`, whose `ABS`
+  raises over a string where the accessor's value would not, so the two readers part first.
 - **The typed reading leaves out a column's raise over a structure** — *small, and it touches plans.* A field typed
   `BIGINT`, `INTEGER`, `DOUBLE` or `BOOLEAN` fails the statement over an object or an array (`CosmosJson.GetInteger`,
   `GetDouble`, `GetBoolean`), where `RETURNING` answers null, and `PredicateAtom`'s typed reading answers as
@@ -3233,7 +3301,7 @@ across documents* and *A join of a container to itself* is the record.
   "Calcite's cast over either is the value's own rendering"). Over a present boolean the facts graph decides `NOT
   (CAST(raw(flag) AS VARCHAR) = 'x')` `Always` and `CAST(raw(flag) AS VARCHAR) IS NULL` `Never`, where Calcite answers
   `UNKNOWN` and `TRUE`, and `WHERE NOT (CAST("v" AS VARCHAR) = 'b')` keeps `"a"` alone in process where `NOT (c.v = "b")`
-  keeps the booleans too. S reads the union of the three columns on its cells since g09 (`RawText`), a rule over the
+  keeps the booleans too. S reads the columns' union on its cells since g09 (`RawText`), a rule over the
   row's columns since h12 (`rawunion`), and `IrEval` reads the cast through a named column; F's reading, and the unnamed
   `IrEval` population D holds it to, want the same union. Narrowed on 2026-11-10: `Kept`'s part is done, the cast
   keeping by its column's answer (`rawunion`), so a null test over a `VARIANT`'s number no longer contradicts, and
@@ -3772,18 +3840,26 @@ across documents* and *A join of a container to itself* is the record.
   groups the filter drops; its own change. Chapter 14.2 and Chapter 23 record it.
 - **A conjunct the translator keeps still sends what the rendering graph declines elsewhere** — *medium, wrong answers
   left, until each term leaves the translator.* A conjunct holding an opaque term (a stored date's `SAFE_CAST` or
-  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared)
-  or a `UUID` cast compared with a parameter is the translator's whole (`RenderingFamily.Owns`), so a comparison the
-  rendering graph declines as a correctness fix where the conjunct is its own is written in it as before; a term the
-  translator refuses, a parse among them, takes its conjunct into process whole. The partition key's `VARIANT` ordered
-  against a parameter is sent as `(c.ref < @p0)`, no recheck, where the key's declaration proves its order — under
-  `Production` where it holds no string or only characters below U+D800, under `Emulator` where it holds no string —
-  though Calcite fails to compile it. A `VARIANT` compared with a parameter by `=` is sent under both sets whatever the
-  key's declaration, and through Calcite's own driver, which hands the bind the value as it came, the service keeps the
-  documents holding it where Calcite keeps none. On Azure `REVERSE` of a property compared with a parameter is sent:
-  `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value holds a character beyond U+FFFF, where Calcite
-  keeps the document reversed to it, and no other comparison with such a value is vouched for
-  (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
+  `TRY_CAST`, geography, full text, a function the plan does not read such as `MOD`, a `CASE` whose value is compared, a
+  parameter's own null test) or a `UUID` cast compared with a parameter is the translator's whole
+  (`RenderingFamily.Owns`), so a comparison the rendering graph declines as a correctness fix where the conjunct is its
+  own is written in it as before; a term the translator refuses, a parse among them, takes its conjunct into process
+  whole, and under `Emulator` the null test of a parameter that may hold text is one (`WriteDynamicParam`). A
+  parameter's null test is what the optional filter `? IS NULL OR x = ?` writes, and what Calcite makes, through a
+  connection, of `IS NOT DISTINCT FROM ?` and `IS DISTINCT FROM ?`, `(x IS NULL AND ? IS NULL) OR x = ?` and `(x IS NOT
+  NULL OR ? IS NOT NULL) AND (x = ?) IS NOT TRUE`, the conjunct holding it written whole or computed in process
+  accordingly, and the second's truth test the rendering graph's; a lone surrogate bound there may fail by name where
+  Calcite answers, and over `REAL` the first answers where Calcite fails (`docs/08`, 8.4 and 8.7; `docs/23`;
+  `CosmosConnectionPlanningTests.ADistinctnessTestOfAParameterLeavesItsNullTestToTheOlderWriter`). Older than 3B;
+  the proper fix is the rendering graph reading the null test, which Stage 3 brings with values known at bind (the
+  re-plan's PR 3). The partition key's `VARIANT` ordered against a parameter is sent as `(c.ref < @p0)`, no recheck,
+  where the key's declaration proves its order — under `Production` where it holds no string or only characters below
+  U+D800, under `Emulator` where it holds no string — though Calcite fails to compile it. A `VARIANT` compared with a
+  parameter by `=` is sent under both sets whatever the key's declaration, and through Calcite's own driver, which hands
+  the bind the value as it came, the service keeps the documents holding it where Calcite keeps none. On Azure `REVERSE`
+  of a property compared with a parameter is sent: `REVERSE(c.s) = @p0` keeps nothing in Azure's filter where the value
+  holds a character beyond U+FFFF, where Calcite keeps the document reversed to it, and no other comparison with such a
+  value is vouched for (`Service.ReverseComparedWithASupplementaryValueKeepsNothing`;
   `CosmosParameterSwitchPlanningTests.AReverseComparedWithAParameterBesideATermThePlanDoesNotReadIsWrittenWholeOnAzure`).
   Arithmetic over a number or a numeric function of one, a `DOUBLE` comparison over a path that may hold an integer past
   2^53, a `REAL` comparison and a `TINYINT` comparison, each against a parameter, are sent as before, the last two
@@ -3810,8 +3886,11 @@ across documents* and *A join of a container to itself* is the record.
   parameter, bound to a category, answers `'y'` for that category's documents where Calcite answers `'n'` for every row;
   `JSON_VALUE(… RETURNING INTEGER) + 2147483647 < ?` answers otherwise where Calcite's `INTEGER` sum wraps; and a `REAL`
   comparison, and a `DOUBLE` one over a path that may hold a whole number, with a parameter answer where Calcite fails
-  reading the number. A comparison of the document column projected alone, and a function of it, are computed in
-  process. Main sends the same texts (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
+  reading the number. A comparison of the document column projected alone is computed in process only against a
+  parameter: against a literal or another column it is sent as the document, `c."DOC" > 'a'` as `(c > @p0)`, and an `IN`
+  holding both sends the literal's equality and computes the parameter's in process. A `LIKE` of it with a literal
+  pattern may be sent too, `c."DOC" LIKE '{%'` as `STARTSWITH(c, @p0)`. Main sends the same texts
+  (`CosmosParameterSwitchPlanningTests.ASelectListsConditionIsWrittenWholeAsBefore`).
   The fix is the select list's condition read through the rendering graph, which reads the document column as its text
   (`SqlValue.Json`) and proves no form of the rest: 3D's.
 - **A deletion stops evaluating a conjunct that may raise** — *small, an answer where Calcite fails.* `Redundant`, and
@@ -4275,11 +4354,6 @@ across documents* and *A join of a container to itself* is the record.
   change of its own after "fail like Calcite".
 - **A bare raw value reads the union's raise** — *small, precision.* Naming its column where the loader builds it
   (`Metadata/CosmosPredicateLoader.cs`) would read one column's rows.
-- ~~**A `CHAR` column's parameter keys read the union**~~ — *done, 2026-11-12.* A row says a `CHAR` column answers a
-  parameter class by class as a `VARCHAR` column does (`Calcite.AParameterComparesAsItsComparand`, the readings
-  vocabulary's `parameteras`), and the two parameter-key rules read it, so its keys follow the measurement
-  (`CalciteParameterMeasurementTests`, exact for every column). Its literal keys still read the union, which no row
-  measured.
 - **The rendering graph lifts an agreement where a raise sits beside a truth value** — *left for a change of its own
   after "fail like Calcite".* So a filter
   Calcite fails on some documents, or on every one, may be sent and answered by the service: `JSON_VALUE(c."DOC",
@@ -4582,8 +4656,10 @@ across documents* and *A join of a container to itself* is the record.
   (`PredicateAtom.ElementReader`), a reading of its own with no rows: an `ANY`'s `ITEM` raises over a scalar and a
   `VARIANT`'s element is unboxed (`Calcite.ItemIsNullWhereNoElementIs`), and no run measured the rest, so both graphs
   read them as unmeasured, F proving nothing of their characters. Rows of their own would let F and S learn from them.
-  `CosmosDocumentPaths.From` reads a subscript for the loader alone, so a declaration's facts about elements, a
-  partition key and an order still refuse one.
+  The audits of a reading name it with its reason and ask nothing of it (`LoaderReadings.Unchecked`): every atom over it
+  keeps every value and may raise over every class, and no run measured an element reading beyond a `VARCHAR ARRAY`'s
+  text, so `IrEval` could read it only as `Kept` reads it. `CosmosDocumentPaths.From` reads a subscript for the loader
+  alone, so a declaration's facts about elements, a partition key and an order still refuse one.
 - **`LIKE` with `_` or a backslash, and over a cast to `CHAR`, is never decided by F** — *small.* F decides a match only
   of the text accessor over a known string, against literals and `%`; `_` is one code point to Calcite's regex and a
   backslash may be its escape, and `CHAR` pads. Each is TRUE or FALSE where the text is not null, which is sound and
@@ -4637,38 +4713,60 @@ across documents* and *A join of a container to itself* is the record.
   failing so, by an ordering's cast or a type test with no body. Since then the split rule pushes of a weakening only
   what the filter beneath admits through S and drops the rest (`CosmosFilterSplitRule.Admitted`), so no member is left
   in process to raise, and an ordering that filter admits is the service's.
-- **What a filter keeps rests on `Kept`, audited over a list of readings written by hand** — *small, soundness.* A
-  conjunct is deleted from the text sent, or a comparison inside it lowered, only on the siblings the facts graph reads
-  exactly, as a later round's stratum and an arm are (`CosmosStatementScope.Beside` and `ExactSiblings`, F's `inexact`).
-  Everything else that reads what a filter keeps assumes the conjuncts its licence names, however the facts graph reads
-  them, a typed number, `DECIMAL`, a double or a cast of a raw value to text among them: routing, the row count, a
-  stack's clauses and the self-join (`Kept`); a single filter's projection, sort, grouping and lookup key (the last
-  stratum); a point read's pins; and the reduce. That stands: what a coarse sibling establishes is what its reading's
-  `Kept` keeps, which holds every value Calcite gives that truth on
-  (`PredicateAtomCellTests.WhatEveryReadingKeepsHoldsEveryValueCalciteGivesThatTruthOn`), so each is provable today, and
-  gating them on `readsexactly` would decline pushes that are provable: routes on the key's cast to text and on a
-  numeric key through `RETURNING` (Chapters 7.3, 8.5) and sorts at the service beneath a filter through a typed number,
-  10 of the pull-request digests' 1,181 lines and 17 of the gate's 3,492 (`DESIGN.md`, *Which facts may justify what*).
-  The translator's later rounds rest on `Kept` too, a bridge that goes with the translator (h42): from the chain node
-  they write an opaque comparison and, since 3B's switch, a comparison with a parameter only in a conjunct the
-  translator keeps, one holding an opaque term or a `UUID` cast compared with a parameter, every other being in S's
-  rounds, which read `StratumFor`. The exposure left is a reading added later whose `Kept` is too narrow, which reaches
-  every one of these: planted before that switch, the narrow `Kept` a typed number had before 2026-11-11 routed a
-  statement through a declared conditional past documents Calcite keeps, grouped apart at the service what Calcite
-  groups together, and let the translator send a parameter comparison bare. The audit's list of readers
-  (`PredicateAtomCellTests.KeptReaders`) is written by hand, and a raw value read through `CHAR` is on it nowhere
-  (below). The proper fix is an audit that takes its readers from what the loader builds, so that no reading reaches
-  anything resting on `Kept` unaudited, beside the `CHAR` entry's own fix.
-- **A raw value read through `CHAR` is read exactly by its reading's name** — *small, soundness.*
-  `Calcite.TheFactsGraphReadsTheseReadingsExactly` names the raw value beside anything but a number, and
-  `PredicateAtom.ReadExactly` keys a reading by its reader without its raw column (`Columnless`). A field typed `CHAR`,
-  which the loader reads as the raw value through that column (`PredicateAtom.UnionColumns`, read as the measured
-  columns' union until a row measures its padding), is then read exactly though no row measured it, and neither the
-  cells' readers nor the audit of what every reading keeps names the column (`PredicateAtomCellTests`, whose raw readers
-  are `RawColumns`'). Whether the facts graph reads it as Calcite does is unknown, and a deletion, a lowering, a later
-  round's stratum or an arm may rest on it; whether a plan reaches one is unchecked. The proper fix keys the row's raw
-  value by the columns it measured, so that a `CHAR` is coarse until a row measures it, and names the column in both
-  lists: a change of the row's and of `PredicateAtom.ReadExactly`, not of the licences.
+- **A `CHAR` field may be read exactly on its row** — *small, a gain.* `Calcite.ACharColumnComparesTheStringItHolds`
+  says how Calcite reads a `CHAR` column beside everything the loader reads it beside, and `Kept`, the rendering graph's
+  cells and `IrEval` read a `CHAR` field by it, but the exactness row names `raw:VARIANT`, `raw:ANY` and `raw:VARCHAR`
+  alone, so a `CHAR` field is coarse: no deletion, lowering, later round's stratum or arm rests on it
+  (`CosmosOracleTests.ACharFieldIsReadCoarselyUntilNamedExact`). Naming `raw:CHAR` in the row would let them, once
+  `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` holds its cells to `IrEval` beside a literal and a
+  parameter. A parameter is the column's `CHAR`, the string bound cut or padded to its length (`CosmosQueries.Converted`
+  pads one the same way), and the IR keeps no length, so `IrEval` tosses a coin over a string beside one and `= ?` stays
+  Unproven there until the IR keeps the column's length.
+- **Two casts to text a row names are built by no loader shape** — *small, a gain.*
+  `Calcite.EqualValuesReadAlikeCompareEqual` names a raw value's cast to text through a `VARCHAR` and through a `CHAR`
+  column, and the loader reads a cast to text of a document value alone, a column typed `ANY` or `VARIANT` or the plain
+  accessor (`CosmosRexShapes.IsRenderedDocumentValue`), and a cast of a `VARCHAR` or `CHAR` column as no value, so its
+  conjunct is opaque and no corpus statement builds either reader. The audits ask both, so that every reading a row
+  names is checked (`LoaderReadings.Unbuilt`). Either the loader reads the cast, a gain, or the rows' readers narrow.
+  Nor is `LIKE` over the raw value through a `VARIANT` column a shape the loader meets, the validator casting a
+  `VARIANT` subject to text, so the audits ask it no `LIKE` (`Liked`).
+- **A cell answers `LIKE` as anything through a reading that reads no string as itself** — *small, a gain.* Where a
+  reading's rows read no string as itself, as `JSON_QUERY`'s, a typed number's and `RETURNING BOOLEAN`'s do, the facts
+  graph reads its `LIKE` as a raise and as UNKNOWN, where the coarse reading answers by the null test; a cell answers it
+  as anything, so those cells stand outside the coarse answer
+  (`PredicateAtomCellTests.CellAnswersStayInsideTheCoarseAnswer`, `Unread`). Reading it on a cell as the facts graph
+  does would let the rendering graph decide it.
+- **The audits' stand-in for Calcite parts from it in three places** — *small, soundness of the tests.* `IrEval` stands
+  in for Calcite in the audits of a reading, and:
+  - Calcite's reader fails a `VARCHAR` or `CHAR` column over a string holding a lone surrogate, which it does not
+    decode, where `IrEval` reads the string; and the in-process comparisons never hand Calcite one, since
+    `Documents.Json`, which writes their documents and the emulator comparisons' too, writes a lone surrogate as U+FFFD.
+    So where `IrEval` reads one, Calcite reads U+FFFD, and `JsonQueryAnswersTheTextTheEvaluatorReads` leaves them out.
+    The service stores none, so no plan meets it.
+  - Calcite's reader fails the row whatever the predicate reads: over a `VARCHAR` column `v` holding 5 beside one
+    holding "y", `"w" = 'y'` alone fails the statement, as do `"v" = 'x' OR "w" = 'y'` and
+    `CAST("v" AS INTEGER) = 1 OR "w" = 'y'`, where `IrEval` reads a column's failure per reading and answers TRUE. A
+    failed statement gives no truth to keep, so no `Kept` and no exactness rests on it.
+  - `Statements.Besides` draws three columns, `VARIANT`, `ANY` and `VARCHAR`, so a `CHAR` column reaches population D
+    through the twins alone.
+- **A computed place over a cast could be spelled under a guard** — *small, a gain.* A call over a cast gets no spelling
+  (`SqlValue.PathSpelled`), since its path spelled as the operand would name the value the service holds where Calcite
+  computes over the conversion. A cast of the text to a number could be spelled under a guard that the path holds a
+  number, as the translator's guarded comparisons are; until then such a place is opaque, and the rendering graph keeps
+  its presence weakening.
+- **The cast to `BIGINT` is read exactly beside literals its coarse answer is too narrow for** — *small, soundness;
+  older than the evaluators' modes.* `Calcite.TheFactsGraphReadsTheseReadingsExactly` names a cast of the accessor to an
+  integer type beside a number, which holds only where the coarse answer on a cell's state holds every truth the cell
+  gives. Under `BIGINT` it does not beside a literal from 2^52 on, or past the type's limits: `CAST(JSON_VALUE(…) AS
+  BIGINT) = 9007199254740992` answers TRUE or FALSE on a stored 9007199254740993, which the emulator returns as 2^53
+  where it was written with a point, and FALSE or a raise on its cell's state; and so do `<` and `>=` there and beside
+  -2^63, and `=`, `<` and `>=` beside 2^63, -2^63 − 1 and 4503599627370496.5, over cells of integers whose doubles are
+  the literal's. The cell reads a stored integer from 2^52 on as the emulator may return one written with a point, as
+  its double (`Renderings.PointedSide`), and the coarse answer reads it as written and as the service returns a number
+  not written as an int64 alone. `PredicateAtomCellTests.EveryExactReadingAnswersAsItsCell` finds all twenty with those
+  literals added to its grid, alike before the modes and after; its own literals reach none. Whether a plan reaches one
+  is unchecked. The proper fix has the coarse reading read the pointed side as the cell does, beside the audit of what
+  every reading keeps (DESIGN.md, *The audits of a reading take their readers from the loader*).
 - **A filter kept in process over a view projecting a reading that can refuse** — *small, soundness; on `main`, and
   planned without the trimmer since a member of a weakening that a filter beneath or the declaration applies is not
   pushed.* Where nothing of a filter over a view reaches the service, the view's projection is still converted, and the
@@ -4777,13 +4875,16 @@ across documents* and *A join of a container to itself* is the record.
   there; each statement sends its test beneath the projection, as at h15.
 - **A raw reading names its column only where a field declares one** — *small.* The loader names the column a declared
   field's type names under S's reading alone, `VARIANT`, `ANY`, `VARCHAR` or `CHAR`; an accessor, an item chain and the
-  cast-to-`ANY` marker read the three columns' union as before (h12), and F reads every raw value through the union. A
+  cast-to-`ANY` marker read the columns' union as before (h12), and F reads every raw value through the union. A
   raw value under a function over any of them, or an affix's negation over its cast to text, stays Unproven, as the
-  union parts them; none reaches the gate's census. S's rules read `CHAR`'s column as the union, no row having measured
-  its padding (`PredicateAtom.UnionColumns`), and give it no order, so a `CHAR` field compared with a text is a pair
-  placed by none, TRUE or FALSE where both sides hold a string and never proved there, where a `VARCHAR` field's is
-  (3B): `Calcite.RawNullIsSqlNull`'s cells measured over a `CHAR` field, its order against another reading among them,
-  give it rows of its own, and take it out of `UnionColumns`.
+  union parts them; none reaches the gate's census. A `CHAR` column's own row
+  (`Calcite.ACharColumnComparesTheStringItHolds`) measured it beside a literal and a parameter alone and gives it no
+  order, so a `CHAR` field compared with another reading is a pair placed by none, TRUE or FALSE where both sides hold a
+  string and never proved there, where a `VARCHAR` field's is (3B). Seen in scratch: two `CHAR` columns of one length
+  compare as written (`=($1, $3)`); of two lengths Calcite casts the shorter (`=(CAST($1):CHAR(4), $2)`), so equal
+  strings compare unequal, and the loader reads the comparison as opaque; beside a `VARCHAR` column `=` casts to
+  `VARCHAR` and an ordering does not (`<($1, $4)`). The IR keeps no length, so a raw `CHAR` pair cannot be placed by its
+  strings until it does; a row measuring the pairs of one length would then give them their order.
 - **No affix S prints has run on the probe account** — *small, the next probe-account run's.* Run 1 ran C6 on the
   switch's subset under `Production` (`Runs/2026-11-04-probe-account-conformance.tsv`, 259 forms, 0 divergences), when
   the switch's run at the gate proved no conjunct's best with an affix there, so what licenses one on Azure is N5–N7's
@@ -4897,19 +4998,33 @@ across documents* and *A join of a container to itself* is the record.
   `LIKE` moves for it: the corpus's patterns beyond one affix, `_ike_`, `_prin_` and `A__B`, run over strings that may
   hold U+0000 or a line terminator and stay in process as at h15, and the two emulator statements in the census that
   hold an affix call and move do so for another conjunct, the call byte-equal.
-- **The typed and parse evaluators read their type as C#** — *medium, G7's last sites, a bridge until its own pull
-  request, before 3B closes as the audit's plan puts the rest of G7 (§3).* A row names the evaluator that reads a
-  reading's rows, the type it evaluates a value of and the kinds that type holds (DESIGN.md, *Which evaluator reads a
-  reading is its rows'*), but what `Typed` and `NumberCast` do with that type is theirs: which compare doubles, floats
-  or booleans, which `RETURNING` reads an int's box or a long's, which raise over digits, which parse saturates, rounds
-  from a double's whole unit or parses a decimal, and that `BIGINT` reads a timestamp's text; which ways an integer
-  type's reading reads a number, by its value within the type's range, by its whole double or neither, the pair cell
-  then raising alone (`Reading.NumbersOn` and `ReadsNoNumberOf`, with `WithinLimits` and `NoneWithinLimits`, overridden
-  by `Typed` and `NumberCast` since 3B), which the same mode rows give; `Rendered` cuts at 2^53,
-  `Window` at 2^52, and `Text.FirstUnit` places every number's rendering by a first unit no row states. Each is the
-  audit's number placement (re-audit 2, P4 and P5): modes as rows the evaluator reads as parameters (`NumberReads`,
-  `FirstUnits`, `Saturates`, `RoundsFrom`), each re-pinned by its measurement, finish G7. Byte-equal where the rows say
-  what the branches do. Until then a row naming `NumberCast` of another target needs its mode first.
+- **A type's limits are a C# table** — *small, with the type's range read from Calcite's type system.*
+  `PredicateAtom.IntegerLimits` names the four signed integer types' limits, and three methods read it: `Reading.Named`,
+  once for each of the typed and parse evaluators, which apply the limits where their rows state a mode read within the
+  type (DESIGN.md, *How an evaluator reads a value is its rows'*); the edges table's cuts (`ReaderEdgesTable`); and
+  `RenderingTheory.RangeOf`, from which the rendering graph's `typerange` is assumed. They are Calcite's limits, but no
+  row pins them, and a type the table does not name, an unsigned one among them, has none. The fix reads `typerange`
+  from Calcite's type system, pinned by a row measured through the bind's own conversion, has every reader read it and
+  deletes `IntegerLimits`, so that a type's limits have one source; the four signed types' plans stay byte-equal.
+- **A constant stands beside the rows that state it** — *small.* The integer typed readings' and the decimal parse's
+  rows state that a double holds every integer up to 2^53 (`ExactTo`), and the evaluators read those rows (DESIGN.md,
+  *How an evaluator reads a value is its rows'*). `PathCell.OwnDoubles`, the same magnitude, is still read beside them,
+  where a cell's integers are each their own double: by whether two number cells may tie (`PathCell.MayTie`); by the
+  order of two numbers on a pair cell (`PathCell.Pair.Compared`, through `Representable`), which a pair atom's
+  comparison of two scalars (`PredicateAtom.Scalar`) and the service leaf (`ServiceLeaf.Sides`) read; and by the edges
+  table's `BIGINT` cuts (`ReaderEdgesTable`). The tie, the service leaf and the cuts are read where no evaluator is. It
+  is a fact of a double rather than of a reading, and `CosmosAxiomsTests.TheModesRowsReadBackAsWritten` holds the
+  constant equal to every row stating it.
+- **`RETURNING FLOAT` is read as raising over every number** — *small, precision.* The measurement of
+  `Calcite.ScalarsCompareByValue` shows it answering numbers written with a point, as `RETURNING DOUBLE` does, but no
+  row states that it raises over digits alone (`RaisesOverDigits`), as rows state of `DOUBLE`, so the typed evaluator
+  reads it as raising over every number, and a cell over a stored 1.5 answers a raise beside the truth Calcite gives.
+  The test oracle reads it so too: `IrEval.Returning` raises over every number under `FLOAT`. The fix states the mode of
+  `FLOAT`'s typed evaluator on that row and on `Service.IntegralNumbersReadBackAsHeld`, as `DOUBLE`'s is, and moves
+  `FLOAT` to `DOUBLE`'s arm of `IrEval.Returning`, which raises over a number written as digits alone and reads one
+  written with a point as its double, since a check against the oracle's `RETURNING` alone would keep a raise the fixed
+  cells no longer answer; it changes what a cell answers, so it is a change of its own, checked against Calcite in
+  process.
 - **No row names a refinement or a band of a service outcome** — *small, the rows' half of F1 and F2.* f12 gave the
   keys the columns (DESIGN.md, *The foundation's rows*): `CosmosOutcome.Band`, the classes `replacement`, `escape`,
   `unpaired` and `lineterm`, and `CosmosFunctionOutcome.Value`, which `REPLACE`'s search and `SUBSTRING`'s length name
@@ -5263,18 +5378,25 @@ across documents* and *A join of a container to itself* is the record.
 - **The in-process judge of an opaque weakening fills typed fields alone** — *done at h15.* `CalciteInProcess` fills a
   field read as text or JSON, a view's column among them, as the reader renders it, so line 1c judges those conjuncts
   too: none is left out at the pull request's size.
-- **Past source A's cap no judge draws two or more places set together beside the others absent but by chance, and lines
-  1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of the values it draws for a bundle's
-  places where there are no more than its cap, and otherwise the *i*-th value of each place beside the *i*-th of every
-  other, then draws at random. Line 13 adds each value set alone beside the others at their first
-  (`RenderingDocumentSampler.Apart`); lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart. So a
-  weakening can pass that drops a row Calcite keeps: at the gate's size, weakenings planted with `G13`'s dropped
-  disjunct pass line 13 though a wider draw (512 of source A's documents, each value apart and each pair of places)
-  finds such a row, partition 147's `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}` and 267's
-  `{"metadata":true,"price":"30"}`. Nor does line 13's in-process claim set a binding field a conjunct reads only
-  through an opaque term (`c.id` in partition 416), so such a conjunct is judged in process on no document, and one
-  reaching line 13's witness fails. Drawing two or three places set together, or apart in lines 1, 2 and 1c, multiplies
-  their documents, which wants measuring.
+- **Past source A's cap no judge draws three or more places set together beside the others absent but by chance, only
+  Calcite in process two, and lines 1, 2 and 1c none apart** — *small, source A's.* Source A draws every combination of
+  the values it draws for a bundle's places where there are no more than its cap, and otherwise the *i*-th value of each
+  place beside the *i*-th of every other, then draws at random. Line 13 adds each value set alone beside the others at
+  their first (`RenderingDocumentSampler.Apart`), and, for Calcite in process over the weakening's own documents alone,
+  each two places' values set together (`RenderingDocumentSampler.Pairs`), which catches a plant writing `IS_DEFINED` as
+  `IS_STRING` over partitions 1627's first statement on `{"name":"S","price":true}`, a document no mixed draw holds. A
+  pass over those pairs costs about a second or two a weakening that reaches the witness and has none, 6,211 documents
+  over 1627's three places. Lines 1 and 2 (`NoGeneratedFormHasAWitness`) and 1c draw no document apart, and `IrEval` and
+  the documents drawn for the form sent no two places together. So a weakening can pass that drops a row Calcite keeps:
+  at the gate's size, weakenings planted with `G13`'s dropped disjunct passed line 13 though a wider draw (512 of source
+  A's documents, each value apart and each pair of places) finds such a row, partition 147's
+  `{"category":"Road Runner","name":"Sprint\uD83D\uDE00","price":2}`, three places set, and 267's
+  `{"metadata":true,"price":"30"}`, two; whether line 13's pairs now catch 267's was not measured. Neither line 13's own
+  documents nor those drawn for the form sent set a binding field a conjunct reads only through an opaque term (`c.id`
+  in partition 416): the own are drawn over the paths that term was read as reading, and a binding field is none of
+  them. So such a conjunct is judged in process on no document, and one reaching line 13's witness fails. Drawing
+  three places set together, or two in the other judges, or apart in lines 1, 2 and 1c, multiplies their documents
+  further, which wants measuring.
 - **`Tally.Judge` lets one target's missing answer hide another target's dropped row** — *small.*
   `RenderingSoundnessTests.Tally.Judge` reads the targets a set serves in turn and counts a document unmeasured at the
   first that leaves it unanswered, before it reads the next. `Portable` serves the emulator and then the probe account,
@@ -5450,8 +5572,12 @@ across documents* and *A join of a container to itself* is the record.
   right side as a literal; and no type or presence test over a function's value. Each throws an exception other than
   `NotSupportedException`, so source A (`RenderingSoundnessTests.Generated`) would fail on such a bundle rather than
   count it unmeasured. The pull request's run meets none, and judging those statements' forms in process found nothing.
-  Modelling the three in `IrEval`, or raising `NotSupportedException` where it models none, would let the soundness line
-  read them or say that it did not.
+  Two more throw the same way: a `LIKE` whose pattern ends in U+0000, through Calcite's own `LikeFunction`, where
+  Calcite fails the statement over every row not null (`Calcite.LikeEscapesByNul`); and a raw value compared with
+  another, which two `CHAR` fields of one length build as two `VARCHAR` fields do (`InvalidCastException`). No atom the
+  audits of a reading ask reaches either. Modelling these in `IrEval`, a raise for the pattern and a coin for the pair,
+  or raising `NotSupportedException` where it models none, would let the soundness line read them or say that it did
+  not.
 - **The service-backed fixtures name their service** — *small.* A fixture that plans against the account the tests run on
   (the differential, the connection, lookup and self-join tests) names the emulator (`serviceTarget`) wherever the
   endpoint is this machine's, so the emulator legs plan under the emulator's set and the probe account's run under
