@@ -2957,15 +2957,15 @@ across documents* and *A join of a container to itself* is the record.
   a branch's false condition beside a refusing reading, and C6 running projections.
 - **A traversal's element of a `VARIANT ARRAY` compared with a value cast to `VARIANT` is sent as the service's
   equality** — *small, soundness; on `main`.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i" FROM items AS c,
-  UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARIANT ARRAY)) AS u(t) WHERE u.t = CAST('30' AS VARIANT)` sends `… JOIN
-  t0 IN c.tags WHERE (t0 = @p0)`, `@p0` being `"30"`, and keeps `{"tags":["30"]}`, which Calcite drops: it holds the
-  element in no `VARIANT` box, and so equal to no value cast to `VARIANT`. `u.t = CAST(30 AS VARIANT)` keeps
-  `{"tags":[30]}` alike, and `u.t <> CAST('30' AS VARIANT)` drops `{"tags":["30"]}`, which Calcite keeps. `WriteCast`
-  writes a cast to `VARIANT` as the value beneath it, which is right beside a promoted column, whose value Calcite holds
-  in a box, and wrong beside an element it holds in none. An item of the array compared so,
-  `JSON_QUERY(…)[1] = CAST('30' AS VARIANT)`, is computed in process and answers as Calcite. The proper fix is the
-  comparison's: where one side is an element held in no box and the other a value cast to `VARIANT`, it is not the
-  service's equality, and is computed in process.
+  UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARIANT ARRAY)) AS u(t) WHERE u.t = CAST('30' AS VARIANT)` sends `…
+  JOIN t0 IN c.tags WHERE (t0 = @p0)`, `@p0` being `"30"`, and keeps `{"tags":["30"]}`, which Calcite drops: it holds
+  the element in no `VARIANT` box, and so equal to no value cast to `VARIANT`. `u.t = CAST(30 AS VARIANT)` keeps
+  `{"tags":[30]}`, which Calcite drops too, and `u.t <> CAST('30' AS VARIANT)` drops `{"tags":["30"]}`, which Calcite
+  keeps, as `u.t <> CAST(30 AS VARIANT)` drops `{"tags":[30]}`. `WriteCast` writes a cast to `VARIANT` as the value
+  beneath it, which is right beside a promoted column, whose value Calcite holds in a box, and wrong beside an element
+  it holds in none. An item of the array compared so, `JSON_QUERY(…)[1] = CAST('30' AS VARIANT)`, is computed in
+  process and answers as Calcite. The proper fix is the comparison's: where one side is an element held in no box and
+  the other a value cast to `VARIANT`, it is not the service's equality, and is computed in process.
 - **A selected `VARIANT` box of a typed accessor answers where Calcite fails** — *small, soundness; on `main`.* Over a
   stored value Calcite's own `JSON_VALUE … RETURNING` reads as another Java type than its type's — a whole number for
   `DOUBLE` or `BIGINT`, a fraction for `BIGINT`, a boolean or a text for `INTEGER`, a number or a text for `BOOLEAN` —
