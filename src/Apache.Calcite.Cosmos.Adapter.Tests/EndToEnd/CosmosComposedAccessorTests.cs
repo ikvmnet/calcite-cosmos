@@ -44,7 +44,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// </para>
     /// <para>
     /// Beneath a step the composition is Calcite's, the composed path being absent at the service wherever the member is
-    /// no object or array, and it is still sent (<see cref="AStepBeneathTheQueryIsStillSent"/>). Calcite's answer is its own
+    /// no object or array, and it is still sent (<see cref="AStepBeneathTheQueryIsStillSent"/>). Over <c>id</c> or an
+    /// element it is not, neither being a document: with a step too Calcite parses the text, where the service has the
+    /// string, so <c>JSON_VALUE(c."id", '$.a')</c> over the id <c>{"a":"x"}</c> is <c>'x'</c>. Calcite's answer is its own
     /// plan over a table of the same documents, which no rule of the adapter reads. Offline each request is answered over
     /// the documents as the service answers it on the target (<see cref="DocumentRequests"/>); on an account the service
     /// answers, and every read that model does not answer is asked too, with a <c>DELETE</c> and an <c>UPDATE</c>.
@@ -83,8 +85,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// text <c>s</c> holding JSON, in every combination; <c>enumerated</c> holds <c>p</c> so declared alone; <c>classes</c>
         /// holds a <c>p</c> of every class, absent, null, a text, a number, a boolean, objects and arrays, and declares
         /// nothing; <c>declared</c> holds a <c>p</c> declared a required string; <c>columns</c> holds ids that parse as JSON and
-        /// ids that do not, and texts in <c>tags</c>; <c>unique</c> holds a <c>p</c> so declared and unique
-        /// (<see cref="UniqueKeys"/>).
+        /// ids that do not, and texts in <c>tags</c>; <c>stepped</c> holds ids and texts in <c>tags</c> that parse as an
+        /// object, an array or neither, for a step beneath <c>id</c> or an element; <c>unique</c> holds a <c>p</c> so declared
+        /// and unique (<see cref="UniqueKeys"/>).
         /// </remarks>
         static readonly IReadOnlyDictionary<string, (string? Schema, string[] Documents)> Cases = new Dictionary<string, (string?, string[])>
         {
@@ -110,6 +113,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 """{"id":"x1","k":"y","p":["abc"],"tags":[]}""",
                 """{"id":"n1","k":"y","p":null,"tags":["1"]}""",
                 """{"id":"a1","k":"x","p":true,"tags":["true"]}""",
+            ]),
+            ["stepped"] = (null,
+            [
+                """{"id":"{\"a\":\"x\"}","k":"x","tags":["{\"a\":\"x\"}"]}""",
+                """{"id":"[\"x\"]","k":"x","tags":["[\"x\"]"]}""",
+                """{"id":"plain","k":"y","tags":["plain"]}""",
+                """{"id":"0","k":"y","tags":["0"]}""",
             ]),
             ["unique"] = (Declaring("""{ "type": "string" }"""), Numbered(["\"k\":\"x\",\"p\":\"abc\"", "\"k\":\"x\",\"p\":\"x\"", "\"k\":\"y\",\"p\":\"y\""])),
         };
@@ -150,8 +160,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// The labels are the measurements': <c>Q</c> over <c>nested</c>, its <c>Q1</c> and <c>Q2</c> being <c>S1</c> and
         /// <c>S2</c>; <c>S</c>, <c>W</c> and <c>D1</c> to <c>D3</c> over <c>classes</c> and <c>declared</c>, the six over
         /// <c>enumerated</c> being <c>S1</c>, <c>S2</c>, <c>S21</c>, <c>D1</c>, <c>D2</c> and <c>Q3</c>; <c>K</c> over
-        /// <c>declared</c>, <c>J</c> over <c>unique</c>, and the rest over <c>columns</c>. Left out: those over which Calcite
-        /// fails on every document, a cast of a text beside a pin.
+        /// <c>declared</c>, <c>J</c> over <c>unique</c>, <c>I5</c> to <c>I8</c>, <c>U3</c> and <c>D6</c> over <c>stepped</c>,
+        /// and the rest over <c>columns</c>. Left out: those over which Calcite fails on every document, a cast of a text
+        /// beside a pin.
         /// </remarks>
         static readonly IReadOnlyDictionary<string, string> Statements = new Dictionary<string, string>
         {
@@ -192,12 +203,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ["I2"] = Rows + "JSON_VALUE({id}, '$') IS NULL",
             ["I3"] = Rows + "JSON_VALUE({id}, '$') = '0'",
             ["I4"] = "SELECT {id}, JSON_VALUE({id}, '$') AS v FROM {T} AS c",
+            ["I5"] = Rows + "JSON_VALUE({id}, '$.a') = 'x'",
+            ["I6"] = Rows + "JSON_VALUE({id}, '$.a') IS NULL",
+            ["I7"] = Rows + "JSON_VALUE({id}, '$[0]') = 'x'",
+            ["I8"] = Rows + "JSON_QUERY({id}, '$') IS NULL",
             ["L1"] = Lateral + "JSON_VALUE(l.q, '$') = 'abc'",
             ["L2"] = Lateral + "JSON_VALUE(l.q, '$') IS NULL",
             ["L3"] = Lateral + "JSON_VALUE(l.q, '$.q') = 'abc'",
             ["L4"] = Lateral + "JSON_VALUE(l.i2, '$') = 'abc'",
             ["U1"] = Elements + "JSON_VALUE(u.t, '$') = 'a'",
             ["U2"] = Elements + "JSON_VALUE(u.t, '$') IS NULL",
+            ["U3"] = Elements + "JSON_VALUE(u.t, '$.a') = 'x'",
             ["V1"] = Columns + "JSON_VALUE(t.d2, '$') IS NULL",
             ["V2"] = Columns + "JSON_VALUE(t.d2, '$.p') = 'abc'",
             ["V3"] = Columns + "JSON_VALUE(t.i2, '$') = 'abc'",
@@ -215,6 +231,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ["O5"] = "SELECT {id} FROM {T} AS c ORDER BY JSON_VALUE(JSON_QUERY({D}, '$.p'), '$.q'), {id}",
             ["D4"] = "DELETE FROM {T} AS c WHERE JSON_VALUE({id}, '$') = 'abc'",
             ["D5"] = "DELETE FROM {T} AS c WHERE JSON_VALUE(JSON_QUERY({D}, '$.p'), '$' RETURNING INTEGER) IS NOT NULL",
+            ["D6"] = "DELETE FROM {T} AS c WHERE JSON_VALUE({id}, '$.a') IS NULL",
             ["K1"] = Rows + $"{KeyRoot} = 'x'",
             ["K2"] = Rows + $"{KeyRoot} = 'x' AND {{id}} = 'd0'",
             ["K3"] = Rows + "{k} = 'x' AND JSON_VALUE(JSON_QUERY({D}, '$.id'), '$') = 'd0'",
@@ -240,6 +257,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             .. new[] { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S13", "S16", "S17", "S18", "S19", "S20", "S21", "S23", "S25" }.Select(s => ("classes", s)),
             .. new[] { "S1", "S2", "S3", "S17", "S19", "S20", "S21", "K1", "K2", "K3", "K7" }.Select(s => ("declared", s)),
             .. new[] { "I1", "I2", "I3", "I4", "V2", "V3", "R2", "T1", "T2", "T3", "T4", "T5", "O1", "O2", "O3", "O5", "U1", "U2" }.Select(s => ("columns", s)),
+            .. new[] { "I5", "I6", "I7", "I8", "U3" }.Select(s => ("stepped", s)),
         ];
 
         /// <summary>The statements asked of an account, by case.</summary>
@@ -252,6 +270,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             .. new[] { "W1", "W2" }.Select(s => ("classes", s)),
             .. new[] { "I1", "I2", "I4", "L1", "L2", "L3", "L4", "U1", "U2", "V1", "V3", "R1", "T1", "O4", "O5", "D4", "D5" }.Select(s => ("columns", s)),
             .. new[] { "J1", "J2", "J3", "J4", "J5" }.Select(s => ("unique", s)),
+            .. new[] { "I5", "I6", "I7", "I8", "U3", "D6" }.Select(s => ("stepped", s)),
         ];
 
         /// <summary>
