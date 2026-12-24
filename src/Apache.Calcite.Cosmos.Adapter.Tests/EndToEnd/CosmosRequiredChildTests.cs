@@ -44,10 +44,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// <c>$ref</c>, an <c>if</c>/<c>then</c> and its <c>else</c>, two levels down, a <c>dependentSchemas</c>, an
     /// <c>else</c>, a <c>then</c> whose <c>if</c> reads a value and one whose <c>if</c> requires a child, and a
     /// discriminated union, each within an untyped <c>p</c>, and an object alone as the control; the cases the
-    /// measurements ran are among them as they ran them. Calcite's answer is its own plan over a table of the same
-    /// documents, which no rule of the adapter reads. Offline each request is answered over the documents as the
-    /// service answers it on the target (<see cref="DocumentRequests"/>); on an account the service answers, and a
-    /// <c>COALESCE</c>, a <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
+    /// measurements ran are among them as they ran them. Others require <c>q</c> at another node for the same path,
+    /// beside the root's type for <c>p</c>: in an <c>allOf</c> branch's, a <c>then</c>'s, an <c>else</c>'s, a
+    /// <c>dependentSchemas</c>' or an <c>anyOf</c>'s <c>properties</c>, and two levels down; at the root's, beside a
+    /// type only a <c>then</c> declares. The last three are declarations the measurements of those read, as written,
+    /// and the last two are asked the statements those put to them too (<see cref="AsWritten"/>).
+    /// Calcite's answer is its own plan over a table of the same documents, which no rule of the adapter reads. Offline
+    /// each request is answered over the documents as the service answers it on the target
+    /// (<see cref="DocumentRequests"/>); on an account the service answers, and a <c>COALESCE</c>, a <c>COUNT</c> and a
+    /// <c>DELETE</c>, which that model does not answer, are asked too.
     /// </para>
     /// </remarks>
     public class CosmosRequiredChildTests : IClassFixture<CosmosRequiredChildTests.Fixture>
@@ -117,6 +122,37 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The keys the measurements' cases of one text declare.</summary>
         const string XY = "\"x\", \"y\"";
 
+        /// <summary>Three documents whose <c>p</c> is an object.</summary>
+        static readonly string[] Objects = [Nulls[0], Nulls[2], """{"id":"d4","k":"a","p":{"q":"1"}}"""];
+
+        /// <summary>The texts' documents, a text standing where the number stood.</summary>
+        static readonly string[] ObjectsAndTexts = [Texts[0], Texts[1], Texts[2], """{"id":"d3","k":"b","p":"abc"}"""];
+
+        /// <summary>A document requiring <c>k</c> and <c>p</c>, <c>p</c> declared at the root as given, beside the keywords given.</summary>
+        static string Beside(string p, string keywords) =>
+            $$"""{ "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["a", "b"] }, "p": {{p}} }, {{keywords}} }""";
+
+        /// <summary><c>q</c> required of <c>p</c> in an <c>allOf</c> branch's <c>properties</c>.</summary>
+        const string InAllOf = $$""" "allOf": [ { "properties": { "p": { {{Q}} } } } ] """;
+
+        /// <summary>The same in a <c>then</c>'s, its <c>if</c> holding where <c>k</c> is <c>a</c>.</summary>
+        const string InThen = $$""" "if": { "properties": { "k": { "const": "a" } } }, "then": { "properties": { "p": { {{Q}} } } } """;
+
+        /// <summary>The same in that <c>if</c>'s <c>else</c>.</summary>
+        const string InElse = $$""" "if": { "properties": { "k": { "const": "a" } } }, "else": { "properties": { "p": { {{Q}} } } } """;
+
+        /// <summary><c>p</c> an object in that <c>if</c>'s <c>then</c> alone.</summary>
+        const string TypedInThen = """ "if": { "properties": { "k": { "const": "a" } } }, "then": { "properties": { "p": { "type": "object" } } } """;
+
+        /// <summary>The texts' documents, each text beneath a <c>k</c> of <c>b</c>.</summary>
+        static readonly string[] TextsOfB = [Texts[0], """{"id":"d1","k":"b","p":"hello"}""", Texts[2], Texts[3]];
+
+        /// <summary>The same in the <c>dependentSchemas</c> of <c>k</c>.</summary>
+        const string InDependent = $$""" "dependentSchemas": { "k": { "properties": { "p": { {{Q}} } } } } """;
+
+        /// <summary>The same in both branches of an <c>anyOf</c>.</summary>
+        const string InAnyOf = $$""" "anyOf": [ { "properties": { "p": { {{Q}} } } }, { "properties": { "p": { {{Q}} } } } ] """;
+
         /// <summary>
         /// Each case: its schema, the path of the required child, and the documents it is asked over. A case's name is its
         /// container's too, so it is an identifier, which a query's <c>FROM</c> needs (<c>TODO.md</c>, <i>A container whose name
@@ -185,7 +221,74 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 { "anyOf": [ { "properties": { "kind": { "const": "a" }, "q": { "type": "string" } }, "required": ["q"] },
                              { "properties": { "kind": { "const": "b" }, "q": { "type": "string" } }, "required": ["q"] } ] }
                 """), "$.p.q", [Kinded[0], Kinded[1], """{"id":"d2","k":"b","p":{"kind":"b","q":"y"}}""", Kinded[3]]),
+            ["allof_object"] = (Beside("""{ "type": "object" }""", InAllOf), "$.p.q", Objects),
+            ["allof_object_or_null"] = (Beside("""{ "type": ["object", "null"] }""", InAllOf), "$.p.q", Nulls),
+            ["allof_untyped"] = (Beside("{}", InAllOf), "$.p.q", Texts),
+            ["allof_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InAllOf), "$.p.q", ObjectsAndTexts),
+            ["then_object"] = (Beside("""{ "type": "object" }""", InThen), "$.p.q", Objects),
+            ["then_object_or_null"] = (Beside("""{ "type": ["object", "null"] }""", InThen), "$.p.q", Nulls),
+            ["then_untyped"] = (Beside("{}", InThen), "$.p.q", Texts),
+            ["then_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InThen), "$.p.q", ObjectsAndTexts),
+            ["then_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInThen), "$.p.q", TextsOfB),
+            ["else_object_or_null"] = (Beside("""{ "type": ["object", "null"] }""", InElse), "$.p.q", Nulls),
+            ["else_untyped"] = (Beside("{}", InElse), "$.p.q", Texts),
+            ["dependent_object"] = (Beside("""{ "type": "object" }""", InDependent), "$.p.q", Objects),
+            ["dependent_untyped"] = (Beside("{}", InDependent), "$.p.q", Texts),
+            ["anyof_object"] = (Beside("""{ "type": "object" }""", InAnyOf), "$.p.q", Objects),
+            ["anyof_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InAnyOf), "$.p.q", ObjectsAndTexts),
+            ["allof_two_down"] = ($$"""
+                { "type": "object", "required": ["k", "o"],
+                  "properties": { "k": { "enum": ["a", "b"] }, "o": { "type": "object", "required": ["p"], "properties": { "p": { "type": ["object", "null"] } } } },
+                  "allOf": [ { "properties": { "o": { "properties": { "p": { {{Q}} } } } } } ] }
+                """, "$.o.p.q",
+                [
+                    """{"id":"d0","k":"a","o":{"p":{"q":"x"}}}""",
+                    """{"id":"d1","k":"a","o":{"p":null}}""",
+                    """{"id":"d2","k":"b","o":{"p":{"q":"y"}}}""",
+                    """{"id":"d3","k":"b","o":{"p":null}}""",
+                ]),
+            ["allof_two_down_untyped"] = ($$"""
+                { "type": "object", "required": ["k", "o"],
+                  "properties": { "k": { "enum": ["a", "b"] }, "o": { "type": "object", "required": ["p"], "properties": { "p": {} } } },
+                  "allOf": [ { "properties": { "o": { "properties": { "p": { {{Q}} } } } } } ] }
+                """, "$.o.p.q",
+                [
+                    """{"id":"d0","k":"a","o":{"p":{"q":"x"}}}""",
+                    """{"id":"d1","k":"a","o":{"p":"hello"}}""",
+                    """{"id":"d2","k":"b","o":{"p":{"q":"y"}}}""",
+                    """{"id":"d3","k":"b","o":{"p":5}}""",
+                ]),
+            ["tied"] = ("""
+                { "type": "object", "required": ["k"],
+                  "properties": { "k": { "enum": ["a", "b"] }, "p": { "type": "object", "properties": { "b": { "enum": ["true", "12"] }, "c": { "enum": ["true", "12"] } }, "required": ["b"] } },
+                  "oneOf": [ { "properties": { "k": { "const": "a" }, "p": { "properties": { "b": { "const": "true" }, "c": { "const": "12" } }, "required": ["c"] } }, "required": ["p"] },
+                             { "properties": { "k": { "const": "b" }, "p": { "properties": { "b": { "const": "12" }, "c": { "const": "true" } }, "required": ["c"] } }, "required": ["p"] } ] }
+                """, "$.p.c", ["""{"id":"d0","k":"a","p":{"b":"true","c":"12"}}""", """{"id":"d1","k":"b","p":{"b":"12","c":"true"}}"""]),
+            ["allof_abc"] = ("""
+                { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["z"] }, "p": { "type": "object" } },
+                  "allOf": [ { "properties": { "p": { "properties": { "q": { "const": "abc" } }, "required": ["q"] } } } ] }
+                """, "$.p.q", ["""{"id":"d0","k":"z","p":{"q":"abc"}}""", """{"id":"d1","k":"z","p":{"q":"abc","w":1}}"""]),
+            ["then_abc"] = ("""
+                { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["z"] }, "p": { "type": "object" } },
+                  "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": { "properties": { "q": { "const": "abc" } }, "required": ["q"] } } } }
+                """, "$.p.q", ["""{"id":"d0","k":"z","p":{"q":"abc"}}""", """{"id":"d1","k":"z","p":{"q":"abc","w":1}}"""]),
         };
+
+        /// <summary>
+        /// The statements the measurements put to the declarations of the last two cases, as they wrote them, each a
+        /// condition as <see cref="Offline"/> writes one: casts of a child that fail on every document, beside a pin,
+        /// beneath a <c>NOT</c>, in a <c>CASE</c> and beside a true side.
+        /// </summary>
+        public static TheoryData<string, string> AsWritten =>
+        [
+            .. new[] { "allof_abc", "then_abc" }.SelectMany(name => new[]
+            {
+                "CAST({q} AS INTEGER) = 1 AND {k} = 'z'",
+                "NOT (CAST({q} AS INTEGER) = 1) AND {k} = 'z'",
+                "CASE WHEN {k} = 'z' THEN CAST({q} AS INTEGER) = 1 ELSE TRUE END",
+                "CAST({q} AS INTEGER) = 1 OR {k} = 'z'",
+            }.Select(condition => (name, condition))),
+        ];
 
         /// <summary>
         /// The conditions asked offline, <c>{q}</c> the child, <c>{child}</c> the child's path, <c>{parent}</c> its parent's
@@ -301,6 +404,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// </summary>
         [Theory]
         [MemberData(nameof(Offline))]
+        [MemberData(nameof(AsWritten))]
         public void AConditionOnARequiredChildAnswersAsCalcitesPlan(string name, string condition)
         {
             var (schema, child, documents) = Cases[name];

@@ -59,7 +59,8 @@ namespace Apache.Calcite.Cosmos.Facts
             var rules = new List<JsonFactRule>();
             var resolver = new JsonSchemaResolver(schema);
 
-            Walk(schema, JsonDocumentPath.Root, Array.Empty<JsonFact>(), Kinds.Any, rules, resolver, recognisers, new HashSet<string>(StringComparer.Ordinal));
+            // The document is an object, and what every path is read out of.
+            Walk(schema, JsonDocumentPath.Root, Array.Empty<JsonFact>(), Kinds.Object, Array.Empty<JsonNode>(), rules, resolver, recognisers, new HashSet<string>(StringComparer.Ordinal));
 
             return rules;
         }
@@ -68,13 +69,16 @@ namespace Apache.Calcite.Cosmos.Facts
         /// Reads every fact one schema node states about <paramref name="path"/>, under
         /// <paramref name="guard"/>, and recurses into the nodes below it; <paramref name="enclosing"/>
         /// is what the nodes it came through at the same path admit there, or what its guard shows,
-        /// which this one narrows (<see cref="Admitted"/>).
+        /// which this one narrows (<see cref="Admitted"/>), and <paramref name="beside"/> the other
+        /// nodes that apply at the path wherever this one does, whose own children apply wherever this
+        /// one's do (<see cref="Applying"/>).
         /// </summary>
         static void Walk(
             JsonNode? node,
             JsonDocumentPath path,
             IReadOnlyList<JsonFact> guard,
             Kinds enclosing,
+            IReadOnlyList<JsonNode> beside,
             List<JsonFactRule> rules,
             JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers,
             HashSet<string> visiting)
@@ -92,7 +96,7 @@ namespace Apache.Calcite.Cosmos.Facts
                 if (resolver.Resolve(node, out var location) is not JsonNode target || visiting.Add(location!) == false)
                     return;
 
-                Walk(target, path, guard, enclosing, rules, resolver, recognisers, visiting);
+                Walk(target, path, guard, enclosing, beside, rules, resolver, recognisers, visiting);
                 visiting.Remove(location!);
                 return;
             }
@@ -101,6 +105,7 @@ namespace Apache.Calcite.Cosmos.Facts
 
             var declared = ReadType(node);
             var admitted = enclosing & Admitted(node, resolver);
+            var within = Extend(beside, node);
 
             if (declared is var (type, orNull))
                 State(new JsonClaim.OfType(type, orNull));
@@ -140,10 +145,10 @@ namespace Apache.Calcite.Cosmos.Facts
             // says nothing at all where there is no object to constrain -- a null, a text, a number, a
             // boolean or an array conforms to it with no child. So a nested one carries the parent's
             // own presence in its guard, which chains the whole way up, where what applies at the
-            // parent admits an object alone; its presence and its inequality to null, as AdmitNull
-            // writes them, where it admits a null beside; and nothing at all where it admits anything
-            // else or says nothing of what it admits. The document itself needs no such guard, being
-            // an object and what every path is read out of.
+            // parent -- this node and the nodes beside it -- admits an object alone; its presence and
+            // its inequality to null, as AdmitNull writes them, where it admits a null beside; and
+            // nothing at all where it admits anything else or says nothing of what it admits. The
+            // document itself needs no such guard, being an object and what every path is read out of.
             if (ReadRequired(node) is { Count: > 0 } required && (path.IsRoot || (admitted & Kinds.Other) == 0))
             {
                 var carrier = path.IsRoot
@@ -156,21 +161,76 @@ namespace Apache.Calcite.Cosmos.Facts
                     rules.Add(new JsonFactRule(carrier, new JsonFact(path.Property(name), new JsonClaim.Present())));
             }
 
+            // A child is walked with what every node that applies at it wherever this one's subschema does
+            // admits there: that subschema, and the same property's subschema of each node applying here
+            // wherever this one does. So a type the root's properties declare is read beside a required in
+            // an allOf branch's or a then's properties, as the same type beside it would be.
             if (node.Get("properties") is JsonObject properties)
+            {
+                var applying = Applying(within, resolver);
+
                 foreach (var (name, subschema) in properties)
-                    Walk(subschema, path.Property(name), guard, Kinds.Any, rules, resolver, recognisers, visiting);
+                {
+                    var alike = applying.Select(other => other.Get("properties").Get(name)).OfType<JsonNode>().ToList();
+                    var shown = alike.Aggregate(Kinds.Any, (kinds, other) => kinds & Admitted(other, resolver));
+
+                    Walk(subschema, path.Property(name), guard, shown, alike, rules, resolver, recognisers, visiting);
+                }
+            }
 
             // allOf is a conjunction: every branch applies, so every branch's facts hold under the
             // same guard.
             if (node.Get("allOf") is JsonNode all && all is JsonArray)
                 for (var i = 0; i < all.Size(); i++)
-                    Walk(all.At(i), path, guard, admitted, rules, resolver, recognisers, visiting);
+                    Walk(all.At(i), path, guard, admitted, within, rules, resolver, recognisers, visiting);
 
-            WalkBranches(node.Get("oneOf"), node, path, guard, admitted, rules, resolver, recognisers, visiting);
-            WalkBranches(node.Get("anyOf"), node, path, guard, admitted, rules, resolver, recognisers, visiting);
-            WalkConditional(node, path, guard, admitted, rules, resolver, recognisers, visiting);
-            WalkDependencies(node, path, guard, admitted, rules, resolver, recognisers, visiting);
+            WalkBranches(node.Get("oneOf"), node, path, guard, admitted, within, rules, resolver, recognisers, visiting);
+            WalkBranches(node.Get("anyOf"), node, path, guard, admitted, within, rules, resolver, recognisers, visiting);
+            WalkConditional(node, path, guard, admitted, within, rules, resolver, recognisers, visiting);
+            WalkDependencies(node, path, guard, admitted, within, rules, resolver, recognisers, visiting);
             WalkNegation(node, path, guard, rules, resolver, recognisers);
+        }
+
+        /// <summary>
+        /// Returns every node that applies at a path wherever the nodes given do: each of them, a
+        /// reference followed in its place and its siblings dropped as the walk drops them, and every
+        /// <c>allOf</c> branch of each, at any depth.
+        /// </summary>
+        /// <remarks>
+        /// Not a union's branch, which applies only where it is the one that validates, nor a
+        /// <c>then</c>, an <c>else</c> or a <c>dependentSchemas</c>, which apply only under their
+        /// conditions. Those are walked with the node they came through among the nodes beside them,
+        /// since it applies wherever they do.
+        /// </remarks>
+        /// <param name="nodes">The nodes.</param>
+        /// <param name="resolver">Resolves a reference.</param>
+        static List<JsonNode> Applying(IReadOnlyList<JsonNode> nodes, JsonSchemaResolver resolver)
+        {
+            var seen = new HashSet<JsonNode>(ReferenceEqualityComparer.Instance);
+            var applying = new List<JsonNode>();
+
+            void Add(JsonNode? node)
+            {
+                if (node is not JsonObject || seen.Add(node) == false)
+                    return;
+
+                if (Text(node, "$ref") is not null)
+                {
+                    Add(resolver.Resolve(node, out _));
+                    return;
+                }
+
+                applying.Add(node);
+
+                if (node.Get("allOf") is JsonArray all)
+                    for (var i = 0; i < all.Count; i++)
+                        Add(all.At(i));
+            }
+
+            foreach (var node in nodes)
+                Add(node);
+
+            return applying;
         }
 
         /// <summary>
@@ -277,6 +337,7 @@ namespace Apache.Calcite.Cosmos.Facts
             JsonDocumentPath path,
             IReadOnlyList<JsonFact> guard,
             Kinds enclosing,
+            IReadOnlyList<JsonNode> beside,
             List<JsonFactRule> rules,
             JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers,
             HashSet<string> visiting)
@@ -298,7 +359,7 @@ namespace Apache.Calcite.Cosmos.Facts
 
             if (node.Get("dependentSchemas") is JsonObject schemas)
                 foreach (var (trigger, subschema) in schemas)
-                    Walk(subschema, path, Extend(guard, new JsonFact(path.Property(trigger), new JsonClaim.Present())), enclosing & Kinds.Object, rules, resolver, recognisers, visiting);
+                    Walk(subschema, path, Extend(guard, new JsonFact(path.Property(trigger), new JsonClaim.Present())), enclosing & Kinds.Object, beside, rules, resolver, recognisers, visiting);
         }
 
         /// <summary>
@@ -365,13 +426,13 @@ namespace Apache.Calcite.Cosmos.Facts
         }
 
         /// <summary>
-        /// Returns a guard with one more fact in it.
+        /// Returns a guard with one more fact in it, or the nodes beside a walk with one more node.
         /// </summary>
-        static IReadOnlyList<JsonFact> Extend(IReadOnlyList<JsonFact> guard, JsonFact fact)
+        static IReadOnlyList<T> Extend<T>(IReadOnlyList<T> list, T item)
         {
-            var extended = new List<JsonFact>(guard.Count + 1);
-            extended.AddRange(guard);
-            extended.Add(fact);
+            var extended = new List<T>(list.Count + 1);
+            extended.AddRange(list);
+            extended.Add(item);
 
             return extended;
         }
@@ -412,6 +473,7 @@ namespace Apache.Calcite.Cosmos.Facts
             JsonDocumentPath path,
             IReadOnlyList<JsonFact> guard,
             Kinds enclosing,
+            IReadOnlyList<JsonNode> beside,
             List<JsonFactRule> rules,
             JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers,
             HashSet<string> visiting)
@@ -438,7 +500,7 @@ namespace Apache.Calcite.Cosmos.Facts
 
                     // Walked with what applies at the parent, though the discriminator there shows an object: the
                     // meet below drops it from the guard, and would carry a required child to a text in its place.
-                    Walk(branches.At(i), path, selected, enclosing, stated, resolver, recognisers, visiting);
+                    Walk(branches.At(i), path, selected, enclosing, beside, stated, resolver, recognisers, visiting);
 
                     rules.AddRange(stated);
                     walked.Add(new Branch(selected.Count, stated));
@@ -457,7 +519,7 @@ namespace Apache.Calcite.Cosmos.Facts
             if (NullableBranch(branches, resolver, recognisers) is JsonNode nullable)
             {
                 var stated = new List<JsonFactRule>();
-                Walk(nullable, path, guard, enclosing, stated, resolver, recognisers, visiting);
+                Walk(nullable, path, guard, enclosing, beside, stated, resolver, recognisers, visiting);
 
                 foreach (var rule in stated)
                     if (AdmitNull(rule, path) is JsonFactRule widened)
@@ -471,7 +533,7 @@ namespace Apache.Calcite.Cosmos.Facts
             for (var i = 0; i < branches.Size(); i++)
             {
                 var stated = new List<JsonFactRule>();
-                Walk(branches.At(i), path, guard, enclosing, stated, resolver, recognisers, visiting);
+                Walk(branches.At(i), path, guard, enclosing, beside, stated, resolver, recognisers, visiting);
                 each.Add(new Branch(guard.Count, stated));
             }
 
@@ -800,6 +862,7 @@ namespace Apache.Calcite.Cosmos.Facts
             JsonDocumentPath path,
             IReadOnlyList<JsonFact> guard,
             Kinds enclosing,
+            IReadOnlyList<JsonNode> beside,
             List<JsonFactRule> rules,
             JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers,
             HashSet<string> visiting)
@@ -819,7 +882,7 @@ namespace Apache.Calcite.Cosmos.Facts
                 var extended = new List<JsonFact>(guard);
                 extended.AddRange(atoms);
                 var admitted = atoms.Any(atom => atom.Claim is JsonClaim.Present) ? enclosing & Kinds.Object : enclosing;
-                Walk(then, path, extended, admitted, rules, resolver, recognisers, visiting);
+                Walk(then, path, extended, admitted, beside, rules, resolver, recognisers, visiting);
             }
 
             if (node.Get("else") is JsonNode otherwise && atoms.Count == 1 && atoms[0].Claim is JsonClaim.EqualTo equality)
@@ -828,7 +891,7 @@ namespace Apache.Calcite.Cosmos.Facts
                 // vacuously, and the then branch applies. A property there makes this an object, so the
                 // branch is walked as of one.
                 var extended = new List<JsonFact>(guard) { new(atoms[0].Path, new JsonClaim.Present()), new(atoms[0].Path, new JsonClaim.NotEqualTo(equality.Value)) };
-                Walk(otherwise, path, extended, enclosing & Kinds.Object, rules, resolver, recognisers, visiting);
+                Walk(otherwise, path, extended, enclosing & Kinds.Object, beside, rules, resolver, recognisers, visiting);
             }
         }
 
