@@ -172,8 +172,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             PlanText(sorted).Should().NotContain("ClrCursorSort", "name.first orders nothing, and id orders the rest at the service: " + PlanText(sorted));
             Query(FindCosmos(sorted), container).Sql.Should().EndWith("WHERE (c.name = @p0) ORDER BY c.id ASC OFFSET 0 LIMIT 5");
 
-            Sent($"""SELECT MIN({First}) FROM items AS c WHERE {Name} = 'x'""", container).Should().Contain("MIN(c.name.first)");
-            Sent($"""SELECT MIN({First}) FROM items AS c WHERE {Name} IS NOT NULL""", container).Should().Contain("MIN(c.name.first)", "a JSON_VALUE that is not null is a scalar's");
+            Sent($"""SELECT MIN({First}) FROM items AS c WHERE {Name} = 'x'""", container).Should().Contain("MIN(c.name[\"first\"])");
+            Sent($"""SELECT MIN({First}) FROM items AS c WHERE {Name} IS NOT NULL""", container).Should().Contain("MIN(c.name[\"first\"])", "a JSON_VALUE that is not null is a scalar's");
             Sent($"""SELECT MIN({First}) FROM items AS c WHERE c."id" > 'a'""", container).Should().NotContain("MIN(", "name may be an object, whose first is any value");
 
             // Beneath what the service states a string, which the engine was never told of either until a clause asked.

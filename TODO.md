@@ -263,13 +263,14 @@ document column, or a second filter conjoining into the `WHERE`. The rows are ri
 planner compares a route it will not take. Asking the walk whether the filter's input wrote a `WHERE`,
 and whether the projection above reads every column as its path, would price what runs.
 
-### A container whose name is no identifier fails every query — *small*
+### A container whose name no rule's description can hold fails every query — *small*
 
-A query names its container in its `FROM` as the container is spelt (`CosmosQueryBuilder.WriteFrom`),
-and Cosmos SQL reads that name as an identifier, so every query of a container named `object-or-null`
-is refused with *incorrect syntax near '-'* (SC1001) by the SDK's query plan before it is sent. A
-container's name may hold a hyphen, and a query is sent to its container whatever its `FROM` calls it,
-so a name the adapter chooses would serve there.
+`CosmosConvention` names itself `COSMOS.` and the container's name, each of its rules' descriptions
+holds that name, and Calcite refuses a description with any character but an ASCII letter or digit,
+white space or one of `-_.,:()[]`. So every query of a container named `it's`, `a+b`, `a@b`, `a$b`,
+`ünï` or `数据`, which the service creates, raises *Rule description '…' is not valid* in planning and
+sends nothing, where Calcite answers. The fix is a convention's name that writes any other character as
+one of these, two containers' names staying two.
 
 ### The sample against SQL Server — *small*
 
