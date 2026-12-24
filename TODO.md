@@ -917,12 +917,12 @@ has to bridge.
   build 478 under both targets, 274 statements: over documents of every kind, 97 answer where Calcite fails over some of
   them, which refines the failure, and none answers otherwise where Calcite answers; over a container whose declaration
   makes `a` an object and `o` an array, 114 of 137 answer where Calcite fails over every document, where they must fail
-  as Calcite does. The fix reads a `JSON_QUERY` returning a collection as the array,
-  raising over an object, and one returning a map as the object, raising over an array, a reading of its own measured as
-  a row beside `Calcite.JsonQueryAnswersStructureOnly`; sends the null test, `CARDINALITY`, a selected column and a
-  traversal only where the path is proved to hold no object (no array for a map), and leaves them to Calcite otherwise,
-  counting those types as converting wherever the path is not proved until the reading exists; and adds cells for an
-  object and an array to `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
+  as Calcite does. The fix reads a `JSON_QUERY` returning a collection as the array, raising over an object, and one
+  returning a map as the object, raising over an array, a reading of its own measured as a row beside
+  `Calcite.JsonQueryAnswersStructureOnly`; sends the null test, `CARDINALITY`, a selected column and a traversal only
+  where the path is proved to hold no object (no array for a map), and leaves them to Calcite otherwise, counting those
+  types as converting wherever the path is not proved until the reading exists; and adds cells for an object and an
+  array to `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
   `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 12 of them until then.
 - **`ILIKE` and `NOT ILIKE` are computed in process** — *small, a measurement.* Each matches an ASCII letter without
   regard to case and every other character exactly, and the translator's `LIKE` writer is reached for `LIKE` alone
