@@ -1525,8 +1525,8 @@ the distribution the gate is sized for.
   and `0`: `JSON_VALUE(c."id", '$.a') = 'x'` returns none where Calcite returns the first, its
   `IS NULL` all four where Calcite returns three, and a `DELETE` under that `IS NULL` removes all four;
   `'$[0]' = 'x'` returns none where Calcite returns the second, and the member over an element holding
-  `{"a":"x"}` none where Calcite returns it. `JSON_QUERY(c."id", '$') IS NULL` keeps all four where
-  Calcite keeps two. With no step a `JSON_VALUE` names no path (`DESIGN.md`, *What an accessor reads,
+  `{"a":"x"}` none where Calcite returns it. `JSON_QUERY(c."id", '$') IS NULL` returns all four where
+  Calcite returns two. With no step a `JSON_VALUE` names no path (`DESIGN.md`, *What an accessor reads,
   stated once*). The fix refuses an accessor over anything but a document.
 - **A string function pushes only where its characters are proved, and could push more** — *medium; what
   is left of a wrong answer closed.* `CHAR_LENGTH`, `SUBSTRING`, `LEFT`, `RIGHT`, `UPPER`, `LOWER`, the
