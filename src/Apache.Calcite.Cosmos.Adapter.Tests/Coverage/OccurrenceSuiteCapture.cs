@@ -24,7 +24,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
     /// <c>COSMOS_OCCURRENCE_CAPTURE</c> names a file, every planner a connection or the harness makes is heard, its flow
     /// armed for the occurrence capture where no test armed it and for the rendering capture beside any observer a test
     /// armed, whose weakenings say which conjuncts the split rechecks, and the nodes Volcano chooses walked once it has
-    /// chosen, each occurrence appended to the file as a JSON line with the test it was planned in.
+    /// chosen, each occurrence appended to the file as a JSON line with the test it was planned in. The flow is disarmed
+    /// once they are walked, the observers before it restored, so that nothing a plan told the capture outlives the plan:
+    /// armed until the next planner, the recorders held the statements a schema learned after the schema was let go.
     /// </summary>
     internal static class OccurrenceSuiteCapture
     {
@@ -74,13 +76,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     return;
 
                 var recorder = new FlowRecorder();
-                CosmosOccurrenceCapture.Arm(recorder);
+                var occurrences = CosmosOccurrenceCapture.Arm(recorder);
 
                 // The rendering capture beside the test's own observer, which is told all it was: one this capture armed for
                 // an earlier planner is replaced, and the test's kept beneath it.
                 var rendering = new FlowRendering(CosmosRenderingCapture.Observer is FlowRendering earlier ? earlier.Test : CosmosRenderingCapture.Observer);
-                CosmosRenderingCapture.Arm(rendering);
-                planner.addListener(new Chosen(sink, recorder, rendering));
+                var renderings = CosmosRenderingCapture.Arm(rendering);
+                planner.addListener(new Chosen(sink, recorder, rendering, [renderings, occurrences]));
             }
 
             public java.util.function.Consumer andThen(java.util.function.Consumer after) => throw new NotSupportedException();
@@ -136,8 +138,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
 
         }
 
-        /// <summary>The nodes a planner chooses, walked once it says it has chosen them all.</summary>
-        sealed class Chosen(TextWriter sink, FlowRecorder recorder, FlowRendering rendering) : RelOptListener
+        /// <summary>
+        /// The nodes a planner chooses, walked once it says it has chosen them all, and then the flow's armings undone, in
+        /// the order given.
+        /// </summary>
+        sealed class Chosen(TextWriter sink, FlowRecorder recorder, FlowRendering rendering, IDisposable[] armings) : RelOptListener
         {
 
             readonly List<RelNode> _chosen = [];
@@ -150,31 +155,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Coverage
                     return;
                 }
 
-                if (ChosenNodes.Root(e) is { } root)
-                    _chosen.Insert(0, root);
-
-                var test = TestContext.Current.Test?.TestDisplayName ?? "(no test)";
-                var source = SourceOf(test);
-                var said = OccurrenceCensus.Said(recorder.Heard.Take());
-                var weakened = OccurrenceCensus.WeakenedOf(rendering.Recorder);
-                var lines = new List<string>();
-                foreach (var chosen in _chosen)
+                try
                 {
-                    try
-                    {
-                        foreach (var occurrence in OccurrenceCensus.Node(source, test, chosen, said, weakened, OccurrenceCensus.Heard))
-                            lines.Add(JsonSerializer.Serialize(occurrence));
-                    }
-                    catch (Exception ex)
-                    {
-                        lines.Add(JsonSerializer.Serialize(new Occurrence(source, test, chosen.getRelTypeName(), "", 0, 0, "fails to walk", ex.GetType().Name)));
-                    }
-                }
+                    if (ChosenNodes.Root(e) is { } root)
+                        _chosen.Insert(0, root);
 
-                _chosen.Clear();
-                lock (sink)
-                    foreach (var line in lines)
-                        sink.WriteLine(line);
+                    var test = TestContext.Current.Test?.TestDisplayName ?? "(no test)";
+                    var source = SourceOf(test);
+                    var said = OccurrenceCensus.Said(recorder.Heard.Take());
+                    var weakened = OccurrenceCensus.WeakenedOf(rendering.Recorder);
+                    var lines = new List<string>();
+                    foreach (var chosen in _chosen)
+                    {
+                        try
+                        {
+                            foreach (var occurrence in OccurrenceCensus.Node(source, test, chosen, said, weakened, OccurrenceCensus.Heard))
+                                lines.Add(JsonSerializer.Serialize(occurrence));
+                        }
+                        catch (Exception ex)
+                        {
+                            lines.Add(JsonSerializer.Serialize(new Occurrence(source, test, chosen.getRelTypeName(), "", 0, 0, "fails to walk", ex.GetType().Name)));
+                        }
+                    }
+
+                    _chosen.Clear();
+                    lock (sink)
+                        foreach (var line in lines)
+                            sink.WriteLine(line);
+                }
+                finally
+                {
+                    foreach (var arming in armings)
+                        arming.Dispose();
+                }
             }
 
             public void relEquivalenceFound(RelOptListener.RelEquivalenceEvent e) { }
