@@ -1031,39 +1031,172 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
-        /// Calcite's box keeps the array's declared type, which the service does not see: <c>[1]</c> boxed as an
-        /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite, and <c>c.tags != c.more</c> dropped the
-        /// document. Under the emulator the box hid the array from the comparison refused there, and over
-        /// <c>[9223372036854775808]</c> beside <c>[9223372036854775809]</c> boxed as two <c>BIGINT ARRAY</c>s the emulator
-        /// dropped it too. So a <c>&lt;&gt;</c> of a boxed array, and the <c>NOT IN</c> Calcite plans as two, are refused
-        /// under every target, in a condition and in a value.
+        /// <para>
+        /// Calcite's box keeps the collection's declared type, which the service does not see: <c>[1]</c> boxed as an
+        /// <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c> are unequal in Calcite and equal at the service, and a box
+        /// written as the array beneath it is read back with no declared type. Nor is whether the box is null whether the
+        /// collection is: Calcite fails every statement that boxes a collection whose type holds <c>ANY</c>, and a nested
+        /// collection's box raises over a stored element that is neither null nor a collection. So a cast of an array, a
+        /// multiset or a map to <c>VARIANT</c> is written under no target, and whatever holds the box is not sent either: the
+        /// box alone in a value, boxed again, in a <c>COALESCE</c> or in a <c>CASE</c>, a null test of it, and every
+        /// comparison of one, as a condition and in a value. A box of a number is still written as the number, and a null test of an array or a
+        /// multiset with no box is still sent, as its <c>IS_ARRAY</c> guard.
+        /// </para>
+        /// <para>
+        /// The comparisons: two boxes, by <c>&lt;&gt;</c>, by <c>=</c>, and by the <c>NOT IN</c> and the <c>IN</c> Calcite plans
+        /// as two of them; the collection's box on one side alone, on the right and on the left, beside the box of a plain
+        /// <c>JSON_QUERY</c> or of a number; each with the boxes boxed again as <c>VARIANT NOT NULL</c>, as Calcite writes a
+        /// <c>COALESCE</c> of a box; two <c>COALESCE</c>s of boxes compared whole, as Calcite leaves them in a value, and one
+        /// beside a number's box; the box of a <c>CASE</c> whose arm holds a box, as Calcite writes a <c>COALESCE</c> over a
+        /// <c>CASE</c>; and the box of a <c>COALESCE</c> of two boxes, as Calcite writes a <c>COALESCE</c> nested in another.
+        /// The null tests: <c>IS NOT NULL</c> and <c>IS NULL</c> of the box, and <c>IS NOT NULL</c> of the box boxed again.
+        /// </para>
         /// </remarks>
         [Fact]
-        public void AComparisonOfAnArrayInAVariantBoxIsComputedInProcess()
+        public void ACollectionInAVariantBoxIsComputedInProcess()
         {
-            RexNode Boxed(SqlTypeName element, string path) => _rex.makeCast(
-                _types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true),
-                _rex.makeCall(
-                    _types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(element), -1), true),
-                    SqlStdOperatorTable.JSON_QUERY,
-                    Of(Ref(2, SqlTypeName.VARCHAR), Str(path),
-                        _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
-                        _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
-                        _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL))));
+            RexNode Held(org.apache.calcite.rel.type.RelDataType type, string path) => _rex.makeCall(
+                _types.createTypeWithNullability(type, true),
+                SqlStdOperatorTable.JSON_QUERY,
+                Of(Ref(2, SqlTypeName.VARCHAR), Str(path),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
 
-            foreach (var element in new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT })
+            RexNode Boxed(RexNode node) => _rex.makeCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true), node);
+            RexNode Coalesced(RexNode box, RexNode fallback) => Call(SqlStdOperatorTable.CASE, Call(SqlStdOperatorTable.IS_NOT_NULL, box), VariantCast(box), fallback);
+
+            var fragment = Boxed(_rex.makeCall(SqlStdOperatorTable.JSON_QUERY,
+                Ref(2, SqlTypeName.VARCHAR), Str("$.more"),
+                _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+            RexNode[] otherBoxes = [fragment, VariantCast(Num(1))];
+            var known = Call(SqlStdOperatorTable.IS_NOT_NULL, Held(_types.createArrayType(_types.createSqlType(SqlTypeName.VARCHAR), -1), "$.id"));
+            var none = _rex.makeNullLiteral(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true));
+            SqlOperator[] comparisons = [SqlStdOperatorTable.NOT_EQUALS, SqlStdOperatorTable.EQUALS];
+
+            org.apache.calcite.rel.type.RelDataType TypeOf(SqlTypeName element) => _types.createSqlType(element);
+            (org.apache.calcite.rel.type.RelDataType Tags, org.apache.calcite.rel.type.RelDataType More)[] collections =
+            [
+                .. new[] { SqlTypeName.INTEGER, SqlTypeName.BIGINT, SqlTypeName.DOUBLE, SqlTypeName.VARCHAR, SqlTypeName.BOOLEAN, SqlTypeName.ANY }
+                    .Select(element => (_types.createArrayType(TypeOf(element), -1), _types.createArrayType(TypeOf(SqlTypeName.BIGINT), -1))),
+                (_types.createArrayType(_types.createArrayType(TypeOf(SqlTypeName.INTEGER), -1), -1), _types.createArrayType(_types.createArrayType(TypeOf(SqlTypeName.BIGINT), -1), -1)),
+                (_types.createMultisetType(TypeOf(SqlTypeName.INTEGER), -1), _types.createMultisetType(TypeOf(SqlTypeName.BIGINT), -1)),
+                (_types.createMultisetType(TypeOf(SqlTypeName.ANY), -1), _types.createMultisetType(TypeOf(SqlTypeName.BIGINT), -1)),
+                (_types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.INTEGER)), _types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.BIGINT))),
+                (_types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.ANY)), _types.createMapType(TypeOf(SqlTypeName.VARCHAR), TypeOf(SqlTypeName.BIGINT))),
+            ];
+
+            foreach (var (tagsType, moreType) in collections)
             {
-                var tags = Boxed(element, "$.tags");
-                var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.more"));
-                var notIn = Call(SqlStdOperatorTable.AND, unequal, Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(SqlTypeName.BIGINT, "$.o")));
+                var tags = Boxed(Held(tagsType, "$.tags"));
+                var more = Boxed(Held(moreType, "$.more"));
+                var unequal = Call(SqlStdOperatorTable.NOT_EQUALS, tags, more);
+                var notIn = Call(SqlStdOperatorTable.AND, unequal, Call(SqlStdOperatorTable.NOT_EQUALS, tags, Boxed(Held(moreType, "$.o"))));
+                var equal = Call(SqlStdOperatorTable.EQUALS, tags, more);
+                var isIn = Call(SqlStdOperatorTable.OR, equal, Call(SqlStdOperatorTable.EQUALS, tags, Boxed(Held(moreType, "$.o"))));
+                var oneSided = comparisons.SelectMany(comparison => otherBoxes.SelectMany(other => new[] { Call(comparison, other, tags), Call(comparison, tags, other) }));
+                var reboxed = comparisons.SelectMany(comparison => new[]
+                {
+                    Call(comparison, VariantCast(tags), VariantCast(more)),
+                    Call(comparison, VariantCast(Num(1)), VariantCast(tags)),
+                    Call(comparison, VariantCast(tags), VariantCast(Num(1))),
+                });
+                var wrapped = comparisons.SelectMany(comparison => new[]
+                {
+                    Call(comparison, Coalesced(tags, VariantCast(Num(1))), Coalesced(more, VariantCast(Num(2)))),
+                    Call(comparison, Coalesced(tags, VariantCast(Num(1))), VariantCast(Num(1))),
+                    Call(comparison, VariantCast(Call(SqlStdOperatorTable.CASE, known, tags, none)), VariantCast(Call(SqlStdOperatorTable.CASE, known, more, none))),
+                    Call(comparison, VariantCast(Coalesced(tags, more)), VariantCast(Coalesced(more, tags))),
+                });
+                RexNode[] nullTests = [Call(SqlStdOperatorTable.IS_NOT_NULL, tags), Call(SqlStdOperatorTable.IS_NULL, tags), Call(SqlStdOperatorTable.IS_NOT_NULL, VariantCast(tags))];
+                RexNode[] boxes = [tags, VariantCast(tags)];
+                RexNode[] holders = [Coalesced(tags, VariantCast(Num(1))), Call(SqlStdOperatorTable.CASE, known, tags, more)];
 
                 foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
-                    foreach (var condition in new[] { unequal, notIn })
+                {
+                    foreach (var box in boxes)
+                    {
+                        var act = () => For(target).TranslateValue(box);
+                        act.Should().Throw<CosmosTranslationException>($"{box} under {target}").WithMessage("*to VARIANT is computed in process*");
+                    }
+
+                    foreach (var holder in holders)
+                        For(target).TryTranslateValue(holder, out _).Should().BeFalse($"{holder} under {target}");
+
+                    foreach (var condition in new[] { unequal, notIn, equal, isIn }.Concat(oneSided).Concat(reboxed).Concat(wrapped).Concat(nullTests))
                     {
                         var act = () => For(target).Translate(condition);
-                        act.Should().Throw<CosmosTranslationException>($"{condition} under {target}").WithMessage("*in a VARIANT box is computed in process*");
+                        act.Should().Throw<CosmosTranslationException>($"{condition} under {target}");
                         For(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, condition, Str("y"), Str("n")), out _).Should().BeFalse($"{condition} in a value under {target}");
                     }
+
+                    For(target).TryTranslateValue(VariantCast(Num(1)), out _).Should().BeTrue($"a number's box is the number under {target}");
+
+                    if (SqlTypeUtil.isCollection(tagsType))
+                        For(target).Translate(Call(SqlStdOperatorTable.IS_NOT_NULL, Held(tagsType, "$.tags"))).Should().Contain("IS_ARRAY(c.tags)", $"a null test of {tagsType} with no box is sent under {target}");
+                }
+            }
+        }
+
+        /// <remarks>
+        /// Calcite has no <c>VARIANT</c> box for <c>ANY</c>, and fails every statement that boxes an <c>ANY</c> it computes
+        /// (<i>Unexpected type ANY</i>): an element of an <c>ANY ARRAY</c> taken apart, a field typed <c>ANY</c>, an item of
+        /// an <c>ANY ARRAY</c>. Written as the value beneath it, the box answered there: over <c>UNNEST</c> of an <c>ANY
+        /// ARRAY</c>, <c>CAST(u.t AS VARIANT) IS NOT NULL</c> was sent as <c>(IS_DEFINED(t0) AND NOT IS_NULL(t0))</c> and
+        /// <c>CAST(u.t AS VARIANT) = CAST(1 AS VARIANT)</c> as <c>(t0 = @p0)</c>. So under neither target is such a box
+        /// written: alone, boxed again, tested for null, or compared with a number's box on either side, as a condition and in
+        /// a value. The box of a value only the service computes, <c>StringToNumber</c>'s, typed <c>ANY</c> too, is still
+        /// the value, beside a number's box and beside a promoted <c>VARIANT</c> column.
+        /// </remarks>
+        [Fact]
+        public void AnAnyCalciteComputesInAVariantBoxIsComputedInProcess()
+        {
+            RexNode Boxed(RexNode node) => _rex.makeCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARIANT), true), node);
+
+            var array = _rex.makeCall(_types.createTypeWithNullability(_types.createArrayType(_types.createSqlType(SqlTypeName.ANY), -1), true), SqlStdOperatorTable.JSON_QUERY,
+                Of(Ref(2, SqlTypeName.VARCHAR), Str("$.tags"),
+                    _rex.makeFlag(SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL),
+                    _rex.makeFlag(SqlJsonQueryEmptyOrErrorBehavior.NULL)));
+            RexNode[] values = [Ref(1, SqlTypeName.ANY), Call(SqlStdOperatorTable.ITEM, array, Num(1))];
+
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                foreach (var value in values)
+                {
+                    var box = Boxed(value);
+                    value.getType().getSqlTypeName().Should().Be(SqlTypeName.ANY);
+
+                    foreach (var boxes in new[] { box, VariantCast(box) })
+                    {
+                        var act = () => For(target).TranslateValue(boxes);
+                        act.Should().Throw<CosmosTranslationException>($"{boxes} under {target}").WithMessage("*to VARIANT is computed in process*");
+                    }
+
+                    RexNode[] conditions =
+                    [
+                        Call(SqlStdOperatorTable.IS_NOT_NULL, box),
+                        Call(SqlStdOperatorTable.IS_NULL, box),
+                        Call(SqlStdOperatorTable.IS_NOT_NULL, VariantCast(box)),
+                        Call(SqlStdOperatorTable.EQUALS, box, VariantCast(Num(1))),
+                        Call(SqlStdOperatorTable.EQUALS, VariantCast(Num(1)), box),
+                        Call(SqlStdOperatorTable.NOT_EQUALS, box, VariantCast(Num(1))),
+                        Call(SqlStdOperatorTable.NOT_EQUALS, VariantCast(Num(1)), box),
+                    ];
+
+                    foreach (var condition in conditions)
+                    {
+                        var act = () => For(target).Translate(condition);
+                        act.Should().Throw<CosmosTranslationException>($"{condition} under {target}");
+                        For(target).TryTranslateValue(Call(SqlStdOperatorTable.CASE, condition, Str("y"), Str("n")), out _).Should().BeFalse($"{condition} in a value under {target}");
+                    }
+                }
+
+                var number = Call(CosmosOperators.StringToNumber, Str("1"));
+                For(target).Translate(Call(SqlStdOperatorTable.EQUALS, Boxed(number), VariantCast(Num(1)))).Should().Be("(StringToNumber(@p0) = @p1)", $"the service's value is the only one under {target}");
+                For(target).Translate(Call(SqlStdOperatorTable.EQUALS, Variant(0), Boxed(number))).Should().Be("(c.name = StringToNumber(@p0))", $"beside a promoted column under {target}");
             }
         }
 

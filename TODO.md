@@ -263,6 +263,14 @@ document column, or a second filter conjoining into the `WHERE`. The rows are ri
 planner compares a route it will not take. Asking the walk whether the filter's input wrote a `WHERE`,
 and whether the projection above reads every column as its path, would price what runs.
 
+### A container whose name is no identifier fails every query — *small*
+
+A query names its container in its `FROM` as the container is spelt (`CosmosQueryBuilder.WriteFrom`),
+and Cosmos SQL reads that name as an identifier, so every query of a container named `object-or-null`
+is refused with *incorrect syntax near '-'* (SC1001) by the SDK's query plan before it is sent. A
+container's name may hold a hyphen, and a query is sent to its container whatever its `FROM` calls it,
+so a name the adapter chooses would serve there.
+
 ### The sample against SQL Server — *small*
 
 Apache.Calcite 2.0.0-pre.3 fixed the ADO.NET adapter against SQL Server
@@ -1569,6 +1577,16 @@ the distribution the gate is sized for.
   binds such a column to the bare path as text, which is why #181's boolean cast refuses a field. The
   sound answer is to address no path for a clause that substitutes a value; rendering `DEFAULT … ON
   EMPTY` as an `IS_DEFINED` ternary is the cheaper one, once Calcite's own answers are measured.
+- **An accessor over `id` or an array's element reads the path beneath a step, and a `JSON_QUERY` at
+  its root** — *small, and a wrong answer.* Calcite parses the text of `id` or of an element as JSON
+  before reading a path out of it, where the service has the stored string, and `TryResolveJsonPath`
+  composes the path through the column. Measured on the emulator over ids `{"a":"x"}`, `["x"]`, `plain`
+  and `0`: `JSON_VALUE(c."id", '$.a') = 'x'` returns none where Calcite returns the first, its
+  `IS NULL` all four where Calcite returns three, and a `DELETE` under that `IS NULL` removes all four;
+  `'$[0]' = 'x'` returns none where Calcite returns the second, and the member over an element holding
+  `{"a":"x"}` none where Calcite returns it. `JSON_QUERY(c."id", '$') IS NULL` returns all four where
+  Calcite returns two. With no step a `JSON_VALUE` names no path (`DESIGN.md`, *What an accessor reads,
+  stated once*). The fix refuses an accessor over anything but a document.
 - **A string function pushes only where its characters are proved, and could push more** — *medium; what
   is left of a wrong answer closed.* `CHAR_LENGTH`, `SUBSTRING`, `LEFT`, `RIGHT`, `UPPER`, `LOWER`, the
   case-insensitive `LIKE` rewrites and the trims were pushed exactly over any declared string, and were wrong
@@ -2334,12 +2352,24 @@ in this path model. `minimum`, `maxLength` and the rest are bounds, and no claim
 about an interval — adding one means adding the rule that reads it at the same time. A `$ref`'s
 sibling keywords are dropped, which is Draft 7's rule and conservative under 2020-12.
 
-### A nullability claim — *small, and it would recover a common case*
+### Two `required`s that state nothing though their parent is shown an object — *small*
 
-`{"type": ["string", "null"]}` and OpenAPI 3.0's `nullable: true` both state nothing today, because
-`OfType` would be a claim a stored null violates. Both are extremely common, and both would be
-readable as a type plus a nullability claim rather than as nothing. What is missing is the claim, and
-a consumer that cares about the difference.
+`required` states a child only beneath a parent shown an object (`DESIGN.md`, *Reading a schema*),
+and in two places the reader does not see what shows it. Neither answers wrongly: a condition on the
+child that the claim would fold is sent instead, and the rows are the same.
+
+- **A discriminated branch's own `required`, beneath a parent that admits more than an object.** The
+  branch's guard holds its discriminator, a child of the parent, which only an object has. But the same
+  walk feeds the union's meet, which drops the discriminator, so the branch is walked with what the
+  parent admits, and beneath an untyped `p` its `required: ["q"]` states nothing:
+  `p.kind = 'a' AND p.q IS NULL` is sent where the claim would fold it. Walking each discriminated
+  branch a second time, as of an object and with what it states kept apart from the meet, would
+  recover it, at the price of that second walk, which doubles at each untyped level of nested unions.
+- **A type declared only at another node for the same path.** The root's `properties.p` may declare
+  `p` an object while the `required` sits in a root `then`'s `properties.p`. The walk below each
+  `properties` starts from anything admitted, so that `required` states nothing, and a condition on
+  `p.q` is sent where it would fold. Reading the type a sibling node declares at the same path, before
+  the `required` there is stated, would recover it.
 
 ### A point read on a discriminated container — *done, by #92 rather than by anything here*
 
@@ -2871,7 +2901,11 @@ across documents* and *A join of a container to itself* is the record.
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
   and through `c.v` `9223372036854775800` on EN20260907 and `9.223372036854776E+18`, as Azure prints it,
-  from EN20261019. So a pushed projection answers another number than the plan that reads the document. `ARRAY_CONCAT`,
+  from EN20261019. So a pushed projection answers another number than the plan that reads the document, and a
+  comparison computed in process over two such projections, boxed in a `VARIANT` or not, answers another row:
+  `JSON_VALUE(c."DOC", '$.tags' RETURNING VARCHAR) = JSON_VALUE(c."DOC", '$.more' RETURNING VARCHAR)` keeps
+  `{"tags":9223372036854775808,"more":9223372036854775809}`, both columns reading back as the one double, where
+  Calcite, comparing the two texts, drops it (measured on EN20261123 and EN20261202). `ARRAY_CONCAT`,
   `SETUNION` and `ARRAY_SLICE` print it so inside the arrays they compute, and `SETUNION`, `SETINTERSECT` and a
   comparison of two arrays compare it as its double, so under the emulator `ARRAY_CONCAT`, `ARRAY_UNION` and a
   comparison of two arrays are computed in process (`CosmosRexTranslator.RequireArraysAsStored`), a bridge until
@@ -2942,21 +2976,33 @@ across documents* and *A join of a container to itself* is the record.
   `JSON_QUERY(…)[1] = CAST('30' AS VARIANT)`, is computed in process and answers as Calcite. The proper fix is the
   comparison's: where one side is an element held in no box and the other a value cast to `VARIANT`, it is not the
   service's equality, and is computed in process.
-- **A projected array in a `VARIANT` box is read back unlike Calcite's box** — *small, soundness; on `main`, and the
-  held reading does not change it.* `SELECT JSON_VALUE(c."DOC", '$.id') AS "i", CASE WHEN CAST(JSON_QUERY(c."DOC",
-  '$.tags' RETURNING VARCHAR ARRAY) AS VARIANT) <> CAST(JSON_QUERY(c."DOC", '$.more' RETURNING BIGINT ARRAY) AS
-  VARIANT) THEN 'y' ELSE 'n' END AS "k" FROM items AS c` answers `n` over `{"tags":[1],"more":[1]}`, `["a"]` beside
-  `["a"]` and `[1,2]` beside `[1,2]`, where Calcite answers `y`: its box keeps the declared type, and two boxes of two
-  types are unequal. Over two `BIGINT ARRAY`s it answers `n` on the emulator over `[9223372036854775808]` beside
-  `[9223372036854775809]`, the same inside an object or an array, and `[18446744073709551615]` beside
-  `[18446744073709551614]`, where Calcite answers `y`. The comparison in a `WHERE` above a view or a `WITH` selecting
-  the two boxes, and across a self-join on `id`, drops those documents alike. Measured on EN20261123, as before the held
-  reading: 52 cells a target over 22 documents of number pairs, and 21 over six of two declared types. The cause is
-  `WriteCast`, which writes a cast to `VARIANT` as the value beneath it, so the box is selected as the array and read
-  back with no declared type, and on the emulator an integer past long as a double. A comparison of such boxes is
-  computed in process (`CosmosRexTranslator.RequireArraysAsStored`), but over the boxes the service selected. The
-  proper fix is `WriteCast` writing a `VARIANT` box as the value beneath it only where that value is no collection, so
-  that Calcite boxes the array it holds; measured so, every such cell agrees.
+- **A selected `VARIANT` box of a scalar is read back as its JSON kind** — *small, soundness; on `main`.* `SELECT
+  JSON_VALUE(c."DOC", '$.id') AS "i", CAST(1 AS VARIANT) AS "v" FROM items AS c` sends the number as a parameter and
+  reads it back as a 64-bit integer, where Calcite's box holds an `INTEGER`; so does the number's box beside an
+  array's, `COALESCE(CAST(JSON_QUERY(…) AS VARIANT), CAST(1 AS VARIANT))` selected over a document with no array.
+  `CAST(JSON_VALUE(c."DOC", '$.tags' RETURNING VARCHAR) AS VARIANT)` selected over `{"tags":1}` reads back the number
+  1, over `1.5` a double, over `true` a boolean and over 2^63 a double, where Calcite boxes the text. Over a box of an
+  `INTEGER`, `DOUBLE` or `BOOLEAN` `JSON_VALUE` whose stored value Calcite reads as another Java type, a whole number
+  for `DOUBLE` among them, and over every stored value measured for `BIGINT`, Calcite's own plan fails reading the box
+  (*Unable to cast object*), where the adapter answers. Measured under both targets on EN20261123 and EN20261202,
+  beside Calcite's own plan over six documents alone: in 35 cells a target answers otherwise and in 55 it answers where
+  Calcite fails, alike before and after a collection's box became Calcite's. The cause is `WriteCast`, which writes a
+  cast of a scalar to `VARIANT` as the value beneath it, so the box is selected as that value and read back with no
+  declared type. The proper fix is the one a collection's box has: a cast of a scalar to `VARIANT` written as the value
+  beneath it only where the service holds what Calcite boxes, as beside a promoted column, and otherwise computed in
+  process with Calcite's own box.
+- **A typed collection's null test is a plain `JSON_QUERY`'s** — *small, soundness; on `main`.* `JSON_QUERY(c."DOC",
+  '$.tags' RETURNING INTEGER ARRAY) IS NOT NULL` in a `WHERE` is sent as `(IS_ARRAY(c.tags) OR IS_OBJECT(c.tags))`, and
+  keeps `{"tags":{"a":1}}`, whose column reads null and whose null test in a value, sent as the column's guard
+  `IS_ARRAY`, answers false. A map's, `JSON_QUERY(c."DOC", '$.tags' RETURNING MAP<VARCHAR, INTEGER>) IS NOT NULL`, is
+  sent alike in a `WHERE` and as `IS_OBJECT OR IS_ARRAY` in a value, and over `[1]`, `[]` or `["a"]` answers where
+  Calcite's own plan fails reading the array as a map. Measured under Azure on EN20261123, beside Calcite's own plan
+  over each document alone; the null test of either's `VARIANT` box is computed in process. The cause in a `WHERE` is
+  the facts graph's loader, which reads a `JSON_QUERY` with its `RETURNING` type unread as the plain `JSON_QUERY`'s
+  reading, whose null test is `IS_ARRAY OR IS_OBJECT` (`Calcite.JsonQueryAnswersStructureOnly`), and in a value, for a
+  map, the translator's reading, which is the plain `JSON_QUERY`'s too. The proper fix is the graph's: a typed
+  collection's `JSON_QUERY` read as a reading of its own, the null test of an array or a multiset the column's guard,
+  `IS_ARRAY` alone, and a map's computed in process, since over a stored array Calcite fails, which no request can.
 - **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
   '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
   string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`
