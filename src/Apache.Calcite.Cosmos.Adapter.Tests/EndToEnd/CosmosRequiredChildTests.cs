@@ -44,17 +44,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// <c>$ref</c>, an <c>if</c>/<c>then</c> and its <c>else</c>, two levels down, a <c>dependentSchemas</c>, an
     /// <c>else</c>, a <c>then</c> whose <c>if</c> reads a value and one whose <c>if</c> requires a child, and a
     /// discriminated union, each within an untyped <c>p</c>, and an object alone as the control; the cases the
-    /// measurements ran are among them as they ran them. Others require <c>q</c> at another node for the same path,
-    /// beside the root's type for <c>p</c>: in an <c>allOf</c> branch's, a <c>then</c>'s, an <c>else</c>'s, a
+    /// measurements ran are among them as they ran them. Others require <c>q</c> at another node for the same path:
+    /// beside the root's type for <c>p</c>, in an <c>allOf</c> branch's, a <c>then</c>'s, an <c>else</c>'s, a
     /// <c>dependentSchemas</c>' or an <c>anyOf</c>'s <c>properties</c>, and two levels down; at the root's, beside a
-    /// type only a <c>then</c> declares; or in the branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>,
-    /// two and three of them, with and without a shared <c>required</c>, beside a branch typed an object, nested, and
-    /// within a <c>p</c> typed an object or a text. The last four are declarations the measurements of those read, as
-    /// written, and the last three are asked the statements those put to them too (<see cref="AsWritten"/>).
-    /// Calcite's answer is its own plan over a table of the same documents, which no rule of the adapter reads. Offline
-    /// each request is answered over the documents as the service answers it on the target
-    /// (<see cref="DocumentRequests"/>); on an account the service answers, and a <c>COALESCE</c>, a <c>COUNT</c> and a
-    /// <c>DELETE</c>, which that model does not answer, are asked too.
+    /// type only a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's branch declares; or in the
+    /// branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>, two and three of them, with and without a
+    /// shared <c>required</c>, beside a branch typed an object, nested, and within a <c>p</c> typed an object or a
+    /// text. One requires it beside a <c>oneOf</c> one of whose branches is an <c>allOf</c> of a text. The last four
+    /// are the declarations the measurements read, as written, and the last three are asked the statements the
+    /// measurements put to them too (<see cref="AsWritten"/>). Calcite's answer is its own plan over a table of the same
+    /// documents, which no rule of the adapter reads. Offline each request is answered over the documents as the service
+    /// answers it on the target (<see cref="DocumentRequests"/>); on an account the service answers, and a
+    /// <c>COALESCE</c>, a <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
     /// </para>
     /// </remarks>
     public class CosmosRequiredChildTests : IClassFixture<CosmosRequiredChildTests.Fixture>
@@ -155,6 +156,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The same in both branches of an <c>anyOf</c>.</summary>
         const string InAnyOf = $$""" "anyOf": [ { "properties": { "p": { {{Q}} } } }, { "properties": { "p": { {{Q}} } } } ] """;
 
+        /// <summary><c>p</c> an object in the <c>else</c> of an <c>if</c> holding where <c>k</c> is <c>a</c>.</summary>
+        const string TypedInElse = """ "if": { "properties": { "k": { "const": "a" } } }, "else": { "properties": { "p": { "type": "object" } } } """;
+
+        /// <summary>The texts' documents, each text beneath a <c>k</c> of <c>a</c>.</summary>
+        static readonly string[] TextsOfA = [Texts[0], Texts[1], Texts[2], """{"id":"d3","k":"a","p":5}"""];
+
+        /// <summary><c>p</c> an object in the <c>dependentSchemas</c> of <c>w</c>.</summary>
+        const string TypedInDependent = """ "dependentSchemas": { "w": { "properties": { "p": { "type": "object" } } } } """;
+
+        /// <summary>The texts' documents, the first object holding <c>w</c>.</summary>
+        static readonly string[] TextsAndW = ["""{"id":"d0","k":"a","p":{"q":"x"},"w":1}""", Texts[1], Texts[2], Texts[3]];
+
+        /// <summary>
+        /// A union of the given keyword, one of whose branches has <c>p</c> an object and the other requires <c>w</c>.
+        /// </summary>
+        static string TypedInBranch(string keyword) =>
+            $$""" "{{keyword}}": [ { "properties": { "p": { "type": "object" } } }, { "required": ["w"] } ] """;
+
+        /// <summary>The texts' documents, each text holding <c>w</c> beside it.</summary>
+        static readonly string[] TextsBesideW = [Texts[0], """{"id":"d1","k":"a","p":"hello","w":1}""", Texts[2], """{"id":"d3","k":"b","p":5,"w":1}"""];
+
         /// <summary>
         /// A branch whose property <paramref name="name"/> is <paramref name="value"/>, requiring it and the text
         /// <paramref name="child"/>, with any keyword given beside.
@@ -245,6 +267,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ["dependent_untyped"] = (Beside("{}", InDependent), "$.p.q", Texts),
             ["anyof_object"] = (Beside("""{ "type": "object" }""", InAnyOf), "$.p.q", Objects),
             ["anyof_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InAnyOf), "$.p.q", ObjectsAndTexts),
+            ["else_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInElse), "$.p.q", TextsOfA),
+            ["dependent_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInDependent), "$.p.q", TextsAndW),
+            ["anyof_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInBranch("anyOf")), "$.p.q", TextsBesideW),
+            ["oneof_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInBranch("oneOf")), "$.p.q", TextsBesideW),
             ["allof_two_down"] = ($$"""
                 { "type": "object", "required": ["k", "o"],
                   "properties": { "k": { "enum": ["a", "b"] }, "o": { "type": "object", "required": ["p"], "properties": { "p": { "type": ["object", "null"] } } } },
@@ -309,6 +335,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     """{"id":"d2","k":"b","p":{"kind":"a","s":{"tag":"y","q":"abc"}}}""",
                     """{"id":"d3","k":"b","p":{"kind":"b"}}""",
                 ]),
+            ["oneof_allof_text"] = (Declaring($$"""{ {{Q}}, "oneOf": [ { "allOf": [ { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""), "$.p.q",
+                [Texts[0], """{"id":"d1","k":"a","p":5}""", """{"id":"d2","k":"b","p":{"q":"1"}}""", Nulls[3]]),
             ["tied"] = ("""
                 { "type": "object", "required": ["k"],
                   "properties": { "k": { "enum": ["a", "b"] }, "p": { "type": "object", "properties": { "b": { "enum": ["true", "12"] }, "c": { "enum": ["true", "12"] } }, "required": ["b"] } },
