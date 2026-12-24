@@ -47,8 +47,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// measurements ran are among them as they ran them. Others require <c>q</c> at another node for the same path,
     /// beside the root's type for <c>p</c>: in an <c>allOf</c> branch's, a <c>then</c>'s, an <c>else</c>'s, a
     /// <c>dependentSchemas</c>' or an <c>anyOf</c>'s <c>properties</c>, and two levels down; at the root's, beside a
-    /// type only a <c>then</c> declares. The last three are declarations the measurements of those read, as written,
-    /// and the last two are asked the statements those put to them too (<see cref="AsWritten"/>).
+    /// type only a <c>then</c> declares; or in the branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>,
+    /// two and three of them, with and without a shared <c>required</c>, beside a branch typed an object, nested, and
+    /// within a <c>p</c> typed an object or a text. The last four are declarations the measurements of those read, as
+    /// written, and the last three are asked the statements those put to them too (<see cref="AsWritten"/>).
     /// Calcite's answer is its own plan over a table of the same documents, which no rule of the adapter reads. Offline
     /// each request is answered over the documents as the service answers it on the target
     /// (<see cref="DocumentRequests"/>); on an account the service answers, and a <c>COALESCE</c>, a <c>COUNT</c> and a
@@ -152,6 +154,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>The same in both branches of an <c>anyOf</c>.</summary>
         const string InAnyOf = $$""" "anyOf": [ { "properties": { "p": { {{Q}} } } }, { "properties": { "p": { {{Q}} } } } ] """;
+
+        /// <summary>
+        /// A branch whose property <paramref name="name"/> is <paramref name="value"/>, requiring it and the text
+        /// <paramref name="child"/>, with any keyword given beside.
+        /// </summary>
+        static string Pinned(string name, string value, string child, string beside = "") =>
+            $$"""{ {{beside}} "properties": { "{{name}}": { "const": "{{value}}" }, "{{child}}": { "type": "string" } }, "required": ["{{name}}", "{{child}}"] }""";
 
         /// <summary>
         /// Each case: its schema, the path of the required child, and the documents it is asked over. A case's name is its
@@ -258,6 +267,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     """{"id":"d2","k":"b","o":{"p":{"q":"y"}}}""",
                     """{"id":"d3","k":"b","o":{"p":5}}""",
                 ]),
+            ["disc_shared"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","q":"abc"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"b","q":"y"}}""",
+                    """{"id":"d3","k":"b","p":{"kind":"a","q":"1"}}""",
+                ]),
+            ["disc_unshared"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "r")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","r":"y"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"b","r":"z","q":"abc"}}""",
+                    """{"id":"d3","k":"b","p":{"kind":"a","q":"y"}}""",
+                ]),
+            ["disc_three"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "q")}}, {{Pinned("kind", "c", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","q":"abc"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"c","q":"1"}}""",
+                ]),
+            ["disc_typed"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q", "\"type\": \"object\",")}}, {{Pinned("kind", "b", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":"hello"}""",
+                    """{"id":"d2","k":"b","p":{"kind":"b","q":"y"}}""",
+                    """{"id":"d3","k":"b","p":null}""",
+                ]),
+            ["disc_object_or_text"] = (Declaring($$"""{ "type": ["object", "string"], "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"b","p":{"kind":"b","q":"1"}}""",
+                ]),
+            ["disc_nested"] = (Declaring($$"""
+                { "oneOf": [ { "properties": { "kind": { "const": "a" }, "s": { "oneOf": [ {{Pinned("tag", "x", "q")}}, {{Pinned("tag", "y", "q")}} ] } }, "required": ["kind", "s"] },
+                             { "properties": { "kind": { "const": "b" } }, "required": ["kind"] } ] }
+                """), "$.p.s.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","s":{"tag":"x","q":"x"}}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","s":"hello"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"a","s":{"tag":"y","q":"abc"}}}""",
+                    """{"id":"d3","k":"b","p":{"kind":"b"}}""",
+                ]),
             ["tied"] = ("""
                 { "type": "object", "required": ["k"],
                   "properties": { "k": { "enum": ["a", "b"] }, "p": { "type": "object", "properties": { "b": { "enum": ["true", "12"] }, "c": { "enum": ["true", "12"] } }, "required": ["b"] } },
@@ -272,10 +323,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["z"] }, "p": { "type": "object" } },
                   "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": { "properties": { "q": { "const": "abc" } }, "required": ["q"] } } } }
                 """, "$.p.q", ["""{"id":"d0","k":"z","p":{"q":"abc"}}""", """{"id":"d1","k":"z","p":{"q":"abc","w":1}}"""]),
+            ["disc_abc"] = ("""
+                { "type": "object", "required": ["p"],
+                  "properties": { "p": { "oneOf": [ { "properties": { "kind": { "const": "a" }, "q": { "const": "abc" } }, "required": ["kind", "q"] },
+                                                    { "properties": { "kind": { "const": "b" }, "r": { "const": "xyz" } }, "required": ["kind", "r"] } ] } } }
+                """, "$.p.q", ["""{"id":"d0","k":"a","p":{"kind":"a","q":"abc"}}""", """{"id":"d1","k":"b","p":{"kind":"b","r":"xyz"}}"""]),
         };
 
         /// <summary>
-        /// The statements the measurements put to the declarations of the last two cases, as they wrote them, each a
+        /// The statements the measurements put to the declarations of the last three cases, as they wrote them, each a
         /// condition as <see cref="Offline"/> writes one: casts of a child that fail on every document, beside a pin,
         /// beneath a <c>NOT</c>, in a <c>CASE</c> and beside a true side.
         /// </summary>
@@ -288,6 +344,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 "CASE WHEN {k} = 'z' THEN CAST({q} AS INTEGER) = 1 ELSE TRUE END",
                 "CAST({q} AS INTEGER) = 1 OR {k} = 'z'",
             }.Select(condition => (name, condition))),
+            .. new[]
+            {
+                "CAST({q} AS INTEGER) = 1 OR CAST(JSON_VALUE({d}, '$.p.r') AS INTEGER) = 1",
+                "CASE WHEN JSON_VALUE({d}, '$.p.kind') = 'a' THEN CAST({q} AS INTEGER) = 1 ELSE CAST(JSON_VALUE({d}, '$.p.r') AS INTEGER) = 1 END",
+            }.Select(condition => ("disc_abc", condition)),
         ];
 
         /// <summary>
