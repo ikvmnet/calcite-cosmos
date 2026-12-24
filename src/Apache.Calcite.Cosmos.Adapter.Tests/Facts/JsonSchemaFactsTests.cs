@@ -887,6 +887,116 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
                 .Should().BeTrue("a claim about a value below is vacuous, not false, where there is no value");
         }
 
+        /// <summary>
+        /// A required child is stated beneath its parent only where what applies at the parent admits
+        /// an object: under its presence where it admits nothing else, under its presence and its
+        /// inequality to null where it admits a null beside, and not at all where it admits a text, a
+        /// number, a boolean or an array, or says nothing of what it admits.
+        /// </summary>
+        /// <remarks>
+        /// <c>required</c> constrains an object and says nothing of anything in its place, so a null or
+        /// a text at <c>p</c> conforms with no <c>q</c>. Each spelling is the parent's own: its
+        /// <c>type</c>, OpenAPI's <c>nullable</c>, an <c>anyOf</c> or a <c>oneOf</c> holding the
+        /// <c>required</c> or beside it, an <c>allOf</c> holding it or beside it, a <c>$ref</c> to an
+        /// object, to an object or null, and to an untyped schema, a <c>then</c> whose <c>if</c> reads
+        /// a <c>const</c>, an <c>enum</c> or a <c>type</c> the parent's own keywords make known, and a
+        /// discriminated union, whose meet drops the discriminator. The inequality alone is met by an
+        /// absent <c>p</c>, and states nothing.
+        /// </remarks>
+        [Theory]
+        [InlineData("""{ "type": "object", "required": ["q"] }""", true, true)]
+        [InlineData("""{ "type": ["object", "null"], "required": ["q"] }""", false, true)]
+        [InlineData("""{ "type": "object", "nullable": true, "required": ["q"] }""", false, true)]
+        [InlineData("""{ "required": ["q"] }""", false, false)]
+        [InlineData("""{ "type": ["object", "string"], "required": ["q"] }""", false, false)]
+        [InlineData("""{ "type": "string", "required": ["q"] }""", false, false)]
+        [InlineData("""{ "anyOf": [ { "type": "null" }, { "type": "object", "required": ["q"] } ] }""", false, true)]
+        [InlineData("""{ "anyOf": [ { "type": "null" }, { "required": ["q"] } ] }""", false, false)]
+        [InlineData("""{ "anyOf": [ { "type": "null" }, { "type": "object" } ], "required": ["q"] }""", false, true)]
+        [InlineData("""{ "oneOf": [ { "type": "string" }, { "type": "object" } ], "required": ["q"] }""", false, false)]
+        [InlineData("""{ "allOf": [ { "type": "object" }, { "required": ["q"] } ] }""", true, true)]
+        [InlineData("""{ "type": ["object", "null"], "allOf": [ { "required": ["q"] } ] }""", false, true)]
+        [InlineData("""{ "allOf": [ { "required": ["q"] } ] }""", false, false)]
+        [InlineData("""{ "type": "object", "anyOf": [ { "required": ["q"] } ] }""", true, true)]
+        [InlineData("""{ "type": ["object", "null"], "oneOf": [ { "required": ["q"] } ] }""", false, true)]
+        [InlineData("""{ "$ref": "#/$defs/object" }""", true, true)]
+        [InlineData("""{ "$ref": "#/$defs/nullable" }""", false, true)]
+        [InlineData("""{ "$ref": "#/$defs/untyped" }""", false, false)]
+        [InlineData("""{ "allOf": [ { "$ref": "#/$defs/objectType" }, { "required": ["q"] } ] }""", true, true)]
+        [InlineData("""{ "properties": { "kind": { "const": "a" } }, "if": { "properties": { "kind": { "const": "a" } } }, "then": { "required": ["q"] } }""", false, false)]
+        [InlineData("""{ "type": ["object", "null"], "properties": { "kind": { "const": "a" } }, "if": { "properties": { "kind": { "const": "a" } } }, "then": { "required": ["q"] } }""", false, true)]
+        [InlineData("""{ "properties": { "kind": { "enum": ["a", "b"] } }, "if": { "properties": { "kind": { "enum": ["a", "b"] } } }, "then": { "required": ["q"] } }""", false, false)]
+        [InlineData("""{ "properties": { "kind": { "type": "string" } }, "if": { "properties": { "kind": { "type": "string" } } }, "then": { "required": ["q"] } }""", false, false)]
+        [InlineData("""{ "type": ["object", "null"], "properties": { "kind": { "type": "string" } }, "if": { "properties": { "kind": { "type": "string" } } }, "then": { "required": ["q"] } }""", false, true)]
+        [InlineData("""{ "anyOf": [ { "properties": { "kind": { "const": "a" } }, "required": ["q"] }, { "properties": { "kind": { "const": "b" } }, "required": ["q"] } ] }""", false, false)]
+        [InlineData("""{ "type": ["object", "null"], "anyOf": [ { "properties": { "kind": { "const": "a" } }, "required": ["q"] }, { "properties": { "kind": { "const": "b" } }, "required": ["q"] } ] }""", false, true)]
+        [InlineData("""{ "type": ["string", "null"], "required": ["q"] }""", false, false)]
+        public void ARequiredChildIsStatedOnlyWhereItsParentIsAnObject(string parent, bool wherePresent, bool whereNotNull)
+        {
+            var p = JsonDocumentPath.Root.Property("p");
+            var q = new JsonFact(p.Property("q"), new JsonClaim.Present());
+            var theory = Compile($$"""
+            { "type": "object",
+              "$defs": {
+                "object": { "type": "object", "required": ["q"] },
+                "nullable": { "type": ["object", "null"], "required": ["q"] },
+                "untyped": { "required": ["q"] },
+                "objectType": { "type": "object" } },
+              "properties": { "p": {{parent}} } }
+            """);
+
+            var present = new JsonFact(p, new JsonClaim.Present());
+            var notNull = new JsonFact(p, new JsonClaim.NotEqualTo(null));
+
+            theory.Derive(new[] { present }).Knows(q).Should().Be(wherePresent, "beneath {0}, where p is there", parent);
+            theory.Derive(new[] { present, notNull }).Knows(q).Should().Be(whereNotNull, "beneath {0}, where p is there and not null", parent);
+            theory.Derive(new[] { notNull }).Knows(q).Should().BeFalse("beneath {0}, where p is not null and may be absent", parent);
+        }
+
+        /// <summary>
+        /// The same two levels down: the child of a parent that may be null waits on that parent shown
+        /// not null, its own parent an object the document requires.
+        /// </summary>
+        [Fact]
+        public void ARequiredChildTwoLevelsDownWaitsOnItsOwnParent()
+        {
+            var p = JsonDocumentPath.Root.Property("o").Property("p");
+            var q = new JsonFact(p.Property("q"), new JsonClaim.Present());
+            var theory = Compile("""
+            { "type": "object", "required": ["o"],
+              "properties": { "o": { "type": "object", "required": ["p"],
+                "properties": { "p": { "type": ["object", "null"], "required": ["q"], "properties": { "q": { "enum": ["abc"] } } } } } } }
+            """);
+
+            theory.Derive(null).Knows(new JsonFact(p, new JsonClaim.Present())).Should().BeTrue("the document requires o, an object, and o requires p");
+            theory.Derive(null).Knows(q).Should().BeFalse("p may be null");
+            theory.Derive(new[] { new JsonFact(p, new JsonClaim.NotEqualTo(null)) }).Knows(q).Should().BeTrue();
+        }
+
+        /// <summary>
+        /// A required child within its parent's <c>dependentSchemas</c>, its <c>else</c>, or a <c>then</c>
+        /// whose <c>if</c> requires a child, is stated under the parent's presence, whatever the parent is
+        /// declared: each applies only where a child of the parent is there, which only an object has.
+        /// </summary>
+        [Theory]
+        [InlineData("""{ "dependentSchemas": { "a": { "required": ["q"] } } }""")]
+        [InlineData("""{ "type": ["object", "null"], "dependentSchemas": { "a": { "required": ["q"] } } }""")]
+        [InlineData("""{ "type": "object", "dependentSchemas": { "a": { "required": ["q"] } } }""")]
+        [InlineData("""{ "if": { "properties": { "a": { "const": "x" } } }, "else": { "required": ["q"] } }""")]
+        [InlineData("""{ "type": ["object", "null"], "if": { "properties": { "a": { "const": "x" } } }, "else": { "required": ["q"] } }""")]
+        [InlineData("""{ "if": { "required": ["a"] }, "then": { "required": ["q"] } }""")]
+        [InlineData("""{ "type": ["object", "null"], "if": { "required": ["a"] }, "then": { "required": ["q"] } }""")]
+        public void ARequiredChildWhereAChildOfItsParentIsThereIsStatedAsOfAnObject(string parent)
+        {
+            var p = JsonDocumentPath.Root.Property("p");
+            var a = new JsonFact(p.Property("a"), new JsonClaim.Present());
+            var q = new JsonFact(p.Property("q"), new JsonClaim.Present());
+            var theory = Compile($$"""{ "type": "object", "properties": { "p": {{parent}} } }""");
+
+            theory.Derive(new[] { new JsonFact(p, new JsonClaim.Present()) }).Knows(q).Should().BeFalse("beneath {0}, where p.a may be absent", parent);
+            theory.Derive(new[] { a, new JsonFact(p.Property("a"), new JsonClaim.NotEqualTo("x")) }).Knows(q).Should().BeTrue("beneath {0}, where p.a is there and not x", parent);
+        }
+
         [Fact]
         public void IfThenIsReadAsAGuard()
         {
