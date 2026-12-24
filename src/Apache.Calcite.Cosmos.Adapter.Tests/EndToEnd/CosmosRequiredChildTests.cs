@@ -47,15 +47,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// measurements ran are among them as they ran them. Others require <c>q</c> at another node for the same path:
     /// beside the root's type for <c>p</c>, in an <c>allOf</c> branch's, a <c>then</c>'s, an <c>else</c>'s, a
     /// <c>dependentSchemas</c>' or an <c>anyOf</c>'s <c>properties</c>, and two levels down; at the root's, beside a
-    /// type only a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's branch declares; or in the
-    /// branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>, two and three of them, with and without a
-    /// shared <c>required</c>, beside a branch typed an object, nested, and within a <c>p</c> typed an object or a
-    /// text. One requires it beside a <c>oneOf</c> one of whose branches is an <c>allOf</c> of a text. The last four
-    /// are the declarations the measurements read, as written, and the last three are asked the statements the
-    /// measurements put to them too (<see cref="AsWritten"/>). Calcite's answer is its own plan over a table of the same
-    /// documents, which no rule of the adapter reads. Offline each request is answered over the documents as the service
-    /// answers it on the target (<see cref="DocumentRequests"/>); on an account the service answers, and a
-    /// <c>COALESCE</c>, a <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
+    /// type only an <c>if</c>, a <c>not</c>, a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's
+    /// branch declares; or in the branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>, two and three
+    /// of them, with and without a shared <c>required</c>, with a shared one pinned to <c>"abc"</c>, beside a branch
+    /// typed an object, nested, and within a <c>p</c> typed an object or a text. One requires it beside a
+    /// <c>oneOf</c> one of whose branches is an <c>allOf</c> of a text. The last four are the declarations the
+    /// measurements read, as written; the last three, and the shared one pinned to <c>"abc"</c>, are asked
+    /// <see cref="AsWritten"/> too. Calcite's answer is its own plan over a table of the same documents, which no
+    /// rule of the adapter reads. Offline each request is answered over the documents as the service answers it on
+    /// the target (<see cref="DocumentRequests"/>); on an account the service answers, and a <c>COALESCE</c>, a
+    /// <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
     /// </para>
     /// </remarks>
     public class CosmosRequiredChildTests : IClassFixture<CosmosRequiredChildTests.Fixture>
@@ -147,7 +148,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary><c>p</c> an object in that <c>if</c>'s <c>then</c> alone.</summary>
         const string TypedInThen = """ "if": { "properties": { "k": { "const": "a" } } }, "then": { "properties": { "p": { "type": "object" } } } """;
 
-        /// <summary>The texts' documents, each text beneath a <c>k</c> of <c>b</c>.</summary>
+        /// <summary>The texts' documents, the text and the number beneath a <c>k</c> of <c>b</c>.</summary>
         static readonly string[] TextsOfB = [Texts[0], """{"id":"d1","k":"b","p":"hello"}""", Texts[2], Texts[3]];
 
         /// <summary>The same in the <c>dependentSchemas</c> of <c>k</c>.</summary>
@@ -159,7 +160,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary><c>p</c> an object in the <c>else</c> of an <c>if</c> holding where <c>k</c> is <c>a</c>.</summary>
         const string TypedInElse = """ "if": { "properties": { "k": { "const": "a" } } }, "else": { "properties": { "p": { "type": "object" } } } """;
 
-        /// <summary>The texts' documents, each text beneath a <c>k</c> of <c>a</c>.</summary>
+        /// <summary>The texts' documents, the text and the number beneath a <c>k</c> of <c>a</c>.</summary>
         static readonly string[] TextsOfA = [Texts[0], Texts[1], Texts[2], """{"id":"d3","k":"a","p":5}"""];
 
         /// <summary><c>p</c> an object in the <c>dependentSchemas</c> of <c>w</c>.</summary>
@@ -174,8 +175,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static string TypedInBranch(string keyword) =>
             $$""" "{{keyword}}": [ { "properties": { "p": { "type": "object" } } }, { "required": ["w"] } ] """;
 
-        /// <summary>The texts' documents, each text holding <c>w</c> beside it.</summary>
+        /// <summary>The texts' documents, <c>w</c> beside the text and the number.</summary>
         static readonly string[] TextsBesideW = [Texts[0], """{"id":"d1","k":"a","p":"hello","w":1}""", Texts[2], """{"id":"d3","k":"b","p":5,"w":1}"""];
+
+        /// <summary><c>p</c> an object in an <c>if</c> alone, whose <c>then</c> pins <c>k</c> to <c>a</c>.</summary>
+        const string TypedInIf = """ "if": { "properties": { "p": { "type": "object" } }, "required": ["p"] }, "then": { "properties": { "k": { "const": "a" } } } """;
+
+        /// <summary>Objects beneath a <c>k</c> of <c>a</c>, a text beneath one of <c>b</c>, and a number.</summary>
+        static readonly string[] ObjectsOfA = [Texts[0], """{"id":"d1","k":"b","p":"hello"}""", """{"id":"d2","k":"a","p":5}""", """{"id":"d3","k":"a","p":{"q":"1"}}"""];
+
+        /// <summary><c>p</c> an object in a <c>not</c> alone, so never one.</summary>
+        const string TypedInNot = """ "not": { "properties": { "p": { "type": "object" } }, "required": ["p"] } """;
+
+        /// <summary>A text, a number and an array.</summary>
+        static readonly string[] NoObjects = ["""{"id":"d0","k":"a","p":"hello"}""", """{"id":"d1","k":"b","p":5}""", """{"id":"d2","k":"a","p":[1]}"""];
 
         /// <summary>
         /// A branch whose property <paramref name="name"/> is <paramref name="value"/>, requiring it and the text
@@ -271,6 +284,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ["dependent_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInDependent), "$.p.q", TextsAndW),
             ["anyof_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInBranch("anyOf")), "$.p.q", TextsBesideW),
             ["oneof_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInBranch("oneOf")), "$.p.q", TextsBesideW),
+            ["if_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInIf), "$.p.q", ObjectsOfA),
+            ["not_typed"] = (Beside($$"""{ {{Q}} }""", TypedInNot), "$.p.q", NoObjects),
             ["allof_two_down"] = ($$"""
                 { "type": "object", "required": ["k", "o"],
                   "properties": { "k": { "enum": ["a", "b"] }, "o": { "type": "object", "required": ["p"], "properties": { "p": { "type": ["object", "null"] } } } },
@@ -337,6 +352,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 ]),
             ["oneof_allof_text"] = (Declaring($$"""{ {{Q}}, "oneOf": [ { "allOf": [ { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""), "$.p.q",
                 [Texts[0], """{"id":"d1","k":"a","p":5}""", """{"id":"d2","k":"b","p":{"q":"1"}}""", Nulls[3]]),
+            ["disc_shared_abc"] = (Declaring("""
+                { "oneOf": [ { "properties": { "kind": { "const": "a" }, "q": { "const": "abc" } }, "required": ["kind", "q"] },
+                             { "properties": { "kind": { "const": "b" }, "q": { "const": "abc" } }, "required": ["kind", "q"] } ] }
+                """, k: "\"z\""), "$.p.q", ["""{"id":"d0","k":"z","p":{"kind":"a","q":"abc"}}""", """{"id":"d1","k":"z","p":{"kind":"b","q":"abc"}}"""]),
             ["tied"] = ("""
                 { "type": "object", "required": ["k"],
                   "properties": { "k": { "enum": ["a", "b"] }, "p": { "type": "object", "properties": { "b": { "enum": ["true", "12"] }, "c": { "enum": ["true", "12"] } }, "required": ["b"] } },
@@ -359,13 +378,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         };
 
         /// <summary>
-        /// The statements the measurements put to the declarations of the last three cases, as they wrote them, each a
-        /// condition as <see cref="Offline"/> writes one: casts of a child that fail on every document, beside a pin,
-        /// beneath a <c>NOT</c>, in a <c>CASE</c> and beside a true side.
+        /// The statements the measurements put to the declarations of the last three cases, as they wrote them, but the
+        /// third's <c>NOT</c>, which answers where Calcite fails on every document and is left to a change of its own; the
+        /// first two's are put to <c>disc_shared_abc</c> too. Each is a condition as <see cref="Offline"/> writes one:
+        /// casts of a child that fail on every document, beside a pin, beneath a <c>NOT</c>, in a <c>CASE</c> and beside a
+        /// true side.
         /// </summary>
         public static TheoryData<string, string> AsWritten =>
         [
-            .. new[] { "allof_abc", "then_abc" }.SelectMany(name => new[]
+            .. new[] { "allof_abc", "then_abc", "disc_shared_abc" }.SelectMany(name => new[]
             {
                 "CAST({q} AS INTEGER) = 1 AND {k} = 'z'",
                 "NOT (CAST({q} AS INTEGER) = 1) AND {k} = 'z'",
