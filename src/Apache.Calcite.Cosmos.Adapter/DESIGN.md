@@ -3473,11 +3473,64 @@ array where the service's clips the window, and over a negative start or length 
 the service's answers, counting a negative start from the end. So does `ARRAY_INTERSECT`: Calcite's
 keeps the first array's order, the service's the shorter array's. So does `<`, `<=`, `>` or `>=` of an
 array: Calcite compares two arrays element by element, and the service holds no such comparison true
-(`CosmosRexTranslator.OrderOperand`). So does any comparison of an array in a `VARIANT` box: Calcite's
-box keeps the array's declared type, which the service, comparing the arrays beneath, does not see, so
-`[1]` boxed as an `INTEGER ARRAY` and as a `BIGINT ARRAY` are unequal in Calcite and equal at the
-service. A box selected as a column is not covered (`TODO.md`, *A projected array in a `VARIANT` box is
-read back unlike Calcite's box*). Each is pinned live under both targets (`ComputedArrayServiceTests`).
+(`CosmosRexTranslator.OrderOperand`). Each is pinned live under both targets
+(`ComputedArrayServiceTests`).
+
+**An array, a multiset or a map cast to `VARIANT` is Calcite's to box.** Calcite's box keeps the
+collection's declared type, which the service does not see, so `[1]` boxed as an `INTEGER ARRAY` and
+as a `BIGINT ARRAY` are unequal in Calcite and equal at the service, and a box written as the array
+beneath it was selected as that array and read back with no declared type. So `WriteCast`, which
+writes any other cast to `VARIANT` as the value beneath it, writes none over a collection: the request
+carries the array or the multiset as a column, or the document the map is read in, Calcite boxes what
+it holds, and whatever holds the box, a comparison, a null test, a `COALESCE`, a `CASE`, a selected
+column, a grouping key, is computed in process with Calcite's own box. No shape above the cast needs a
+rule of its own. Calcite boxes a box again where it converts a `COALESCE` of a box, to
+`CASE(IS NOT NULL(box), CAST(box):VARIANT NOT NULL, …)`, and in a condition moves a comparison of two
+such `COALESCE`s into the `CASE`'s arms; either way the outer cast writes the box beneath it, which is
+refused. Nor does `WriteCast` write a box over an `ANY` Calcite computes, an element of an `ANY ARRAY`
+taken apart or an item of one among them: Calcite has no box for `ANY` and fails every statement that holds one
+(*Unexpected type ANY*), and written as the element beneath it, `CAST(u.t AS VARIANT) IS NOT NULL`
+kept every document holding an element and `CAST(u.t AS VARIANT) = CAST(1 AS VARIANT)` kept `[1]`.
+Computed in process, such a statement fails as Calcite's does. The box of a value only the service
+computes, typed `ANY` for want of a declaration, is still written as the value, `c.category =
+StringToNumber(@p0)`: Calcite never builds it, and the service's value is the only one there is
+(`CosmosRexTranslator.IsCalcitesBox`). The null test, which sees through a scalar's box
+(`WriteIsNull`), sees through neither, since whether that box is null is not whether what it boxes
+is: Calcite has no box for `ANY`, or for a collection whose type holds it, and fails every statement
+that holds one, and a nested collection's box raises over a document holding an element that is
+neither null nor a collection. A null test of the collection with no box is still sent: in a value
+as its reading's guard, `IS_ARRAY` for an array or a multiset and `IS_OBJECT OR IS_ARRAY` for a map,
+and in a condition as the facts graph writes the plain `JSON_QUERY`'s, `IS_ARRAY OR IS_OBJECT`. So an
+array's in a condition keeps an object, where the column reads null, and a map's keeps an array
+either way, where Calcite fails (`TODO.md`, *A typed collection's null test is a plain
+`JSON_QUERY`'s*).
+
+Measured under both targets on both emulator releases, beside Calcite's own plan over each document
+alone: 47 shapes over the boxes of an `INTEGER` and a `BIGINT` array, of two `VARCHAR` arrays and of
+an `ANY` and an `INTEGER` array, comparing them with `=`, `<>`, `<`, `IN`, `NOT IN` and `IS [NOT]
+DISTINCT FROM`, alone, in a `COALESCE` and in a `CASE`, one level and nested, in a condition and in a
+value, and boxing a box, testing it for null, selecting it, and taking it through a view, a `WITH`, a
+self-join, a grouping, a `DISTINCT`, an ordering and an item; ten of them, a selected box, `=` and
+`<>` in a condition and in a value, `=` of two `COALESCE`s in a condition and `<>` in a value, `IN`,
+`IS DISTINCT FROM` and `=` above a view, over ten pairs more, of `INTEGER`, `BIGINT`, `DOUBLE`,
+`VARCHAR`, `BOOLEAN` and `ANY` arrays, of two multisets and of two maps; and, on EN20261123 under
+Azure and on EN20261202 under the emulator, the null test of the box, in a condition and in a value,
+over `ANY` arrays, multisets and maps, `ANY` and `INTEGER` arrays of arrays, an `INTEGER` array and
+multiset and a `VARIANT` array. Over documents holding the collection absent, null, empty, an object,
+of objects, of nested arrays and of numbers past 2^53 and 2^63, each answers as Calcite does or raises
+as it does, but for two readings that are not the box's. Over an object where an array is, the adapter
+reads null where Calcite fails, as a collection's guard always has; and a number's box beside the
+collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back as a 64-bit integer where
+Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a scalar is read back as its
+JSON kind*). The tests pin, under both targets, the comparisons of two arrays' and of two multisets'
+boxes and of an array's box beside a box of another kind, and an array's box selected, grouped by and
+tested for null, and an item of it selected, over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN`
+and `ANY` arrays and an array of `INTEGER` arrays, and the box of an `ANY ARRAY`'s element tested for
+null and compared with a number's box (`ComputedArrayServiceTests`); and, with no service, that no
+collection's box, a map's among them, and no box of an `ANY` Calcite computes is written under
+either target, nor anything holding it, while the box of `StringToNumber` still is
+(`CosmosRexTranslatorTests.ACollectionInAVariantBoxIsComputedInProcess`,
+`AnAnyCalciteComputesInAVariantBoxIsComputedInProcess`).
 
 **What the column binds to did not change.** An array column addresses the path, as the accessor
 always has — that is what an `UNNEST` source needs — so a filter above the projection pushes against
@@ -4739,13 +4792,16 @@ raw value, which names no test.
 
 **A box is not a reading, and the box is seen through.** Calcite's coercion puts a `CAST(… AS VARIANT)`
 around a side compared with a `VARIANT` — a literal, or the accessor where a promoted column is the
-other side — and the box carries the value unchanged. `WriteCast` writes the value underneath, and the
-comparison, `LIKE` and the null test each asked their question of the box: measured over `typed`,
+other side — and the box carries the value unchanged. `WriteCast` writes the value underneath, but for
+a box Calcite alone builds, of a collection or of an `ANY` it computes (*An array, a multiset or a map
+cast to `VARIANT` is Calcite's to box*), and the comparison, `LIKE` and the null test each asked their
+question of the box: measured over `typed`,
 `label = CAST('30' AS VARIANT)` pushed as `c.label = '30'` and lost the stored number 30, which Calcite
 renders as `'30'` and keeps; `CAST(CAST(label AS VARIANT) AS VARCHAR) LIKE '3%'` pushed as
 `STARTSWITH(c.label, '3')` and lost it too; and `CAST(label AS VARIANT) IS NULL` tested the path's null
 set and lost the array and the object. Each now asks of what is in the box, through
-`StripVariantCoercion`. Against unambiguous text the box changes nothing, and the equality pushes.
+`StripVariantCoercion`, and the box Calcite alone builds is refused where it is written. Against
+unambiguous text the box changes nothing, and the equality pushes.
 
 **And the document an accessor reads through has to be a document.** `TryResolveJsonPath` took any base
 that resolved, a text `JSON_VALUE` among them, and its value is a rendering: Calcite parses the text as
@@ -4753,8 +4809,17 @@ JSON before reading the path out of it, and the service has the value. Measured 
 `JSON_VALUE(JSON_VALUE(DOC, '$.name'), '$') IS NOT NULL` resolved to `c.name` and kept every document,
 where Calcite cannot parse `Trail Blazer` and answers null for each — and the case it means, a document
 stored inside a string, is the mirror: Calcite reads the nested property and the service's path is
-undefined. A scalar rendering is refused as a base. A plain `JSON_QUERY` stays one, its text being the
-fragment's, which parses back to the fragment the nested path addresses.
+undefined. A scalar rendering is refused as a base. A plain `JSON_QUERY` stays one beneath a step, its
+text being the fragment's, which parses back to the fragment the nested path addresses. At the query's own
+root it is none: the query is null over a scalar and `JSON_VALUE` null over an object or an array, so
+`JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')` is null whatever is stored and names no path. Read as `c.p`, it
+returned the documents holding a scalar and let a `DELETE` remove them, which Calcite's plan keeps. A
+type test of it is its body's now, over the query's answer, so `IS_DEFINED` holds over an object or an
+array alone. A `JSON_VALUE` with no step over any other column names none either: over `id`, `_etag` or
+an element Calcite parses the text, and over `_ts` or a partition key column, which hold no text, the
+statement fails, as in Calcite; beneath a step `id` and an element still read their path (TODO.md). Only
+the document's own root, an object, reads as before
+(`CosmosRexTranslatorTests.AnAccessorDoesNotAddressThroughARendering`, `CosmosComposedAccessorTests`).
 
 #### A position belongs to a predicate
 
@@ -10540,8 +10605,7 @@ took a literal's box alone: what a box equals is the box rules', which read a re
 F's reading keeps each branch, its IR being the digests': the raw value in a test, the bracket refused, the literal
 unboxed, a `JSON_QUERY`'s null test and a comparison with SQL's null opaque. `RenderingFamily`'s legality reads
 through a box (`Unboxed`), so S owns what it owned until G10 deletes it at h15. A call over a box is spelled over what
-the box holds, the service holding no box and the translator writing a box as what it holds, where the loader
-declined it (`PlaceSpelling`). Its image is S's image rules': those that gather an operand gather none from a box,
+the box holds, the service holding no box, where the loader declined it (`PlaceSpelling`). Its image is S's image rules': those that gather an operand gather none from a box,
 which reads no path, so they decline it; the D class's, which reads no operand, images it as it does the call over
 what the box holds, whose spelling, imported characters (`RenderingImporter` keys them by spelling) and accessor
 (`AccessorsOf` keeps a spelling's first node) it shares. The D class's image is every kind of its type and absent,

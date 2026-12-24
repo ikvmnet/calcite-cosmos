@@ -172,6 +172,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// The path argument must be a literal in the plain subset <see cref="TryExtendByJsonPath"/> accepts, and the document
         /// it reads through must be a document: a scalar rendering is text Calcite parses, where the service has the value.
+        /// A <c>JSON_QUERY</c> is null over a scalar, so a <c>JSON_VALUE</c> that adds no step to one is null whatever the
+        /// path holds, and addresses nothing. Nor does one at the root of any other column, whose text Calcite parses or
+        /// which holds none; only the document's own root, an object, still reads as its path, null to the service too.
         /// The trailing <c>RETURNING</c> and behaviour flags are <see cref="CosmosRexShapes.IsJsonAccessor"/>'s to refuse
         /// before this is asked. See DESIGN.md, <i>The document column</i> and <i>What an accessor reads, stated once</i>.
         /// </remarks>
@@ -198,7 +201,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return false;
             }
 
-            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false);
+            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false)
+                && (call.getOperator().getName() != "JSON_VALUE" || basePath is { IsRoot: true, Alias: CosmosImplementor.DefaultRootAlias }
+                    || path!.Segments.Count > basePath.Segments.Count);
         }
 
         /// <summary>
