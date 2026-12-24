@@ -68,12 +68,12 @@ namespace Apache.Calcite.Cosmos.Facts
         /// <summary>
         /// Reads every fact one schema node states about <paramref name="path"/>, under
         /// <paramref name="guard"/>, and recurses into the nodes below it; <paramref name="enclosing"/>
-        /// is what the nodes it came through at the same path admit there, or what its guard shows,
-        /// which this one narrows (<see cref="Admitted"/>), <paramref name="beside"/> the other nodes
-        /// that apply at the path wherever this one does, whose own children apply wherever this one's
-        /// do (<see cref="Applying"/>), and <paramref name="descend"/> whether it goes below the path,
-        /// which a discriminated branch walked again as of an object does not: what lies below reads
-        /// the same in both walks.
+        /// is what the nodes it came through, or the nodes beside it, admit at the path, or what its
+        /// guard shows, which this one narrows (<see cref="Admitted"/>); <paramref name="beside"/> is
+        /// the nodes that apply at the path wherever this one does, whose own children apply wherever
+        /// this one's do (<see cref="Applying"/>); and <paramref name="descend"/> is whether it goes
+        /// below the path, which a discriminated branch walked again as of an object does not: what
+        /// lies below reads the same in both walks.
         /// </summary>
         static void Walk(
             JsonNode? node,
@@ -266,14 +266,15 @@ namespace Apache.Calcite.Cosmos.Facts
         /// the same path. A reference is followed, and its siblings are dropped as the walk drops them.
         /// </para>
         /// <para>
-        /// <b>A value two branches of a <c>oneOf</c> admit validates against neither alone.</b> So where
-        /// two of them each admit every value but an object (<see cref="AdmitsEveryNonObject"/>), a
-        /// null, a text, a number, a boolean and an array all fail it, and what it admits is an object.
+        /// <b>A value two branches of a <c>oneOf</c> admit fails it.</b> So where two of them each admit
+        /// every value that is not an object (<see cref="AdmitsEveryNonObject"/>), a null, a text, a
+        /// number, a boolean and an array all fail it, and what it admits is an object.
         /// </para>
         /// <para>
         /// <b>What is not read admits anything:</b> no type, two types no one type holds, a cycle, a
-        /// reference that resolves to nothing. A <c>required</c> beneath it then states nothing, which
-        /// loses a claim and invents none.
+        /// reference that resolves to nothing. A <c>required</c> beneath it then states nothing unless
+        /// another node at its path, or its guard, shows it an object, which loses a claim and invents
+        /// none.
         /// </para>
         /// </remarks>
         /// <param name="node">The subschema.</param>
@@ -531,9 +532,9 @@ namespace Apache.Calcite.Cosmos.Facts
         /// and only one can. So the branch is walked with the property's presence and that equality
         /// added to the guard: a <c>const</c> is vacuous for an absent property, so where it is absent
         /// nothing is refuted and nothing is proven. The meet drops the discriminator, so the branch is
-        /// walked with what the parent admits; where that is more than an object it is walked again as
-        /// of an object, the property being one of its children, and what only that walk states holds
-        /// under the discriminator and is kept from the meet.
+        /// walked with what the parent admits; where what the branch admits there is more than an object
+        /// it is walked again as of an object, the property being one of its children, and what only
+        /// that walk states holds under the discriminator and is kept from the meet.
         /// </para>
         /// <para>
         /// <b>Undiscriminated.</b> Nothing selects a branch, so the only facts that hold are the ones
