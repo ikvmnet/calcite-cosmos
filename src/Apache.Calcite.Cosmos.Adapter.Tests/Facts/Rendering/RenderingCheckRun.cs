@@ -263,7 +263,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             // counted.
             var heard = new OccurrenceRecorder();
             var counter = input.Input == "corpus" ? new RegisteredExpressionCounter() : null;
-            var (source, index) = input.Input == "partitions" ? ("c", int.Parse(input.Name, System.Globalization.CultureInfo.InvariantCulture)) : ("a", -1);
+            var (source, index) = input.Input == "partitions" ? ("c", input.Index) : ("a", -1);
             RelNode planned;
             using (recorder.Arm())
             {
