@@ -3552,11 +3552,11 @@ Azure and on EN20261202 under the emulator, the null test of the box, in a condi
 over `ANY` arrays, multisets and maps, `ANY` and `INTEGER` arrays of arrays, an `INTEGER` array and
 multiset and a `VARIANT` array. Over documents holding the collection absent, null, empty, an object,
 of objects, of nested arrays and of numbers past 2^53 and 2^63, each answers as Calcite does or raises
-as it does, but for two readings that are not the box's. Over an object where an array is, the adapter
-reads null where Calcite fails, as a collection's guard always has; and a number's box beside the
-collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is read back as a 64-bit integer where
-Calcite's holds an `INTEGER` (`TODO.md`, *A selected `VARIANT` box of a scalar is read back as its
-JSON kind*). The tests pin, under both targets, the comparisons of two arrays' and of two multisets'
+as it does, but for one reading that is not the box's: over an object where an array is, the adapter
+reads null where Calcite fails, as a collection's guard always has. A number's box beside the
+collection's, `COALESCE(box, CAST(1 AS VARIANT))` selected, is made in process, as a selected box of any
+number but a `BIGINT` is (*A box is not a reading, and the box is seen through*). The tests pin, under
+both targets, the comparisons of two arrays' and of two multisets'
 boxes and of an array's box beside a box of another kind, and an array's box selected, grouped by and
 tested for null, and an item of it selected, over `INTEGER`, `BIGINT`, `DOUBLE`, `VARCHAR`, `BOOLEAN`
 and `ANY` arrays and an array of `INTEGER` arrays, and the box of an `ANY ARRAY`'s element tested for

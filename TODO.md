@@ -2966,21 +2966,19 @@ across documents* and *A join of a container to itself* is the record.
   `JSON_QUERY(…)[1] = CAST('30' AS VARIANT)`, is computed in process and answers as Calcite. The proper fix is the
   comparison's: where one side is an element held in no box and the other a value cast to `VARIANT`, it is not the
   service's equality, and is computed in process.
-- **A selected `VARIANT` box of a scalar is read back as its JSON kind** — *small, soundness; on `main`.* `SELECT
-  JSON_VALUE(c."DOC", '$.id') AS "i", CAST(1 AS VARIANT) AS "v" FROM items AS c` sends the number as a parameter and
-  reads it back as a 64-bit integer, where Calcite's box holds an `INTEGER`; so does the number's box beside an
-  array's, `COALESCE(CAST(JSON_QUERY(…) AS VARIANT), CAST(1 AS VARIANT))` selected over a document with no array.
-  `CAST(JSON_VALUE(c."DOC", '$.tags' RETURNING VARCHAR) AS VARIANT)` selected over `{"tags":1}` reads back the number
-  1, over `1.5` a double, over `true` a boolean and over 2^63 a double, where Calcite boxes the text. Over a box of an
-  `INTEGER`, `DOUBLE` or `BOOLEAN` `JSON_VALUE` whose stored value Calcite reads as another Java type, a whole number
-  for `DOUBLE` among them, and over every stored value measured for `BIGINT`, Calcite's own plan fails reading the box
-  (*Unable to cast object*), where the adapter answers. Measured under both targets on EN20261123 and EN20261202,
-  beside Calcite's own plan over six documents alone: in 35 cells a target answers otherwise and in 55 it answers where
-  Calcite fails, alike before and after a collection's box became Calcite's. The cause is `WriteCast`, which writes a
-  cast of a scalar to `VARIANT` as the value beneath it, so the box is selected as that value and read back with no
-  declared type. The proper fix is the one a collection's box has: a cast of a scalar to `VARIANT` written as the value
-  beneath it only where the service holds what Calcite boxes, as beside a promoted column, and otherwise computed in
-  process with Calcite's own box.
+- **A selected `VARIANT` box of a typed accessor answers where Calcite fails** — *small, soundness; on `main`.* Over a
+  stored value Calcite's own `JSON_VALUE … RETURNING` reads as another Java type than its type's — a whole number for
+  `DOUBLE` or `BIGINT`, a fraction for `BIGINT`, a boolean or a text for `INTEGER`, a number or a text for `BOOLEAN` —
+  Calcite's own plan fails reading the box (*Unable to cast object*), where the adapter answers. It reads the accessor
+  at the service as its type, or as null over another, and Calcite boxes that; a `BOOLEAN`'s or a `BIGINT`'s box is
+  written as the value beneath it and read back by its JSON kind, so `CAST(JSON_VALUE(c."DOC", '$.tags' RETURNING
+  BIGINT) AS VARIANT)` selected over `{"tags":1.5}` reads back a `DOUBLE`. Measured under both targets beside
+  Calcite's own plan over six documents alone, on EN20261123 and EN20261202, and again over the service's model once
+  the other boxes were made in process. A constant's box, a number's box beside an array's and a box of a text are
+  made in process (`CosmosJson.ReadsBackInItsOwnBox`, `CosmosPlannerTests.ABoxOverATextIsMadeOverTheText`) and answer
+  as Calcite's, but over 2^63, whose text is the double the service holds (Chapter 7). The proper fix is the typed
+  accessor's: a stored value of another type read as Calcite reads it, or the box made in process over a value the
+  service does not hold as its type.
 - **A typed collection's null test is a plain `JSON_QUERY`'s** — *small, soundness; on `main`.* `JSON_QUERY(c."DOC",
   '$.tags' RETURNING INTEGER ARRAY) IS NOT NULL` in a `WHERE` is sent as `(IS_ARRAY(c.tags) OR IS_OBJECT(c.tags))`, and
   keeps `{"tags":{"a":1}}`, whose column reads null and whose null test in a value, sent as the column's guard
