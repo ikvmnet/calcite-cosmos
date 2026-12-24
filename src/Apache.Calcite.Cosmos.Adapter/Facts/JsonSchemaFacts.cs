@@ -148,10 +148,10 @@ namespace Apache.Calcite.Cosmos.Facts
             // says nothing at all where there is no object to constrain -- a null, a text, a number, a
             // boolean or an array conforms to it with no child. So a nested one carries the parent's
             // own presence in its guard, which chains the whole way up, where what applies at the
-            // parent -- this node and the nodes beside it -- admits an object alone; its presence and
-            // its inequality to null, as AdmitNull writes them, where it admits a null beside; and
-            // nothing at all where it admits anything else or says nothing of what it admits. The
-            // document itself needs no such guard, being an object and what every path is read out of.
+            // parent admits an object alone; its presence and its inequality to null, as AdmitNull
+            // writes them, where it admits a null beside; and nothing at all where it admits anything
+            // else or says nothing of what it admits. The document itself needs no such guard, being
+            // an object and what every path is read out of.
             if (ReadRequired(node) is { Count: > 0 } required && (path.IsRoot || (admitted & Kinds.Other) == 0))
             {
                 var carrier = path.IsRoot
@@ -200,10 +200,11 @@ namespace Apache.Calcite.Cosmos.Facts
         /// <c>allOf</c> branch of each, at any depth.
         /// </summary>
         /// <remarks>
-        /// Not a union's branch, which applies only where it is the one that validates, nor a
-        /// <c>then</c>, an <c>else</c> or a <c>dependentSchemas</c>, which apply only under their
-        /// conditions. Those are walked with the node they came through among the nodes beside them,
-        /// since it applies wherever they do.
+        /// Not a union's branch, which applies only where it validates, nor a <c>then</c>, an
+        /// <c>else</c> or a <c>dependentSchemas</c>, which apply only under their conditions. Those are
+        /// walked with the node they came through among the nodes beside them, since it applies wherever
+        /// they do. Nor an <c>if</c>, which applies only where it validates too, nor a <c>not</c>, which
+        /// must fail.
         /// </remarks>
         /// <param name="nodes">The nodes.</param>
         /// <param name="resolver">Resolves a reference.</param>
