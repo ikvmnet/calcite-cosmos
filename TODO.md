@@ -3698,25 +3698,25 @@ across documents* and *A join of a container to itself* is the record.
   **An element of an `ANY` or a `VARIANT` array costs answers, not only a read** — *on `main`; the fix is a reading of
   such an element.* The traversal rule binds the element of `UNNEST(JSON_QUERY(… RETURNING ANY ARRAY))` or `RETURNING
   VARIANT ARRAY` whatever its type, so a conjunct over it is opaque and the rendering graph leaves it to the translator,
-  which writes a comparison, arithmetic, a function or a cast of it whole: `e.v = 0.1` is sent as `JOIN t0 IN c.a WHERE
-  (t0 = @p0)`. Its null test answers as Calcite's does. Measured on the emulator at build 478, 420 statements under each
-  target. Over documents of every kind, 16 under the emulator's target and 18 under Azure's answer where Calcite fails
-  over some of them, which refines the failure, and 20 under each answer otherwise where Calcite answers: an `ANY`
-  element compared with a decimal by `=`, `<>` or `IN`, ordered against one or added to one (`e.v = 0.1` keeps `[0.1]`,
-  which Calcite compares exactly and drops), `MOD`, `%`, `ABS`, `POWER`, `FLOOR` and `CEIL` over numeric text (each
-  drops `["5"]`, which Calcite's arithmetic over `ANY` reads as 5), and a `VARIANT` element compared with a text (`e.v =
-  '5'` keeps `["5"]`, which Calcite holds unboxed and drops). Calcite fails over every document under a unary minus of
-  any element, and under `Production` a `VARIANT` element ordered against a text, where 2 statements under the
+  which writes a comparison, arithmetic, a numeric function or a cast of it whole: `e.v = 0.1` is sent as `JOIN t0 IN
+  c.a WHERE (t0 = @p0)`. Its null test answers as Calcite's does. Measured on the emulator at build 478, 420 statements
+  under each target. Over documents of every kind, 16 under the emulator's target and 18 under Azure's answer where
+  Calcite fails over some of them, which refines the failure, and 20 under each answer otherwise where Calcite answers:
+  an `ANY` element compared with a decimal by `=`, `<>` or `IN`, ordered against one or added to one (`e.v = 0.1` keeps
+  `[0.1]`, which Calcite compares exactly and drops), `MOD`, `%`, `ABS`, `POWER`, `FLOOR` and `CEIL` over numeric text
+  (each drops `["5"]`, which Calcite's arithmetic over `ANY` reads as 5), and a `VARIANT` element compared with a text
+  (`e.v = '5'` keeps `["5"]`, which Calcite holds unboxed and drops). Calcite fails over every document under a unary
+  minus of any element, and under `Production` a `VARIANT` element ordered against a text, where 2 statements under the
   emulator's target and 4 under Azure's answer; and over containers whose declaration makes every element a string or
   every one a number, where it fails an ordering or arithmetic over strings, `LIKE` over numbers, and a cast or `LIKE`
   of a `VARIANT` element, 35 of 280 under the emulator's target and 41 under Azure's answer, where each must fail as
-  Calcite does. The fix gives such an element a reading of its own in the binding and the loader, its rows
-  measured as the `VARCHAR` element's were: Calcite's arithmetic and numeric functions read numeric text and fail on
-  other text, a boolean or a structure; an `ANY` compared with a decimal compares exactly; an ordering or a text
-  function across kinds fails; a `VARIANT` element is unboxed, unequal to every box, and fails every cast. The rendering
-  graph then owns the conjunct and declines what it cannot prove, the translator writes no comparison, arithmetic,
-  function or cast of such an element, its null test staying sent, and the traversal rule declines the traversal, which
-  Calcite computes. `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 20 of them until then.
+  Calcite does. The fix gives such an element a reading of its own in the binding and the loader, its rows measured as
+  the `VARCHAR` element's were: Calcite's arithmetic and numeric functions read numeric text and fail on other text, a
+  boolean or a structure; an `ANY` compared with a decimal compares exactly; an ordering or a text function across kinds
+  fails; a `VARIANT` element is unboxed, unequal to every box, and fails every cast. The rendering graph then owns the
+  conjunct and declines what it cannot prove, the translator writes no comparison, arithmetic, function or cast of such
+  an element, its null test staying sent, and the traversal rule declines the traversal, which Calcite computes.
+  `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 20 of them until then.
 
   **A traversal written `WITH ORDINALITY` wants more than a row.** Its element binds with that form, which no row names,
   so fr0 written `WITH ORDINALITY AS u(t, o)` reads every document (`CosmosDeclaredFactPlanningTests`, fr0o). The form
