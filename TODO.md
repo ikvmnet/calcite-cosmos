@@ -909,20 +909,23 @@ has to bridge.
   operand Calcite reads as null and the function as `'null'`.
 - **A `JSON_QUERY` returning an array or a map is read as the path, where Calcite fails over the other structure** —
   *small, an answer where Calcite fails; on `main`, and the fix is a reading of the cast's raise.* Calcite casts the
-  structure its reader built to the type the `RETURNING` names, so every `RETURNING … ARRAY` fails over an object at the
-  path and every `RETURNING MAP` over an array. The adapter reads both as the path
+  structure its reader built to the type the `RETURNING` names, so every `RETURNING … ARRAY` fails over an object at
+  the path and every `RETURNING MAP` over an array. The adapter reads both as the path
   (`Calcite.JsonQueryAnswersStructureOnly`; `CosmosRexShapes.IsConvertingJsonQuery` counts neither as converting): the
-  null test is sent as `(IS_ARRAY(c.a) OR IS_OBJECT(c.a))`, `CARDINALITY` as `ARRAY_LENGTH(c.a)`, the selected array as
-  `(IS_ARRAY(c.a) ? c.a : null)`, null over an object, and a traversal as `JOIN t0 IN c.a`. Measured on the emulator at
-  build 478 under both targets, 274 statements: over documents of every kind, 97 answer where Calcite fails over some of
-  them, which refines the failure, and none answers otherwise where Calcite answers; over a container whose declaration
-  makes `a` an object and `o` an array, 114 of 137 answer where Calcite fails over every document, where they must fail
-  as Calcite does. The fix reads a `JSON_QUERY` returning a collection as the array, raising over an object, and one
-  returning a map as the object, raising over an array, a reading of its own measured as a row beside
-  `Calcite.JsonQueryAnswersStructureOnly`; sends the null test, `CARDINALITY`, a selected column and a traversal only
-  where the path is proved to hold no object (no array for a map), and leaves them to Calcite otherwise, counting those
-  types as converting wherever the path is not proved until the reading exists; and adds cells for an object and an
-  array to `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
+  null test is sent as `(IS_ARRAY(c.a) OR IS_OBJECT(c.a))`, the plain `JSON_QUERY`'s, the facts graph's loader reading
+  the call with its `RETURNING` type unread, but in a value an array's or a multiset's is the column's guard,
+  `IS_ARRAY(c.a)`, false over an object; `CARDINALITY` as `ARRAY_LENGTH(c.a)`, the selected array as `(IS_ARRAY(c.a) ?
+  c.a : null)`, null over an object, and a traversal as `JOIN t0 IN c.a`. The null test of either's `VARIANT` box is
+  computed in process. Measured on the emulator at build 478 under both targets, 274 statements: over documents of
+  every kind, 97 answer where Calcite fails over some of them, which refines the failure, and none answers otherwise
+  where Calcite answers; over a container whose declaration makes `a` an object and `o` an array, 114 of 137 answer
+  where Calcite fails over every document, where they must fail as Calcite does. The fix reads a `JSON_QUERY`
+  returning a collection as the array, raising over an object, and one returning a map as the object, raising over an
+  array, a reading of its own measured as a row beside `Calcite.JsonQueryAnswersStructureOnly`; sends the null test,
+  `CARDINALITY`, a selected column and a traversal only where the path is proved to hold no object (no array for a
+  map), and leaves them to Calcite otherwise, counting those types as converting wherever the path is not proved until
+  the reading exists; and adds cells for an object and an array to
+  `CosmosDifferentialTests.EveryAccessorOfAStatementAnswersAsCalcites`.
   `CosmosDifferentialTests.EveryRecordedReadingStillPartsFromCalcite` holds 12 of them until then.
 - **`ILIKE` and `NOT ILIKE` are computed in process** — *small, a measurement.* Each matches an ASCII letter without
   regard to case and every other character exactly, and the translator's `LIKE` writer is reached for `LIKE` alone
@@ -2960,18 +2963,6 @@ across documents* and *A join of a container to itself* is the record.
   as Calcite's, but over 2^63, whose text is the double the service holds (Chapter 7). The proper fix is the typed
   accessor's: a stored value of another type read as Calcite reads it, or the box made in process over a value the
   service does not hold as its type.
-- **A typed collection's null test is a plain `JSON_QUERY`'s** — *small, soundness; on `main`.* `JSON_QUERY(c."DOC",
-  '$.tags' RETURNING INTEGER ARRAY) IS NOT NULL` in a `WHERE` is sent as `(IS_ARRAY(c.tags) OR IS_OBJECT(c.tags))`, and
-  keeps `{"tags":{"a":1}}`, whose column reads null and whose null test in a value, sent as the column's guard
-  `IS_ARRAY`, answers false. A map's, `JSON_QUERY(c."DOC", '$.tags' RETURNING MAP<VARCHAR, INTEGER>) IS NOT NULL`, is
-  sent alike in a `WHERE` and as `IS_OBJECT OR IS_ARRAY` in a value, and over `[1]`, `[]` or `["a"]` answers where
-  Calcite's own plan fails reading the array as a map. Measured under Azure on EN20261123, beside Calcite's own plan
-  over each document alone; the null test of either's `VARIANT` box is computed in process. The cause in a `WHERE` is
-  the facts graph's loader, which reads a `JSON_QUERY` with its `RETURNING` type unread as the plain `JSON_QUERY`'s
-  reading, whose null test is `IS_ARRAY OR IS_OBJECT` (`Calcite.JsonQueryAnswersStructureOnly`), and in a value, for a
-  map, the translator's reading, which is the plain `JSON_QUERY`'s too. The proper fix is the graph's: a typed
-  collection's `JSON_QUERY` read as a reading of its own, the null test of an array or a multiset the column's guard,
-  `IS_ARRAY` alone, and a map's computed in process, since over a stored array Calcite fails, which no request can.
 - **A constant accessor's number is bound as a double** — *small, soundness; on `main`.* `JSON_VALUE('{"v":1.0}',
   '$.v')` is sent as a parameter holding 1, which the service hands back as the number 1, and fails *Expected a JSON
   string, got Number* where Calcite answers `'1.0'`; `JSON_VALUE('{"v":9007199254740993}', '$.v' RETURNING BIGINT)`

@@ -3522,7 +3522,7 @@ array: Calcite compares two arrays element by element, and the service holds no 
 collection's declared type, which the service does not see, so `[1]` boxed as an `INTEGER ARRAY` and
 as a `BIGINT ARRAY` are unequal in Calcite and equal at the service, and a box written as the array
 beneath it was selected as that array and read back with no declared type. So `WriteCast`, which
-writes any other cast to `VARIANT` as the value beneath it, writes none over a collection: the request
+writes most other casts to `VARIANT` as the value beneath them, writes none over a collection: the request
 carries the array or the multiset as a column, or the document the map is read in, Calcite boxes what
 it holds, and whatever holds the box, a comparison, a null test, a `COALESCE`, a `CASE`, a selected
 column, a grouping key, is computed in process with Calcite's own box. No shape above the cast needs a
@@ -3544,8 +3544,8 @@ neither null nor a collection. A null test of the collection with no box is stil
 as its reading's guard, `IS_ARRAY` for an array or a multiset and `IS_OBJECT OR IS_ARRAY` for a map,
 and in a condition as the facts graph writes the plain `JSON_QUERY`'s, `IS_ARRAY OR IS_OBJECT`. So an
 array's in a condition keeps an object, where the column reads null, and a map's keeps an array
-either way, where Calcite fails (`TODO.md`, *A typed collection's null test is a plain
-`JSON_QUERY`'s*).
+either way, where Calcite fails (`TODO.md`, *A `JSON_QUERY` returning an array or a map is read as the
+path, where Calcite fails over the other structure*).
 
 Measured under both targets on both emulator releases, beside Calcite's own plan over each document
 alone: 47 shapes over the boxes of an `INTEGER` and a `BIGINT` array, of two `VARCHAR` arrays and of
