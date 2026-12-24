@@ -997,6 +997,165 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
             theory.Derive(new[] { a, new JsonFact(p.Property("a"), new JsonClaim.NotEqualTo("x")) }).Knows(q).Should().BeTrue("beneath {0}, where p.a is there and not x", parent);
         }
 
+        /// <summary>
+        /// <c>k</c> and <c>p</c> required, <c>p</c> declared at the root as given, beside the keywords given.
+        /// </summary>
+        static string Beside(string p, string keywords) =>
+            $$"""{ "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["z"] }, "p": {{p}} }, {{keywords}} }""";
+
+        /// <summary><c>q</c>, the one text <c>"abc"</c>, required of <c>p</c>.</summary>
+        const string RequiresQ = """{ "properties": { "q": { "const": "abc" } }, "required": ["q"] }""";
+
+        /// <summary>A required <c>p</c> declared as given.</summary>
+        static string Holding(string p) => $$"""{ "type": "object", "required": ["p"], "properties": { "p": {{p}} } }""";
+
+        /// <summary>The branch of kind <c>a</c>, requiring <c>q</c>, with any keyword given beside.</summary>
+        static string KindA(string beside = "") =>
+            $$"""{ {{beside}} "properties": { "kind": { "const": "a" }, "q": { "const": "abc" } }, "required": ["kind", "q"] }""";
+
+        /// <summary>The branch of kind <c>b</c>, requiring <c>r</c>.</summary>
+        const string KindB = """{ "properties": { "kind": { "const": "b" }, "r": { "const": "xyz" } }, "required": ["kind", "r"] }""";
+
+        /// <summary>
+        /// <c>p</c> declared at the root as given and requiring <c>b</c>, and a <c>oneOf</c> discriminated by <c>k</c>
+        /// whose branches each require <c>p</c> and, of it, <c>c</c>.
+        /// </summary>
+        static string Tied(string type) => $$"""
+            { "type": "object", "required": ["k"],
+              "properties": { "k": { "enum": ["a", "b"] }, "p": { {{type}} "properties": { "b": { "enum": ["true", "12"] }, "c": { "enum": ["true", "12"] } }, "required": ["b"] } },
+              "oneOf": [ { "properties": { "k": { "const": "a" }, "p": { "properties": { "b": { "const": "true" }, "c": { "const": "12" } }, "required": ["c"] } }, "required": ["p"] },
+                         { "properties": { "k": { "const": "b" }, "p": { "properties": { "b": { "const": "12" }, "c": { "const": "true" } }, "required": ["c"] } }, "required": ["p"] } ] }
+            """;
+
+        const string AOfKindA = "$.p.kind present, $.p.kind = \"a\", $.p present => ";
+        const string AOfKindB = "$.p.kind present, $.p.kind = \"b\", $.p present => ";
+
+        /// <summary>
+        /// Each declaration: its name, its schema, and every rule whose head is a presence, spelled as
+        /// <see cref="Spelled(JsonFactRule)"/> spells one.
+        /// </summary>
+        public static TheoryData<string, string, string[]> Presences => new()
+        {
+            { "an allOf's required, p an object", Beside("""{ "type": "object" }""", $$""" "allOf": [ { "properties": { "p": {{RequiresQ}} } } ] """),
+                ["$.k present", "$.p present", "$.p present => $.p.q present"] },
+            { "an allOf's required, p an object or null", Beside("""{ "type": ["object", "null"] }""", $$""" "allOf": [ { "properties": { "p": {{RequiresQ}} } } ] """),
+                ["$.k present", "$.p present", "$.p present, $.p <> null => $.p.q present"] },
+            { "an allOf's required, p untyped", Beside("{}", $$""" "allOf": [ { "properties": { "p": {{RequiresQ}} } } ] """),
+                ["$.k present", "$.p present"] },
+            { "an allOf's required, p an object or a text", Beside("""{ "type": ["object", "string"] }""", $$""" "allOf": [ { "properties": { "p": {{RequiresQ}} } } ] """),
+                ["$.k present", "$.p present"] },
+            { "a then's required, p an object", Beside("""{ "type": "object" }""", $$""" "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": {{RequiresQ}} } } """),
+                ["$.k present", "$.p present", "$.k = \"z\", $.p present => $.p.q present"] },
+            { "a then's required, p an object or null", Beside("""{ "type": ["object", "null"] }""", $$""" "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": {{RequiresQ}} } } """),
+                ["$.k present", "$.p present", "$.k = \"z\", $.p present, $.p <> null => $.p.q present"] },
+            { "a then's required, p untyped", Beside("{}", $$""" "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": {{RequiresQ}} } } """),
+                ["$.k present", "$.p present"] },
+            { "a then's required, p an object or a text", Beside("""{ "type": ["object", "string"] }""", $$""" "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": {{RequiresQ}} } } """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only a then declares", Beside(RequiresQ, """ "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": { "type": "object" } } } """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only an else declares", Beside(RequiresQ, """ "if": { "properties": { "k": { "const": "z" } } }, "else": { "properties": { "p": { "type": "object" } } } """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only a dependentSchemas declares", Beside(RequiresQ, """ "dependentSchemas": { "w": { "properties": { "p": { "type": "object" } } } } """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only an anyOf branch declares", Beside(RequiresQ, """ "anyOf": [ { "properties": { "p": { "type": "object" } } }, { "required": ["w"] } ] """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only a oneOf branch declares", Beside(RequiresQ, """ "oneOf": [ { "properties": { "p": { "type": "object" } } }, { "required": ["w"] } ] """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only an if declares", Beside(RequiresQ, """ "if": { "properties": { "p": { "type": "object" } }, "required": ["p"] }, "then": { "properties": { "k": { "const": "z" } } } """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only a not declares", Beside(RequiresQ, """ "not": { "properties": { "p": { "type": "object" } }, "required": ["p"] } """),
+                ["$.k present", "$.p present"] },
+            { "a required beside a type a referenced allOf branch declares", Beside(RequiresQ, """ "allOf": [ { "$ref": "#/$defs/typed" } ], "$defs": { "typed": { "properties": { "p": { "type": "object" } } } } """),
+                ["$.k present", "$.p present", "$.p present => $.p.q present"] },
+            { "a required beside a type a nested allOf declares", Beside(RequiresQ, """ "allOf": [ { "allOf": [ { "properties": { "p": { "type": "object" } } } ] } ] """),
+                ["$.k present", "$.p present", "$.p present => $.p.q present"] },
+            { "a then's required beside a type a referenced allOf branch declares, p an object or null", Beside("{}", $$"""
+                "allOf": [ { "$ref": "#/$defs/typed" } ], "$defs": { "typed": { "properties": { "p": { "type": ["object", "null"] } } } },
+                "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": {{RequiresQ}} } }
+                """),
+                ["$.k present", "$.p present", "$.k = \"z\", $.p present, $.p <> null => $.p.q present"] },
+            { "an allOf's required two levels down", $$"""
+                { "type": "object", "required": ["o"], "properties": { "o": { "type": "object", "required": ["p"], "properties": { "p": { "type": "object" } } } },
+                  "allOf": [ { "properties": { "o": { "properties": { "p": {{RequiresQ}} } } } } ] }
+                """,
+                ["$.o present", "$.o present => $.o.p present", "$.o.p present => $.o.p.q present"] },
+            { "a discriminated oneOf, p untyped", Holding($$"""{ "oneOf": [ {{KindA()}}, {{KindB}} ] }"""),
+                ["$.p present", AOfKindA + "$.p.kind present", AOfKindA + "$.p.q present", AOfKindB + "$.p.kind present", AOfKindB + "$.p.r present", "$.p present => $.p.kind present"] },
+            { "a discriminated oneOf, p an object or null", Holding($$"""{ "type": ["object", "null"], "oneOf": [ {{KindA()}}, {{KindB}} ] }"""),
+                ["$.p present", AOfKindA + "$.p.kind present", AOfKindA + "$.p.q present", AOfKindB + "$.p.kind present", AOfKindB + "$.p.r present", "$.p present => $.p.kind present"] },
+            { "a discriminated oneOf, p an object or a text", Holding($$"""{ "type": ["object", "string"], "oneOf": [ {{KindA()}}, {{KindB}} ] }"""),
+                ["$.p present", AOfKindA + "$.p.kind present", AOfKindA + "$.p.q present", AOfKindB + "$.p.kind present", AOfKindB + "$.p.r present", "$.p present => $.p.kind present"] },
+            { "a discriminated oneOf, a branch typed", Holding($$"""{ "oneOf": [ {{KindA("\"type\": \"object\",")}}, {{KindB}} ] }"""),
+                ["$.p present", AOfKindA + "$.p.kind present", AOfKindA + "$.p.q present", AOfKindB + "$.p.kind present", AOfKindB + "$.p.r present"] },
+            { "a discriminated anyOf, p untyped", Holding($$"""{ "anyOf": [ {{KindA()}}, {{KindB}} ] }"""),
+                ["$.p present", AOfKindA + "$.p.kind present", AOfKindA + "$.p.q present", AOfKindB + "$.p.kind present", AOfKindB + "$.p.r present"] },
+            { "an undiscriminated oneOf, p untyped", Holding("""{ "oneOf": [ { "required": ["q", "a"] }, { "required": ["q", "b"] } ] }"""),
+                ["$.p present", "$.p present => $.p.q present"] },
+            { "a required beside a oneOf one of whose branches admits every non-object", Holding("""{ "required": ["q"], "oneOf": [ { "type": "string" }, { "properties": { "q": { "type": "string" } } } ] }"""),
+                ["$.p present"] },
+            { "a required beside a oneOf one of whose branches is an allOf of a text", Holding("""{ "required": ["q"], "oneOf": [ { "allOf": [ { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""),
+                ["$.p present"] },
+            { "a discriminated oneOf at the root, p an object", Tied("\"type\": \"object\","),
+                ["$.k present", "$.p present => $.p.b present", "$.k present, $.k = \"a\" => $.p present", "$.k present, $.k = \"a\", $.p present => $.p.c present",
+                 "$.k present, $.k = \"b\" => $.p present", "$.k present, $.k = \"b\", $.p present => $.p.c present", "$.p present", "$.p present => $.p.c present"] },
+            { "a discriminated oneOf at the root, p an object or null", Tied("\"type\": [\"object\", \"null\"],"),
+                ["$.k present", "$.p present, $.p <> null => $.p.b present", "$.k present, $.k = \"a\" => $.p present",
+                 "$.k present, $.k = \"a\", $.p present, $.p <> null => $.p.c present", "$.k present, $.k = \"b\" => $.p present",
+                 "$.k present, $.k = \"b\", $.p present, $.p <> null => $.p.c present", "$.p present", "$.p present, $.p <> null => $.p.c present"] },
+            { "a discriminated oneOf at the root, p untyped", Tied(""),
+                ["$.k present", "$.k present, $.k = \"a\" => $.p present", "$.k present, $.k = \"b\" => $.p present", "$.p present"] },
+            { "an untyped object requiring a child", """
+                { "type": "object", "properties": { "k": { "enum": ["x", "y"] }, "o": { "properties": { "a": { "enum": ["abc", "x"] } }, "required": ["a"] } }, "required": ["k", "o"] }
+                """,
+                ["$.k present", "$.o present"] },
+        };
+
+        /// <summary>
+        /// A rule as its body's facts, then the fact that follows; one with no body as that fact alone.
+        /// </summary>
+        static string Spelled(JsonFactRule rule) =>
+            rule.Body.Count == 0 ? Spelled(rule.Head) : string.Join(", ", rule.Body.Select(Spelled)) + " => " + Spelled(rule.Head);
+
+        static string Spelled(JsonFact fact) => fact.Claim switch
+        {
+            JsonClaim.Present => $"{fact.Path} present",
+            JsonClaim.EqualTo equal => $"{fact.Path} = {equal.Value}",
+            JsonClaim.NotEqualTo unequal => $"{fact.Path} <> {unequal.Value}",
+            var claim => $"{fact.Path} {claim}",
+        };
+
+        /// <summary>
+        /// A required child is stated where its parent is shown an object other than by its own type: by a type the
+        /// root's <c>properties</c> declares beside a <c>required</c> in an <c>allOf</c> branch's or a <c>then</c>'s
+        /// <c>properties</c>, by the discriminator a branch's guard holds, a child only an object has, and by a
+        /// <c>oneOf</c> two of whose branches admit every value that is not an object, so that such a value fails it.
+        /// Beside each, the same shapes where nothing shows it state no more.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Each set is every rule whose head is a presence, exactly. The parent typed an object or null states the
+        /// child under its inequality to null too, and untyped or an object or a text states nothing; a type only an
+        /// <c>if</c>, a <c>not</c>, a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's branch
+        /// declares may not hold, so it shows nothing to a <c>required</c> in the root's own <c>properties.p</c>, and
+        /// one an <c>allOf</c> branch declares does, through a <c>$ref</c> and nested. A discriminated branch's own
+        /// children are stated under its discriminator, beneath an untyped parent and beside a branch typed an object
+        /// alike, but the meet drops the discriminator: so the branches' shared <c>required</c> holds of the parent
+        /// wherever it is present only under a <c>oneOf</c> two of whose branches admit every non-object, whatever type
+        /// is declared beside it; beside a <c>oneOf</c> of a text, bare or in an <c>allOf</c>, and a branch that admits
+        /// every non-object, which a number validates, a <c>required</c> states nothing. The first <c>allOf</c>,
+        /// <c>then</c> and discriminated <c>oneOf</c>, the first at the root and the untyped object are declarations
+        /// measured as written.
+        /// </para>
+        /// </remarks>
+        [Theory]
+        [MemberData(nameof(Presences))]
+        public void ARequiredChildIsStatedWhereAnotherNodeOrAUnionShowsItsParentAnObject(string name, string schema, string[] presences)
+        {
+            Read(schema).Where(rule => rule.Head.Claim is JsonClaim.Present).Select(Spelled).Distinct()
+                .Should().BeEquivalentTo(presences, "{0} states these present and no others", name);
+        }
+
         [Fact]
         public void IfThenIsReadAsAGuard()
         {
