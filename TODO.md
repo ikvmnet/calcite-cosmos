@@ -2293,25 +2293,6 @@ in this path model. `minimum`, `maxLength` and the rest are bounds, and no claim
 about an interval — adding one means adding the rule that reads it at the same time. A `$ref`'s
 sibling keywords are dropped, which is Draft 7's rule and conservative under 2020-12.
 
-### Two `required`s that state nothing though their parent is shown an object — *small*
-
-`required` states a child only beneath a parent shown an object (`DESIGN.md`, *Reading a schema*),
-and in two places the reader does not see what shows it. Neither answers wrongly: a condition on the
-child that the claim would fold is sent instead, and the rows are the same.
-
-- **A discriminated branch's own `required`, beneath a parent that admits more than an object.** The
-  branch's guard holds its discriminator, a child of the parent, which only an object has. But the same
-  walk feeds the union's meet, which drops the discriminator, so the branch is walked with what the
-  parent admits, and beneath an untyped `p` its `required: ["q"]` states nothing:
-  `p.kind = 'a' AND p.q IS NULL` is sent where the claim would fold it. Walking each discriminated
-  branch a second time, as of an object and with what it states kept apart from the meet, would
-  recover it, at the price of that second walk, which doubles at each untyped level of nested unions.
-- **A type declared only at another node for the same path.** The root's `properties.p` may declare
-  `p` an object while the `required` sits in a root `then`'s `properties.p`. The walk below each
-  `properties` starts from anything admitted, so that `required` states nothing, and a condition on
-  `p.q` is sent where it would fold. Reading the type a sibling node declares at the same path, before
-  the `required` there is stated, would recover it.
-
 ### A point read on a discriminated container — *done, by #92 rather than by anything here*
 
 Written down because this branch's design note called it blocked and it is not. A point read applies
