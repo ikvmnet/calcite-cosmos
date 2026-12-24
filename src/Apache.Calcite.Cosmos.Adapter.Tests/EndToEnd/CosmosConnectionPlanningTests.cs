@@ -1974,7 +1974,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
         [InlineData("IS_NUMBER({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
         [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""", "rows ")]
-        public void ATypeTestOverAReturningVariantAnswersAsCalcitesOwnOverTheSameDocuments(string test, string document, string answer)
+        public void ATypeTestOverAReturningVariantAnswersAsCalcitesOwnOverTheSameDocuments(string test, string document, string answer) =>
+            TypeTestAnswersAsCalcitesOwn("VARIANT", test, document, answer);
+
+        /// <summary>
+        /// So does a type test of an item of a <c>JSON_VALUE … RETURNING ANY</c>, or of an accessor over one: the item's fails,
+        /// and the accessor's asks what the accessor reads, null where the property holds an object and the member of the
+        /// text where it holds a string of JSON, as over <c>RETURNING VARIANT</c>.
+        /// </summary>
+        [Theory]
+        [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
+        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""", "rows ")]
+        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": "{\"a\":\"s\"}" }""", "rows x1")]
+        public void ATypeTestOverAReturningAnyAnswersAsCalcitesOwnOverTheSameDocuments(string test, string document, string answer) =>
+            TypeTestAnswersAsCalcitesOwn("ANY", test, document, answer);
+
+        /// <summary>
+        /// A type test over <c>JSON_VALUE(c."DOC", '$.x' RETURNING <paramref name="returning"/>)</c> answers through this
+        /// connection as Calcite's own does over the document, and Calcite answers as given.
+        /// </summary>
+        static void TypeTestAnswersAsCalcitesOwn(string returning, string test, string document, string answer)
         {
             static string Run(string sql, ICosmosQueryExecutor executor)
             {
@@ -1991,7 +2010,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 }
             }
 
-            var condition = string.Format(test, "JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT)");
+            var condition = string.Format(test, $"JSON_VALUE(c.\"DOC\", '$.x' RETURNING {returning})");
             var adapter = Run($"SELECT c.\"id\" FROM \"items\" AS c WHERE {condition}", new Rel.Convert.CosmosToClrCursorConverterTests.SelectingExecutor(document));
             var calcite = Run($"SELECT c.\"id\" FROM (VALUES ('x1', '{document}')) AS c(\"id\", \"DOC\") WHERE {condition}", new NoExecutor());
 

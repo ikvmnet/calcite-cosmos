@@ -272,11 +272,15 @@ fails where the property holds a scalar, as Calcite's own `JSON_VALUE … RETURN
 value being in no `VARIANT` box, and is null where it holds an array or an object.
 
 **And except `RETURNING ANY`.** `JSON_VALUE(c."DOC", '$.category' RETURNING ANY)` is the scalar the
-property holds, as the bare accessor reads it, and null where it holds an array or an object, which
-the service holds as they stand. So whatever reads it is computed in process from the document, in a
-filter and in a select list: a comparison, a null test, a cast of it to text and an item of it
-alike, and the answer is Calcite's. An ordering of it fails where the property holds a string and
-the other side a number, as Calcite's does.
+property holds, as the bare accessor reads it, and null where it holds an array or an object, which the
+service holds as they stand: its `IS NULL` is true over `{"k": 1}`, which the service's null test is
+not, and an item of it, an accessor or a `JSON_QUERY` over it is null there too. So whatever reads it is
+computed in process from the document, in a filter and in a select list: a comparison, a null test, a
+cast of it to text, an item of it and an accessor over it alike, and the answer is Calcite's. A type
+test of an item of it fails, as Calcite's does, and one of an accessor over it asks what the accessor
+reads (Appendix B.5), as over `RETURNING VARIANT`. An ordering of it fails where the property holds a
+string and the other side a number, as Calcite's does. Nothing is sent for it; the other conditions of
+the filter still are.
 
 **And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is null
 wherever the property holds a scalar, and the object or the array where it holds one, as
@@ -291,15 +295,6 @@ among them, is computed in process wherever it stands, its null test too: Calcit
 scalar and fails over an object or an array. One returning an array or a map is read as the path
 (Chapter 11), and answers where Calcite's fails over the other structure, an object for an array and an
 array for a map (Chapter 23).
-
-**And except `RETURNING ANY`.** Calcite's `JSON_VALUE(c."DOC", '$.a' RETURNING ANY)` is null where the
-property holds an array or an object, where the service has the structure: its `IS NULL` is true over
-`{"k": 1}`, which the service's null test is not, and an item of it, an accessor or a `JSON_QUERY` over
-it is null there too. So every filter over it runs in process, as over `RETURNING VARIANT`, and so does
-a filter over an item of it or an accessor over it, and the answer is Calcite's; a type test of an
-item of it, or of an accessor over it, fails, as one through `RETURNING VARIANT` does. Nothing is sent
-for it; the other conditions of the filter still are. In a select list it is computed in process from
-the document too, and so is anything read through it.
 
 ### `CAST` to text: exact
 
@@ -729,12 +724,11 @@ documents it has to read.
 | a comparison with a computed number cast to `VARIANT`, `CAST(n + 1 AS VARIANT) = CAST(5 AS VARIANT)`, beneath a `COALESCE` or a `CASE` too | Calcite compares the boxes' types as well as their values, and the service, sent the bare comparison, the values alone |
 | a `DECIMAL` of a scale in a projection, `7.50` or `CAST(7 AS DECIMAL(12, 2))` | the service sends the number back without the trailing zeros of its scale, `7.5` and `7` |
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
-| `JSON_VALUE(… RETURNING ANY)`, and anything read through it, in a filter or a select list | it is null over an array or an object, which the service holds as they stand (8.3) |
+| `JSON_VALUE(… RETURNING ANY)`, and anything read through it, an item of it, an accessor or a `JSON_QUERY` over it among them, in a filter or a select list | Calcite's is null over an array or an object, as what is read through it is, where the service holds the structure as it stands (8.3) |
 | `JSON_QUERY(… RETURNING ANY)` and `RETURNING VARIANT`, read but by its null test or an item of it | it is null over every scalar, which the service holds as it stands (8.3) |
 | a cast to text of an item of `JSON_QUERY(… RETURNING VARIANT)` | the cast fails over any member it finds (8.3) |
 | `JSON_QUERY` returning another scalar type, a number, a boolean or a date, wherever it stands, its null test too | it casts the structure: null over a scalar, and it fails over an object or an array (8.3) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
-| `JSON_VALUE(… RETURNING ANY)` in any filter, and an item of it, an accessor or a `JSON_QUERY` over it | Calcite's is null over an array or an object, as what is read through it is, where the service has the structure (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
 | `IS TRUE` and `IS FALSE` the plan proves no form of | null-versus-absent behaviour not measured |
 | `IS NOT DISTINCT FROM` a parameter, and the null-test half of `IS DISTINCT FROM` one, where the older writer refuses a part of it | the parameter's own null test, which Calcite's rewrite holds, is a term the plan does not read (8.4) |

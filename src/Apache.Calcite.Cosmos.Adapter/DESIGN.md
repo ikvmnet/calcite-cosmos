@@ -12183,18 +12183,18 @@ rows. Against h15's digests 40 statements under `Production` and 42 under `Emula
   nullable, as it types every `JSON_VALUE` it validates, and answers it null where the path holds an array or an object,
   where the raw value is the structure (`CalciteLikeMeasurementTests`, `CalciteItemMeasurementTests`). The adapter's raw
   accessor, `CosmosOperators.RawAccessor`, which no statement can name, is the raw value. So the loader reads the one a
-  statement writes as a `RETURNING` of `ANY`, `typed:ANY`
-  (`CosmosRexShapes.IsAnyReturningJsonValue`), which no row reads: every atom over it keeps every value and may raise
-  over every class, none is read exactly, and Calcite evaluates every filter over it
-  (`CosmosDeclaredFactPlanningTests.AnAccessorReturningAnyIsNotTheRawValue`). It addresses no path either, as
-  `RETURNING VARIANT` addresses none (`IsJsonAccessor` refuses it, and the translator writes none of it): no test of an
-  item of it, of an accessor or a `JSON_QUERY` over it or of a cast of it to text reads a path, a view's column of it is
-  bound to none, and Calcite computes each from the document; a type test of an item of it or of an accessor over it
-  fails to plan, as one through `RETURNING VARIANT` does
-  (`CosmosDeclaredFactPlanningTests.NothingReadsAPathThroughAnAccessorReturningAny` and
-  `AColumnReturningAnyIsBoundToNoPath`, `LoaderReadingsTests.NothingReadsAPathThroughAnAccessorReturningAny`). That
-  costs request units alone: its `= 'x'` and `IN` read every document, and its `LIKE`, arithmetic and `ABS` send nothing
-  of the path's presence. Rows of its own would bring both back (`TODO.md`). No corpus statement reads one, so no digest
+  statement writes as a `RETURNING` of `ANY`, `typed:ANY` (`CosmosRexShapes.IsAnyReturningJsonValue`), which no row
+  reads: every atom over it keeps every value and may raise over every class, none is read exactly, and Calcite
+  evaluates every filter over it (`CosmosDeclaredFactPlanningTests.AnAccessorReturningAnyIsNotTheRawValue`). It
+  addresses no path either, as `RETURNING VARIANT` addresses none (`IsJsonAccessor` refuses it, and the translator
+  writes none of it): no test of an item of it, of an accessor or a `JSON_QUERY` over it or of a cast of it to text
+  reads a path, a view's column of it is bound to none, and Calcite computes each from the document; a type test of an
+  item of it fails to plan, as Calcite's does, and one of an accessor over it asks what the accessor reads, as over
+  `RETURNING VARIANT` (`CosmosDeclaredFactPlanningTests.NothingReadsAPathThroughAnAccessorReturningAny` and
+  `AColumnReturningAnyIsBoundToNoPath`, `LoaderReadingsTests.NothingReadsAPathThroughAnAccessorReturningAny`,
+  `CosmosConnectionPlanningTests.ATypeTestOverAReturningAnyAnswersAsCalcitesOwnOverTheSameDocuments`). That costs
+  request units alone: its `= 'x'` and `IN` read every document, and its `LIKE`, arithmetic and `ABS` send nothing of
+  the path's presence. Rows of its own would bring both back (`TODO.md`). No corpus statement reads one, so no digest
   line moves for it.
 - **`JSON_QUERY` returning an array is no query reading.** Calcite's validator writes it as the plain five operands, the
   `RETURNING` in its type alone, and it raises over an object, where the query reading's rows, which are of the text,
