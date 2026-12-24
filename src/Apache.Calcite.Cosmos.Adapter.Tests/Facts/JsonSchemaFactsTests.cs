@@ -1062,6 +1062,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
                 ["$.k present", "$.p present"] },
             { "a required beneath a type only a oneOf branch declares", Beside(RequiresQ, """ "oneOf": [ { "properties": { "p": { "type": "object" } } }, { "required": ["w"] } ] """),
                 ["$.k present", "$.p present"] },
+            { "a required beneath a type only an if declares", Beside(RequiresQ, """ "if": { "properties": { "p": { "type": "object" } }, "required": ["p"] }, "then": { "properties": { "k": { "const": "z" } } } """),
+                ["$.k present", "$.p present"] },
+            { "a required beneath a type only a not declares", Beside(RequiresQ, """ "not": { "properties": { "p": { "type": "object" } }, "required": ["p"] } """),
+                ["$.k present", "$.p present"] },
             { "a required beside a type a referenced allOf branch declares", Beside(RequiresQ, """ "allOf": [ { "$ref": "#/$defs/typed" } ], "$defs": { "typed": { "properties": { "p": { "type": "object" } } } } """),
                 ["$.k present", "$.p present", "$.p present => $.p.q present"] },
             { "a required beside a type a nested allOf declares", Beside(RequiresQ, """ "allOf": [ { "allOf": [ { "properties": { "p": { "type": "object" } } } ] } ] """),
@@ -1131,14 +1135,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         /// <remarks>
         /// <para>
         /// Each set is every rule whose head is a presence, exactly. The parent typed an object or null states the
-        /// child under its inequality to null too, and untyped or an object or a text states nothing; a type only a
-        /// <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's branch declares holds only under its
-        /// condition, so it shows nothing to a <c>required</c> in the root's own <c>properties.p</c>, and one an
-        /// <c>allOf</c> branch declares does, through a <c>$ref</c> and nested. A discriminated branch's own children
-        /// are stated under its discriminator, beneath an untyped parent and beside a branch typed an object alike, but
-        /// the meet drops the discriminator: so the branches' shared <c>required</c> holds of the parent wherever it is
-        /// present only under a <c>oneOf</c> two of whose branches admit every non-object, a type beside it then
-        /// admitting no more; beside a <c>oneOf</c> of a text, bare or in an <c>allOf</c>, and a branch that admits
+        /// child under its inequality to null too, and untyped or an object or a text states nothing; a type only an
+        /// <c>if</c>, a <c>not</c>, a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's branch
+        /// declares may not hold, so it shows nothing to a <c>required</c> in the root's own <c>properties.p</c>, and
+        /// one an <c>allOf</c> branch declares does, through a <c>$ref</c> and nested. A discriminated branch's own
+        /// children are stated under its discriminator, beneath an untyped parent and beside a branch typed an object
+        /// alike, but the meet drops the discriminator: so the branches' shared <c>required</c> holds of the parent
+        /// wherever it is present only under a <c>oneOf</c> two of whose branches admit every non-object, whatever type
+        /// is declared beside it; beside a <c>oneOf</c> of a text, bare or in an <c>allOf</c>, and a branch that admits
         /// every non-object, which a number validates, a <c>required</c> states nothing. The first <c>allOf</c>,
         /// <c>then</c> and discriminated <c>oneOf</c>, the first at the root and the untyped object are declarations
         /// measured as written.
