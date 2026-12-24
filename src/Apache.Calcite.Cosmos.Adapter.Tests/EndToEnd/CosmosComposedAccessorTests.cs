@@ -47,9 +47,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// no object or array, and it is still sent (<see cref="AStepBeneathTheQueryIsStillSent"/>). Calcite's answer is its own
     /// plan over a table of the same documents, which no rule of the adapter reads. Offline each request is answered over
     /// the documents as the service answers it on the target (<see cref="DocumentRequests"/>); on an account the service
-    /// answers, and the accessor with no step selected, grouped or ordered, and a view's or a lateral's column holding the
-    /// query, which send the query beneath its guard and that model does not answer, are asked too, with a count, a join on
-    /// a unique key, the partition key read through the query, a <c>DELETE</c> and an <c>UPDATE</c>.
+    /// answers, and every read that model does not answer is asked too, with a <c>DELETE</c> and an <c>UPDATE</c>.
     /// </para>
     /// </remarks>
     public class CosmosComposedAccessorTests : IClassFixture<CosmosComposedAccessorTests.Fixture>
