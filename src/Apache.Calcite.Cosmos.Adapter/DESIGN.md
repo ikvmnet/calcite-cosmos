@@ -3716,8 +3716,7 @@ the test above over the document, where they had given it the accessor's column 
 document a type test asks of as it found it, and an element of an `ANY` or `VARIANT` array, or a
 `RETURNING VARIANT`, is an `Object`, which no body takes, so the statement failed to prepare. It is
 converted to text, as Calcite's `JSON_VALUE` converts it: the test answers over a string and fails as
-Calcite fails over anything else, and over a `VARIANT` array's element, which the reader boxes, over a
-string too (*Promoted columns*).
+Calcite fails over anything else.
 
 **Two things fell out of it that are worth recording.** A residual cast no longer pins the document, so
 a projected cast over a path now costs the scalar rather than the row — the case #125 restored
