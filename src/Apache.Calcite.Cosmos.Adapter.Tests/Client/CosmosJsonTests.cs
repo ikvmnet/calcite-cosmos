@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 
 using Apache.Calcite.Cosmos.Adapter.Client;
+using Apache.Calcite.Cosmos.Adapter.Sql;
 
 using FluentAssertions;
 
@@ -590,6 +591,36 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             java.util.Map map => "{" + string.Join(", ", map.entrySet().toArray().Cast<java.util.Map.Entry>().Select(e => Shown(e.getKey()) + "=" + Shown(e.getValue()))) + "}",
             _ => value.GetType().Name + ":" + value,
         };
+
+        /// <summary>
+        /// The box a <c>VARIANT</c> is read into rounds, where it is cast to a whole number, as the mode the reader was handed
+        /// says, and as Calcite's default type system does, toward zero, where it was handed none.
+        /// </summary>
+        [Theory]
+        [InlineData("2.5", "DOWN", 2L)]
+        [InlineData("2.9", "DOWN", 2L)]
+        [InlineData("-2.5", "DOWN", -2L)]
+        [InlineData("-0.5", "DOWN", 0L)]
+        [InlineData("2.1", "UP", 3L)]
+        [InlineData("-2.1", "UP", -3L)]
+        public void AVariantsBoxRoundsAsTheReaderIsTold(string json, string mode, long whole)
+        {
+            var rounding = java.math.RoundingMode.valueOf(mode);
+            var row = Value("{\"n\":" + json + "}");
+            long Whole(object? box) => ((java.lang.Long)((org.apache.calcite.runtime.variant.VariantValue)box!).cast(
+                new org.apache.calcite.runtime.rtti.BasicSqlTypeRtti(org.apache.calcite.runtime.rtti.RuntimeTypeInformation.RuntimeSqlTypeName.BIGINT))).longValue();
+
+            Whole(CosmosJson.GetProperty(row, "n", SqlTypeName.VARIANT, null, null, rounding)).Should().Be(whole);
+            Whole(CosmosJson.GetPath(row, CosmosPath.Root("c").Property("n").Segments, SqlTypeName.VARIANT, null, rounding)).Should().Be(whole);
+            Whole(CosmosJson.GetValue(Value(json), SqlTypeName.VARIANT, null, rounding)).Should().Be(whole);
+
+            if (mode == "DOWN")
+            {
+                Whole(CosmosJson.GetProperty(row, "n", SqlTypeName.VARIANT)).Should().Be(whole);
+                Whole(CosmosJson.GetPath(row, CosmosPath.Root("c").Property("n").Segments, SqlTypeName.VARIANT)).Should().Be(whole);
+                Whole(CosmosJson.GetValue(Value(json), SqlTypeName.VARIANT)).Should().Be(whole);
+            }
+        }
 
         /// <summary>
         /// A JSON fragment reads as the text Calcite's own <c>JSON_QUERY</c> writes of it: no character escaped but those JSON

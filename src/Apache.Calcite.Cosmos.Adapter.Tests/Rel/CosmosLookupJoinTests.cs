@@ -497,6 +497,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             rows.Should().Equal("a");
         }
 
+        /// <summary>
+        /// A <c>VARIANT</c> of a fetched row, cast to a whole number, rounds as the plan's type system does.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 2L)]
+        [InlineData(true, 3L)]
+        public async Task AVariantOfAFetchedRowRoundsAsThePlansTypeSystemDoes(bool up, long whole)
+        {
+            Given(
+                orders: ["""{"DOC":{"id":"a"},"id":"a","_ts":1,"_etag":"e","$.customer":"c1"}"""],
+                products: ["""{"DOC":{"id":"a","category":2.5},"id":"a","_ts":1,"_etag":"e","$.category":2.5}"""]);
+            if (up)
+                _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
+
+            var plan = Plan("SELECT o.id, CAST(p.\"$.category\" AS BIGINT) AS n FROM orders o JOIN products p ON o.id = p.id");
+            FindLookup(plan).Should().NotBeNull("the products are fetched by the orders' keys");
+
+            (await Execute(plan)).Should().ContainSingle().Which.Should().BeOfType<object[]>().Which.Should().Equal("a", java.lang.Long.valueOf(whole));
+        }
+
         /// <remarks>
         /// The join's synchronous body is its own code rather than a wait on the awaiting one: it reads the
         /// build side with <c>Read</c> and waits only for each batch's fetch. So it is held to the same

@@ -27,10 +27,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
     static class CosmosConverters
     {
 
-        static readonly System.Reflection.MethodInfo GetPropertyMethod = typeof(CosmosJson).GetMethod(nameof(CosmosJson.GetProperty), [typeof(JsonElement), typeof(string), typeof(SqlTypeName), typeof(SqlTypeName), typeof(string[])])
+        static readonly System.Reflection.MethodInfo GetPropertyMethod = typeof(CosmosJson).GetMethod(nameof(CosmosJson.GetProperty), [typeof(JsonElement), typeof(string), typeof(SqlTypeName), typeof(SqlTypeName), typeof(string[]), typeof(java.math.RoundingMode)])
             ?? throw new InvalidOperationException($"'{nameof(CosmosJson.GetProperty)}' is missing from {nameof(CosmosJson)}.");
 
-        static readonly System.Reflection.MethodInfo GetPathMethod = typeof(CosmosJson).GetMethod(nameof(CosmosJson.GetPath), [typeof(JsonElement), typeof(IReadOnlyList<CosmosPathSegment>), typeof(SqlTypeName), typeof(SqlTypeName)])
+        static readonly System.Reflection.MethodInfo GetPathMethod = typeof(CosmosJson).GetMethod(nameof(CosmosJson.GetPath), [typeof(JsonElement), typeof(IReadOnlyList<CosmosPathSegment>), typeof(SqlTypeName), typeof(SqlTypeName), typeof(java.math.RoundingMode)])
             ?? throw new InvalidOperationException($"'{nameof(CosmosJson.GetPath)}' is missing from {nameof(CosmosJson)}.");
 
         static readonly System.Reflection.MethodInfo GetTextPropertyMethod = typeof(CosmosJson).GetMethod(nameof(CosmosJson.GetTextProperty), [typeof(JsonElement), typeof(string), typeof(string[])])
@@ -410,6 +410,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </remarks>
         /// <param name="physType">The physical type of the rows.</param>
         /// <param name="rowType">The logical row type, whose field names key the JSON object.</param>
+        /// <param name="roundingMode">The rounding mode of the plan's type system, which a <c>VARIANT</c>'s box is made with.</param>
         /// <param name="readings">
         /// How each output field is to be read back, where that is not simply as its declared SQL type.
         /// A list shorter than the row type, or none at all, leaves every remaining ordinal
@@ -421,7 +422,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// with names (<see cref="IdentityOf"/>).
         /// </param>
         /// <returns>The lambda.</returns>
-        public static LambdaExpression RowBuilder(ClrPhysType physType, RelDataType rowType, IReadOnlyList<CosmosReading>? readings = null, IReadOnlyList<CosmosPath?>? paths = null)
+        public static LambdaExpression RowBuilder(ClrPhysType physType, RelDataType rowType, java.math.RoundingMode roundingMode, IReadOnlyList<CosmosReading>? readings = null, IReadOnlyList<CosmosPath?>? paths = null)
         {
             // Refused here rather than discovered at the first row -- see
             // CosmosImplementor.RequireReadableRow, which is also what the lookup join's own row
@@ -437,12 +438,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (fieldCount == 0)
                 body = Expression.Constant(null, typeof(object));
             else if (fieldCount == 1)
-                body = ReadField(row, (RelDataTypeField)fields.get(0), ReadingOf(readings, 0), identity);
+                body = ReadField(row, (RelDataTypeField)fields.get(0), ReadingOf(readings, 0), identity, roundingMode);
             else
             {
                 var values = new Expression[fieldCount];
                 for (var i = 0; i < fieldCount; i++)
-                    values[i] = ReadField(row, (RelDataTypeField)fields.get(i), ReadingOf(readings, i), identity);
+                    values[i] = ReadField(row, (RelDataTypeField)fields.get(i), ReadingOf(readings, i), identity, roundingMode);
 
                 body = Expression.NewArrayInit(typeof(object), values);
             }
@@ -501,6 +502,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </remarks>
         /// <param name="physType">The physical type of the rows.</param>
         /// <param name="rowType">The logical row type.</param>
+        /// <param name="roundingMode">The rounding mode of the plan's type system; see <see cref="RowBuilder"/>.</param>
         /// <param name="fields">The path each output field addresses.</param>
         /// <param name="readings">
         /// How the query reads each output field back; see <see cref="RowBuilder"/>. A list shorter
@@ -512,7 +514,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </param>
         /// <returns>The lambda, or <c>null</c> where a read cannot produce some field and cannot serve.</returns>
         /// <exception cref="InvalidOperationException">A field's path holds the element a traversal yields.</exception>
-        public static LambdaExpression? DocumentRowBuilder(ClrPhysType physType, RelDataType rowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, IReadOnlyList<string?> rendered)
+        public static LambdaExpression? DocumentRowBuilder(ClrPhysType physType, RelDataType rowType, java.math.RoundingMode roundingMode, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, IReadOnlyList<string?> rendered)
         {
             var row = Expression.Parameter(typeof(JsonElement), "document");
             var typeFields = rowType.getFieldList();
@@ -546,7 +548,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                     row,
                     Expression.Constant(path.Segments),
                     Expression.Constant(type.getSqlTypeName()),
-                    Expression.Constant(ComponentTypeNameOf(type), typeof(SqlTypeName)));
+                    Expression.Constant(ComponentTypeNameOf(type), typeof(SqlTypeName)),
+                    Expression.Constant(roundingMode, typeof(java.math.RoundingMode)));
             }
 
             Expression body = fieldCount == 1 ? values[0] : Expression.NewArrayInit(typeof(object), values);
@@ -565,7 +568,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// value is undefined, so the properties present in a row are a subset of the output fields and
         /// their positions are not the fields' positions.
         /// </remarks>
-        static Expression ReadField(ParameterExpression row, RelDataTypeField field, CosmosReading reading, string[]? identity)
+        static Expression ReadField(ParameterExpression row, RelDataTypeField field, CosmosReading reading, string[]? identity, java.math.RoundingMode roundingMode)
         {
             var identifies = Expression.Constant(identity, typeof(string[]));
 
@@ -600,7 +603,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 Expression.Constant(field.getName()),
                 Expression.Constant(field.getType().getSqlTypeName()),
                 Expression.Constant(ComponentTypeNameOf(field.getType()), typeof(SqlTypeName)),
-                identifies);
+                identifies,
+                Expression.Constant(roundingMode, typeof(java.math.RoundingMode)));
         }
 
         /// <summary>

@@ -872,6 +872,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             rows.Select(row => row is object[] columns ? string.Join(", ", columns) : row.ToString()).Should().Equal(answered);
         }
 
+        /// <summary>
+        /// A <c>VARIANT</c>'s cast to a whole number, computed in process, rounds as the plan's type system does: toward zero
+        /// under Calcite's own, and up under one that rounds up.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c", "2.5", false, 2L)]
+        [InlineData("SELECT CAST(CAST(StringToNumber('2.5') AS VARIANT) AS BIGINT) AS \"n\" FROM products AS c", "2.5", false, 2L)]
+        [InlineData("SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c", "2.1", true, 3L)]
+        public async Task AVariantCastToAWholeNumberRoundsAsThePlansTypeSystemDoes(string sql, string stored, bool up, long whole)
+        {
+            Given($$"""{ "$f0": {{stored}} }""");
+            if (up)
+                _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
+
+            (await Execute(PlanToClrWithHostRules(sql))).Should().Equal(java.lang.Long.valueOf(whole));
+
+            _executor.Executed!.Value.PointReadId.Should().BeNull("the row is the query's");
+        }
+
+        /// <summary>
+        /// The same cast over a point read, whose row is walked out of the document and not read as the query's.
+        /// </summary>
+        [Theory]
+        [InlineData(false, 2L)]
+        [InlineData(true, 3L)]
+        public async Task AVariantAPointReadReadsRoundsAsThePlansTypeSystemDoes(bool up, long whole)
+        {
+            _executor = new StubExecutor(["""{ "id": "a", "category": 2.5, "$f0": 2.5 }"""]);
+            Register(new CosmosTable(Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                """{ "type": "object", "required": ["category"], "properties": { "category": { "const": 2.5 } } }"""))), _executor));
+            if (up)
+                _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
+
+            var rows = await Execute(PlanToClrWithHostRules("SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c WHERE c.\"id\" = 'a' AND c.\"$.category\" = CAST(CAST(2.5 AS DOUBLE) AS VARIANT)"));
+
+            _executor.Executed!.Value.PointReadId.Should().Be("a", "the row is the document's: " + _executor.Executed!.Value.Sql);
+            rows.Should().Equal(java.lang.Long.valueOf(whole));
+        }
+
         /// <remarks>
         /// The guard answers null at the service for a scalar, and the column reads as SQL null —
         /// which is what the function means, and what it did not do when the bare path was sent.

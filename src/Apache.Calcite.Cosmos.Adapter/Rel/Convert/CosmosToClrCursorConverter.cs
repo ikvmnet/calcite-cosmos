@@ -238,6 +238,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             var input = getInput();
 
             var physType = ClrPhysTypeImpl.Of(implementor.TypeFactory, getRowType(), pref.PreferArray());
+            var roundingMode = implementor.TypeFactory.getTypeSystem().roundingMode();
 
             var (query, fields, readings, rendered) = CosmosConverters.GenerateQuery(input, implementor.RexBuilder);
 
@@ -248,12 +249,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             // and the statement is executed as the query it already is.
             var rowBuilder = query.PointReadId is null && query.PointReadIds is null
                 ? null
-                : CosmosConverters.DocumentRowBuilder(physType, getRowType(), fields, readings, rendered);
+                : CosmosConverters.DocumentRowBuilder(physType, getRowType(), roundingMode, fields, readings, rendered);
 
             if ((query.PointReadId is not null || query.PointReadIds is not null) && rowBuilder is null)
                 query = query with { PointReadId = null, PointReadIds = null };
 
-            rowBuilder ??= CosmosConverters.RowBuilder(physType, getRowType(), readings, fields);
+            rowBuilder ??= CosmosConverters.RowBuilder(physType, getRowType(), roundingMode, readings, fields);
 
             CosmosConverters.AnnounceQueryPlan(implementor, this, query.Sql);
 

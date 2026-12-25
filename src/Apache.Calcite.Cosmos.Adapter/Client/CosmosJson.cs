@@ -44,6 +44,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         static readonly DateOnly UnixEpochDay = new(1970, 1, 1);
 
         /// <summary>
+        /// Gets the rounding mode of Calcite's default type system, for a value read outside a plan.
+        /// </summary>
+        static java.math.RoundingMode DefaultRoundingMode => org.apache.calcite.rel.type.RelDataTypeSystem.DEFAULT.roundingMode();
+
+        /// <summary>
         /// Reads a named property of a row as a value of the given SQL type.
         /// </summary>
         /// <param name="row">The JSON value Cosmos returned for the row.</param>
@@ -71,6 +76,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// </param>
         public static object? GetProperty(JsonElement row, string name, SqlTypeName typeName, SqlTypeName? componentTypeName, string[]? identity = null)
         {
+            return GetProperty(row, name, typeName, componentTypeName, identity, DefaultRoundingMode);
+        }
+
+        /// <inheritdoc cref="GetProperty(JsonElement, string, SqlTypeName, SqlTypeName?, string[])" />
+        /// <param name="row">The JSON value Cosmos returned for the row.</param>
+        /// <param name="name">The property to read.</param>
+        /// <param name="typeName">The SQL type the plan was built against.</param>
+        /// <param name="componentTypeName">The element type, where <paramref name="typeName"/> is a collection.</param>
+        /// <param name="identity">Where the row holds its document's <c>id</c>.</param>
+        /// <param name="roundingMode">
+        /// The rounding mode of the plan's type system, which a <c>VARIANT</c>'s box is made with
+        /// (<see cref="GetVariant"/>); Calcite's default type system's in the overloads that take none.
+        /// </param>
+        public static object? GetProperty(JsonElement row, string name, SqlTypeName typeName, SqlTypeName? componentTypeName, string[]? identity, java.math.RoundingMode roundingMode)
+        {
             // A row that is not an object has no properties to name. That is not reachable through the
             // converters, which always project an object, but it is worth failing loudly rather than
             // silently yielding a row of nulls if one ever stops doing so.
@@ -82,7 +102,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
 
             try
             {
-                return GetValue(value, typeName, componentTypeName);
+                return GetValue(value, typeName, componentTypeName, roundingMode);
             }
             catch (InvalidOperationException e) when (IsUndecodable(e))
             {
@@ -263,6 +283,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// </param>
         public static object? GetPath(JsonElement document, IReadOnlyList<CosmosPathSegment> segments, SqlTypeName typeName, SqlTypeName? componentTypeName)
         {
+            return GetPath(document, segments, typeName, componentTypeName, DefaultRoundingMode);
+        }
+
+        /// <inheritdoc cref="GetPath(JsonElement, IReadOnlyList{CosmosPathSegment}, SqlTypeName, SqlTypeName?)" />
+        /// <param name="document">The document.</param>
+        /// <param name="segments">The path's segments, relative to the document root.</param>
+        /// <param name="typeName">The SQL type the plan was built against.</param>
+        /// <param name="componentTypeName">The element type, where <paramref name="typeName"/> is a collection.</param>
+        /// <param name="roundingMode">The rounding mode of the plan's type system; see <see cref="GetProperty(JsonElement, string, SqlTypeName, SqlTypeName?, string[], java.math.RoundingMode)"/>.</param>
+        public static object? GetPath(JsonElement document, IReadOnlyList<CosmosPathSegment> segments, SqlTypeName typeName, SqlTypeName? componentTypeName, java.math.RoundingMode roundingMode)
+        {
             if (segments is null)
                 throw new ArgumentNullException(nameof(segments));
 
@@ -289,7 +320,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
 
             try
             {
-                return GetValue(value, typeName, componentTypeName);
+                return GetValue(value, typeName, componentTypeName, roundingMode);
             }
             catch (InvalidOperationException e) when (IsUndecodable(e))
             {
@@ -322,6 +353,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// the caller has none to give. See <see cref="GetHeldList"/>.
         /// </param>
         public static object? GetValue(JsonElement value, SqlTypeName typeName, SqlTypeName? componentTypeName)
+        {
+            return GetValue(value, typeName, componentTypeName, DefaultRoundingMode);
+        }
+
+        /// <inheritdoc cref="GetValue(JsonElement, SqlTypeName, SqlTypeName?)" />
+        /// <param name="value">The value to read.</param>
+        /// <param name="typeName">The SQL type the plan was built against.</param>
+        /// <param name="componentTypeName">The element type, where <paramref name="typeName"/> is a collection.</param>
+        /// <param name="roundingMode">The rounding mode of the plan's type system; see <see cref="GetProperty(JsonElement, string, SqlTypeName, SqlTypeName?, string[], java.math.RoundingMode)"/>.</param>
+        public static object? GetValue(JsonElement value, SqlTypeName typeName, SqlTypeName? componentTypeName, java.math.RoundingMode roundingMode)
         {
             if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
                 return null;
@@ -373,7 +414,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                 case nameof(SqlTypeName.MULTISET):
                     return GetHeldList(value, componentTypeName);
                 case nameof(SqlTypeName.VARIANT):
-                    return GetVariant(value);
+                    return GetVariant(value, roundingMode);
                 case nameof(SqlTypeName.ANY):
                 case nameof(SqlTypeName.OTHER):
                     return GetNatural(value);
@@ -611,10 +652,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// JSON kind names the runtime type: a string is <c>VARCHAR</c>, an integral number <c>BIGINT</c>,
         /// a fractional one <c>DOUBLE</c>, a boolean <c>BOOLEAN</c>, and an absent or null value the
         /// variant null. An object or array is not a valid key and is read raw, as it was under <c>ANY</c>.
+        /// <para>
+        /// The box holds how it rounds, which its cast of a fraction to a <c>BIGINT</c> reads, so it is made
+        /// with the rounding mode of the plan's type system, as every box Calcite makes is.
+        /// </para>
         /// </remarks>
         /// <param name="value">The value to read.</param>
+        /// <param name="roundingMode">The rounding mode of the plan's type system.</param>
         /// <returns>The boxed variant, or the raw value where it is not a scalar.</returns>
-        static object? GetVariant(JsonElement value)
+        static object? GetVariant(JsonElement value, java.math.RoundingMode roundingMode)
         {
             org.apache.calcite.runtime.rtti.RuntimeTypeInformation.RuntimeSqlTypeName typeName;
 
@@ -646,7 +692,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             }
 
             var rtti = new org.apache.calcite.runtime.rtti.BasicSqlTypeRtti(typeName);
-            return org.apache.calcite.runtime.variant.VariantSqlValue.create(java.math.RoundingMode.HALF_UP, GetNatural(value), rtti);
+            return org.apache.calcite.runtime.variant.VariantSqlValue.create(roundingMode, GetNatural(value), rtti);
         }
 
         /// <summary>
