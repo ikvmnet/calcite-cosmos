@@ -2291,7 +2291,8 @@ segment above first.
 `additionalProperties`, `patternProperties` and `propertyNames` constrain paths that cannot be named
 in this path model. `minimum`, `maxLength` and the rest are bounds, and no claim in the model is
 about an interval — adding one means adding the rule that reads it at the same time. A `$ref`'s
-sibling keywords are dropped, which is Draft 7's rule and conservative under 2020-12.
+sibling keywords are dropped where they would only add a claim, which is Draft 7's rule and conservative
+under 2020-12.
 
 ### A point read on a discriminated container — *done, by #92 rather than by anything here*
 

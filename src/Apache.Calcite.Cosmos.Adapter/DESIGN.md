@@ -1849,7 +1849,7 @@ like an assertion about a document is often an assertion about a document **if s
 | `if`/`then`/`else` | a conditional | a guard, only where the whole condition is read |
 | `dependentRequired`, `dependentSchemas` | conditionals keyed on presence | the same, guarded by the trigger |
 | `not` | a negation | one property under one `const` or `enum`; otherwise nothing |
-| `$ref` | the target, and siblings too under 2020-12 | the target; siblings dropped, which is Draft 7's rule |
+| `$ref` | the target, and siblings too under 2020-12 | the target; siblings dropped where they would only add a claim, which is Draft 7's rule, and read with it in an `if` and where a `oneOf`'s branch is asked whether it admits every non-object; a `not` that holds a `$ref` with siblings states nothing |
 | `$defs`, `definitions` | a place to keep schemas | nothing — they constrain no path |
 | `additionalProperties`, `patternProperties`, `propertyNames` | constrain paths that cannot be named here | nothing |
 | `items`, `prefixItems`, `contains` | constrain elements | nothing |
