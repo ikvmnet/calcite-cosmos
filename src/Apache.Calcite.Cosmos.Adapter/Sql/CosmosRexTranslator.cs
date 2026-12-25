@@ -405,36 +405,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Refuses a comparison of an array in a <c>VARIANT</c> box; and <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and a
-        /// comparison of two arrays under the emulator, which prints and compares an integer written in [2^63, 2^64)
-        /// otherwise inside those arrays than in the document.
+        /// Refuses <c>ARRAY_CONCAT</c>, <c>ARRAY_UNION</c> and a comparison of two arrays under the emulator, which prints
+        /// and compares an integer written in [2^63, 2^64) otherwise inside those arrays than in the document.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Calcite's box keeps the array's declared type, which the service does not see, the box being written as the array
-        /// beneath it (<see cref="WriteCast"/>): <c>[1]</c> boxed as an <c>INTEGER ARRAY</c> and as a <c>BIGINT ARRAY</c>
-        /// are unequal in Calcite and equal at the service. So such a comparison is computed in process under every set.
+        /// A comparison of two arrays in <c>VARIANT</c> boxes is not one of two arrays here, its operands being
+        /// <c>VARIANT</c>s. It needs no refusal of its own under any set: <see cref="WriteCast"/> writes no box over a
+        /// collection, so it is computed in process with Calcite's own boxes.
         /// </para>
         /// <para>
-        /// The emulator keeps such an integer as written, and a path's array prints it so. <c>ARRAY_CONCAT</c> and
-        /// <c>SETUNION</c> print it as its double, and <c>SETUNION</c> and a comparison of two arrays compare it as its
-        /// double, so 2^63 and 2^63 + 1 are one element (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the
-        /// document, where it is a <c>BigInteger</c>, so each is computed in process there, over the arrays the service
-        /// returns as stored. Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the
-        /// operator's identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
+        /// The emulator keeps an integer written in [2^63, 2^64) as written, and a path's array prints it so.
+        /// <c>ARRAY_CONCAT</c> and <c>SETUNION</c> print it as its double, and <c>SETUNION</c> and a comparison of two
+        /// arrays compare it as its double, so 2^63 and 2^63 + 1 are one element
+        /// (<c>Service.NumbersBeyondLongCompareAsDoubles</c>). Calcite reads the document, where it is a
+        /// <c>BigInteger</c>, so each is computed in process there, over the arrays the service returns as stored.
+        /// Azure stores such an integer as a double, so nothing changes under its set. A bridge, by the operator's
+        /// identity and the operands' type, until Stage 3 measures these functions and comparisons over integers in
         /// [2^63, 2^64). <c>ARRAY_INTERSECT</c> and <c>ARRAY_SLICE</c> are computed in process under every set
         /// (<see cref="CosmosFunctionSpellings.DirectFunctions"/>).
         /// </para>
         /// </remarks>
         void RequireArraysAsStored(RexCall call)
         {
-            var function = call.getOperator();
-            if (call.isA(SqlKind.BINARY_COMPARISON) && Enumerable.Range(0, call.getOperands().size()).Select(i => Operand(call, i)).Any(IsBoxedArray))
-                throw new CosmosTranslationException($"{function.getName()} of an array in a VARIANT box is computed in process: Calcite's box keeps the array's declared type, which the service does not see.");
-
             if (Rendering.Serves[Set].Contains(Apache.Calcite.Cosmos.Facts.Rendering.RenderingTarget.Emulator) == false)
                 return;
 
+            var function = call.getOperator();
             if (ReferenceEquals(function, SqlLibraryOperators.ARRAY_CONCAT) || ReferenceEquals(function, SqlLibraryOperators.ARRAY_UNION))
                 throw new CosmosTranslationException($"{function.getName()} is computed in process under the emulator, which prints or compares an integer from 2^63 to 2^64 in the array it computes as a double, where the document holds it as written.");
 
@@ -442,8 +439,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException($"{function.getName()} between arrays is computed in process under the emulator, which compares an integer from 2^63 to 2^64 in an array as a double, where the document holds it as written.");
         }
 
-        /// <summary>Determines whether an expression is an array cast to <c>VARIANT</c>.</summary>
-        static bool IsBoxedArray(RexNode node) => StripVariantCoercion(node) is var under && ReferenceEquals(under, node) == false && SqlTypeUtil.isCollection(under.getType());
+        /// <summary>
+        /// Determines whether a <c>VARIANT</c> box over an operand is one the adapter leaves to Calcite
+        /// (<see cref="WriteCast"/>, <see cref="WriteIsNull"/>): the box of an array, a multiset or a map, which Calcite
+        /// keeps the declared type in and the service does not see, or of an <c>ANY</c> Calcite computes, which Calcite
+        /// cannot box at all, failing every statement that holds one (<i>Unexpected type ANY</i>).
+        /// </summary>
+        /// <remarks>
+        /// Not the box of a value only the service computes (<see cref="CosmosOperators.ReferencesServiceOnlyFunction"/>),
+        /// such as <c>StringToNumber</c>'s, typed <c>ANY</c> for want of a declaration: Calcite never builds that box, and
+        /// the service's value is the only one there is, so <c>c.category = StringToNumber(@p0)</c> is still sent.
+        /// </remarks>
+        static bool IsCalcitesBox(RexNode operand)
+        {
+            var type = operand.getType();
+            if (type is null)
+                return false;
+
+            if (SqlTypeUtil.isCollection(type) || SqlTypeUtil.isMap(type))
+                return true;
+
+            return type.getSqlTypeName() == SqlTypeName.ANY && CosmosOperators.ReferencesServiceOnlyFunction(operand) == false;
+        }
 
         /// <summary>
         /// Refuses a call within an expression that S gives no image, where its rows name it (<see cref="RequireImaged"/>): what
@@ -3125,9 +3142,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // `category = 'bikes'`, the very statement the ANY-typed column produced before the literal
             // was coerced. StripVariantCoercion is the reading side of the same shape, where the
             // point-read and fact extractors take the literal out of it.
+            //
+            // But not a box over an array, a multiset or a map. Calcite's box keeps the collection's
+            // declared type, which the service does not see: [1] boxed as an INTEGER ARRAY and as a
+            // BIGINT ARRAY are unequal in Calcite and equal at the service, and a box written as the
+            // array beneath it was selected as that array and read back with no declared type. So the
+            // cast is Calcite's, over the array or the multiset the request carries as a column or
+            // the map read in the document, and whatever holds the box -- a comparison, a null test
+            // (WriteIsNull), a COALESCE, a CASE, a column -- is computed in process with Calcite's
+            // own box. A box of a box, which Calcite writes where a COALESCE of a box is expanded,
+            // writes the box beneath it, and is refused there.
+            //
+            // Nor over an ANY Calcite computes, an element of an ANY ARRAY among them: Calcite has
+            // no box for ANY and fails every statement that holds one, so the box written as the
+            // element beneath it answered where Calcite fails. Computed in process, the statement
+            // fails as Calcite's does. A value only the service computes is still written beneath
+            // its box (IsCalcitesBox).
             if (call.getOperands().size() == 1 && call.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
             {
-                Write(builder, Operand(call, 0));
+                var boxed = Operand(call, 0);
+                if (IsCalcitesBox(boxed))
+                    throw new CosmosTranslationException(boxed.getType()?.getSqlTypeName() == SqlTypeName.ANY
+                        ? "A cast of an ANY to VARIANT is computed in process: Calcite has no box for ANY, and fails the statement."
+                        : "A cast of an array, a multiset or a map to VARIANT is computed in process: Calcite's box keeps the collection's declared type, which the service does not see.");
+
+                Write(builder, boxed);
                 return;
             }
 
@@ -3230,7 +3269,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // asked of it. Asked of the box, they saw no rendering: measured over the typed container,
             // `label = CAST('30' AS VARIANT)` pushed as `c.label = '30'` and lost the stored number 30,
             // which Calcite renders as '30' and keeps. Which is also the shape of an accessor compared
-            // with a promoted column, the validator boxing the accessor.
+            // with a promoted column, the validator boxing the accessor. The tests are asked beneath a
+            // box Calcite alone builds too (IsCalcitesBox), but WriteCast refuses that box when the
+            // operands are written below, so such a comparison is never sent.
             var leftValue = StripVariantCoercion(left);
             var rightValue = StripVariantCoercion(right);
 
@@ -3968,7 +4009,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // accessor's reading from the test: measured over the typed container,
             // `CAST(label AS VARIANT) IS NULL` was written over the path's null set alone and lost
             // the array and the object, which JSON_VALUE answers null for.
-            var value = StripVariantCoercion(Operand(call, 0));
+            //
+            // But not beneath a box Calcite alone builds (IsCalcitesBox), of an array, a multiset or
+            // a map, or of an ANY Calcite computes, since whether that box is null is not whether
+            // what it boxes is: Calcite has no box for ANY, or for a collection whose type holds it,
+            // and fails every statement that holds one, and a nested collection's box raises over a
+            // stored element that is neither null nor a collection. So the test is written over the
+            // box, which WriteCast refuses, and is computed in process with Calcite's own box, as
+            // whatever else holds the box is.
+            var tested = Operand(call, 0);
+            var beneath = StripVariantCoercion(tested);
+            var value = IsCalcitesBox(beneath) ? tested : beneath;
 
             if (_paths.TryResolvePath(value, out var path) && path is not null)
             {

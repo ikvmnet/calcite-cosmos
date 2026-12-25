@@ -324,7 +324,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// The box carries the value unchanged, so the point-read and fact extractors read the literal under it, and the
         /// comparison, <c>LIKE</c> and the null test ask their questions beneath it. Only the single-operand cast whose sole
-        /// effect is the retyping. See DESIGN.md, <i>Promoted columns</i>.
+        /// effect is the retyping, but every such cast, the box Calcite alone builds among them, of an array, a multiset or
+        /// a map, or of an <c>ANY</c> it computes. The callers decide what to do with that box: the null test keeps it
+        /// (<c>CosmosRexTranslator.IsCalcitesBox</c>), and <c>CosmosRexTranslator.WriteCast</c> refuses it wherever an
+        /// operand is written, so a comparison tested beneath it is never sent. See DESIGN.md, <i>Promoted columns</i>.
         /// </remarks>
         internal static RexNode StripVariantCoercion(RexNode node)
         {
