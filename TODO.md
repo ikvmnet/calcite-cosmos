@@ -266,8 +266,8 @@ and whether the projection above reads every column as its path, would price wha
 
 ### A container whose name no rule's description can hold fails every query — *small*
 
-`CosmosConvention` names itself `COSMOS.` and the container's name, each of its rules' descriptions
-holds that name, and Calcite refuses a description with any character but an ASCII letter or digit,
+`CosmosConvention` names itself `COSMOS.` and the container's name, the description of each rule bound to
+it holds that name, and Calcite refuses a description with any character but an ASCII letter or digit,
 white space or one of `-_.,:()[]`. So every query of a container named `it's`, `a+b`, `a@b`, `a$b`,
 `ünï` or `数据`, which the service creates, raises *Rule description '…' is not valid* in planning and
 sends nothing, where Calcite answers. The fix is a convention's name that writes any other character as
