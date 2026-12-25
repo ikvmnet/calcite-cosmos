@@ -39,7 +39,8 @@ No PRs are open and nothing is parked; `main` is where the work is and a new bra
 
 Reading, writing (`INSERT`, `DELETE` including the whole-partition form, and `UPDATE` of the map
 column as a whole-document replace), the lookup join, partial aggregates, `DISTINCT`, the scalar
-functions and the diagnostics surface are complete and covered. What remains below is not started.
+functions and the diagnostics surface are complete and covered, but for an `INSERT … VALUES` through a
+connection (section 3). What remains below is not started.
 
 **The Cosmos functions are now nameable through a connection**, a `CosmosSchema` and a
 `CosmosAccountSchema` declaring them where the catalog reader looks — so full text search is no
@@ -308,6 +309,17 @@ resumable cursor would have to keep to that, or resume only orders proved when t
 
 Writes are item CRUD behind a `TableModify` — Cosmos SQL has no DML, and does not need to for the
 adapter to write. What each statement does and refuses is recorded in `DESIGN.md` under *Writing*.
+
+### `INSERT … VALUES` cannot be planned through a connection — *small*
+
+`INSERT INTO "plain" ("DOC") VALUES ('{"id":"n1","category":"v9"}')`, of the form the manual opens its
+chapter on writing with, raises `CannotPlanException`, *Missing conversion is
+LogicalTableModify[convention: NONE -> CLR_CURSOR]*, through the connection the README opens, one row or
+two. The adapter's rules join a statement's planner when a node of its convention enters the plan
+(`CosmosConvention.register`), which is a scan, and this statement scans nothing: `INSERT … SELECT` from
+a container plans and writes, a selected constant too. The tests give a planner of their own the rules
+(`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The fix registers a
+container's rules where its table is what a statement writes, with a test through a connection.
 
 ### `UPDATE`, the patch tier — *medium, and the blocker is a way to write it, not a type*
 
@@ -1519,6 +1531,15 @@ the distribution the gate is sized for.
   binds such a column to the bare path as text, which is why #181's boolean cast refuses a field. The
   sound answer is to address no path for a clause that substitutes a value; rendering `DEFAULT … ON
   EMPTY` as an `IS_DEFINED` ternary is the cheaper one, once Calcite's own answers are measured.
+- **`ILIKE` is sent as `LIKE`** — *small, and a wrong answer.* The operator's kind is `LIKE`, and
+  `CosmosRexTranslator.WriteLike` does not read that it ignores case. Measured on the emulator's
+  EN20261123 and EN20261202 over a path declared a string, holding `Trail`, `trail`, `TRAIL`, `trap`,
+  `road` and `ROAD`: `ILIKE 'TR%'` is sent as `STARTSWITH(c.name, @p0)` and returns `TRAIL` alone where
+  Calcite returns four; `NOT ILIKE 'tr%'` returns four where Calcite returns two, and a `DELETE` under it
+  removes `Trail` and `TRAIL`, which Calcite keeps; a selected `ILIKE` reads false for true. Over `id` it
+  needs no declaration. Over a path nothing declares, or a case fold, it runs in process and is right.
+  The fix declines in `WriteLike` any operator but `LIKE` and `NOT LIKE`, as `CosmosPredicateLoader.Like`
+  does.
 - **An accessor over `id` or an array's element reads the path beneath a step, and a `JSON_QUERY` at
   its root** — *small, and a wrong answer.* Calcite parses the text of `id` or of an element as JSON
   before reading a path out of it, where the service has the stored string, and `TryResolveJsonPath`
