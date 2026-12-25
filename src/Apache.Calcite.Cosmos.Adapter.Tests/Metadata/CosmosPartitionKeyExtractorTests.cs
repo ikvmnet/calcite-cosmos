@@ -339,6 +339,48 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             half.Should().Equal(5.5d);
         }
 
+        // ── A condition that may fail ─────────────────────────────────────────────
+
+        /// <summary>
+        /// The document's text at a property.
+        /// </summary>
+        RexNode Property(string name) => Accessor(SqlStdOperatorTable.JSON_VALUE, Text(0), "$." + name);
+
+        /// <summary>
+        /// A partition's delete reads no document, so beside the key it admits a condition the schema makes true only where
+        /// nothing in it can fail; a point read, alone or in a batch, reads such a condition as saying nothing else.
+        /// </summary>
+        [Theory]
+        [InlineData("NOT", """{ "type": "string" }""", false)]
+        [InlineData("OR", """{ "type": "string" }""", false)]
+        [InlineData("text", """{ "type": "string" }""", true)]
+        [InlineData("NOT", """{ "enum": ["1", "2"] }""", true)]
+        [InlineData("OR", """{ "enum": ["1", "2"] }""", true)]
+        public void AConditionThatMayFailBesideTheKeyIsNoWholePartition(string form, string body, bool whole)
+        {
+            var container = Declaring($$"""{ "type": "object", "required": ["kind", "body"], "properties": { "kind": { "enum": ["A", "B"] }, "body": {{body}} } }""", "/category");
+            var number = Eq(_rex.makeAbstractCast(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.INTEGER), true), Property("body"), false), _rex.makeExactLiteral(java.math.BigDecimal.ONE));
+            var other = _rex.makeCall(SqlStdOperatorTable.NOT_EQUALS, Property("kind"), Str("C"));
+            var condition = form switch
+            {
+                "NOT" => _rex.makeCall(SqlStdOperatorTable.NOT, And(number, Eq(Property("kind"), Str("C")))),
+                "OR" => Or(number, other),
+                _ => other,
+            };
+
+            var key = Eq(Ref(1), Str("bikes"));
+            CosmosPartitionKeyExtractor.TryExtractWholePartition(And(key, condition), Fields, null, container, "c", out var values).Should().Be(whole);
+            CosmosPartitionKeyExtractor.TryExtractWholePartition(And(condition, key), Fields, null, container, "c", out _).Should().Be(whole, "the order of the conditions says nothing");
+            if (whole)
+                values.Should().Equal("bikes");
+
+            CosmosPartitionKeyExtractor.TryExtractPointRead(And(key, Eq(Ref(3), Str("x")), condition), Fields, null, container, "c", out _, out var id).Should().BeTrue();
+            id.Should().Be("x");
+
+            CosmosPartitionKeyExtractor.TryExtractPointReadSet(And(key, Or(Eq(Ref(3), Str("x")), Eq(Ref(3), Str("y"))), condition), Fields, null, container, "c", out _, out var ids).Should().BeTrue();
+            ids.Should().Equal("x", "y");
+        }
+
         // ── Through a query of the document ───────────────────────────────────────
 
         RexNode Accessor(org.apache.calcite.sql.SqlOperator accessor, RexNode document, string path) => _rex.makeCall(

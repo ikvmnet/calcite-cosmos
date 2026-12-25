@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -148,14 +149,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         StubExecutor _executor = null!;
 
         /// <summary>
-        /// Registers the container, backed by the stub, and says whether the account allows a
-        /// whole-partition delete.
+        /// Registers the container, backed by the stub and declaring a <c>kind</c> of <c>A</c> or <c>B</c>, and
+        /// says whether the account allows a whole-partition delete.
         /// </summary>
         void Given(bool partitionDelete, params string[] documents)
         {
             _executor = new StubExecutor(documents);
 
-            var metadata = TestReasoning.Bind(new CosmosContainerMetadata("products", new[] { "/category" })).WithPartitionKeyDeleteProbe(() => partitionDelete);
+            var metadata = TestReasoning.Bind(new CosmosContainerMetadata("products", new[] { "/category" }))
+                .WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse("""{ "type": "object", "properties": { "kind": { "enum": ["A", "B"] } }, "required": ["kind"] }""")!))
+                .WithPartitionKeyDeleteProbe(() => partitionDelete);
             _rootSchema.add("products", new CosmosTable(metadata, _executor));
         }
 
@@ -175,7 +178,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
             var cluster = RelOptCluster.create(planner, new RexBuilder(_typeFactory));
             var converter = new SqlToRelConverter(null, validator, catalogReader, cluster, StandardConvertletTable.INSTANCE, SqlToRelConverter.config());
-            var logical = converter.convertQuery(validator.validate(parsed), false, true).rel;
+            var logical = EndToEnd.Corpus.PlannerHarness.Rewrite(converter.convertQuery(validator.validate(parsed), false, true).rel);
 
             var table = (CosmosTable)_rootSchema.getTable("products", true)!.getTable();
 
@@ -335,6 +338,82 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             count.Should().Be(2);
             _executor.PartitionsDeleted.Should().ContainSingle().Which.Should().Be(new PartitionKey("bikes"));
             _executor.Executed.Should().ContainSingle().Which.Sql.Should().Contain("COUNT(1)");
+        }
+
+        static readonly string[] Tagged =
+        [
+            """{"DOC":{"id":"a","category":"bikes","kind":"A","tags":["new","old"],"body":"1"},"id":"a","_ts":1,"_etag":"e","category":"bikes"}""",
+            """{"DOC":{"id":"b","category":"bikes","kind":"B","tags":["new"],"body":"2"},"id":"b","_ts":1,"_etag":"e","category":"bikes"}""",
+            """{"DOC":{"id":"c","category":"bikes","kind":"B","body":"abc"},"id":"c","_ts":1,"_etag":"e","category":"bikes"}""",
+        ];
+
+        const string DeleteTagged = """
+            DELETE FROM products AS c WHERE c."$.category" = 'bikes'
+                AND EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')
+            """;
+
+        const string DeleteFailing = """
+            DELETE FROM products AS c WHERE c."$.category" = 'bikes'
+                AND NOT (CAST(JSON_VALUE(c."DOC", '$.body') AS INTEGER) = 1 AND JSON_VALUE(c."DOC", '$.kind') = 'C')
+            """;
+
+        /// <summary>
+        /// A sub-query beside the key deletes the documents it keeps, and no partition.
+        /// </summary>
+        [Fact]
+        public async Task ADeleteWithASubQueryDeletesWhatItKeepsWhenOpenedWithAwait()
+        {
+            Given(partitionDelete: true, Tagged);
+
+            var count = await CountAsync(Plan(DeleteTagged));
+
+            _executor.PartitionsDeleted.Should().BeEmpty();
+            _executor.Deleted.Should().Equal("a");
+            count.Should().Be(1);
+        }
+
+        /// <inheritdoc cref="ADeleteWithASubQueryDeletesWhatItKeepsWhenOpenedWithAwait" />
+        [Fact]
+        public void ADeleteWithASubQueryDeletesWhatItKeepsWhenOpenedSynchronously()
+        {
+            Given(partitionDelete: true, Tagged);
+
+            var count = Count(Plan(DeleteTagged));
+
+            _executor.PartitionsDeleted.Should().BeEmpty();
+            _executor.Deleted.Should().Equal("a");
+            count.Should().Be(1);
+        }
+
+        /// <summary>
+        /// A condition beside the key that fails on a document fails the delete there, and deletes no partition. The
+        /// documents read before it are gone, each being deleted as it is read.
+        /// </summary>
+        [Fact]
+        public async Task ADeleteWhoseConditionFailsDeletesNoPartitionWhenOpenedWithAwait()
+        {
+            Given(partitionDelete: true, Tagged);
+
+            var plan = Plan(DeleteFailing);
+            var run = async () => await CountAsync(plan);
+
+            (await run.Should().ThrowAsync<Exception>()).Which.ToString().Should().Contain("abc");
+            _executor.PartitionsDeleted.Should().BeEmpty();
+            _executor.Deleted.Should().NotContain("c");
+        }
+
+        /// <inheritdoc cref="ADeleteWhoseConditionFailsDeletesNoPartitionWhenOpenedWithAwait" />
+        [Fact]
+        public void ADeleteWhoseConditionFailsDeletesNoPartitionWhenOpenedSynchronously()
+        {
+            Given(partitionDelete: true, Tagged);
+
+            var plan = Plan(DeleteFailing);
+            var run = () => Count(plan);
+
+            run.Should().Throw<Exception>().Which.ToString().Should().Contain("abc");
+            _executor.PartitionsDeleted.Should().BeEmpty();
+            _executor.Deleted.Should().NotContain("c");
         }
 
     }

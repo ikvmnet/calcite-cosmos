@@ -39,7 +39,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// batch of them and a whole-partition delete apply no predicate at all, so they read only the
     /// conjuncts that pin their keys (<see cref="OracleLicence.PointRead"/>) — and every other conjunct
     /// has to be one those pins and the declaration already make true, or the operation answers a
-    /// different question than the query asked.
+    /// different question than the query asked. The delete, which would remove every document where
+    /// Calcite's plan fails, asks too that no such conjunct can fail.
     /// </para>
     /// </remarks>
     public static class CosmosPartitionKeyExtractor
@@ -299,6 +300,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// nothing else — the shape a whole-partition delete answers.
         /// </summary>
         /// <remarks>
+        /// <para>
         /// The same blindness argument the point read makes, one operation over: the service
         /// removes every document in the partition and applies no predicate, so a residual conjunct
         /// would delete rows the statement did not ask for — which is data loss rather than a slow
@@ -306,6 +308,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// declaration are, and an <c>id</c> among them disqualifies it: that is a delete of one
         /// document, which the per-row path already does cheaply, and the pins of the key alone do
         /// not make an equality over the <c>id</c> true.
+        /// </para>
+        /// <para>
+        /// <b>And none beside the key may fail</b> (<see cref="CosmosFilterStatement.RaisesNothing"/>). The
+        /// declaration makes a conjunct true only wherever it does not fail, and where Calcite fails on
+        /// every document of the partition the request would remove them all. A pin of the key is not
+        /// asked: it holds of the partition it names, and can fail only on another's documents.
+        /// </para>
         /// </remarks>
         /// <param name="condition">The predicate, expressed over <paramref name="fields"/>.</param>
         /// <param name="fields">The ordinal-to-path binding of the filtered input.</param>
@@ -325,6 +334,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             var licence = PointRead(container.PartitionKeyPaths);
 
             if (Complete(read.Pinned(licence), container, out var partitionKey) == false || read.SaysNothingElse(licence) == false)
+                return false;
+
+            var beside = read.Conjuncts.Where((_, i) => CosmosStatementScope.IsPin(read.Statement.Conjuncts[i], licence.Pins!) == false);
+            if (beside.All(conjunct => CosmosFilterStatement.Of(conjunct, fields, readings, container, RexBuilderHolder.Value, rootAlias).RaisesNothing) == false)
                 return false;
 
             values = partitionKey;
@@ -463,6 +476,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
 
             public PredicateStatement Statement => _statement.Statement;
+
+            /// <summary>The conjuncts as Calcite holds them, parallel to the statement's.</summary>
+            public IReadOnlyList<RexNode> Conjuncts => _statement.Conjuncts;
 
             /// <summary>
             /// Returns each key path the facts a licence admits pin — there in every document they keep, and holding

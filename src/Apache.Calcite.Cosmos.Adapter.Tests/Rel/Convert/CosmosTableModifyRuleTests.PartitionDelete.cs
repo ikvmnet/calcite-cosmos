@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -21,9 +22,12 @@ using org.apache.calcite.plan;
 using org.apache.calcite.plan.volcano;
 using org.apache.calcite.prepare;
 using org.apache.calcite.rel;
+using org.apache.calcite.rel.core;
+using org.apache.calcite.rel.logical;
 using org.apache.calcite.rex;
 using org.apache.calcite.sql.fun;
 using org.apache.calcite.sql.parser;
+using org.apache.calcite.sql.type;
 using org.apache.calcite.sql.validate;
 using org.apache.calcite.sql2rel;
 using Xunit;
@@ -41,9 +45,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// cannot do it.
         /// </summary>
         /// <remarks>
-        /// The capability is a per-account preview no environment here can enable, so the probe is
-        /// stubbed on both answers. That is the point of the gate: the recovery must be invisible where
-        /// the answer is no, and no test can reach an account where it is yes.
+        /// The probe is stubbed on both answers: no Azure account the tests reach allows the request, and
+        /// the emulator always does (<see cref="EndToEnd.CosmosPartitionDeleteTests"/>). That is the point
+        /// of the gate: the recovery must be invisible where the answer is no.
         /// </remarks>
         public class PartitionDelete
         {
@@ -51,7 +55,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             static CosmosContainerMetadata Container(bool supported) =>
                 TestReasoning.Bind(new CosmosContainerMetadata("products", new[] { "/category" })).WithPartitionKeyDeleteProbe(() => supported);
 
-            static RelNode Plan(CosmosTable table, string sql)
+            /// <summary>
+            /// A container the account allows the request over, whose documents a schema declares: a <c>kind</c> of <c>A</c> or
+            /// <c>B</c>, and a <c>body</c> of any text or of the texts given.
+            /// </summary>
+            static CosmosTable Declared(string body = """{ "type": "string" }""") => new(Container(supported: true).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
+                $$"""{ "type": "object", "required": ["kind", "body"], "properties": { "kind": { "enum": ["A", "B"] }, "body": {{body}}, "tags": { "type": "array", "items": { "type": "string" } } } }""")!)));
+
+            /// <summary>
+            /// Plans a statement as Chapter 21 has a host plan it, its sub-queries removed first.
+            /// </summary>
+            /// <param name="table">The container.</param>
+            /// <param name="sql">The statement.</param>
+            /// <param name="beneath">What to put beneath the statement's filter in place of the scan it reads, or <c>null</c>.</param>
+            static RelNode Plan(CosmosTable table, string sql, Func<RelNode, RelNode>? beneath = null)
             {
                 var typeFactory = new JavaTypeFactoryImpl();
 
@@ -72,7 +89,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
 
                 var cluster = RelOptCluster.create(planner, new RexBuilder(typeFactory));
                 var converter = new SqlToRelConverter(null, validator, catalogReader, cluster, StandardConvertletTable.INSTANCE, SqlToRelConverter.config());
-                var logical = converter.convertQuery(validator.validate(parsed), false, true).rel;
+                var logical = EndToEnd.Corpus.PlannerHarness.Rewrite(converter.convertQuery(validator.validate(parsed), false, true).rel);
+                if (beneath is not null)
+                    logical = Beneath(logical, beneath);
 
                 foreach (var rule in CosmosRules.GetRules(table.Convention))
                     planner.addRule(rule);
@@ -84,6 +103,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                 planner.setRoot(planner.changeTraits(logical, desired));
 
                 return planner.findBestExp();
+            }
+
+            /// <summary>
+            /// A tree with the input of its one filter replaced.
+            /// </summary>
+            static RelNode Beneath(RelNode rel, Func<RelNode, RelNode> beneath)
+            {
+                var input = rel is Filter filter ? beneath(filter.getInput()) : Beneath(rel.getInput(0), beneath);
+                return rel.copy(rel.getTraitSet(), java.util.Collections.singletonList(input));
+            }
+
+            static CosmosWriteOperation Write(RelNode plan)
+            {
+                var modify = Find<CosmosTableModify>(plan);
+                modify.Should().NotBeNull();
+                return modify!.Write;
             }
 
             static T? Find<T>(RelNode rel) where T : class
@@ -151,6 +186,110 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
 
                 modify.Should().NotBeNull();
                 modify!.Write.Should().Be(CosmosWriteOperation.Delete);
+            }
+
+            const string MayFail = "NOT (CAST(JSON_VALUE(c.\"DOC\", '$.body') AS INTEGER) = 1 AND JSON_VALUE(c.\"DOC\", '$.kind') = 'C')";
+
+            const string MayFailOr = "(CAST(JSON_VALUE(c.\"DOC\", '$.body') AS INTEGER) = 1 OR JSON_VALUE(c.\"DOC\", '$.kind') <> 'C')";
+
+            /// <summary>
+            /// A sub-query beside the key keeps some of the partition, and Calcite's removal of it leaves the key alone in the
+            /// filter, over the correlate that does the keeping.
+            /// </summary>
+            [Theory]
+            [InlineData("EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')")]
+            [InlineData("EXISTS (SELECT 1 FROM products AS d WHERE JSON_VALUE(d.\"DOC\", '$.ref') = c.\"id\")")]
+            [InlineData("JSON_VALUE(c.\"DOC\", '$.label') IN (SELECT t.v FROM UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS t(v))")]
+            public void ASubQueryBesideTheKeyStaysARowAtATime(string condition)
+            {
+                Write(Plan(Declared(), $"DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes' AND {condition}"))
+                    .Should().Be(CosmosWriteOperation.Delete);
+            }
+
+            /// <summary>
+            /// What stands beneath the key's filter keeps fewer rows, or may fail on one, and the single request would drop it;
+            /// a projection that passes the columns along does neither.
+            /// </summary>
+            [Theory]
+            [InlineData("nothing", CosmosWriteOperation.DeletePartition)]
+            [InlineData("a projection of its columns", CosmosWriteOperation.DeletePartition)]
+            [InlineData("a second condition", CosmosWriteOperation.Delete)]
+            [InlineData("a page of one", CosmosWriteOperation.Delete)]
+            [InlineData("a projection that computes", CosmosWriteOperation.Delete)]
+            public void OnlyTheScanAndItsColumnsStandBeneathTheKeysFilter(string beneath, CosmosWriteOperation write)
+            {
+                Write(Plan(Declared(), "DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes'", scan => Over(scan, beneath)))
+                    .Should().Be(write, "beneath the key's filter stands {0}", beneath);
+            }
+
+            static RelNode Over(RelNode scan, string beneath)
+            {
+                var rex = scan.getCluster().getRexBuilder();
+                var columns = new java.util.ArrayList();
+                for (var i = 0; i < scan.getRowType().getFieldCount(); i++)
+                    columns.add(rex.makeInputRef(scan, i));
+
+                var names = new java.util.ArrayList(scan.getRowType().getFieldNames());
+                switch (beneath)
+                {
+                    case "nothing":
+                        return scan;
+                    case "a projection of its columns":
+                        return LogicalProject.create(scan, java.util.Collections.emptyList(), columns, names, java.util.Collections.emptySet());
+                    case "a second condition":
+                        return LogicalFilter.create(scan, rex.makeCall(SqlStdOperatorTable.EQUALS, rex.makeInputRef(scan, 1), rex.makeLiteral("x")));
+                    case "a page of one":
+                        return LogicalSort.create(scan, RelCollations.EMPTY, null, rex.makeExactLiteral(java.math.BigDecimal.ONE));
+                    case "a projection that computes":
+                        var body = rex.makeCall(SqlStdOperatorTable.JSON_VALUE, rex.makeInputRef(scan, 0), rex.makeLiteral("$.body"));
+                        columns.add(rex.makeAbstractCast(rex.getTypeFactory().createSqlType(SqlTypeName.INTEGER), body, false));
+                        names.add("n");
+                        return LogicalProject.create(scan, java.util.Collections.emptyList(), columns, names, java.util.Collections.emptySet());
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(beneath), beneath, null);
+                }
+            }
+
+            /// <summary>
+            /// A condition the schema makes true wherever it does not fail is still one Calcite fails on, and the single request
+            /// would evaluate it on no document.
+            /// </summary>
+            [Theory]
+            [InlineData(MayFail)]
+            [InlineData(MayFailOr)]
+            public void AConditionThatMayFailBesideTheKeyStaysARowAtATime(string condition)
+            {
+                Write(Plan(Declared(), $"DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes' AND {condition}"))
+                    .Should().Be(CosmosWriteOperation.Delete);
+            }
+
+            /// <summary>
+            /// The key's own equality is not asked whether it can fail: it holds of the partition it names, and a document it
+            /// would fail on is in another.
+            /// </summary>
+            [Theory]
+            [InlineData("integer", "RETURNING INTEGER) = 5")]
+            [InlineData("boolean", "RETURNING BOOLEAN) = TRUE")]
+            public void AKeyReadAsItsTypeIsStillOneRequest(string type, string equals)
+            {
+                var container = Container(supported: true).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
+                    $$"""{ "type": "object", "required": ["category"], "properties": { "category": { "type": "{{type}}" } } }""")!));
+
+                Write(Plan(new CosmosTable(container), $"DELETE FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.category' {equals}"))
+                    .Should().Be(CosmosWriteOperation.DeletePartition);
+            }
+
+            /// <summary>
+            /// A condition the schema makes true, and that fails on no document the schema allows, says nothing beside the key.
+            /// </summary>
+            [Theory]
+            [InlineData("JSON_VALUE(c.\"DOC\", '$.kind') <> 'C'", """{ "type": "string" }""")]
+            [InlineData("JSON_VALUE(c.\"DOC\", '$.kind') IN ('A', 'B')", """{ "type": "string" }""")]
+            [InlineData(MayFail, """{ "enum": ["1", "2"] }""")]
+            public void AConditionTrueOfEveryDocumentBesideTheKeyIsStillOneRequest(string condition, string body)
+            {
+                Write(Plan(Declared(body), $"DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes' AND {condition}"))
+                    .Should().Be(CosmosWriteOperation.DeletePartition);
             }
 
             /// <remarks>
