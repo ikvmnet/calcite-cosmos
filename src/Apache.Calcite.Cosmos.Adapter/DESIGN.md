@@ -3299,11 +3299,11 @@ case that merely came back empty. The bare path was sent and the column read as 
 `CosmosJson.GetString` with *Expected a JSON string, got Object*, while a scalar at the path came back
 as itself where the function answers null.
 
-**The reading is a third one, because Calcite writes the fragment anew.** `CosmosReading.Json` hands over
-the service's own bytes, which is right for the `DOC` column and wrong here: Calcite's `JSON_QUERY` parses
-the fragment and writes it back, answering `["a","b"]` for a path stored as `[ "a" ,   "b" ]` and
-`{"n":1.0E-4}` for one stored as `{"n":0.0001}`. So `CosmosReading.JsonText` parses and writes it with the
-two functions Calcite does, `JsonFunctions.dejsonize` and `jsonize`, and what is compared, joined or
+**The reading is a third one, because Calcite writes the fragment anew.** `CosmosReading.Json` hands
+over the service's own bytes, which is right for the `DOC` column and wrong here: Calcite's `JSON_QUERY`
+parses the fragment and writes it back, answering `["a","b"]` for a path stored as `[ "a" ,   "b" ]` and
+`{"n":1.0E-4}` for one stored as `{"n":0.0001}`. So `CosmosReading.JsonText` parses and writes it with
+the two functions Calcite does, `JsonFunctions.dejsonize` and `jsonize`, and what is compared, joined or
 ordered in process over the pushed column is the string it is over the in-process one.
 
 **Only the plain form.** A validated `JSON_QUERY` always carries five operands — the wrapper and both
@@ -6373,8 +6373,8 @@ upstream Calcite decision about a canonical variant order; see #165.
 **What the reader cannot give back as Calcite holds it is made in process.** `GetVariant` boxes by JSON
 kind, a whole number as a `BIGINT` and a fraction as a `DOUBLE`, where Calcite's box holds the type it
 boxed, so a number's box selected is made in process unless the number is a `BIGINT`
-(`CosmosJson.ReadsBackInItsOwnBox`). The service sends `7.50` back as
-`7.5`, and the reader keeps the digits it reads, so a `DECIMAL` of a scale selected is made in process
+(`CosmosJson.ReadsBackInItsOwnBox`). The service sends `7.50` back as `7.5`, and the reader keeps the
+digits it reads, so a `DECIMAL` of a scale selected is made in process
 (`CosmosJson.ReadsBackAtItsScale`). Each is a limit of the reader, and `TODO.md` records its fix. How a
 box rounds is not one: a cast of a fraction to a `BIGINT` reads that from the box, so the reader makes it
 with the rounding mode of the plan's type system, toward zero unless a connection chose another. The

@@ -2827,14 +2827,13 @@ across documents* and *A join of a container to itself* is the record.
   Every reading refuses such a value with a `CosmosMaterializationException` naming the column or path,
   the document where the row says which, where in the value the bytes lie, and the bytes
   (`CosmosJson.Undecodable`; `docs/22-troubleshooting.md`). It used to fail with *"Cannot transcode invalid
-  UTF-8 JSON text to UTF-16 string"*, which names nothing, mid-stream; and a projected `JSON_QUERY`, which
-  writes the value out rather than decoding it, answered each byte as an escaped U+FFFD without a word. It
-  looks for the bytes first now. So does the reader completing an order, over its text keys, and a
-  `DISTINCT`'s repeat is told apart by the bytes. The failure is per decoded value, not per row or per
-  partition: a statement fails exactly where a row carries the bytes into a reading, and one whose rows
-  leave the value out is answered, in the same logical partition too. Every plan that is not pushed in full
-  reads `DOC` for every document it scans, though, so one such document fails all of those over its
-  container.
+  UTF-8 JSON text to UTF-16 string"*, which names nothing, mid-stream; and a projected `JSON_QUERY` answered
+  each byte as an escaped U+FFFD without a word. The reader completing an order refuses them in its text
+  keys too, and tells a `DISTINCT`'s repeat apart by the bytes. The failure is per decoded value, not per
+  row or per partition: a statement fails exactly where a row carries the bytes into a reading, and one
+  whose rows leave the value out is answered, in the same logical partition too. Every plan that is not
+  pushed in full reads `DOC` for every document it scans, though, so one such document fails all of those
+  over its container.
 
   **U+FFFD is no reading of them**, and was dropped as a candidate. The service compares the bytes as they
   are and counts a sequence by its lead byte: it ranks `80` and `C0 AF` below U+00E9, and says the raw
@@ -2858,12 +2857,13 @@ across documents* and *A join of a container to itself* is the record.
   as its digits, so `SELECT c."id", JSON_VALUE(c."DOC", '$.v')` over a stored `1e19` answers `1.0E19` there under
   either target's plan, as main does. Azure stores an integer written outside int64 as a double and prints it with an
   exponent, 2^63 as `9.223372036854776E+18` (`Service.IntegerOutsideLongIsStoredAsADouble`), which both read alike;
-  that it prints no whole double in [2^63, 1e20) as digits is not pinned. The graphs hold the same of an `ANY`'s cast to
-  text (`Calcite.CastOfARawValueToText`, `Sql/CosmosAxioms.cs`), so `SELECT c."id" FROM products AS c WHERE
+  that it prints no whole double in [2^63, 1e20) as digits is not pinned. The graphs hold the same of an `ANY`'s cast
+  to text (`Calcite.CastOfARawValueToText`, `Sql/CosmosAxioms.cs`), so `SELECT c."id" FROM products AS c WHERE
   CAST(JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n'] AS VARCHAR) = '10000000000000000000'` is sent as `c.o.n = @p0`, a
-  text no stored number equals, where Calcite renders those digits: a lost row. The fix is `GetNatural` boxing an integer
-  outside int64 as a `java.math.BigInteger`, as Jackson does, and keeping `Double` for a fraction or an exponent, then
-  restating that row and holding the `VARIANT` and `ANY` readers and the `ORDER BY` comparison to Calcite over it.
+  text no stored number equals, where Calcite renders those digits: a lost row. The fix is `GetNatural` boxing an
+  integer outside int64 as a `java.math.BigInteger`, as Jackson does, and keeping `Double` for a fraction or an
+  exponent, then restating `Calcite.CastOfARawValueToText` and holding the `VARIANT` and `ANY` readers and the
+  `ORDER BY` comparison to Calcite over it.
 - **An integer written in [2^63, 2^64) reads back two ways on the emulator** — *the emulator's alone,
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
@@ -3285,14 +3285,14 @@ across documents* and *A join of a container to itself* is the record.
 - **A numeric cast of a raw value is each column's own, and the facts graph reads it as a truncation** — *done at
   h15b.* `CalciteVariantMeasurementTests.ACastOfARawNumberIsEachColumnsOwn`: an `ANY` converts the Java number the
   reader built, so `CAST(… AS INTEGER)` wraps a long beyond an int (4294967297 is 1) and holds a double at the limit; a
-  `VARIANT` raises beyond the type, casts a string or a boolean to null, and under `BIGINT` does not read 2.5 as 2; a
-  `VARCHAR` column refuses a number. `NumberCast` read every one as truncating and saturating, so the split rule's
-  window for `CAST(… AS INTEGER) = 1` dropped a stored 4294967297 an `ANY` reads as 1. Since h15b the shared cast rule
-  reads a cast only where a row measured it (`measuredcast`: the text's parse as `INTEGER`, `BIGINT`, `DOUBLE` or
-  `BOOLEAN`, and a raw value's cast to text), keyed by the reading it converts with its column apart, so a numeric cast
-  of a raw value reads nothing in either graph and no window rests on it
-  (`PredicateVocabularyTests.ACastIsAReadingWhereARowMeasuredIt`); the corpus's one such cast sent nothing before and
-  after. A `Calcite.*` row stating each column's cast would make it a reading of its own.
+  `VARIANT` raises beyond the type and casts a string or a boolean to null; a `VARCHAR` column refuses a number.
+  `NumberCast` read every one as truncating and saturating, so the split rule's window for `CAST(… AS INTEGER) = 1`
+  dropped a stored 4294967297 an `ANY` reads as 1. Since h15b the shared cast rule reads a cast only where a row
+  measured it (`measuredcast`: the text's parse as `INTEGER`, `BIGINT`, `DOUBLE` or `BOOLEAN`, and a raw value's cast
+  to text), keyed by the reading it converts with its column apart, so a numeric cast of a raw value reads nothing in
+  either graph and no window rests on it (`PredicateVocabularyTests.ACastIsAReadingWhereARowMeasuredIt`); the corpus's
+  one such cast sent nothing before and after. A `Calcite.*` row stating each column's cast would make it a reading of
+  its own.
 - **The coarse cast to a double reads a decimal's double by .NET's cast** — *small, and it touches plans.*
   `Renderings.DoubleOf` casts, which rounds twice and misses at 9007199254740994.4: the coarse `CAST(… AS DOUBLE) =
   9007199254740994` answers FALSE of a stored 9007199254740994.4 where Calcite answers TRUE, and `Renderings.SameNumber`

@@ -1131,8 +1131,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// token is its quotes, its text and any escapes, and an escape is ASCII, so the text between the
         /// quotes is UTF-8 exactly where the bytes are. (An escaped lone surrogate is ASCII and still does
         /// not decode; the service never returns one, storing the escape as U+FFFD,
-        /// <c>Service.LoneSurrogateIsStoredAsReplacement</c>.) The steps to it are gathered on the way out,
-        /// innermost first.
+        /// <c>Service.LoneSurrogateIsStoredAsReplacement</c>.) The steps to what is found are gathered on the
+        /// way out, innermost first.
         /// </remarks>
         /// <param name="value">The value.</param>
         /// <returns>The steps to it from the value, innermost first; its bytes; and whether they are a property's name; or <c>null</c>.</returns>
