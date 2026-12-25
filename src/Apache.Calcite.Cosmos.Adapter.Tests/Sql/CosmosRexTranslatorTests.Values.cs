@@ -125,6 +125,37 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         }
 
         /// <remarks>
+        /// A box over a <c>JSON_QUERY</c> holds the fragment's text, null over every scalar, so a cast of it to text is no
+        /// stored value an equality may read as the path, whatever the literal and on either side, and beneath two boxes.
+        /// While the box's type was taken for the stored value's, <c>CAST(CAST(JSON_QUERY(DOC, '$.p') AS VARIANT) AS
+        /// VARCHAR) = 'abc'</c> was sent as <c>c.p = 'abc'</c>, returned the document storing <c>"abc"</c> and let a
+        /// <c>DELETE</c> remove it. So it is of a field a projection bound to the query. A box over a <c>JSON_VALUE</c>,
+        /// over a field bound to one and over a stored value holds what the path holds, and its equality is still sent.
+        /// </remarks>
+        [Fact]
+        public void ACastToTextOfABoxedJsonQueryIsNoStoredText()
+        {
+            RexNode Rendered(RexNode node) => _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), SqlStdOperatorTable.CAST, Of(node));
+            RexNode Query(RexNode document, string path) => _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true), SqlStdOperatorTable.JSON_QUERY, Of(document, Str(path)));
+            CosmosRexTranslator Over(CosmosReading reading) => TranslatorRendering.Translator(_rex, _fields, new CosmosParameterList(), Apache.Calcite.Cosmos.Facts.JsonFactSet.Empty,
+                readings: new[] { reading, CosmosReading.Typed, CosmosReading.Json });
+
+            var query = Query(Ref(2, SqlTypeName.VARCHAR), "$.p");
+            var field = Nullable(0, SqlTypeName.VARCHAR);
+            foreach (var boxed in new[] { Variant(query), Variant(Variant(query)), Variant(Query(query, "$")), Variant(Query(Query(Ref(2, SqlTypeName.VARCHAR), "$.o"), "$.p")) })
+            {
+                CanTranslate(Translator(), Call(SqlStdOperatorTable.EQUALS, Rendered(boxed), Str("bikes"))).Should().BeFalse("over " + boxed);
+                CanTranslate(Translator(), Call(SqlStdOperatorTable.EQUALS, Str("bikes"), Rendered(boxed))).Should().BeFalse("nor with the literal first, over " + boxed);
+            }
+
+            CanTranslate(Over(CosmosReading.JsonText), Call(SqlStdOperatorTable.EQUALS, Rendered(Variant(field)), Str("bikes"))).Should().BeFalse("nor over a field bound to a query");
+
+            Translate(Call(SqlStdOperatorTable.EQUALS, Rendered(Variant(Text("$.label", Ref(2, SqlTypeName.VARCHAR)))), Str("bikes"))).Should().Be("(c.label = @p0)");
+            Over(CosmosReading.Text).Translate(Call(SqlStdOperatorTable.EQUALS, Rendered(Variant(field)), Str("bikes"))).Should().Be("(c.name = @p0)");
+            Translate(Call(SqlStdOperatorTable.EQUALS, Rendered(Nullable(1, SqlTypeName.VARIANT)), Str("bikes"))).Should().Be("(c.price = @p0)");
+        }
+
+        /// <remarks>
         /// The document an accessor addresses through has to be a document. A text accessor's value is the rendering,
         /// which Calcite parses as JSON before reading the path out of it; the service has the value. Measured over
         /// products, <c>JSON_VALUE(JSON_VALUE(DOC, '$.name'), '$') IS NOT NULL</c> resolved to <c>c.name</c> and kept
