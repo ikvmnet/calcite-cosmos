@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Apache.Calcite.Cosmos.Adapter.Sql;
+using Apache.Calcite.Cosmos.Adapter.Tests.Coverage;
 using Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd;
 using Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering;
 using Apache.Calcite.Cosmos.Facts;
@@ -27,13 +29,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
     {
 
         /// <summary>
-        /// Every reader the loader builds over every input the rendering graph reads, each conjunct's atoms as the facts
-        /// graph's vocabulary reads them and each computed place as the rendering graph does, is one the audits name, and
-        /// each read as the audits ask it. Explicit, and run at the gate's size (<c>COSMOS_PARTITION_GATE=1</c>), where the
-        /// partition run plans its 1,000 predicates.
+        /// Every reader the loader builds over every input the rendering graph reads and over every call the completeness
+        /// probe places, asked as the census asks it under the occurrence capture (<see cref="OperatorCompleteness.Run"/>),
+        /// each conjunct's atoms as the facts graph's vocabulary reads them and each computed place as the rendering graph
+        /// does, is one the audits name, and each read as the audits ask it. Explicit, and run at the gate's size
+        /// (<c>COSMOS_PARTITION_GATE=1</c>), where the partition run plans its 1,000 predicates and the probe places every
+        /// call it builds.
         /// </summary>
         [Fact(Explicit = true)]
-        public void EveryReaderTheLoaderBuildsIsAudited() => Audited(RenderingInputs.All(CosmosDifferentialTests.PartitionedPredicates));
+        public void EveryReaderTheLoaderBuildsIsAudited() =>
+            Audited(RenderingInputs.All(CosmosDifferentialTests.PartitionedPredicates), () => OperatorCompleteness.Run(Environment.GetEnvironmentVariable("COSMOS_PARTITION_GATE") == "1"));
 
         /// <summary>
         /// Every reader the loader builds over twenty statements spread across the inputs is one the audits name, each read
@@ -99,8 +104,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// <c>typed:ANY</c>, <c>RETURNING ANY</c> written in a statement and a computed place Calcite types <c>ANY</c>, is
         /// asked nothing for the element reading's reason: no row reads it, so every atom over it keeps every value under
-        /// either truth and may raise over every class. The loader builds it of both, and reads the adapter's own accessor
-        /// re-typed <c>ANY</c>, typed <c>NOT NULL</c>, as the raw value.
+        /// either truth and may raise over every class. The loader builds it of both, whatever the nullability, and reads the
+        /// adapter's raw accessor (<see cref="CosmosOperators.RawAccessor"/>) alone as the raw value.
         /// </summary>
         [Fact]
         public void ATypedAnyReadingKeepsEveryValueAndMayRaiseOverEveryClass()
@@ -110,7 +115,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
             var probe = new LoaderReadings.Probe();
             probe.Loading.ReadValue(probe.Accessor(probe.Type(org.apache.calcite.sql.type.SqlTypeName.ANY)!, "$.a")).Should().BeOfType<SqlValue.Typed>().Which.Type.Should().Be("ANY");
-            probe.Loading.ReadValue(probe.Accessor(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.ANY), "$.a")).Should().BeOfType<SqlValue.Raw>();
+            probe.Loading.ReadValue(probe.Accessor(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.ANY), "$.a")).Should().BeOfType<SqlValue.Typed>().Which.Type.Should().Be("ANY");
+            probe.Loading.ReadValue(probe.RawAccessor("$.a")).Should().BeOfType<SqlValue.Raw>();
             LoaderReadings.Readers.Should().Contain(any);
             LoaderReadings.Families(LoaderReadings.Predicates()).Should().Contain((any, "a computed place"));
         }
@@ -154,7 +160,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         {
             var probe = new LoaderReadings.Probe();
             var text = probe.Accessor(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARCHAR)!, "$.a");
-            var raw = probe.Accessor(probe.Sql(org.apache.calcite.sql.type.SqlTypeName.ANY), "$.a");
+            var raw = probe.RawAccessor("$.a");
             var path = JsonDocumentPath.Root.Property("a");
 
             var variant = probe.Field(probe.Type(org.apache.calcite.sql.type.SqlTypeName.VARIANT)!, "$.a", typed: true);
@@ -241,15 +247,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         }
 
         /// <summary>
-        /// Plans each statement through a recorder, and asks that every reader the loader built over the conjuncts it read be
-        /// one the audits name, and each family one they ask.
+        /// Plans each statement, and asks each placed call where one is given, through a recorder, and asks that every reader
+        /// the loader built over the conjuncts it read be one the audits name, and each family one they ask.
         /// </summary>
-        static void Audited(IEnumerable<RenderingInputs.Statement> statements)
+        static void Audited(IEnumerable<RenderingInputs.Statement> statements, Action? placed = null)
         {
             var recorder = new RenderingRecorder();
             using (recorder.Arm())
+            {
                 foreach (var statement in statements)
                     statement.Plan();
+                placed?.Invoke();
+            }
 
             var conjuncts = recorder.Read.SelectMany(s => s.Statement.Conjuncts).DistinctBy(c => c.Digest).ToList();
             var outside = LoaderReadings.Families(conjuncts).Where(f => LoaderReadings.Audited.Contains(f.Reader) == false).ToList();

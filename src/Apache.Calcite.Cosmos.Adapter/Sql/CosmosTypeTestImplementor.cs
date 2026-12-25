@@ -51,6 +51,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             return name is not null && Bodies.ContainsKey(name);
         }
 
+        /// <summary>
+        /// Determines whether an expression is a call of one, which in process reads the document at the path its accessor
+        /// names, and so reads no column that holds the accessor's value.
+        /// </summary>
+        /// <param name="node">The expression.</param>
+        /// <returns><c>true</c> where it is.</returns>
+        public static bool IsTest(RexNode node) => node is RexCall call && Answers(Metadata.CosmosOperatorKey.Of(call.getOperator()));
+
         readonly string _name;
 
         /// <summary>
@@ -87,7 +95,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             // JSON_VALUE and JSON_QUERY alike: which one the caller wrote says what they expected back,
             // and this wants neither — only the document and the path they name between them.
-            if (accessor.getOperator().getName() is not ("JSON_VALUE" or "JSON_QUERY") || accessor.getOperands().size() < 2)
+            if ((CosmosRexShapes.IsJsonValue(accessor) || CosmosRexShapes.IsJsonQuery(accessor)) == false || accessor.getOperands().size() < 2)
                 throw new java.lang.UnsupportedOperationException(CosmosSchemaFunction.Refusal(_name));
 
             if (Deref(translator, (RexNode)accessor.getOperands().get(1)) is not RexLiteral literal)
@@ -100,7 +108,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // translateList rather than translate: the single-operand form is protected, and this is
             // the accessible way to ask the translator for an operand's expression.
             var translated = translator.translateList(java.util.Collections.singletonList(accessor.getOperands().get(0)));
-            var document = (Expression)translated.get(0);
+            // Read as Calcite's own JSON_VALUE reads it, as text: an element of an ANY or VARIANT ARRAY that is an object or
+            // a number fails the cast, as the accessor over it does.
+            var document = Expressions.convert_((Expression)translated.get(0), (java.lang.Class)typeof(string));
 
             return Expressions.call(
                 (java.lang.Class)typeof(CosmosFunctionBodies),

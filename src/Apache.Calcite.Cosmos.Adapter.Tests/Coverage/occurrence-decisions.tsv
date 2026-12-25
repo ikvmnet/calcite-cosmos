@@ -1,0 +1,1155 @@
+source	input	position	key	arity	depth	decision	reason	count
+a	corpus	aggregate	$SUM0	1	0	computed in Calcite	aggregate: computed in process, a $SUM0 with a grouping	3
+a	corpus	aggregate	$SUM0	1	0	computed in Calcite	not asked	3
+a	corpus	aggregate	COUNT	0	0	computed in Calcite	beside $SUM0, aggregate: computed in process, a $SUM0 with a grouping	1
+a	corpus	aggregate	COUNT	0	0	computed in Calcite	its input is computed in Calcite: ClrCursorFilter	1
+a	corpus	aggregate	COUNT	0	0	computed in Calcite	not asked	5
+a	corpus	aggregate	COUNT	0	0	pushed		7
+a	corpus	aggregate	COUNT	1	0	computed in Calcite	not asked	6
+a	corpus	aggregate	MAX	1	0	computed in Calcite	not asked	2
+a	corpus	aggregate	MIN	1	0	computed in Calcite	not asked	1
+a	corpus	aggregate	SUM	1	0	computed in Calcite	aggregate: computed in process, a SUM of a nullable argument	1
+a	corpus	aggregate	SUM	1	0	computed in Calcite	not asked	2
+a	corpus	filter	<	2	0	computed in Calcite	not asked	1
+a	corpus	filter	<	2	0	sent		3
+a	corpus	filter	<	2	0	written by the translator		2
+a	corpus	filter	<	2	2	sent		2
+a	corpus	filter	<=	2	0	computed in Calcite	not asked	2
+a	corpus	filter	<=	2	0	sent		1
+a	corpus	filter	<>	2	0	sent		3
+a	corpus	filter	=	2	0	computed in Calcite	not asked	2
+a	corpus	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported expression 'FIELD_ACCESS' of type 'RexFieldAccess'.	2
+a	corpus	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	corpus	filter	=	2	0	rechecked		1
+a	corpus	filter	=	2	0	sent		38
+a	corpus	filter	=	2	0	written by the translator		3
+a	corpus	filter	=	2	1	computed in Calcite	not asked	5
+a	corpus	filter	=	2	1	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	2
+a	corpus	filter	=	2	1	sent		25
+a	corpus	filter	=	2	2	computed in Calcite	not asked	5
+a	corpus	filter	=	2	2	sent		4
+a	corpus	filter	>	2	0	computed in Calcite	not asked	9
+a	corpus	filter	>	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed DATE, which the service orders by no rule the plan has checked.	1
+a	corpus	filter	>	2	0	sent		13
+a	corpus	filter	>	2	2	sent		1
+a	corpus	filter	>=	2	0	sent		1
+a	corpus	filter	AND	2	1	computed in Calcite	not asked	4
+a	corpus	filter	AND	2	1	sent		4
+a	corpus	filter	AND	3	1	computed in Calcite	not asked	1
+a	corpus	filter	CAST	1	0	computed in Calcite	the graph: unproven	1
+a	corpus	filter	CAST	1	1	computed in Calcite	not asked	3
+a	corpus	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed DATE, which the service orders by no rule the plan has checked.	1
+a	corpus	filter	CAST	1	1	sent		39
+a	corpus	filter	CAST	1	1	written by the translator		5
+a	corpus	filter	CAST	1	2	computed in Calcite	not asked	5
+a	corpus	filter	CAST	1	2	sent		6
+a	corpus	filter	CAST	1	3	computed in Calcite	not asked	5
+a	corpus	filter	CAST	1	3	sent		6
+a	corpus	filter	FULLTEXTCONTAINS	2	0	written by the translator		3
+a	corpus	filter	FULLTEXTCONTAINS	2	2	computed in Calcite	not asked	1
+a	corpus	filter	FULLTEXTCONTAINSALL	3	0	written by the translator		1
+a	corpus	filter	FULLTEXTCONTAINSALL	5	0	written by the translator		1
+a	corpus	filter	INITCAP	1	1	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	corpus	filter	INITCAP	1	2	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	2
+a	corpus	filter	IS NOT NULL	1	1	computed in Calcite	not asked	1
+a	corpus	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: Field ordinal 5 is a computed projection and has no document path.	1
+a	corpus	filter	IS_ARRAY	1	0	sent		1
+a	corpus	filter	IS_DEFINED	1	0	sent		1
+a	corpus	filter	IS_DEFINED	1	2	computed in Calcite	not asked	1
+a	corpus	filter	IS_DEFINED	1	2	sent		1
+a	corpus	filter	IS_NULL	1	1	sent		2
+a	corpus	filter	IS_NULL	1	3	computed in Calcite	not asked	1
+a	corpus	filter	IS_NUMBER	1	0	sent		1
+a	corpus	filter	IS_OBJECT	1	0	sent		1
+a	corpus	filter	IS_STRING	1	0	sent		1
+a	corpus	filter	JSON_VALUE	2	1	computed in Calcite	not asked	1
+a	corpus	filter	JSON_VALUE	2	1	computed in Calcite	the graph: unproven	1
+a	corpus	filter	JSON_VALUE	2	1	sent		16
+a	corpus	filter	JSON_VALUE	2	1	written by the translator		5
+a	corpus	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed DATE, which the service orders by no rule the plan has checked.	1
+a	corpus	filter	JSON_VALUE	2	2	sent		6
+a	corpus	filter	JSON_VALUE	2	2	written by the translator		4
+a	corpus	filter	JSON_VALUE	2	3	computed in Calcite	not asked	4
+a	corpus	filter	JSON_VALUE	2	3	sent		4
+a	corpus	filter	JSON_VALUE	2	4	computed in Calcite	not asked	1
+a	corpus	filter	LIKE	2	0	sent		1
+a	corpus	filter	LIKE	2	1	sent		1
+a	corpus	filter	NOT	1	0	sent		3
+a	corpus	filter	NOT	1	2	computed in Calcite	not asked	1
+a	corpus	filter	OR	16	0	sent		1
+a	corpus	filter	OR	2	0	computed in Calcite	not asked	1
+a	corpus	filter	OR	2	0	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	corpus	filter	OR	2	0	sent		1
+a	corpus	filter	OR	3	0	computed in Calcite	not asked	1
+a	corpus	filter	OR	3	0	sent		1
+a	corpus	filter	OR	4	0	sent		2
+a	corpus	filter	OR	6	0	computed in Calcite	not asked	1
+a	corpus	filter	REGEXMATCH	2	0	written by the translator		1
+a	corpus	filter	REGEXMATCH	2	2	computed in Calcite	not asked	1
+a	corpus	filter	SEARCH	2	2	computed in Calcite	not asked	2
+a	corpus	filter	VECTORDISTANCE	2	1	written by the translator		2
+a	corpus	join	<	2	0	computed in Calcite	not asked	1
+a	corpus	join	=	2	0	computed in Calcite	lookup join: unrestricted, the key is bound to no path and is no UUID	5
+a	corpus	join	=	2	0	computed in Calcite	lookup join: unrestricted, the key's type is none a parameter binds	2
+a	corpus	join	=	2	0	computed in Calcite	not asked	1
+a	corpus	join	=	2	0	rechecked	lookup join: restricted, the restriction is sent, and the equality compared as the join pairs each row	7
+a	corpus	projection	*#MULTIPLY	2	1	written by the translator		1
+a	corpus	projection	+#PLUS	2	0	written by the translator		1
+a	corpus	projection	/#DIVIDE	2	0	computed in Calcite	not asked	2
+a	corpus	projection	/#DIVIDE	2	1	computed in Calcite	not asked	1
+a	corpus	projection	=	2	1	computed in Calcite	not asked	1
+a	corpus	projection	=	2	2	computed in Calcite	not asked	2
+a	corpus	projection	=	2	3	computed in Calcite	not asked	1
+a	corpus	projection	>	2	1	computed in Calcite	not asked	1
+a	corpus	projection	CASE	3	0	computed in Calcite	not asked	2
+a	corpus	projection	CASE	3	1	computed in Calcite	not asked	2
+a	corpus	projection	CASE	3	2	computed in Calcite	not asked	1
+a	corpus	projection	CAST	1	0	computed in Calcite	no site refused it	5
+a	corpus	projection	CAST	1	0	computed in Calcite	not asked	2
+a	corpus	projection	CAST	1	0	computed in Calcite	the translator's refusal: Field ordinal 5 is a computed projection and has no document path.	1
+a	corpus	projection	JSON_QUERY	5	1	computed in Calcite	not asked	1
+a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: Unsupported function 'JSON_VALUE'.	3
+a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	not asked	2
+a	corpus	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
+a	corpus	projection	JSON_VALUE	2	0	written by the translator		15
+a	corpus	projection	JSON_VALUE	2	2	written by the translator		1
+a	corpus	projection	StringToArray	1	0	computed in Calcite	not asked	1
+a	corpus	projection	UPPER	1	0	computed in Calcite	not asked	1
+a	corpus	rank	FULLTEXTSCORE	2	0	written by the translator		1
+a	corpus	rank	FULLTEXTSCORE	2	1	written by the translator		6
+a	corpus	rank	JSON_VALUE	2	1	written by the translator		1
+a	corpus	rank	JSON_VALUE	2	2	written by the translator		6
+a	corpus	rank	RRF	2	0	written by the translator		3
+a	corpus	traversal	JSON_QUERY	5	1	written by the translator		6
+a	corpus	traversal	StringToArray	1	0	written by the translator		6
+a	corpus	window	COUNT	1	0	computed in Calcite	the adapter has no window node	1
+a	corpus	window	RANK	0	0	computed in Calcite	the adapter has no window node	2
+a	corpus	window	ROW_NUMBER	0	0	computed in Calcite	the adapter has no window node	1
+a	corpus	window	SUM	1	0	computed in Calcite	the adapter has no window node	1
+a	dates	filter	<	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	<=	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	<>	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	=	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	=	2	1	computed in Calcite	the graph: unproven	12
+a	dates	filter	>	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	>=	2	0	computed in Calcite	the graph: unproven	6
+a	dates	filter	CAST	1	1	computed in Calcite	the graph: unproven	36
+a	dates	filter	CAST	1	2	computed in Calcite	the graph: unproven	12
+a	dates	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	36
+a	dates	filter	JSON_VALUE	2	3	computed in Calcite	the graph: unproven	12
+a	dates	filter	OR	2	0	computed in Calcite	the graph: unproven	6
+a	differential	aggregate	$SUM0	1	0	computed in Calcite	not asked	1
+a	differential	aggregate	$SUM0	1	0	pushed		2
+a	differential	aggregate	COUNT	0	0	computed in Calcite	beside COUNT, aggregate: computed in process, a COUNT of a value, where the service counts a JSON null	1
+a	differential	aggregate	COUNT	0	0	computed in Calcite	not asked	8
+a	differential	aggregate	COUNT	0	0	pushed		13
+a	differential	aggregate	COUNT	1	0	computed in Calcite	aggregate: computed in process, a COUNT of a value, where the service counts a JSON null	4
+a	differential	aggregate	COUNT	1	0	computed in Calcite	not asked	3
+a	differential	aggregate	MAX	1	0	pushed		2
+a	differential	aggregate	MIN	1	0	pushed		1
+a	differential	aggregate	SUM	1	0	computed in Calcite	aggregate: computed in process, a SUM with no grouping, which over no document the service sums to 0	1
+a	differential	filter	*#MULTIPLY	2	1	rechecked		3
+a	differential	filter	*#MULTIPLY	2	4	rechecked		1
+a	differential	filter	+#PLUS	2	1	rechecked		3
+a	differential	filter	+#PLUS	2	2	rechecked		2
+a	differential	filter	+#PLUS	2	4	rechecked		2
+a	differential	filter	-#MINUS	2	4	rechecked		1
+a	differential	filter	/#DIVIDE	2	1	rechecked		1
+a	differential	filter	<	2	0	rechecked		3
+a	differential	filter	<	2	0	sent		2
+a	differential	filter	<	2	3	rechecked		1
+a	differential	filter	<=	2	0	rechecked		3
+a	differential	filter	<=	2	1	rechecked		1
+a	differential	filter	<=	2	2	rechecked		1
+a	differential	filter	<>	2	0	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	<>	2	0	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	2
+a	differential	filter	<>	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+a	differential	filter	<>	2	0	rechecked		5
+a	differential	filter	<>	2	0	sent		16
+a	differential	filter	<>	2	1	sent		4
+a	differential	filter	<>	2	2	rechecked		9
+a	differential	filter	<>	2	2	sent		2
+a	differential	filter	<>	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+a	differential	filter	<>	2	3	rechecked		3
+a	differential	filter	=	2	0	computed in Calcite	the graph: unproven	3
+a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	8
+a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	1
+a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	differential	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
+a	differential	filter	=	2	0	rechecked		54
+a	differential	filter	=	2	0	sent		122
+a	differential	filter	=	2	0	written by the translator		1
+a	differential	filter	=	2	1	computed in Calcite	the graph: unproven	1
+a	differential	filter	=	2	1	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	=	2	1	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	2
+a	differential	filter	=	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+a	differential	filter	=	2	1	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	2
+a	differential	filter	=	2	1	rechecked		15
+a	differential	filter	=	2	1	sent		102
+a	differential	filter	=	2	2	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	2
+a	differential	filter	=	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+a	differential	filter	=	2	2	rechecked		11
+a	differential	filter	=	2	2	sent		11
+a	differential	filter	=	2	2	written by the translator		1
+a	differential	filter	=	2	3	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	1
+a	differential	filter	=	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+a	differential	filter	=	2	3	rechecked		20
+a	differential	filter	=	2	4	rechecked		2
+a	differential	filter	>	2	0	computed in Calcite	not asked	1
+a	differential	filter	>	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	3
+a	differential	filter	>	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	>	2	0	rechecked		10
+a	differential	filter	>	2	0	sent		18
+a	differential	filter	>	2	1	rechecked		11
+a	differential	filter	>	2	2	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	2
+a	differential	filter	>	2	2	rechecked		2
+a	differential	filter	>	2	2	sent		1
+a	differential	filter	>	2	3	rechecked		5
+a	differential	filter	>=	2	0	rechecked		10
+a	differential	filter	>=	2	2	rechecked		1
+a	differential	filter	AND	2	1	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	1
+a	differential	filter	AND	2	1	rechecked		8
+a	differential	filter	AND	2	1	sent		2
+a	differential	filter	AND	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	AND	2	2	rechecked		9
+a	differential	filter	AND	3	1	rechecked		3
+a	differential	filter	ARRAY#ARRAY_VALUE_CONSTRUCTOR	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	ARRAY#ARRAY_VALUE_CONSTRUCTOR	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	ARRAY_CONTAINS	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	CARDINALITY	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	CASE	3	0	rechecked		1
+a	differential	filter	CASE	3	1	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	1
+a	differential	filter	CASE	3	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+a	differential	filter	CASE	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+a	differential	filter	CASE	3	1	rechecked		1
+a	differential	filter	CASE	3	1	sent		2
+a	differential	filter	CASE	3	1	written by the translator		1
+a	differential	filter	CASE	3	2	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	3
+a	differential	filter	CASE	3	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+a	differential	filter	CAST	1	1	computed in Calcite	the graph: unproven	1
+a	differential	filter	CAST	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	11
+a	differential	filter	CAST	1	1	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	1
+a	differential	filter	CAST	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	CAST	1	1	computed in Calcite	the translator's refusal: LIKE over JSON_VALUE read as text matches a rendering, and the service's string functions are undefined over a value that is not a string.	1
+a	differential	filter	CAST	1	1	rechecked		24
+a	differential	filter	CAST	1	1	sent		57
+a	differential	filter	CAST	1	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	7
+a	differential	filter	CAST	1	2	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	1
+a	differential	filter	CAST	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+a	differential	filter	CAST	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+a	differential	filter	CAST	1	2	computed in Calcite	the translator's refusal: LIKE over JSON_VALUE read as text matches a rendering, and the service's string functions are undefined over a value that is not a string.	1
+a	differential	filter	CAST	1	2	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	differential	filter	CAST	1	2	rechecked		12
+a	differential	filter	CAST	1	2	sent		22
+a	differential	filter	CAST	1	3	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	CAST	1	3	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	2
+a	differential	filter	CAST	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+a	differential	filter	CAST	1	3	rechecked		16
+a	differential	filter	CAST	1	3	sent		7
+a	differential	filter	CAST	1	3	written by the translator		1
+a	differential	filter	CAST	1	4	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	CAST	1	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+a	differential	filter	CAST	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+a	differential	filter	CAST	1	4	rechecked		6
+a	differential	filter	CAST	1	5	rechecked		6
+a	differential	filter	CHAR_LENGTH	1	1	rechecked		4
+a	differential	filter	CHAR_LENGTH	1	1	sent		1
+a	differential	filter	CONCAT_WS#CONCAT_WS	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	CONCAT_WS#CONCAT_WS	3	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	INITCAP	1	1	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	differential	filter	INITCAP	1	1	rechecked		2
+a	differential	filter	INITCAP	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+a	differential	filter	INITCAP	1	2	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	differential	filter	INITCAP	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+a	differential	filter	INITCAP	1	3	rechecked		4
+a	differential	filter	INITCAP	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	INITCAP	1	4	rechecked		12
+a	differential	filter	INITCAP	1	5	rechecked		1
+a	differential	filter	IS NOT NULL	1	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
+a	differential	filter	IS NOT NULL	1	0	sent		24
+a	differential	filter	IS NOT NULL	1	1	rechecked		4
+a	differential	filter	IS NOT NULL	1	1	sent		1
+a	differential	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	1
+a	differential	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+a	differential	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+a	differential	filter	IS NOT NULL	1	3	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	IS NOT NULL	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+a	differential	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+a	differential	filter	IS NULL	1	0	sent		9
+a	differential	filter	IS NULL	1	1	sent		3
+a	differential	filter	JSON_QUERY	5	1	sent		2
+a	differential	filter	JSON_VALUE	2	1	computed in Calcite	the graph: unproven	3
+a	differential	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	2
+a	differential	filter	JSON_VALUE	2	1	rechecked		51
+a	differential	filter	JSON_VALUE	2	1	sent		102
+a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	2
+a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	3
+a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	6
+a	differential	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	2
+a	differential	filter	JSON_VALUE	2	2	rechecked		67
+a	differential	filter	JSON_VALUE	2	2	sent		41
+a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	7
+a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	2
+a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	19
+a	differential	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: LIKE over JSON_VALUE read as text matches a rendering, and the service's string functions are undefined over a value that is not a string.	1
+a	differential	filter	JSON_VALUE	2	3	rechecked		14
+a	differential	filter	JSON_VALUE	2	3	sent		3
+a	differential	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+a	differential	filter	JSON_VALUE	2	4	rechecked		14
+a	differential	filter	JSON_VALUE	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	JSON_VALUE	2	5	rechecked		13
+a	differential	filter	JSON_VALUE	2	6	rechecked		6
+a	differential	filter	LIKE	2	0	computed in Calcite	the translator's refusal: LIKE over JSON_VALUE read as text matches a rendering, and the service's string functions are undefined over a value that is not a string.	1
+a	differential	filter	LIKE	2	0	rechecked		13
+a	differential	filter	LIKE	2	0	sent		5
+a	differential	filter	LIKE	2	1	rechecked		1
+a	differential	filter	LIKE	2	1	sent		1
+a	differential	filter	LOWER	1	1	rechecked		5
+a	differential	filter	LOWER	1	1	sent		1
+a	differential	filter	MOD	2	1	rechecked		1
+a	differential	filter	NOT	1	0	computed in Calcite	the graph: unproven	1
+a	differential	filter	NOT	1	0	computed in Calcite	the translator's refusal: A comparison over an expression that answers a value where a path it reads is absent has no guard to restore SQL's unknown in this position: the guard would test the path, and the expression does not 	2
+a	differential	filter	NOT	1	0	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+a	differential	filter	NOT	1	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+a	differential	filter	NOT	1	0	rechecked		13
+a	differential	filter	NOT	1	0	sent		17
+a	differential	filter	NOT	1	1	rechecked		10
+a	differential	filter	NOT	1	1	sent		1
+a	differential	filter	NOT	1	2	rechecked		3
+a	differential	filter	OR	2	0	computed in Calcite	the translator's refusal: Unsupported function 'INITCAP'.	1
+a	differential	filter	OR	2	0	rechecked		20
+a	differential	filter	OR	2	0	sent		18
+a	differential	filter	OR	2	1	computed in Calcite	the translator's refusal: A comparison read as a value is unknown where an operand is null, and the service's comparisons answer false there -- the guard that makes them right in a WHERE is what makes them wrong as a value.	1
+a	differential	filter	OR	2	1	rechecked		2
+a	differential	filter	OR	2	1	sent		1
+a	differential	filter	OR	2	2	rechecked		4
+a	differential	filter	OR	2	3	rechecked		1
+a	differential	filter	OR	3	0	sent		4
+a	differential	filter	OR	4	0	sent		10
+a	differential	filter	OR	5	0	sent		1
+a	differential	filter	POSITION	2	1	sent		1
+a	differential	filter	SAFE_CAST	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+a	differential	filter	SAFE_CAST	1	1	sent		1
+a	differential	filter	SEARCH	2	0	sent		2
+a	differential	filter	SUBSTRING	3	1	rechecked		1
+a	differential	filter	SUBSTRING	3	1	sent		1
+a	differential	filter	TRIM	3	1	rechecked		2
+a	differential	filter	TRIM	3	1	sent		1
+a	differential	filter	UPPER	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+a	differential	filter	UPPER	1	1	rechecked		10
+a	differential	filter	UPPER	1	1	sent		2
+a	differential	filter	UPPER	1	2	rechecked		2
+a	differential	filter	||	2	1	rechecked		1
+a	differential	filter	||	2	4	rechecked		2
+a	differential	join	=	2	0	computed in Calcite	lookup join: unrestricted, the graph proves no restriction	3
+a	differential	join	=	2	0	computed in Calcite	lookup join: unrestricted, the key is bound to no path and is no UUID	2
+a	differential	join	=	2	0	rechecked	lookup join: restricted, the restriction is sent, and the equality compared as the join pairs each row	6
+a	differential	projection	*#MULTIPLY	2	0	computed in Calcite	not asked	4
+a	differential	projection	+#PLUS	2	0	computed in Calcite	not asked	1
+a	differential	projection	-#MINUS	2	0	written by the translator		1
+a	differential	projection	-#MINUS	2	1	written by the translator		1
+a	differential	projection	/#DIVIDE	2	0	computed in Calcite	not asked	3
+a	differential	projection	/#DIVIDE	2	0	written by the translator		2
+a	differential	projection	<>	2	0	computed in Calcite	not asked	2
+a	differential	projection	<>	2	0	written by the translator		1
+a	differential	projection	<>	2	1	written by the translator		1
+a	differential	projection	=	2	0	computed in Calcite	not asked	3
+a	differential	projection	=	2	0	written by the translator		1
+a	differential	projection	=	2	1	computed in Calcite	not asked	3
+a	differential	projection	=	2	1	written by the translator		1
+a	differential	projection	=	2	2	computed in Calcite	not asked	1
+a	differential	projection	CASE	3	0	computed in Calcite	not asked	4
+a	differential	projection	CASE	3	0	written by the translator		4
+a	differential	projection	CASE	3	1	computed in Calcite	not asked	1
+a	differential	projection	CAST	1	0	computed in Calcite	its input is computed in Calcite: ClrCursorValues	2
+a	differential	projection	CAST	1	0	computed in Calcite	no site refused it	1
+a	differential	projection	CAST	1	0	computed in Calcite	not asked	8
+a	differential	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+a	differential	projection	CAST	1	0	written by the translator		30
+a	differential	projection	CAST	1	1	computed in Calcite	no site refused it	1
+a	differential	projection	CAST	1	1	computed in Calcite	not asked	3
+a	differential	projection	CAST	1	1	written by the translator		1
+a	differential	projection	CAST	1	2	written by the translator		2
+a	differential	projection	CHAR_LENGTH	1	0	computed in Calcite	not asked	5
+a	differential	projection	CHAR_LENGTH	1	0	written by the translator		1
+a	differential	projection	IS NOT NULL	1	0	written by the translator		1
+a	differential	projection	IS NOT NULL	1	1	written by the translator		1
+a	differential	projection	IS NULL	1	1	written by the translator		1
+a	differential	projection	JSON_QUERY	5	0	written by the translator		4
+a	differential	projection	JSON_QUERY	5	1	written by the translator		1
+a	differential	projection	JSON_VALUE	2	0	computed in Calcite	beside =, the graph: unproven	2
+a	differential	projection	JSON_VALUE	2	0	computed in Calcite	no site refused it	2
+a	differential	projection	JSON_VALUE	2	0	computed in Calcite	not asked	1
+a	differential	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	4
+a	differential	projection	JSON_VALUE	2	0	written by the translator		125
+a	differential	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+a	differential	projection	JSON_VALUE	2	1	written by the translator		45
+a	differential	projection	JSON_VALUE	2	2	written by the translator		4
+a	differential	projection	LEFT	2	0	computed in Calcite	not asked	3
+a	differential	projection	LEFT	2	0	written by the translator		1
+a	differential	projection	LOWER	1	0	computed in Calcite	not asked	2
+a	differential	projection	LOWER	1	0	written by the translator		1
+a	differential	projection	POSITION	2	0	written by the translator		2
+a	differential	projection	POWER#POWER	2	0	written by the translator		1
+a	differential	projection	REPEAT	2	0	computed in Calcite	not asked	2
+a	differential	projection	REPLACE	3	0	computed in Calcite	not asked	1
+a	differential	projection	REVERSE#REVERSE	1	0	computed in Calcite	not asked	1
+a	differential	projection	REVERSE#REVERSE	1	0	written by the translator		1
+a	differential	projection	RIGHT	2	0	computed in Calcite	not asked	3
+a	differential	projection	RIGHT	2	0	written by the translator		1
+a	differential	projection	SAFE_CAST	1	0	written by the translator		1
+a	differential	projection	SUBSTRING	3	0	computed in Calcite	not asked	5
+a	differential	projection	SUBSTRING	3	0	written by the translator		6
+a	differential	projection	SUBSTRING	3	1	computed in Calcite	not asked	1
+a	differential	projection	TRIM	3	0	computed in Calcite	not asked	5
+a	differential	projection	TRIM	3	0	written by the translator		2
+a	differential	projection	UPPER	1	0	computed in Calcite	not asked	5
+a	differential	projection	UPPER	1	0	written by the translator		1
+a	differential	projection	||	2	0	computed in Calcite	not asked	1
+a	differential	projection	||	2	0	written by the translator		1
+a	differential	traversal	JSON_QUERY	5	0	written by the translator		2
+a	parameters	filter	<	2	0	rechecked		1
+a	parameters	filter	<	2	0	sent		2
+a	parameters	filter	<	2	1	rechecked		2
+a	parameters	filter	<=	2	0	sent		6
+a	parameters	filter	<=	2	1	rechecked		1
+a	parameters	filter	<>	2	0	sent		5
+a	parameters	filter	=	2	0	sent		5
+a	parameters	filter	=	2	1	sent		5
+a	parameters	filter	=	2	2	rechecked		1
+a	parameters	filter	=	2	2	sent		3
+a	parameters	filter	>	2	0	rechecked		1
+a	parameters	filter	>	2	0	sent		2
+a	parameters	filter	>	2	1	sent		3
+a	parameters	filter	>	2	2	sent		3
+a	parameters	filter	>=	2	0	sent		4
+a	parameters	filter	>=	2	1	sent		1
+a	parameters	filter	AND	2	1	rechecked		1
+a	parameters	filter	AND	2	1	sent		3
+a	parameters	filter	IS NULL	1	2	rechecked		2
+a	parameters	filter	IS TRUE	1	1	rechecked		1
+a	parameters	filter	JSON_VALUE	2	1	rechecked		2
+a	parameters	filter	JSON_VALUE	2	1	sent		24
+a	parameters	filter	JSON_VALUE	2	2	rechecked		3
+a	parameters	filter	JSON_VALUE	2	2	sent		9
+a	parameters	filter	JSON_VALUE	2	3	rechecked		2
+a	parameters	filter	JSON_VALUE	2	3	sent		3
+a	parameters	filter	NOT	1	0	rechecked		3
+a	parameters	filter	NOT	1	0	sent		2
+a	parameters	filter	OR	2	0	rechecked		1
+a	parameters	filter	OR	2	0	sent		5
+a	probe	filter	<>	2	0	rechecked		1
+a	probe	filter	=	2	0	sent		3
+a	probe	filter	>=	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+a	probe	filter	CAST	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+a	probe	filter	CAST	1	1	sent		2
+a	probe	filter	IS_DEFINED	1	0	sent		1
+a	probe	filter	JSON_VALUE	2	1	rechecked		1
+a	probe	filter	JSON_VALUE	2	1	sent		2
+a	probe	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	*#MULTIPLY	2	1	computed in Calcite	the graph: unproven	1
+c	partitions	filter	*#MULTIPLY	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	*#MULTIPLY	2	1	rechecked		2
+c	partitions	filter	*#MULTIPLY	2	2	computed in Calcite	the graph: unproven	1
+c	partitions	filter	*#MULTIPLY	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	6
+c	partitions	filter	*#MULTIPLY	2	2	rechecked		3
+c	partitions	filter	*#MULTIPLY	2	3	computed in Calcite	the graph: unproven	2
+c	partitions	filter	*#MULTIPLY	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+c	partitions	filter	*#MULTIPLY	2	3	rechecked		3
+c	partitions	filter	*#MULTIPLY	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	11
+c	partitions	filter	*#MULTIPLY	2	4	rechecked		2
+c	partitions	filter	*#MULTIPLY	2	5	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	*#MULTIPLY	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	*#MULTIPLY	2	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	+#PLUS	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+c	partitions	filter	+#PLUS	2	1	rechecked		4
+c	partitions	filter	+#PLUS	2	2	computed in Calcite	the graph: unproven	3
+c	partitions	filter	+#PLUS	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	+#PLUS	2	2	rechecked		15
+c	partitions	filter	+#PLUS	2	3	computed in Calcite	the graph: unproven	3
+c	partitions	filter	+#PLUS	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	+#PLUS	2	3	rechecked		16
+c	partitions	filter	+#PLUS	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	18
+c	partitions	filter	+#PLUS	2	4	rechecked		8
+c	partitions	filter	+#PLUS	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	19
+c	partitions	filter	+#PLUS	2	5	rechecked		3
+c	partitions	filter	+#PLUS	2	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+c	partitions	filter	-#MINUS	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	-#MINUS	2	1	rechecked		4
+c	partitions	filter	-#MINUS	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	-#MINUS	2	2	rechecked		4
+c	partitions	filter	-#MINUS	2	3	computed in Calcite	the graph: unproven	1
+c	partitions	filter	-#MINUS	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+c	partitions	filter	-#MINUS	2	3	rechecked		7
+c	partitions	filter	-#MINUS	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	13
+c	partitions	filter	-#MINUS	2	4	rechecked		3
+c	partitions	filter	-#MINUS	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	/#DIVIDE	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	/#DIVIDE	2	1	rechecked		6
+c	partitions	filter	/#DIVIDE	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	/#DIVIDE	2	2	rechecked		10
+c	partitions	filter	/#DIVIDE	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	13
+c	partitions	filter	/#DIVIDE	2	3	rechecked		3
+c	partitions	filter	/#DIVIDE	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	14
+c	partitions	filter	/#DIVIDE	2	4	rechecked		4
+c	partitions	filter	/#DIVIDE	2	5	computed in Calcite	the graph: unproven	4
+c	partitions	filter	<	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+c	partitions	filter	<	2	0	rechecked		11
+c	partitions	filter	<	2	0	sent		4
+c	partitions	filter	<	2	1	computed in Calcite	the graph: unproven	2
+c	partitions	filter	<	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+c	partitions	filter	<	2	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	<	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	9
+c	partitions	filter	<	2	1	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	<	2	1	rechecked		15
+c	partitions	filter	<	2	1	sent		7
+c	partitions	filter	<	2	2	computed in Calcite	the graph: unproven	9
+c	partitions	filter	<	2	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	<	2	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	<	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	29
+c	partitions	filter	<	2	2	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	<	2	2	rechecked		19
+c	partitions	filter	<	2	2	sent		3
+c	partitions	filter	<	2	3	computed in Calcite	the graph: unproven	7
+c	partitions	filter	<	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	4
+c	partitions	filter	<	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	39
+c	partitions	filter	<	2	3	rechecked		6
+c	partitions	filter	<	2	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	<	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	15
+c	partitions	filter	<	2	4	rechecked		1
+c	partitions	filter	<>	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	<>	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+c	partitions	filter	<>	2	0	rechecked		15
+c	partitions	filter	<>	2	0	sent		23
+c	partitions	filter	<>	2	1	computed in Calcite	the graph: unproven	4
+c	partitions	filter	<>	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	<>	2	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	<>	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	9
+c	partitions	filter	<>	2	1	rechecked		15
+c	partitions	filter	<>	2	1	sent		11
+c	partitions	filter	<>	2	2	computed in Calcite	the graph: unproven	12
+c	partitions	filter	<>	2	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	4
+c	partitions	filter	<>	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	31
+c	partitions	filter	<>	2	2	rechecked		30
+c	partitions	filter	<>	2	2	sent		16
+c	partitions	filter	<>	2	3	computed in Calcite	the graph: unproven	12
+c	partitions	filter	<>	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	14
+c	partitions	filter	<>	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	22
+c	partitions	filter	<>	2	3	rechecked		8
+c	partitions	filter	<>	2	3	sent		6
+c	partitions	filter	<>	2	4	computed in Calcite	the graph: unproven	8
+c	partitions	filter	<>	2	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	<>	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+c	partitions	filter	<>	2	4	rechecked		2
+c	partitions	filter	=	2	0	computed in Calcite	the graph: unproven	1
+c	partitions	filter	=	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	=	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	=	2	0	rechecked		12
+c	partitions	filter	=	2	0	sent		11
+c	partitions	filter	=	2	1	computed in Calcite	the graph: unproven	14
+c	partitions	filter	=	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+c	partitions	filter	=	2	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	=	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	15
+c	partitions	filter	=	2	1	rechecked		33
+c	partitions	filter	=	2	1	sent		32
+c	partitions	filter	=	2	2	computed in Calcite	the graph: unproven	20
+c	partitions	filter	=	2	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	6
+c	partitions	filter	=	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	39
+c	partitions	filter	=	2	2	rechecked		41
+c	partitions	filter	=	2	2	sent		15
+c	partitions	filter	=	2	3	computed in Calcite	the graph: unproven	26
+c	partitions	filter	=	2	3	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	2
+c	partitions	filter	=	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	7
+c	partitions	filter	=	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	34
+c	partitions	filter	=	2	3	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	3
+c	partitions	filter	=	2	3	rechecked		16
+c	partitions	filter	=	2	3	sent		6
+c	partitions	filter	=	2	4	computed in Calcite	the graph: unproven	14
+c	partitions	filter	=	2	4	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	2
+c	partitions	filter	=	2	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	11
+c	partitions	filter	=	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+c	partitions	filter	=	2	4	rechecked		4
+c	partitions	filter	=	2	4	sent		2
+c	partitions	filter	=	2	5	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	6
+c	partitions	filter	>	2	0	computed in Calcite	the graph: unproven	1
+c	partitions	filter	>	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	>	2	0	rechecked		7
+c	partitions	filter	>	2	0	sent		1
+c	partitions	filter	>	2	1	computed in Calcite	the graph: unproven	8
+c	partitions	filter	>	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+c	partitions	filter	>	2	1	rechecked		17
+c	partitions	filter	>	2	1	sent		2
+c	partitions	filter	>	2	2	computed in Calcite	not asked	2
+c	partitions	filter	>	2	2	computed in Calcite	the graph: unproven	5
+c	partitions	filter	>	2	2	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	>	2	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	>	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+c	partitions	filter	>	2	2	rechecked		14
+c	partitions	filter	>	2	2	sent		6
+c	partitions	filter	>	2	3	computed in Calcite	not asked	4
+c	partitions	filter	>	2	3	computed in Calcite	the graph: unproven	1
+c	partitions	filter	>	2	3	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	>	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	3
+c	partitions	filter	>	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	18
+c	partitions	filter	>	2	3	rechecked		3
+c	partitions	filter	>	2	3	sent		1
+c	partitions	filter	AND	2	1	computed in Calcite	the graph: unproven	11
+c	partitions	filter	AND	2	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	AND	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	36
+c	partitions	filter	AND	2	1	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	AND	2	1	rechecked		19
+c	partitions	filter	AND	2	1	sent		5
+c	partitions	filter	AND	2	2	computed in Calcite	the graph: unproven	10
+c	partitions	filter	AND	2	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	3
+c	partitions	filter	AND	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	16
+c	partitions	filter	AND	2	2	rechecked		9
+c	partitions	filter	AND	2	2	sent		2
+c	partitions	filter	AND	2	3	computed in Calcite	the graph: unproven	4
+c	partitions	filter	AND	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	3
+c	partitions	filter	AND	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	AND	3	1	computed in Calcite	the graph: unproven	3
+c	partitions	filter	AND	3	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	AND	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	AND	3	1	rechecked		4
+c	partitions	filter	AND	3	1	sent		4
+c	partitions	filter	AND	3	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	AND	4	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	CASE	3	0	computed in Calcite	not asked	1
+c	partitions	filter	CASE	3	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	CASE	3	0	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	4
+c	partitions	filter	CASE	3	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	14
+c	partitions	filter	CASE	3	0	rechecked		19
+c	partitions	filter	CASE	3	1	computed in Calcite	not asked	2
+c	partitions	filter	CASE	3	1	computed in Calcite	the graph: unproven	2
+c	partitions	filter	CASE	3	1	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	CASE	3	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	CASE	3	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	10
+c	partitions	filter	CASE	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	46
+c	partitions	filter	CASE	3	1	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	CASE	3	1	rechecked		4
+c	partitions	filter	CASE	3	2	computed in Calcite	the graph: unproven	2
+c	partitions	filter	CASE	3	2	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	CASE	3	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	7
+c	partitions	filter	CASE	3	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	39
+c	partitions	filter	CASE	3	2	rechecked		7
+c	partitions	filter	CASE	3	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	37
+c	partitions	filter	CASE	3	3	rechecked		4
+c	partitions	filter	CASE	3	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	21
+c	partitions	filter	CASE	3	4	rechecked		5
+c	partitions	filter	CASE	3	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	CASE	3	5	rechecked		1
+c	partitions	filter	CAST	1	1	computed in Calcite	not asked	1
+c	partitions	filter	CAST	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	6
+c	partitions	filter	CAST	1	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	CAST	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	CAST	1	1	rechecked		25
+c	partitions	filter	CAST	1	1	sent		16
+c	partitions	filter	CAST	1	2	computed in Calcite	not asked	2
+c	partitions	filter	CAST	1	2	computed in Calcite	the graph: unproven	14
+c	partitions	filter	CAST	1	2	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	CAST	1	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	12
+c	partitions	filter	CAST	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	12
+c	partitions	filter	CAST	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	45
+c	partitions	filter	CAST	1	2	rechecked		34
+c	partitions	filter	CAST	1	2	sent		27
+c	partitions	filter	CAST	1	3	computed in Calcite	the graph: unproven	19
+c	partitions	filter	CAST	1	3	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	2
+c	partitions	filter	CAST	1	3	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	8
+c	partitions	filter	CAST	1	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	17
+c	partitions	filter	CAST	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	91
+c	partitions	filter	CAST	1	3	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	CAST	1	3	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	CAST	1	3	rechecked		69
+c	partitions	filter	CAST	1	3	sent		11
+c	partitions	filter	CAST	1	4	computed in Calcite	not asked	2
+c	partitions	filter	CAST	1	4	computed in Calcite	the graph: unproven	26
+c	partitions	filter	CAST	1	4	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	3
+c	partitions	filter	CAST	1	4	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	CAST	1	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	18
+c	partitions	filter	CAST	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	105
+c	partitions	filter	CAST	1	4	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	3
+c	partitions	filter	CAST	1	4	rechecked		41
+c	partitions	filter	CAST	1	4	sent		5
+c	partitions	filter	CAST	1	5	computed in Calcite	not asked	4
+c	partitions	filter	CAST	1	5	computed in Calcite	the graph: unproven	10
+c	partitions	filter	CAST	1	5	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	2
+c	partitions	filter	CAST	1	5	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	14
+c	partitions	filter	CAST	1	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	111
+c	partitions	filter	CAST	1	5	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	CAST	1	5	rechecked		19
+c	partitions	filter	CAST	1	5	sent		4
+c	partitions	filter	CAST	1	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	57
+c	partitions	filter	CAST	1	6	rechecked		5
+c	partitions	filter	CAST	1	7	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	11
+c	partitions	filter	CAST	1	8	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	IS FALSE	1	0	rechecked		2
+c	partitions	filter	IS FALSE	1	1	computed in Calcite	the graph: unproven	2
+c	partitions	filter	IS FALSE	1	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	IS FALSE	1	1	rechecked		2
+c	partitions	filter	IS FALSE	1	1	sent		1
+c	partitions	filter	IS FALSE	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	3
+c	partitions	filter	IS FALSE	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	IS FALSE	1	2	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	IS FALSE	1	2	sent		1
+c	partitions	filter	IS FALSE	1	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	IS NOT FALSE	1	0	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	IS NOT FALSE	1	0	sent		2
+c	partitions	filter	IS NOT FALSE	1	1	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	IS NOT FALSE	1	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	IS NOT FALSE	1	1	sent		3
+c	partitions	filter	IS NOT NULL	1	0	computed in Calcite	the graph: unproven	1
+c	partitions	filter	IS NOT NULL	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	IS NOT NULL	1	0	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	IS NOT NULL	1	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+c	partitions	filter	IS NOT NULL	1	0	rechecked		5
+c	partitions	filter	IS NOT NULL	1	0	sent		3
+c	partitions	filter	IS NOT NULL	1	1	computed in Calcite	not asked	1
+c	partitions	filter	IS NOT NULL	1	1	computed in Calcite	the graph: unproven	9
+c	partitions	filter	IS NOT NULL	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	IS NOT NULL	1	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	6
+c	partitions	filter	IS NOT NULL	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	13
+c	partitions	filter	IS NOT NULL	1	1	rechecked		3
+c	partitions	filter	IS NOT NULL	1	1	sent		2
+c	partitions	filter	IS NOT NULL	1	2	computed in Calcite	not asked	2
+c	partitions	filter	IS NOT NULL	1	2	computed in Calcite	the graph: unproven	4
+c	partitions	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	9
+c	partitions	filter	IS NOT NULL	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	32
+c	partitions	filter	IS NOT NULL	1	2	rechecked		3
+c	partitions	filter	IS NOT NULL	1	2	sent		1
+c	partitions	filter	IS NOT NULL	1	3	computed in Calcite	the graph: unproven	1
+c	partitions	filter	IS NOT NULL	1	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	5
+c	partitions	filter	IS NOT NULL	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	40
+c	partitions	filter	IS NOT NULL	1	3	rechecked		6
+c	partitions	filter	IS NOT NULL	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	41
+c	partitions	filter	IS NOT NULL	1	4	rechecked		5
+c	partitions	filter	IS NOT NULL	1	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	23
+c	partitions	filter	IS NOT NULL	1	5	rechecked		5
+c	partitions	filter	IS NOT NULL	1	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	IS NOT NULL	1	6	rechecked		1
+c	partitions	filter	IS NOT TRUE	1	0	computed in Calcite	the graph: unproven	1
+c	partitions	filter	IS NOT TRUE	1	0	sent		1
+c	partitions	filter	IS NOT TRUE	1	1	computed in Calcite	the graph: unproven	2
+c	partitions	filter	IS NOT TRUE	1	1	sent		3
+c	partitions	filter	IS NOT TRUE	1	2	sent		1
+c	partitions	filter	IS NULL	1	0	computed in Calcite	not asked	1
+c	partitions	filter	IS NULL	1	0	computed in Calcite	the graph: unproven	71
+c	partitions	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	16
+c	partitions	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	84
+c	partitions	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	IS NULL	1	0	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	IS NULL	1	0	sent		32
+c	partitions	filter	IS NULL	1	1	computed in Calcite	the graph: unproven	16
+c	partitions	filter	IS NULL	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	IS NULL	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	IS NULL	1	1	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	IS NULL	1	1	rechecked		7
+c	partitions	filter	IS NULL	1	1	sent		12
+c	partitions	filter	IS NULL	1	2	computed in Calcite	the graph: unproven	16
+c	partitions	filter	IS NULL	1	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	IS NULL	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	IS NULL	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	29
+c	partitions	filter	IS NULL	1	2	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	IS NULL	1	2	rechecked		7
+c	partitions	filter	IS NULL	1	2	sent		7
+c	partitions	filter	IS NULL	1	3	computed in Calcite	the graph: unproven	5
+c	partitions	filter	IS NULL	1	3	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	IS NULL	1	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	3
+c	partitions	filter	IS NULL	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	25
+c	partitions	filter	IS NULL	1	3	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	IS NULL	1	3	rechecked		6
+c	partitions	filter	IS NULL	1	3	sent		1
+c	partitions	filter	IS NULL	1	4	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	IS NULL	1	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	5
+c	partitions	filter	IS NULL	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	6
+c	partitions	filter	IS NULL	1	4	rechecked		1
+c	partitions	filter	IS TRUE	1	0	rechecked		4
+c	partitions	filter	IS TRUE	1	0	sent		1
+c	partitions	filter	IS TRUE	1	1	computed in Calcite	the graph: unproven	6
+c	partitions	filter	IS TRUE	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	IS TRUE	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	IS TRUE	1	2	sent		2
+c	partitions	filter	IS TRUE	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	JSON_VALUE	2	1	computed in Calcite	the graph: unproven	1
+c	partitions	filter	JSON_VALUE	2	1	rechecked		8
+c	partitions	filter	JSON_VALUE	2	1	sent		26
+c	partitions	filter	JSON_VALUE	2	2	computed in Calcite	the graph: unproven	9
+c	partitions	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	JSON_VALUE	2	2	rechecked		52
+c	partitions	filter	JSON_VALUE	2	2	sent		39
+c	partitions	filter	JSON_VALUE	2	3	computed in Calcite	the graph: unproven	48
+c	partitions	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	5
+c	partitions	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	4
+c	partitions	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	46
+c	partitions	filter	JSON_VALUE	2	3	rechecked		70
+c	partitions	filter	JSON_VALUE	2	3	sent		42
+c	partitions	filter	JSON_VALUE	2	4	computed in Calcite	the graph: unproven	55
+c	partitions	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	5
+c	partitions	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	19
+c	partitions	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	109
+c	partitions	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	JSON_VALUE	2	4	rechecked		69
+c	partitions	filter	JSON_VALUE	2	4	sent		15
+c	partitions	filter	JSON_VALUE	2	5	computed in Calcite	not asked	2
+c	partitions	filter	JSON_VALUE	2	5	computed in Calcite	the graph: unproven	26
+c	partitions	filter	JSON_VALUE	2	5	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	JSON_VALUE	2	5	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	12
+c	partitions	filter	JSON_VALUE	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	122
+c	partitions	filter	JSON_VALUE	2	5	rechecked		48
+c	partitions	filter	JSON_VALUE	2	5	sent		1
+c	partitions	filter	JSON_VALUE	2	6	computed in Calcite	not asked	4
+c	partitions	filter	JSON_VALUE	2	6	computed in Calcite	the graph: unproven	6
+c	partitions	filter	JSON_VALUE	2	6	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	10
+c	partitions	filter	JSON_VALUE	2	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	111
+c	partitions	filter	JSON_VALUE	2	6	rechecked		29
+c	partitions	filter	JSON_VALUE	2	7	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	55
+c	partitions	filter	JSON_VALUE	2	7	rechecked		6
+c	partitions	filter	JSON_VALUE	2	8	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	9
+c	partitions	filter	JSON_VALUE	2	9	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	LIKE	2	0	computed in Calcite	the graph: unproven	2
+c	partitions	filter	LIKE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	LIKE	2	0	rechecked		2
+c	partitions	filter	LIKE	2	0	sent		3
+c	partitions	filter	LIKE	2	1	computed in Calcite	the graph: unproven	8
+c	partitions	filter	LIKE	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+c	partitions	filter	LIKE	2	1	rechecked		8
+c	partitions	filter	LIKE	2	1	sent		5
+c	partitions	filter	LIKE	2	2	computed in Calcite	the graph: unproven	8
+c	partitions	filter	LIKE	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+c	partitions	filter	LIKE	2	2	rechecked		13
+c	partitions	filter	LIKE	2	2	sent		4
+c	partitions	filter	LIKE	2	3	computed in Calcite	the graph: unproven	15
+c	partitions	filter	LIKE	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	18
+c	partitions	filter	LIKE	2	3	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	LIKE	2	3	rechecked		9
+c	partitions	filter	LIKE	2	3	sent		3
+c	partitions	filter	LIKE	2	4	computed in Calcite	the graph: unproven	2
+c	partitions	filter	LIKE	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	14
+c	partitions	filter	LIKE	2	4	rechecked		4
+c	partitions	filter	LIKE	2	4	sent		2
+c	partitions	filter	LIKE	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	LIKE	2	5	rechecked		2
+c	partitions	filter	LOWER	1	1	computed in Calcite	the graph: unproven	1
+c	partitions	filter	LOWER	1	1	rechecked		4
+c	partitions	filter	LOWER	1	2	computed in Calcite	the graph: unproven	5
+c	partitions	filter	LOWER	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	LOWER	1	2	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	LOWER	1	2	rechecked		6
+c	partitions	filter	LOWER	1	3	computed in Calcite	the graph: unproven	6
+c	partitions	filter	LOWER	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	LOWER	1	3	rechecked		3
+c	partitions	filter	LOWER	1	4	computed in Calcite	the graph: unproven	2
+c	partitions	filter	LOWER	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	13
+c	partitions	filter	LOWER	1	4	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	LOWER	1	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	6
+c	partitions	filter	NOT	1	0	computed in Calcite	not asked	1
+c	partitions	filter	NOT	1	0	computed in Calcite	the graph: unproven	31
+c	partitions	filter	NOT	1	0	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	NOT	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	6
+c	partitions	filter	NOT	1	0	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	7
+c	partitions	filter	NOT	1	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	48
+c	partitions	filter	NOT	1	0	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	NOT	1	0	rechecked		62
+c	partitions	filter	NOT	1	0	sent		53
+c	partitions	filter	NOT	1	1	computed in Calcite	the graph: unproven	19
+c	partitions	filter	NOT	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+c	partitions	filter	NOT	1	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	6
+c	partitions	filter	NOT	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	21
+c	partitions	filter	NOT	1	1	rechecked		27
+c	partitions	filter	NOT	1	1	sent		17
+c	partitions	filter	NOT	1	2	computed in Calcite	the graph: unproven	16
+c	partitions	filter	NOT	1	2	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	NOT	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	26
+c	partitions	filter	NOT	1	2	computed in Calcite	the translator's refusal: LOWER is computed in process: S gives it no image over what the facts hold of its operands.	2
+c	partitions	filter	NOT	1	2	rechecked		16
+c	partitions	filter	NOT	1	2	sent		7
+c	partitions	filter	NOT	1	3	computed in Calcite	the graph: unproven	2
+c	partitions	filter	NOT	1	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	NOT	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	NOT	1	3	rechecked		5
+c	partitions	filter	NOT	1	3	sent		2
+c	partitions	filter	NOT	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+c	partitions	filter	NOT	1	4	rechecked		2
+c	partitions	filter	OR	2	0	computed in Calcite	the graph: unproven	4
+c	partitions	filter	OR	2	0	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	1
+c	partitions	filter	OR	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	11
+c	partitions	filter	OR	2	0	rechecked		24
+c	partitions	filter	OR	2	0	sent		9
+c	partitions	filter	OR	2	1	computed in Calcite	the graph: unproven	12
+c	partitions	filter	OR	2	1	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	OR	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	19
+c	partitions	filter	OR	2	1	rechecked		27
+c	partitions	filter	OR	2	1	sent		4
+c	partitions	filter	OR	2	2	computed in Calcite	the graph: unproven	8
+c	partitions	filter	OR	2	2	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	OR	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	26
+c	partitions	filter	OR	2	2	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	OR	2	2	rechecked		5
+c	partitions	filter	OR	2	2	sent		2
+c	partitions	filter	OR	2	3	computed in Calcite	the graph: unproven	7
+c	partitions	filter	OR	2	3	computed in Calcite	the translator's refusal: 'IS NOT FALSE' is written only over a path the container declares a boolean: over anything else the service's undefined does not follow SQL's unknown.	1
+c	partitions	filter	OR	2	3	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	2
+c	partitions	filter	OR	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+c	partitions	filter	OR	2	3	rechecked		2
+c	partitions	filter	OR	2	3	sent		1
+c	partitions	filter	OR	2	4	computed in Calcite	the translator's refusal: IS NULL over a predicate asks where it is unknown, and the service's comparisons are two-valued over a null where SQL's are not, so there is nothing at the service to test.	3
+c	partitions	filter	OR	3	0	computed in Calcite	the graph: unproven	4
+c	partitions	filter	OR	3	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+c	partitions	filter	OR	3	0	rechecked		2
+c	partitions	filter	OR	3	0	sent		3
+c	partitions	filter	OR	3	1	computed in Calcite	the graph: unproven	2
+c	partitions	filter	OR	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	OR	3	1	rechecked		3
+c	partitions	filter	OR	3	1	sent		3
+c	partitions	filter	OR	3	2	computed in Calcite	the graph: unproven	5
+c	partitions	filter	OR	3	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	OR	4	0	rechecked		2
+c	partitions	filter	OR	4	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+c	partitions	filter	OR	5	0	rechecked		1
+c	partitions	filter	OR	5	1	computed in Calcite	the graph: unproven	1
+c	partitions	filter	SEARCH	2	0	rechecked		3
+c	partitions	filter	UPPER	1	1	computed in Calcite	the graph: unproven	4
+c	partitions	filter	UPPER	1	1	rechecked		5
+c	partitions	filter	UPPER	1	1	sent		1
+c	partitions	filter	UPPER	1	2	computed in Calcite	the graph: unproven	13
+c	partitions	filter	UPPER	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+c	partitions	filter	UPPER	1	2	rechecked		5
+c	partitions	filter	UPPER	1	3	computed in Calcite	the graph: unproven	7
+c	partitions	filter	UPPER	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	7
+c	partitions	filter	UPPER	1	3	rechecked		10
+c	partitions	filter	UPPER	1	4	computed in Calcite	the graph: unproven	10
+c	partitions	filter	UPPER	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+c	partitions	filter	UPPER	1	4	rechecked		6
+c	partitions	filter	UPPER	1	5	computed in Calcite	the graph: unproven	2
+c	partitions	filter	UPPER	1	5	rechecked		4
+c	partitions	filter	UPPER	1	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+c	partitions	filter	||	2	1	rechecked		2
+c	partitions	filter	||	2	1	sent		2
+c	partitions	filter	||	2	2	computed in Calcite	the graph: unproven	2
+c	partitions	filter	||	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+c	partitions	filter	||	2	2	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	||	2	2	rechecked		5
+c	partitions	filter	||	2	2	sent		2
+c	partitions	filter	||	2	3	computed in Calcite	not asked	2
+c	partitions	filter	||	2	3	computed in Calcite	the graph: unproven	3
+c	partitions	filter	||	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	9
+c	partitions	filter	||	2	3	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+c	partitions	filter	||	2	3	rechecked		14
+c	partitions	filter	||	2	4	computed in Calcite	not asked	4
+c	partitions	filter	||	2	4	computed in Calcite	the graph: unproven	3
+c	partitions	filter	||	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	15
+c	partitions	filter	||	2	4	rechecked		5
+c	partitions	filter	||	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	12
+c	partitions	filter	||	2	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+q	provider, a model view	aggregate	COUNT	0	0	computed in Calcite	its input is computed in Calcite: ClrCursorCalc	1
+q	provider, a model view	aggregate	COUNT	0	0	pushed		1
+q	provider, a model view	filter	*#MULTIPLY	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, a model view	filter	+#PLUS	2	1	rechecked		1
+q	provider, a model view	filter	/#DIVIDE	2	3	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	<	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	<	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	1
+q	provider, a model view	filter	<	2	0	rechecked		10
+q	provider, a model view	filter	<=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	7
+q	provider, a model view	filter	<>	2	0	computed in Calcite	the translator's refusal: Unsupported function 'BITAND'.	1
+q	provider, a model view	filter	<>	2	0	rechecked		8
+q	provider, a model view	filter	<>	2	1	rechecked		1
+q	provider, a model view	filter	=	2	0	computed in Calcite	the translator's refusal: An accessor typed 'TIME(3)' over 'c.At' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declared form am	1
+q	provider, a model view	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and a string and an array and an object on both sides, which the service compares as values and Calcite r	12
+q	provider, a model view	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	4
+q	provider, a model view	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	1
+q	provider, a model view	filter	=	2	0	rechecked		34
+q	provider, a model view	filter	=	2	0	sent		2
+q	provider, a model view	filter	=	2	0	written by the translator		1
+q	provider, a model view	filter	=	2	1	rechecked		3
+q	provider, a model view	filter	=	2	3	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	1
+q	provider, a model view	filter	>	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, a model view	filter	>	2	0	rechecked		9
+q	provider, a model view	filter	>=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	1
+q	provider, a model view	filter	>=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	12
+q	provider, a model view	filter	>=	2	0	rechecked		1
+q	provider, a model view	filter	BITAND	2	1	computed in Calcite	the translator's refusal: Unsupported function 'BITAND'.	1
+q	provider, a model view	filter	BITXOR	2	1	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	1
+q	provider, a model view	filter	CASE	3	2	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	2
+q	provider, a model view	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	4
+q	provider, a model view	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	8
+q	provider, a model view	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	3
+q	provider, a model view	filter	CAST	1	1	rechecked		40
+q	provider, a model view	filter	CAST	1	1	sent		1
+q	provider, a model view	filter	CAST	1	1	written by the translator		2
+q	provider, a model view	filter	CAST	1	2	rechecked		4
+q	provider, a model view	filter	CAST	1	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, a model view	filter	CAST	1	4	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	CAST	1	4	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	1
+q	provider, a model view	filter	CLR_ST_GEOG_DISTANCE	2	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	CLR_ST_GEOG_DWITHIN	3	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	EXTRACT#EXTRACT	2	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, a model view	filter	FLOOR#FLOOR	1	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	IS NULL	1	1	rechecked		1
+q	provider, a model view	filter	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	filter	JSON_QUERY	5	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An accessor typed 'TIME(3)' over 'c.At' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declared form am	1
+q	provider, a model view	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and a string and an array and an object on both sides, which the service compares as values and Calcite r	12
+q	provider, a model view	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	13
+q	provider, a model view	filter	JSON_VALUE	2	1	rechecked		59
+q	provider, a model view	filter	JSON_VALUE	2	1	sent		1
+q	provider, a model view	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	3
+q	provider, a model view	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	8
+q	provider, a model view	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: Unsupported function 'BITAND'.	1
+q	provider, a model view	filter	JSON_VALUE	2	2	rechecked		12
+q	provider, a model view	filter	JSON_VALUE	2	2	sent		1
+q	provider, a model view	filter	JSON_VALUE	2	2	written by the translator		1
+q	provider, a model view	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	1
+q	provider, a model view	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: Unsupported function 'BITXOR'.	1
+q	provider, a model view	filter	JSON_VALUE	2	5	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	LIKE	2	0	rechecked		3
+q	provider, a model view	filter	LIKE	3	0	rechecked		1
+q	provider, a model view	filter	LOWER	1	1	rechecked		1
+q	provider, a model view	filter	OR	2	0	rechecked		1
+q	provider, a model view	filter	OR	3	0	rechecked		1
+q	provider, a model view	filter	POSITION	3	1	rechecked		1
+q	provider, a model view	filter	POWER#POWER	2	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	POWER#POWER	2	4	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, a model view	filter	TRIM	3	1	rechecked		1
+q	provider, a model view	filter	UPPER	1	1	rechecked		1
+q	provider, a model view	filter	||	2	1	rechecked		4
+q	provider, a model view	filter	||	2	2	rechecked		1
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	its input is computed in Calcite: ClrCursorAggregate	1
+q	provider, a model view	projection	CAST	1	0	computed in Calcite	not asked	1
+q	provider, a model view	projection	CAST	1	1	written by the translator		1
+q	provider, a model view	projection	CLR_ST_GEOG_DISTANCE	2	0	written by the translator		1
+q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
+q	provider, a model view	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	written by the translator		1
+q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
+q	provider, a model view	projection	JSON_QUERY	5	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_QUERY'.	1
+q	provider, a model view	projection	JSON_QUERY	5	1	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	JSON_QUERY	5	1	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
+q	provider, a model view	projection	JSON_QUERY	5	2	written by the translator		1
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	9
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	18
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: An accessor typed 'DATE' over 'c.Day' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declared form amon	3
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: An accessor typed 'TIME(3)' over 'c.At' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declared form am	3
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: An accessor typed 'TIMESTAMP(3)' over 'c.Created' has no Cosmos form: measured, Calcite's RETURNING clause raises over every string read into a date, a time or a timestamp, the strings of every declar	4
+q	provider, a model view	projection	JSON_VALUE	2	0	computed in Calcite	the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	4
+q	provider, a model view	projection	JSON_VALUE	2	1	computed in Calcite	beside =, the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	1
+q	provider, a model view	projection	JSON_VALUE	2	1	computed in Calcite	beside JSON_VALUE, the translator's refusal: JSON_VALUE with RETURNING DECIMAL parses what the path holds -- a stored "2" is 2 to it, and "x" raises -- where the service has the value as it stands, so it is left to the engine; a comparison throu	2
+q	provider, a model view	statement		0	0	fails to plan	CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].	1
+q	provider, the document	aggregate	COUNT	0	0	computed in Calcite	its input is computed in Calcite: ClrCursorCalc	1
+q	provider, the document	aggregate	COUNT	0	0	pushed		1
+q	provider, the document	filter	*#MULTIPLY	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+q	provider, the document	filter	+#PLUS	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	/#DIVIDE	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	<	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	10
+q	provider, the document	filter	<	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	1
+q	provider, the document	filter	<	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	<=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	7
+q	provider, the document	filter	<>	2	0	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	8
+q	provider, the document	filter	<>	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	<>	2	1	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	1
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	18
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and a string and an array and an object on both sides, which the service compares as values and Calcite r	13
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	7
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a number and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	5
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	8
+q	provider, the document	filter	=	2	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
+q	provider, the document	filter	=	2	1	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	3
+q	provider, the document	filter	=	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	>	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	8
+q	provider, the document	filter	>	2	0	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+q	provider, the document	filter	>=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	1
+q	provider, the document	filter	>=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	12
+q	provider, the document	filter	>=	2	0	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a rendering of what may not be a string, which orders as text in Calcite and by type and value at the service.	1
+q	provider, the document	filter	BITAND	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	BITXOR	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	CASE	3	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	18
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and a string and an array and an object on both sides, which the service compares as values and Calcite r	13
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	7
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a number and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	5
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	8
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	8
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	25
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	13
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a rendering of what may not be a string, which orders as text in Calcite and by type and value at the service.	1
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	10
+q	provider, the document	filter	CAST	1	1	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
+q	provider, the document	filter	CAST	1	2	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	3
+q	provider, the document	filter	CAST	1	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, the document	filter	CAST	1	2	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	1
+q	provider, the document	filter	CAST	1	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	7
+q	provider, the document	filter	CAST	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+q	provider, the document	filter	CAST	1	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+q	provider, the document	filter	CAST	1	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+q	provider, the document	filter	CAST	1	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	CLR_ST_GEOG_DISTANCE	2	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, the document	filter	CLR_ST_GEOG_DWITHIN	3	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	filter	CLR_ST_GEOG_GEOMFROMGEOJSON	1	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, the document	filter	EXTRACT#EXTRACT	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	2
+q	provider, the document	filter	FLOOR#FLOOR	1	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	IS NULL	1	1	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	1
+q	provider, the document	filter	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	filter	JSON_QUERY	5	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	18
+q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	8
+q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a rendering of what may not be a string, which orders as text in Calcite and by type and value at the service.	1
+q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: LIKE with an ESCAPE clause is not supported.	1
+q	provider, the document	filter	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	3
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	3
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and a string and an array and an object on both sides, which the service compares as values and Calcite r	13
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a number and an array and an object on both sides, which the service compares as values and Calcite reads as null.	2
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	6
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a number and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	5
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	2
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	1
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	17
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a computed TIMESTAMP, which the service orders by no rule the plan has checked.	13
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	5
+q	provider, the document	filter	JSON_VALUE	2	2	computed in Calcite	the translator's refusal: Unsupported function 'JSON_VALUE'.	1
+q	provider, the document	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: An equality the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite reads as null.	1
+q	provider, the document	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: An ordering comparison the service answers otherwise than Calcite: a JSON null and a boolean and a string and an array and an object on both sides, which the service compares as values and Calcite rea	7
+q	provider, the document	filter	JSON_VALUE	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	4
+q	provider, the document	filter	JSON_VALUE	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	3
+q	provider, the document	filter	JSON_VALUE	2	5	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	JSON_VALUE	2	6	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	LIKE	2	0	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	3
+q	provider, the document	filter	LIKE	3	0	computed in Calcite	the translator's refusal: LIKE with an ESCAPE clause is not supported.	1
+q	provider, the document	filter	LOWER	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	OR	2	0	computed in Calcite	the translator's refusal: An inequality over JSON_VALUE read as text compares a rendering, and the service's inequality is true across JSON types where the rendering is null.	1
+q	provider, the document	filter	OR	3	0	computed in Calcite	the translator's refusal: An equality over JSON_VALUE read as text compares a rendering, and only an equality against unambiguous text selects the same documents at the service.	1
+q	provider, the document	filter	POSITION	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	POWER#POWER	2	3	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	POWER#POWER	2	4	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	TRIM	3	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	UPPER	1	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	||	2	1	computed in Calcite	the translator's refusal: JSON_VALUE read as text is the rendering of the value at the path, and an operator over it reads the text: the service hands the operator the value, which renders differently wherever the path does no	1
+q	provider, the document	filter	||	2	1	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	3
+q	provider, the document	filter	||	2	2	computed in Calcite	the translator's refusal: || is computed in process: S gives it no image over what the facts hold of its operands.	1
+q	provider, the document	projection	CAST	1	0	computed in Calcite	not asked	2
+q	provider, the document	projection	CAST	1	0	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+q	provider, the document	projection	CLR_ST_GEOG_DISTANCE	2	0	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	projection	CLR_ST_GEOG_GEOMFROMGEOJSON	1	1	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	projection	JSON_QUERY	5	0	computed in Calcite	the translator's refusal: Unsupported function 'JSON_QUERY'.	1
+q	provider, the document	projection	JSON_QUERY	5	2	computed in Calcite	the translator's refusal: A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.	1
+q	provider, the document	projection	JSON_VALUE	2	1	computed in Calcite	the translator's refusal: A cast of anything but a literal has no Cosmos equivalent.	2
+q	provider, the document	statement		0	0	fails to plan	CannotPlanException: There are not enough rules to produce a node with desired properties: convention=CLR_CURSOR, sort=[].	1

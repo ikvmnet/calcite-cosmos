@@ -128,7 +128,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             var n = JsonValue("n", SqlTypeName.INTEGER);
             KeyOf(Rex.makeCall(SqlStdOperatorTable.LOWER, Name), Lit("abc")).Should().Be("LOWER");
-            KeyOf(Rex.makeCall(SqlStdOperatorTable.PLUS, n, Int(1)), Int(2)).Should().Be("+:INTEGER");
+            KeyOf(Rex.makeCall(SqlStdOperatorTable.PLUS, n, Int(1)), Int(2)).Should().Be("+#PLUS:INTEGER");
             KeyOf(Rex.makeCall(SqlStdOperatorTable.ABS, n), Int(2)).Should().BeNull("no row names ABS");
         }
 

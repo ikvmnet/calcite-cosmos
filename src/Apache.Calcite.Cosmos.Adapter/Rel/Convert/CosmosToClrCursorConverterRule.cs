@@ -62,7 +62,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// <inheritdoc />
         public override RelNode convert(RelNode rel)
         {
-            return new CosmosToClrCursorConverter(rel.getCluster(), rel.getTraitSet().replace(getOutConvention()), rel);
+            // simplify(), since the planner files a relation ordered several ways at once, a projection of one column
+            // twice, as ordered by none, and this node reads it as it is filed: carrying the orders, it claimed an order
+            // its input does not keep, and an ORDER BY over the column was dropped.
+            return new CosmosToClrCursorConverter(rel.getCluster(), rel.getTraitSet().replace(getOutConvention()).simplify(), rel);
         }
 
     }

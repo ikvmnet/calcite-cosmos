@@ -1,4 +1,7 @@
-﻿using org.apache.calcite.rex;
+﻿using System.Collections.Generic;
+using System.Linq;
+
+using org.apache.calcite.rex;
 using org.apache.calcite.sql;
 using org.apache.calcite.sql.type;
 using org.apache.calcite.sql.util;
@@ -161,6 +164,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         public static readonly SqlFunction ObjectToArray = Value("ObjectToArray", 1, 1);
 
         /// <summary>
+        /// The value the service holds at a path, as the adapter writes it: <c>JSON_VALUE(&lt;doc&gt;, &lt;path&gt;)</c>
+        /// typed <c>ANY</c>, on an instance of <c>JSON_VALUE</c>'s class of its own, which no statement can name.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Only the adapter builds it, where a form the rendering graph chose compares or tests the value at a path rather
+        /// than a reading of it (<see cref="RenderingRexBuilder.RawValue"/>, and the loader's accessor over the document
+        /// column). A statement's <c>JSON_VALUE … RETURNING ANY</c> is a call of the same shape on Calcite's operator, and
+        /// is Calcite's accessor: a scalar the path holds, and null over an array or an object, which the service holds as
+        /// they stand (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>). Each is read by its operator's identity, so
+        /// the two are never one call.
+        /// </para>
+        /// <para>
+        /// It prints as <c>JSON_VALUE</c>, and Calcite takes it to equal its own, as it takes any two operators of one
+        /// class, name and kind: wherever Calcite evaluates one, it evaluates it with <c>JSON_VALUE</c>'s implementor. No
+        /// operator table lists it, so the validator never resolves it; the universe holds it as Calcite's <c>JSON_VALUE</c>
+        /// (<see cref="Metadata.CosmosOperatorUniverse.HeldAs"/>), so it keys as that operator without being listed in
+        /// <c>All</c>, and only its identity tells it apart (<see cref="CosmosRexShapes.IsRawAccessor"/>). See
+        /// DESIGN.md, <i>An operator is known by what it is, and what Cosmos offers for it</i>.
+        /// </para>
+        /// </remarks>
+        internal static readonly SqlFunction RawAccessor = new org.apache.calcite.sql.fun.SqlJsonValueFunction("JSON_VALUE");
+
+        /// <summary>
         /// Gets an operator table carrying every Cosmos-specific function.
         /// </summary>
         public static SqlOperatorTable Instance { get; } = SqlOperatorTables.of(
@@ -205,20 +232,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// operator Calcite evaluates perfectly well. The one here is the Cosmos function that asks what
         /// a document holds at a path, and it is not the same question.
         /// </para>
+        /// <para>
+        /// The functions are the rendering definition's <c>Bodiless</c> rows, one a key (<see cref="BodilessKeys"/>), and a
+        /// call is matched by its operator's key, not its name: a host's function of one of these names is the host's.
+        /// </para>
         /// </remarks>
         /// <param name="node">The expression to examine.</param>
         /// <returns><c>true</c> where the expression names a Cosmos-only function anywhere within it.</returns>
-        public static bool ReferencesServiceOnlyFunction(RexNode node)
+        public static bool ReferencesServiceOnlyFunction(RexNode node) => ReferencesBodiless(node, Metadata.CosmosRendering.Definition.Bodiless);
+
+        /// <summary>
+        /// Whether an expression holds a call whose operator's key a <c>Bodiless</c> row names. The operator is read as the
+        /// universe holds it (<see cref="Metadata.CosmosOperatorUniverse.HeldAs"/>), so a schema's wrapping of one of these
+        /// is the operator it wraps, whatever case its name was written in; an operator the universe does not hold is a
+        /// host's, whose <c>udf|</c> key no row names, and its key is not computed.
+        /// </summary>
+        static bool ReferencesBodiless(RexNode node, IReadOnlyList<string> bodiless)
         {
             if (node is not RexCall call)
                 return false;
 
-            if (ServiceOnly.Contains(call.getOperator().getName()))
+            if (Metadata.CosmosOperatorUniverse.HeldAs(call.getOperator()) is { } held && bodiless.Contains(Metadata.CosmosOperatorKey.Of(held)))
                 return true;
 
             var operands = call.getOperands();
             for (var i = 0; i < operands.size(); i++)
-                if (ReferencesServiceOnlyFunction((RexNode)operands.get(i)))
+                if (ReferencesBodiless((RexNode)operands.get(i), bodiless))
                     return true;
 
             return false;
@@ -262,8 +301,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// The names in <see cref="Instance"/> that have no in-process body, which is what a rendered
-        /// call is matched by.
+        /// The keys of the operators <see cref="Instance"/> carries that have no in-process body: the rendering definition's
+        /// <c>Bodiless</c> rows (<see cref="Metadata.CosmosRendering"/>), which <see cref="ReferencesServiceOnlyFunction"/>
+        /// reads.
         /// </summary>
         /// <remarks>
         /// The type tests are excluded because <see cref="CosmosFunctionBodies"/> answers them, and
@@ -272,23 +312,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// the scoring functions, which read a value the service never returns, and the conversions and
         /// <c>REGEXMATCH</c>, which could each acquire a body and have not been given one.
         /// </remarks>
-        static readonly System.Collections.Generic.HashSet<string> ServiceOnly = Names();
-
-        static System.Collections.Generic.HashSet<string> Names()
-        {
-            var names = new System.Collections.Generic.HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
-
-            var operators = Instance.getOperatorList();
-            for (var i = 0; i < operators.size(); i++)
-            {
-                var name = ((SqlOperator)operators.get(i)).getName();
-
-                if (CosmosTypeTestImplementor.Answers(name) == false)
-                    names.Add(name);
-            }
-
-            return names;
-        }
+        internal static IReadOnlyList<string> BodilessKeys() =>
+            [.. OwnOperators().Where(op => HasInProcessBody(op.getName()) == false).Select(Metadata.CosmosOperatorKey.Of)];
 
         /// <summary>
         /// Determines whether an operator can tell an absent property from a present one.
@@ -308,22 +333,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <c>CosmosJsonTypeMeasurementTests</c>, on the emulator, with Azure owed.
         /// </para>
         /// <para>
-        /// By name, not by instance. A call resolved through a schema rather than through
-        /// <see cref="Instance"/> carries an operator Calcite built around the declaration — same
-        /// name, different object — and an identity test would have quietly stopped recognising it
-        /// there. What it guards is soundness, so failing to recognise one is not a missed
-        /// optimisation: it is a weakening that keeps rows the predicate excludes.
+        /// By the operator the call presents. A call resolved through a schema rather than through
+        /// <see cref="Instance"/> carries an operator Calcite built around the declaration, which is read
+        /// as the operator declared. What it guards is soundness, so failing to recognise one is not a
+        /// missed optimisation: it is a weakening that keeps rows the predicate excludes.
         /// </para>
         /// </remarks>
         /// <param name="op">The operator to classify.</param>
         /// <returns><c>true</c> where the operator observes absence.</returns>
         public static bool IsAbsenceObserving(SqlOperator? op)
         {
-            return op?.getName() switch
-            {
-                "IS_DEFINED" or "IS_ARRAY" or "IS_BOOL" or "IS_NULL" or "IS_NUMBER" or "IS_OBJECT" or "IS_PRIMITIVE" or "IS_STRING" => true,
-                _ => false,
-            };
+            var presented = CosmosSchemaFunctions.Presented(op);
+
+            return ReferenceEquals(presented, IsDefined) || ReferenceEquals(presented, IsArray) || ReferenceEquals(presented, IsBool) || ReferenceEquals(presented, IsNull)
+                || ReferenceEquals(presented, IsNumber) || ReferenceEquals(presented, IsObject) || ReferenceEquals(presented, IsPrimitive) || ReferenceEquals(presented, IsString);
         }
 
         /// <summary>
@@ -359,9 +382,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 ? SqlOperandCountRanges.from(min)
                 : SqlOperandCountRanges.between(min, max);
 
+            // Nullable, since each is undefined where it cannot convert what it is given, StringToArray('nope') among them,
+            // which reads back as null: declared NOT NULL, CARDINALITY over one computed in process read 0 there.
             return SqlBasicFunction.create(
                 name,
-                ReturnTypes.@explicit(SqlTypeName.ANY),
+                ReturnTypes.@explicit(SqlTypeName.ANY).andThen(SqlTypeTransforms.FORCE_NULLABLE),
                 OperandTypes.variadic(range),
                 SqlFunctionCategory.SYSTEM);
         }

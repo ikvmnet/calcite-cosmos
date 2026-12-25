@@ -44,10 +44,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         }
 
         /// <summary>
-        /// Every form of each listed function, its operands by kind: <c>s</c> a string, <c>n</c> an integer, <c>x</c> a
-        /// double.
+        /// Every form of each listed function, by its key, its operands by kind: <c>s</c> a string, <c>n</c> an integer,
+        /// <c>x</c> a double. A name operators of other meanings share is keyed by the one its forms convert to under every
+        /// library (<c>CosmosOperatorUniverseTests.ARowMeasuredUnderASharedNameIsKeyedToTheOperatorItsFormsConvertTo</c>).
         /// </summary>
-        static readonly Dictionary<string, (string Form, string Kinds)[]> Forms = new()
+        internal static readonly Dictionary<string, (string Form, string Kinds)[]> Forms = new()
         {
             ["||"] = [("{0} || {1}", "ss")],
             ["UPPER"] = [("UPPER({0})", "s")],
@@ -60,12 +61,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
             ["REPLACE"] = [("REPLACE({0}, {1}, {2})", "sss")],
             ["LEFT"] = [("LEFT({0}, {1})", "sn")],
             ["RIGHT"] = [("RIGHT({0}, {1})", "sn")],
-            ["REVERSE"] = [("REVERSE({0})", "s")],
+            [Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse] = [("REVERSE({0})", "s")],
             ["REPEAT"] = [("REPEAT({0}, {1})", "sn")],
             ["MOD"] = [("MOD({0}, {1})", "nn")],
             ["ABS"] = [("ABS({0})", "n"), ("ABS({0})", "x")],
             ["ROUND"] = [("ROUND({0})", "x"), ("ROUND({0}, {1})", "xn")],
-            ["POWER"] = [("POWER({0}, {1})", "xx")],
+            [CosmosAxioms.Power] = [("POWER({0}, {1})", "xx")],
             ["SAFE_CAST"] = [("SAFE_CAST({0} AS INTEGER)", "s"), ("SAFE_CAST({0} AS DOUBLE)", "n")],
             ["TRY_CAST"] = [("TRY_CAST({0} AS INTEGER)", "s"), ("TRY_CAST({0} AS DOUBLE)", "n")],
             ["IN"] = [("{0} IN ('12', 'x')", "s"), ("{0} IN (2, 3)", "n")],

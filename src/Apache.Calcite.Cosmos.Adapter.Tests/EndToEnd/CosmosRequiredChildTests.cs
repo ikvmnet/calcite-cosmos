@@ -44,10 +44,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// <c>$ref</c>, an <c>if</c>/<c>then</c> and its <c>else</c>, two levels down, a <c>dependentSchemas</c>, an
     /// <c>else</c>, a <c>then</c> whose <c>if</c> reads a value and one whose <c>if</c> requires a child, and a
     /// discriminated union, each within an untyped <c>p</c>, and an object alone as the control; the cases the
-    /// measurements ran are among them as they ran them. Calcite's answer is its own plan over a table of the same
-    /// documents, which no rule of the adapter reads. Offline each request is answered over the documents as the
-    /// service answers it on the target (<see cref="DocumentRequests"/>); on an account the service answers, and a
-    /// <c>COALESCE</c>, a <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
+    /// measurements ran are among them as they ran them. Others require <c>q</c> at another node for the same path:
+    /// beside the root's type for <c>p</c>, in an <c>allOf</c> branch's, a <c>then</c>'s, an <c>else</c>'s, a
+    /// <c>dependentSchemas</c>' or an <c>anyOf</c>'s <c>properties</c>, and two levels down; at the root's, beside a
+    /// type only an <c>if</c>, a <c>not</c>, a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's
+    /// branch declares; or in the branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>, two and three
+    /// of them, with and without a shared <c>required</c>, with the shared child pinned to <c>"abc"</c>, beside a
+    /// branch typed an object, nested, and within a <c>p</c> typed an object or a text. Four require it beside a
+    /// <c>oneOf</c> one of whose branches admits a text alone, its <c>type</c> in an <c>allOf</c> alone or between two
+    /// others, beside a <c>$ref</c>, or in what one names. Three hold a <c>$ref</c> with something beside it, which
+    /// applies too: the <c>if</c> of a <c>then</c> that requires <c>q</c>, with a <c>required</c>; the <c>k</c> of
+    /// such an <c>if</c>, with a <c>const</c>; and a <c>not</c> within <c>p</c>, with a <c>required</c>. The last four
+    /// are the declarations the measurements read, as written; the last three, and the one whose shared child is
+    /// pinned to <c>"abc"</c>, are asked <see cref="AsWritten"/> too. Calcite's answer is its own plan over a table
+    /// of the same documents, which no rule of the adapter reads. Offline each request is answered over the documents
+    /// as the service answers it on the target (<see cref="DocumentRequests"/>); on an account the service answers,
+    /// and a <c>COALESCE</c>, a <c>COUNT</c> and a <c>DELETE</c>, which that model does not answer, are asked too.
     /// </para>
     /// </remarks>
     public class CosmosRequiredChildTests : IClassFixture<CosmosRequiredChildTests.Fixture>
@@ -117,6 +129,81 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The keys the measurements' cases of one text declare.</summary>
         const string XY = "\"x\", \"y\"";
 
+        /// <summary>Three documents whose <c>p</c> is an object.</summary>
+        static readonly string[] Objects = [Nulls[0], Nulls[2], """{"id":"d4","k":"a","p":{"q":"1"}}"""];
+
+        /// <summary>The texts' documents, a text standing where the number stood.</summary>
+        static readonly string[] ObjectsAndTexts = [Texts[0], Texts[1], Texts[2], """{"id":"d3","k":"b","p":"abc"}"""];
+
+        /// <summary>A document requiring <c>k</c> and <c>p</c>, <c>p</c> declared at the root as given, beside the keywords given.</summary>
+        static string Beside(string p, string keywords) =>
+            $$"""{ "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["a", "b"] }, "p": {{p}} }, {{keywords}} }""";
+
+        /// <summary><c>q</c> required of <c>p</c> in an <c>allOf</c> branch's <c>properties</c>.</summary>
+        const string InAllOf = $$""" "allOf": [ { "properties": { "p": { {{Q}} } } } ] """;
+
+        /// <summary>The same in a <c>then</c>'s, its <c>if</c> holding where <c>k</c> is <c>a</c>.</summary>
+        const string InThen = $$""" "if": { "properties": { "k": { "const": "a" } } }, "then": { "properties": { "p": { {{Q}} } } } """;
+
+        /// <summary>The same in that <c>if</c>'s <c>else</c>.</summary>
+        const string InElse = $$""" "if": { "properties": { "k": { "const": "a" } } }, "else": { "properties": { "p": { {{Q}} } } } """;
+
+        /// <summary><c>p</c> an object in that <c>if</c>'s <c>then</c> alone.</summary>
+        const string TypedInThen = """ "if": { "properties": { "k": { "const": "a" } } }, "then": { "properties": { "p": { "type": "object" } } } """;
+
+        /// <summary>The texts' documents, the text and the number beneath a <c>k</c> of <c>b</c>.</summary>
+        static readonly string[] TextsOfB = [Texts[0], """{"id":"d1","k":"b","p":"hello"}""", Texts[2], Texts[3]];
+
+        /// <summary>The same in the <c>dependentSchemas</c> of <c>k</c>.</summary>
+        const string InDependent = $$""" "dependentSchemas": { "k": { "properties": { "p": { {{Q}} } } } } """;
+
+        /// <summary>The same in both branches of an <c>anyOf</c>.</summary>
+        const string InAnyOf = $$""" "anyOf": [ { "properties": { "p": { {{Q}} } } }, { "properties": { "p": { {{Q}} } } } ] """;
+
+        /// <summary><c>p</c> an object in the <c>else</c> of an <c>if</c> holding where <c>k</c> is <c>a</c>.</summary>
+        const string TypedInElse = """ "if": { "properties": { "k": { "const": "a" } } }, "else": { "properties": { "p": { "type": "object" } } } """;
+
+        /// <summary>The texts' documents, the text and the number beneath a <c>k</c> of <c>a</c>.</summary>
+        static readonly string[] TextsOfA = [Texts[0], Texts[1], Texts[2], """{"id":"d3","k":"a","p":5}"""];
+
+        /// <summary><c>p</c> an object in the <c>dependentSchemas</c> of <c>w</c>.</summary>
+        const string TypedInDependent = """ "dependentSchemas": { "w": { "properties": { "p": { "type": "object" } } } } """;
+
+        /// <summary>The texts' documents, the first object holding <c>w</c>.</summary>
+        static readonly string[] TextsAndW = ["""{"id":"d0","k":"a","p":{"q":"x"},"w":1}""", Texts[1], Texts[2], Texts[3]];
+
+        /// <summary>
+        /// A union of the given keyword, one of whose branches has <c>p</c> an object and the other requires <c>w</c>.
+        /// </summary>
+        static string TypedInBranch(string keyword) =>
+            $$""" "{{keyword}}": [ { "properties": { "p": { "type": "object" } } }, { "required": ["w"] } ] """;
+
+        /// <summary>The texts' documents, <c>w</c> beside the text and the number.</summary>
+        static readonly string[] TextsBesideW = [Texts[0], """{"id":"d1","k":"a","p":"hello","w":1}""", Texts[2], """{"id":"d3","k":"b","p":5,"w":1}"""];
+
+        /// <summary><c>p</c> an object in an <c>if</c> alone, whose <c>then</c> pins <c>k</c> to <c>a</c>.</summary>
+        const string TypedInIf = """ "if": { "properties": { "p": { "type": "object" } }, "required": ["p"] }, "then": { "properties": { "k": { "const": "a" } } } """;
+
+        /// <summary>Objects beneath a <c>k</c> of <c>a</c>, a text beneath one of <c>b</c>, and a number.</summary>
+        static readonly string[] ObjectsOfA = [Texts[0], """{"id":"d1","k":"b","p":"hello"}""", """{"id":"d2","k":"a","p":5}""", """{"id":"d3","k":"a","p":{"q":"1"}}"""];
+
+        /// <summary><c>p</c> an object in a <c>not</c> alone, so never one.</summary>
+        const string TypedInNot = """ "not": { "properties": { "p": { "type": "object" } }, "required": ["p"] } """;
+
+        /// <summary>A text, a number and an array.</summary>
+        static readonly string[] NoObjects = ["""{"id":"d0","k":"a","p":"hello"}""", """{"id":"d1","k":"b","p":5}""", """{"id":"d2","k":"a","p":[1]}"""];
+
+        /// <summary>An object, a number, <c>true</c>, a null and an array: every kind of value but a text.</summary>
+        static readonly string[] NoTexts =
+            [Texts[0], """{"id":"d1","k":"a","p":5}""", """{"id":"d2","k":"b","p":true}""", Nulls[3], """{"id":"d4","k":"a","p":[1]}"""];
+
+        /// <summary>
+        /// A branch whose property <paramref name="name"/> is <paramref name="value"/>, requiring it and the text
+        /// <paramref name="child"/>, with any keyword given beside.
+        /// </summary>
+        static string Pinned(string name, string value, string child, string beside = "") =>
+            $$"""{ {{beside}} "properties": { "{{name}}": { "const": "{{value}}" }, "{{child}}": { "type": "string" } }, "required": ["{{name}}", "{{child}}"] }""";
+
         /// <summary>
         /// Each case: its schema, the path of the required child, and the documents it is asked over. A case's name is its
         /// container's too.
@@ -184,7 +271,180 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 { "anyOf": [ { "properties": { "kind": { "const": "a" }, "q": { "type": "string" } }, "required": ["q"] },
                              { "properties": { "kind": { "const": "b" }, "q": { "type": "string" } }, "required": ["q"] } ] }
                 """), "$.p.q", [Kinded[0], Kinded[1], """{"id":"d2","k":"b","p":{"kind":"b","q":"y"}}""", Kinded[3]]),
+            ["allof_object"] = (Beside("""{ "type": "object" }""", InAllOf), "$.p.q", Objects),
+            ["allof_object_or_null"] = (Beside("""{ "type": ["object", "null"] }""", InAllOf), "$.p.q", Nulls),
+            ["allof_untyped"] = (Beside("{}", InAllOf), "$.p.q", Texts),
+            ["allof_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InAllOf), "$.p.q", ObjectsAndTexts),
+            ["then_object"] = (Beside("""{ "type": "object" }""", InThen), "$.p.q", Objects),
+            ["then_object_or_null"] = (Beside("""{ "type": ["object", "null"] }""", InThen), "$.p.q", Nulls),
+            ["then_untyped"] = (Beside("{}", InThen), "$.p.q", Texts),
+            ["then_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InThen), "$.p.q", ObjectsAndTexts),
+            ["then_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInThen), "$.p.q", TextsOfB),
+            ["else_object_or_null"] = (Beside("""{ "type": ["object", "null"] }""", InElse), "$.p.q", Nulls),
+            ["else_untyped"] = (Beside("{}", InElse), "$.p.q", Texts),
+            ["dependent_object"] = (Beside("""{ "type": "object" }""", InDependent), "$.p.q", Objects),
+            ["dependent_untyped"] = (Beside("{}", InDependent), "$.p.q", Texts),
+            ["anyof_object"] = (Beside("""{ "type": "object" }""", InAnyOf), "$.p.q", Objects),
+            ["anyof_object_or_text"] = (Beside("""{ "type": ["object", "string"] }""", InAnyOf), "$.p.q", ObjectsAndTexts),
+            ["else_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInElse), "$.p.q", TextsOfA),
+            ["dependent_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInDependent), "$.p.q", TextsAndW),
+            ["anyof_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInBranch("anyOf")), "$.p.q", TextsBesideW),
+            ["oneof_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInBranch("oneOf")), "$.p.q", TextsBesideW),
+            ["if_typed_only"] = (Beside($$"""{ {{Q}} }""", TypedInIf), "$.p.q", ObjectsOfA),
+            ["not_typed"] = (Beside($$"""{ {{Q}} }""", TypedInNot), "$.p.q", NoObjects),
+            ["allof_two_down"] = ($$"""
+                { "type": "object", "required": ["k", "o"],
+                  "properties": { "k": { "enum": ["a", "b"] }, "o": { "type": "object", "required": ["p"], "properties": { "p": { "type": ["object", "null"] } } } },
+                  "allOf": [ { "properties": { "o": { "properties": { "p": { {{Q}} } } } } } ] }
+                """, "$.o.p.q",
+                [
+                    """{"id":"d0","k":"a","o":{"p":{"q":"x"}}}""",
+                    """{"id":"d1","k":"a","o":{"p":null}}""",
+                    """{"id":"d2","k":"b","o":{"p":{"q":"y"}}}""",
+                    """{"id":"d3","k":"b","o":{"p":null}}""",
+                ]),
+            ["allof_two_down_untyped"] = ($$"""
+                { "type": "object", "required": ["k", "o"],
+                  "properties": { "k": { "enum": ["a", "b"] }, "o": { "type": "object", "required": ["p"], "properties": { "p": {} } } },
+                  "allOf": [ { "properties": { "o": { "properties": { "p": { {{Q}} } } } } } ] }
+                """, "$.o.p.q",
+                [
+                    """{"id":"d0","k":"a","o":{"p":{"q":"x"}}}""",
+                    """{"id":"d1","k":"a","o":{"p":"hello"}}""",
+                    """{"id":"d2","k":"b","o":{"p":{"q":"y"}}}""",
+                    """{"id":"d3","k":"b","o":{"p":5}}""",
+                ]),
+            ["disc_shared"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","q":"abc"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"b","q":"y"}}""",
+                    """{"id":"d3","k":"b","p":{"kind":"a","q":"1"}}""",
+                ]),
+            ["disc_unshared"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "r")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","r":"y"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"b","r":"z","q":"abc"}}""",
+                    """{"id":"d3","k":"b","p":{"kind":"a","q":"y"}}""",
+                ]),
+            ["disc_three"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "q")}}, {{Pinned("kind", "c", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","q":"abc"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"c","q":"1"}}""",
+                ]),
+            ["disc_typed"] = (Declaring($$"""{ "oneOf": [ {{Pinned("kind", "a", "q", "\"type\": \"object\",")}}, {{Pinned("kind", "b", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"a","p":"hello"}""",
+                    """{"id":"d2","k":"b","p":{"kind":"b","q":"y"}}""",
+                    """{"id":"d3","k":"b","p":null}""",
+                ]),
+            ["disc_object_or_text"] = (Declaring($$"""{ "type": ["object", "string"], "oneOf": [ {{Pinned("kind", "a", "q")}}, {{Pinned("kind", "b", "q")}} ] }"""), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","q":"x"}}""",
+                    """{"id":"d1","k":"b","p":{"kind":"b","q":"1"}}""",
+                ]),
+            ["disc_nested"] = (Declaring($$"""
+                { "oneOf": [ { "properties": { "kind": { "const": "a" }, "s": { "oneOf": [ {{Pinned("tag", "x", "q")}}, {{Pinned("tag", "y", "q")}} ] } }, "required": ["kind", "s"] },
+                             { "properties": { "kind": { "const": "b" } }, "required": ["kind"] } ] }
+                """), "$.p.s.q",
+                [
+                    """{"id":"d0","k":"a","p":{"kind":"a","s":{"tag":"x","q":"x"}}}""",
+                    """{"id":"d1","k":"a","p":{"kind":"b","s":"hello"}}""",
+                    """{"id":"d2","k":"b","p":{"kind":"a","s":{"tag":"y","q":"abc"}}}""",
+                    """{"id":"d3","k":"b","p":{"kind":"b"}}""",
+                ]),
+            ["oneof_allof_text"] = (Declaring($$"""{ {{Q}}, "oneOf": [ { "allOf": [ { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""), "$.p.q",
+                [Texts[0], """{"id":"d1","k":"a","p":5}""", """{"id":"d2","k":"b","p":{"q":"1"}}""", Nulls[3]]),
+            ["oneof_allof_second_text"] = (Declaring("""
+                { "required": ["q"], "oneOf": [ { "allOf": [ { "required": ["a"] }, { "type": "string" }, { "required": ["b"] } ] }, { "properties": { "q": { "type": "string" } } } ] }
+                """), "$.p.q", NoTexts),
+            ["oneof_ref_text"] = (Declaring("""
+                { "required": ["q"], "oneOf": [ { "$ref": "#/$defs/O", "type": "string" }, { "properties": { "q": { "type": "string" } } } ] }
+                """, """ "$defs": { "O": { "required": ["a"] } }, """), "$.p.q", NoTexts),
+            ["oneof_ref_names_text"] = (Declaring("""
+                { "required": ["q"], "oneOf": [ { "$ref": "#/$defs/T" }, { "properties": { "q": { "type": "string" } } } ] }
+                """, """ "$defs": { "T": { "type": "string" } }, """), "$.p.q", NoTexts),
+            ["if_ref_required"] = ($$"""
+                { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["a"] }, "p": { "type": "object" } },
+                  "if": { "$ref": "#/$defs/K", "required": ["m"] }, "then": { "properties": { "p": { {{Q}} } } },
+                  "$defs": { "K": { "properties": { "k": { "const": "a" } } } } }
+                """, "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{}}""",
+                    """{"id":"d1","k":"a","m":1,"p":{"q":"x"}}""",
+                    """{"id":"d2","k":"a","p":{"q":"abc"}}""",
+                    """{"id":"d3","k":"a","m":1,"p":{"q":"1"}}""",
+                ]),
+            ["if_property_ref_const"] = ($$"""
+                { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["a", "b"] }, "p": { "type": "object" } },
+                  "if": { "properties": { "k": { "$ref": "#/$defs/V", "const": "b" } } }, "then": { "properties": { "p": { {{Q}} } } },
+                  "$defs": { "V": { "enum": ["a", "b"] } } }
+                """, "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{}}""",
+                    """{"id":"d1","k":"a","p":{"q":"x"}}""",
+                    """{"id":"d2","k":"b","p":{"q":"abc"}}""",
+                    """{"id":"d3","k":"b","p":{"q":"1"}}""",
+                ]),
+            ["not_ref_required"] = (Declaring("""
+                { "type": "object", "properties": { "q": { "type": "string" } }, "not": { "$ref": "#/$defs/N", "required": ["m"] } }
+                """, """ "$defs": { "N": { "properties": { "q": { "const": "abc" } } } }, """), "$.p.q",
+                [
+                    """{"id":"d0","k":"a","p":{}}""",
+                    """{"id":"d1","k":"a","p":{"q":"abc"}}""",
+                    """{"id":"d2","k":"b","p":{"m":1,"q":"x"}}""",
+                    """{"id":"d3","k":"b","p":{"q":"1"}}""",
+                ]),
+            ["disc_shared_abc"] = (Declaring("""
+                { "oneOf": [ { "properties": { "kind": { "const": "a" }, "q": { "const": "abc" } }, "required": ["kind", "q"] },
+                             { "properties": { "kind": { "const": "b" }, "q": { "const": "abc" } }, "required": ["kind", "q"] } ] }
+                """, k: "\"z\""), "$.p.q", ["""{"id":"d0","k":"z","p":{"kind":"a","q":"abc"}}""", """{"id":"d1","k":"z","p":{"kind":"b","q":"abc"}}"""]),
+            ["tied"] = ("""
+                { "type": "object", "required": ["k"],
+                  "properties": { "k": { "enum": ["a", "b"] }, "p": { "type": "object", "properties": { "b": { "enum": ["true", "12"] }, "c": { "enum": ["true", "12"] } }, "required": ["b"] } },
+                  "oneOf": [ { "properties": { "k": { "const": "a" }, "p": { "properties": { "b": { "const": "true" }, "c": { "const": "12" } }, "required": ["c"] } }, "required": ["p"] },
+                             { "properties": { "k": { "const": "b" }, "p": { "properties": { "b": { "const": "12" }, "c": { "const": "true" } }, "required": ["c"] } }, "required": ["p"] } ] }
+                """, "$.p.c", ["""{"id":"d0","k":"a","p":{"b":"true","c":"12"}}""", """{"id":"d1","k":"b","p":{"b":"12","c":"true"}}"""]),
+            ["allof_abc"] = ("""
+                { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["z"] }, "p": { "type": "object" } },
+                  "allOf": [ { "properties": { "p": { "properties": { "q": { "const": "abc" } }, "required": ["q"] } } } ] }
+                """, "$.p.q", ["""{"id":"d0","k":"z","p":{"q":"abc"}}""", """{"id":"d1","k":"z","p":{"q":"abc","w":1}}"""]),
+            ["then_abc"] = ("""
+                { "type": "object", "required": ["k", "p"], "properties": { "k": { "enum": ["z"] }, "p": { "type": "object" } },
+                  "if": { "properties": { "k": { "const": "z" } } }, "then": { "properties": { "p": { "properties": { "q": { "const": "abc" } }, "required": ["q"] } } } }
+                """, "$.p.q", ["""{"id":"d0","k":"z","p":{"q":"abc"}}""", """{"id":"d1","k":"z","p":{"q":"abc","w":1}}"""]),
+            ["disc_abc"] = ("""
+                { "type": "object", "required": ["p"],
+                  "properties": { "p": { "oneOf": [ { "properties": { "kind": { "const": "a" }, "q": { "const": "abc" } }, "required": ["kind", "q"] },
+                                                    { "properties": { "kind": { "const": "b" }, "r": { "const": "xyz" } }, "required": ["kind", "r"] } ] } } }
+                """, "$.p.q", ["""{"id":"d0","k":"a","p":{"kind":"a","q":"abc"}}""", """{"id":"d1","k":"b","p":{"kind":"b","r":"xyz"}}"""]),
         };
+
+        /// <summary>
+        /// The statements the measurements put to the declarations of the last three cases, as they wrote them, but the
+        /// third's <c>NOT</c>, which answers where Calcite fails on every document and is left to a change of its own; the
+        /// first two's are put to <c>disc_shared_abc</c> too. Each is a condition as <see cref="Offline"/> writes one:
+        /// casts of a child that fail on every document, beside a pin, beneath a <c>NOT</c>, in a <c>CASE</c> and beside a
+        /// true side.
+        /// </summary>
+        public static TheoryData<string, string> AsWritten =>
+        [
+            .. new[] { "allof_abc", "then_abc", "disc_shared_abc" }.SelectMany(name => new[]
+            {
+                "CAST({q} AS INTEGER) = 1 AND {k} = 'z'",
+                "NOT (CAST({q} AS INTEGER) = 1) AND {k} = 'z'",
+                "CASE WHEN {k} = 'z' THEN CAST({q} AS INTEGER) = 1 ELSE TRUE END",
+                "CAST({q} AS INTEGER) = 1 OR {k} = 'z'",
+            }.Select(condition => (name, condition))),
+            .. new[]
+            {
+                "CAST({q} AS INTEGER) = 1 OR CAST(JSON_VALUE({d}, '$.p.r') AS INTEGER) = 1",
+                "CASE WHEN JSON_VALUE({d}, '$.p.kind') = 'a' THEN CAST({q} AS INTEGER) = 1 ELSE CAST(JSON_VALUE({d}, '$.p.r') AS INTEGER) = 1 END",
+            }.Select(condition => ("disc_abc", condition)),
+        ];
 
         /// <summary>
         /// The conditions asked offline, <c>{q}</c> the child, <c>{child}</c> the child's path, <c>{parent}</c> its parent's
@@ -300,6 +560,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// </summary>
         [Theory]
         [MemberData(nameof(Offline))]
+        [MemberData(nameof(AsWritten))]
         public void AConditionOnARequiredChildAnswersAsCalcitesPlan(string name, string condition)
         {
             var (schema, child, documents) = Cases[name];

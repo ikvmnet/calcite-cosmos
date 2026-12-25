@@ -84,6 +84,173 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
         SqlPredicate One(RexNode condition) => Load(condition).Conjuncts.Should().ContainSingle().Subject;
 
+        /// <summary>
+        /// Checked arithmetic is no plain operator: Calcite raises where a checked sum leaves its type and wraps where a plain
+        /// one does. Each call is read by its operator's key, so the plain sum is the place its typed rows answer for and the
+        /// service spells, and the checked one is a call no row names and no spelling writes, compared, an opaque term.
+        /// </summary>
+        [Fact]
+        public void CheckedArithmeticIsNotThePlainOperator()
+        {
+            var n = JsonValue("n", SqlTypeName.INTEGER);
+            var plain = One(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.PLUS, n, Num(1)), Num(2))).Should().BeOfType<SqlPredicate.Compare>()
+                .Which.Left.Should().BeOfType<SqlValue.Call>().Subject;
+            plain.Function.Should().Be(CosmosAxioms.Plus);
+            plain.Spelled.Should().NotBeNull("the service spells the plain sum");
+            CosmosRendering.Definition.FunctionNames.Should().Contain(name => name.Operator == plain.Function);
+
+            var statement = Load(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.CHECKED_PLUS, n, Num(1)), Num(2)));
+            statement.Conjuncts.Should().Equal(Opaque(0));
+            var @checked = statement.Opaques[0].Should().BeOfType<SqlValue.Call>().Which.Operands[0].Should().BeOfType<SqlValue.Call>().Subject;
+            @checked.Function.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.CHECKED_PLUS)).And.NotBe(plain.Function);
+            @checked.Spelled.Should().BeNull("no spelling writes a checked sum");
+            CosmosRendering.Definition.FunctionNames.Should().NotContain(name => name.Operator == @checked.Function, "no row is of the checked sum");
+        }
+
+        /// <summary>
+        /// A remainder is read by the rows measured as the service's <c>%</c>. Calcite converts SQL's <c>%</c>, which a
+        /// conformance such as <c>LENIENT</c> admits, into <c>MOD</c> before any Rex is read, and the rows were measured of
+        /// <c>MOD</c> written as the service's <c>%</c>, so they are filed under <c>MOD</c>'s key at each type they measured,
+        /// and none under the key of <c>%</c>, which no plan carries. <c>MOD</c> over a typed reading is a place of its own,
+        /// spelled as the service's <c>%</c>, whose typed rows the rendering graph reads; compared, it is a comparison the
+        /// graph owns rather than an opaque term. A call of <c>%</c> built by hand, which no conversion makes, is spelled
+        /// alike, so its comparison is the graph's too, which no row licenses, and never an opaque term the translator writes
+        /// whole as the service's <c>%</c>.
+        /// </summary>
+        [Fact]
+        public void ModIsReadByTheRowsMeasuredForPercent()
+        {
+            CosmosAxioms.Mod.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.MOD));
+            var builder = new Apache.Calcite.Data.CalciteConnectionStringBuilder { Conformance = "LENIENT" };
+            using (var connection = new Apache.Calcite.Data.CalciteConnection(builder.ConnectionString))
+            {
+                connection.Open();
+                var name = Measurements.MaterialisedTable.Of(SqlTypeName.INTEGER, ["7"]).AddTo(connection);
+                using var explain = connection.CreateCommand();
+                explain.CommandText = $"EXPLAIN PLAN FOR SELECT \"v\" % 2 FROM \"{name}\"";
+                ((string?)explain.ExecuteScalar()).Should().Contain("MOD(").And.NotContain("%", "SQL's % is planned as MOD");
+            }
+
+            var names = CosmosRendering.Definition.FunctionNames;
+            names.Where(name => name.Operator == CosmosAxioms.Mod).Select(name => (name.Type, name.Name)).Should().BeEquivalentTo(
+                new[] { "INTEGER", "BIGINT", "DECIMAL", "DOUBLE" }.Select(type => ((string?)type, CosmosAxioms.Mod + ":" + type)));
+            names.Should().NotContain(name => name.Operator == CosmosOperatorKey.Of(SqlStdOperatorTable.PERCENT_REMAINDER), "no plan carries %, which Calcite converts into MOD");
+
+            var mod = One(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.MOD, JsonValue("n", SqlTypeName.INTEGER), Num(3)), Num(1))).Should().BeOfType<SqlPredicate.Compare>()
+                .Which.Left.Should().BeOfType<SqlValue.Call>().Subject;
+            mod.Function.Should().Be(CosmosAxioms.Mod);
+            mod.Type.Should().Be("INTEGER");
+            mod.Spelled.Should().Be("($[\"n\"] % integer|3)", "the service spells MOD as its infix %");
+
+            var percent = One(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.PERCENT_REMAINDER, JsonValue("n", SqlTypeName.INTEGER), Num(3)), Num(1))).Should().BeOfType<SqlPredicate.Compare>()
+                .Which.Left.Should().BeOfType<SqlValue.Call>().Subject;
+            percent.Function.Should().Be(CosmosOperatorKey.Of(SqlStdOperatorTable.PERCENT_REMAINDER));
+            percent.Spelled.Should().Be("($[\"n\"] % integer|3)", "a call of % is a place no row names, not an opaque term written whole");
+        }
+
+        /// <summary>
+        /// An item is read at its own operator's base and safety. <c>ITEM</c> counts from one, so <c>ITEM(tags, 1)</c> is the
+        /// path's first element and <c>ITEM(tags, 0)</c> no path at all.
+        /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> share its kind and class, each
+        /// at a base of its own, and each raises where a path reads undefined: over a value that is not an array,
+        /// <c>OFFSET</c> and <c>ORDINAL</c> past either end, and <c>SAFE_OFFSET</c> at the array's length and one past it,
+        /// whatever its flag says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>). So none is
+        /// read as a path at any index: each is a call keyed by its own operator, which no spelling writes, a type test over
+        /// it a test of that call, and its <c>IS NOT NULL</c> an opaque term.
+        /// </summary>
+        [Fact]
+        public void AnItemIsReadAtItsOwnBase()
+        {
+            var tags = _rex.makeCall(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Nodes(Doc, Str("$.tags")));
+            var paths = new CosmosRexPaths(_fields, spelled: false, _readings);
+            RexNode Item(org.apache.calcite.sql.SqlOperator op, long index) => Call(op, tags, Num(index));
+
+            One(Call(CosmosOperators.IsString, Item(SqlStdOperatorTable.ITEM, 1)))
+                .Should().Be(new SqlPredicate.TypeTest("IS_STRING", new SqlValue.Raw(P("tags").Element(0)) { Form = PredicateAtom.ItemForm }));
+            One(Call(CosmosOperators.IsString, Item(SqlStdOperatorTable.ITEM, 2)))
+                .Should().Be(new SqlPredicate.TypeTest("IS_STRING", new SqlValue.Raw(P("tags").Element(1)) { Form = PredicateAtom.ItemForm }));
+            paths.TryResolvePath(Item(SqlStdOperatorTable.ITEM, 1), out var first).Should().BeTrue();
+            first.Should().Be(CosmosPath.Root("c").Property("tags").Index(0));
+            paths.TryResolvePath(Item(SqlStdOperatorTable.ITEM, 0), out _).Should().BeFalse("ITEM names no element 0");
+
+            foreach (var op in new[] { SqlLibraryOperators.OFFSET, SqlLibraryOperators.ORDINAL, SqlLibraryOperators.SAFE_OFFSET, SqlLibraryOperators.SAFE_ORDINAL })
+                foreach (var index in new[] { 0L, 1L, 2L })
+                {
+                    var item = Item(op, index);
+                    paths.TryResolvePath(item, out _).Should().BeFalse("{0} raises where a path reads undefined", item);
+
+                    var tested = One(Call(CosmosOperators.IsString, item)).Should().BeOfType<SqlPredicate.TypeTest>().Which.Value.Should().BeOfType<SqlValue.Call>().Subject;
+                    tested.Function.Should().Be(CosmosOperatorKey.Of(op), "{0} is read as its own operator", item);
+                    tested.Spelled.Should().BeNull("no spelling writes {0}", op.getName());
+
+                    var statement = Load(Call(SqlStdOperatorTable.IS_NOT_NULL, item));
+                    statement.Conjuncts.Should().Equal(Opaque(0));
+                    statement.Opaques[0].Should().BeOfType<SqlValue.Call>().Which.Operands[0].Should().BeOfType<SqlValue.Call>()
+                        .Which.Function.Should().Be(CosmosOperatorKey.Of(op));
+                }
+        }
+
+        /// <summary>
+        /// <c>StringToArray</c> resolves to a path only over a <c>JSON_QUERY</c> read as text, whose text is the fragment's.
+        /// There a test of its value is read as the path's: over a scalar and an object, where the composition is null, its
+        /// <c>IS NOT NULL</c> keeps them and its <c>IS NULL</c> drops them, and a member of it is the object's, as
+        /// <c>TODO.md</c> records. Over a <c>JSON_VALUE</c>, read as text or as the raw value, it is the service's function,
+        /// which parses a string the path holds and is <c>undefined</c> over an array, where <c>JSON_VALUE</c> is null; and
+        /// so it is over a <c>JSON_QUERY</c> returning an array type, which is the array itself, over which the function is
+        /// <c>undefined</c>. Over either it addresses no path, and a test of it is an opaque term. By both operators'
+        /// identities, wherever <c>StringToArray</c> was declared: the schema's own declaration of it is the adapter's
+        /// operator, and a function merely named <c>StringToArray</c> or <c>JSON_QUERY</c> is the host's. While any accessor
+        /// beneath it was elided, <c>StringToArray(JSON_VALUE(…))</c> traversed the array a text names nothing of, and its
+        /// <c>IS NOT NULL</c> held where the path held an array.
+        /// </summary>
+        [Fact]
+        public void StringToArrayOverATextIsNoPath()
+        {
+            var paths = new CosmosRexPaths(_fields, spelled: false, _readings);
+            var query = _rex.makeCall(Sql(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.tags")));
+            var raw = _rex.makeCall(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Nodes(Doc, Str("$.tags")));
+            var tags = CosmosPath.Root("c").Property("tags");
+
+            paths.TryResolvePath(Call(CosmosOperators.StringToArray, query), out var path).Should().BeTrue();
+            path.Should().Be(tags);
+            One(Call(SqlStdOperatorTable.IS_NOT_NULL, Call(CosmosOperators.StringToArray, query)))
+                .Should().Be(new SqlPredicate.Not(new SqlPredicate.IsNull(new SqlValue.Raw(P("tags")) { Form = PredicateAtom.ItemForm })),
+                    "over a JSON_QUERY a test of it is read as the path's, whose presence keeps a scalar and an object, where the composition is null");
+            One(Call(SqlStdOperatorTable.IS_NULL, Call(CosmosOperators.StringToArray, query)))
+                .Should().Be(new SqlPredicate.IsNull(new SqlValue.Raw(P("tags")) { Form = PredicateAtom.ItemForm }),
+                    "over a JSON_QUERY a test of it is read as the path's, whose absence or null drops a scalar and an object, where the composition is null");
+            paths.TryResolvePath(Call(SqlStdOperatorTable.ITEM, Call(CosmosOperators.StringToArray, query), Str("k")), out var member).Should().BeTrue("a member of it is read as the path's too, which an object holds");
+            member.Should().Be(tags.Property("k"));
+
+            foreach (var text in new[] { JsonValue("tags"), raw })
+            {
+                var parsed = Call(CosmosOperators.StringToArray, text);
+                paths.TryResolvePath(parsed, out _).Should().BeFalse("{0} parses the string the path holds", parsed);
+                One(Call(SqlStdOperatorTable.IS_NOT_NULL, parsed)).Should().BeOfType<SqlPredicate.Opaque>();
+            }
+
+            var array = _rex.makeCall(_types.createArrayType(Sql(SqlTypeName.VARCHAR), -1), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.tags")));
+            var listed = Call(CosmosOperators.StringToArray, array);
+            paths.TryResolvePath(listed, out _).Should().BeFalse("a JSON_QUERY returning an array is the array, over which the service's function is undefined");
+            One(Call(SqlStdOperatorTable.IS_NOT_NULL, listed)).Should().BeOfType<SqlPredicate.Opaque>();
+
+            org.apache.calcite.sql.SqlOperator Wrapped(org.apache.calcite.schema.Function function) =>
+                new org.apache.calcite.sql.validate.SqlUserDefinedFunction(new org.apache.calcite.sql.SqlIdentifier("StringToArray", org.apache.calcite.sql.parser.SqlParserPos.ZERO),
+                    org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.ANY), null, null, function);
+
+            var declared = CosmosSchemaFunctions.Instance.get("StringToArray");
+            declared.size().Should().Be(1);
+            paths.TryResolvePath(Call(Wrapped((org.apache.calcite.schema.Function)declared.iterator().next()), query), out var schemas).Should().BeTrue("the schema's own declaration is the adapter's operator");
+            schemas.Should().Be(tags);
+            paths.TryResolvePath(Call(Wrapped(new CosmosSchemaFunction(CosmosOperators.StringToArray, 1)), query), out _).Should().BeFalse("a declaration this table does not hold is no schema's own");
+            var named = new org.apache.calcite.sql.SqlFunction("StringToArray", org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.ANY), null, OperandTypes.ANY,
+                org.apache.calcite.sql.SqlFunctionCategory.USER_DEFINED_FUNCTION);
+            paths.TryResolvePath(Call(named, query), out _).Should().BeFalse("a function merely named StringToArray may mean anything");
+            var hostQuery = new org.apache.calcite.sql.SqlFunction("JSON_QUERY", org.apache.calcite.sql.SqlKind.OTHER_FUNCTION, ReturnTypes.@explicit(SqlTypeName.VARCHAR), null, OperandTypes.ANY_ANY,
+                org.apache.calcite.sql.SqlFunctionCategory.USER_DEFINED_FUNCTION);
+            paths.TryResolvePath(Call(CosmosOperators.StringToArray, Call(hostQuery, Doc, Str("$.tags"))), out _).Should().BeFalse("a function merely named JSON_QUERY may answer anything");
+        }
+
         [Fact]
         public void AnEqualityOverTheAccessorComparesItsText()
         {
@@ -151,14 +318,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         /// <summary>
         /// A <c>JSON_QUERY</c> with no clause is its own reading of the path (G8), tested for null as written:
         /// what it answers of each class is its row's (<c>Calcite.JsonQueryAnswersStructureOnly</c>), the structure test its
-        /// template's.
+        /// template's. So is one <c>RETURNING ANY</c> or <c>VARIANT</c>, null over a scalar as text is, and never the value
+        /// stored: read as it, a comparison of it was sent as the service's over a stored scalar, which Calcite keeps nowhere.
         /// </summary>
         [Fact]
         public void AJsonQueryIsItsOwnReading()
         {
-            var query = _rex.makeCall(Sql(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.label")));
-            Load(Call(SqlStdOperatorTable.IS_NOT_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.Not(new SqlPredicate.IsNull(new SqlValue.Query(Label))));
-            Load(Call(SqlStdOperatorTable.IS_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.IsNull(new SqlValue.Query(Label)));
+            foreach (var type in new[] { SqlTypeName.VARCHAR, SqlTypeName.ANY, SqlTypeName.VARIANT })
+            {
+                var query = _rex.makeCall(_types.createTypeWithNullability(Sql(type), true), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str("$.label")));
+                Load(Call(SqlStdOperatorTable.IS_NOT_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.Not(new SqlPredicate.IsNull(new SqlValue.Query(Label))));
+                Load(Call(SqlStdOperatorTable.IS_NULL, query)).Conjuncts.Should().ContainSingle().Which.Should().Be(new SqlPredicate.IsNull(new SqlValue.Query(Label)));
+            }
         }
 
         /// <summary>
@@ -326,12 +497,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             One(Call(SqlStdOperatorTable.EQUALS, Variant, boxed)).Should().Be(Cmp(new SqlValue.Raw(Category) { Column = "VARIANT" }, "=", new SqlValue.Box("CHAR", Lit("bikes"))));
         }
 
+        /// <summary>
+        /// The adapter's raw accessor is the raw value at its path. A statement's <c>RETURNING ANY</c>, Calcite's operator typed
+        /// alike, whatever its nullability, is the scalar Calcite reads there, null over an array or an object, which the raw
+        /// value is not: it is read as the reading of its own that no row reads, <c>typed(p, ANY)</c>.
+        /// </summary>
         [Fact]
-        public void TheAccessorRetypedAnyIsTheRawValue()
+        public void TheRawAccessorIsTheRawValueAndAnAnyReturningIsNot()
         {
-            var raw = _rex.makeCall(Sql(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.label")));
+            var raw = _rex.makeCall(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Nodes(Doc, Str("$.label")));
 
             One(Call(SqlStdOperatorTable.EQUALS, raw, Str("x"))).Should().Be(Eq(Raw(Label), "x"));
+
+            foreach (var type in new[] { Sql(SqlTypeName.ANY), _types.createTypeWithNullability(Sql(SqlTypeName.ANY), true) })
+            {
+                var any = _rex.makeCall(type, SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.label")));
+                One(Call(SqlStdOperatorTable.EQUALS, any, Num(1))).Should().Be(Eq(Typed(Label, "ANY"), 1m));
+                One(Call(SqlStdOperatorTable.IS_NULL, any)).Should().Be(IsNull(Typed(Label, "ANY")));
+            }
+        }
+
+        /// <summary>
+        /// A <c>JSON_QUERY</c> typed <c>VARIANT</c> holds the structure in no box, and an item of it the member so held, which
+        /// every cast raises over: so neither is a stored value a conversion reads, and a cast of either is an opaque term,
+        /// where under <c>ANY</c> an item is the member stored and its cast to text a reading of it. While the type was taken
+        /// for the stored member, a cast to text of an item at <c>id</c> compared was read as the stored id.
+        /// </summary>
+        [Fact]
+        public void ACastOverAJsonQueryTypedVariantIsOpaque()
+        {
+            RexNode Query(SqlTypeName type, string path) => _rex.makeCall(_types.createTypeWithNullability(Sql(type), true), SqlStdOperatorTable.JSON_QUERY, Nodes(Doc, Str(path)));
+            RexNode Item(RexNode container, string name) => _rex.makeCall(SqlStdOperatorTable.ITEM, container, Str(name));
+            RexNode As(SqlTypeName type, RexNode value) => _rex.makeCast(_types.createTypeWithNullability(Sql(type), true), value);
+
+            var item = Item(Query(SqlTypeName.VARIANT, "$"), "label");
+            One(Call(SqlStdOperatorTable.EQUALS, As(SqlTypeName.VARCHAR, item), Str("x"))).Should().BeOfType<SqlPredicate.Opaque>();
+            One(Call(SqlStdOperatorTable.EQUALS, As(SqlTypeName.INTEGER, item), Num(5))).Should().BeOfType<SqlPredicate.Opaque>();
+            One(Call(SqlStdOperatorTable.IS_NOT_NULL, As(SqlTypeName.VARCHAR, Query(SqlTypeName.VARIANT, "$.label")))).Should().BeOfType<SqlPredicate.Opaque>();
+
+            One(Call(SqlStdOperatorTable.EQUALS, As(SqlTypeName.VARCHAR, Item(Query(SqlTypeName.ANY, "$"), "label")), Str("x"))).Should().NotBeOfType<SqlPredicate.Opaque>(
+                "under ANY the item is the member stored, which its cast to text reads");
         }
 
         /// <summary>
@@ -351,10 +556,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
-        /// Every type <c>JSON_VALUE</c> may be typed whose accessor the loader reads as the text, a <c>RETURNING</c> or
-        /// the raw value is one the in-process measurement of an index asks so, and every one it asks the loader reads
-        /// so: the cell names the text, every <c>RETURNING</c> and the raw value under one name each, so a type read and
-        /// not measured would be named unmeasured.
+        /// Every type <c>JSON_VALUE</c> may be typed, Calcite's or the adapter's raw accessor, whose accessor the
+        /// loader reads as the text, a <c>RETURNING</c> or the raw value is one the in-process measurement of an index
+        /// asks so, and every one it asks the loader reads so: the cell names the text, every <c>RETURNING</c> and the
+        /// raw value under one name each, so a type read and not measured would be named unmeasured.
         /// </summary>
         [Fact]
         public void EachAccessorTheLoaderReadsIsOneAnIndexIsMeasuredUnder()
@@ -372,9 +577,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
                     continue;
                 }
 
-                // Typed nullable, as Calcite types every accessor a statement writes, and NOT NULL, as the adapter re-types the
-                // raw value, which no statement spells.
-                var accessors = new[] { typed, Sql(type) }.Select(t => _rex.makeCall(t, SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags[0]"))));
+                var accessors = new[] { SqlStdOperatorTable.JSON_VALUE, CosmosOperators.RawAccessor }.Select(op => _rex.makeCall(typed, op, Nodes(Doc, Str("$.tags[0]"))));
                 foreach (var read in accessors.SelectMany(accessor => Load(Call(SqlStdOperatorTable.IS_NULL, accessor)).Conjuncts.OfType<SqlPredicate.IsNull>().Select(n => n.Value)))
                 {
                     if (read is SqlValue.Text)
@@ -430,16 +633,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             ts.Statement(CosmosFilterStatement.ConjunctsOf(Call(SqlStdOperatorTable.EQUALS, _rex.makeInputRef(Sql(SqlTypeName.BIGINT), 1), Num(3)))).Conjuncts.Should().ContainSingle()
                 .Which.Should().Be(Eq(new SqlValue.Typed(P("_ts"), "BIGINT") { Form = PredicateAtom.FieldForm }, 3L));
 
-            var raw = _rex.makeCall(Sql(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.label")));
+            var raw = _rex.makeCall(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Nodes(Doc, Str("$.label")));
             One(Call(CosmosOperators.IsString, _rex.makeAbstractCast(Sql(SqlTypeName.ANY), JsonValue("label"), false))).Should()
                 .Be(new SqlPredicate.TypeTest("IS_STRING", new SqlValue.Raw(Label) { Form = PredicateAtom.AnyCastForm }));
             One(Call(CosmosOperators.IsString, raw)).Should().Be(new SqlPredicate.TypeTest("IS_STRING", Raw(Label)));
 
-            var tags = _rex.makeCall(Sql(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags")));
+            var tags = _rex.makeCall(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Nodes(Doc, Str("$.tags")));
             var item = _rex.makeCall(SqlStdOperatorTable.ITEM, tags, _rex.makeExactLiteral(java.math.BigDecimal.ONE));
             One(Call(CosmosOperators.IsString, item)).Should().Be(new SqlPredicate.TypeTest("IS_STRING", new SqlValue.Raw(P("tags").Element(0)) { Form = PredicateAtom.ItemForm }),
                 "ITEM counts from one");
-            One(Call(SqlStdOperatorTable.EQUALS, _rex.makeCall(Sql(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, Nodes(Doc, Str("$.tags[0]"))), Str("x")))
+            One(Call(SqlStdOperatorTable.EQUALS, _rex.makeCall(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Nodes(Doc, Str("$.tags[0]"))), Str("x")))
                 .Should().Be(Eq(Raw(P("tags").Element(0)), "x"));
         }
 
@@ -555,9 +758,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
 
             statement.Conjuncts.Should().Equal(Opaque(0), Opaque(1), Opaque(2));
             Load(Call(SqlStdOperatorTable.EQUALS, Call(SqlStdOperatorTable.UPPER, JsonValue("label")), Str("X"))).Conjuncts.Should().ContainSingle().Which.Should().BeOfType<SqlPredicate.Compare>();
-            var read = new SqlValue.Call("=", [new SqlValue.Call("SOUNDEX", [Text(Label)]), Lit("X")]);
+            var read = new SqlValue.Call("=", [new SqlValue.Call(CosmosOperatorKey.Of(SqlLibraryOperators.SOUNDEX), [Text(Label)]), Lit("X")]);
             Enumerable.Range(0, 3).Select(i => statement.Opaques[i]).Should().Equal(read, new SqlValue.Call("<>", [read, Typed(P("flag"), "BOOLEAN")]),
-                new SqlValue.Call("=", [new SqlValue.Call("SOUNDEX", [Text(Label)])]));
+                new SqlValue.Call("=", [new SqlValue.Call(CosmosOperatorKey.Of(SqlLibraryOperators.SOUNDEX), [Text(Label)])]));
             statement.Digest.Should().Be(new PredicateStatement(statement.Conjuncts).Digest);
         }
 
@@ -605,7 +808,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             alike.Read(like).Should().Be(Opaque(4));
 
             // Each statement reads its opaque terms through the reader that numbered them.
-            var read = new SqlValue.Call("=", [new SqlValue.Call("SOUNDEX", [Text(Label)]), Lit("X")]);
+            var read = new SqlValue.Call("=", [new SqlValue.Call(CosmosOperatorKey.Of(SqlLibraryOperators.SOUNDEX), [Text(Label)]), Lit("X")]);
             statement.Opaques.Keys.Should().Equal(0L);
             statement.Opaques[0].Should().Be(read);
             var scanned = overScan.Statement(CosmosFilterStatement.ConjunctsOf(soundex));
@@ -920,11 +1123,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
-        /// Each kind of expression a view projects beside the document: the document, the id, <c>_ts</c> and the promoted
-        /// column passed through, the text of a path and of an element, every scalar <c>RETURNING</c>, <c>RETURNING DECIMAL</c>
-        /// and <c>RETURNING VARIANT</c> of a path and of an element, a behaviour clause, <c>JSON_QUERY</c>, one returning an
-        /// <c>INTEGER ARRAY</c> and one returning a map, an item of one returning an <c>INTEGER ARRAY</c>, a <c>VARCHAR
-        /// ARRAY</c> and a map, item chains over the promoted column, two casts, a call and a constant.
+        /// Each kind of expression a view projects beside the document: the document, the id, <c>_ts</c> and the
+        /// promoted column passed through, the text of a path and of an element, every scalar <c>RETURNING</c>,
+        /// <c>RETURNING DECIMAL</c> and <c>RETURNING VARIANT</c> of a path and of an element, <c>RETURNING ANY</c> and
+        /// a cast of it to text, a behaviour clause, <c>JSON_QUERY</c>, one returning an <c>INTEGER ARRAY</c> and one
+        /// returning a map, an item of one returning an <c>INTEGER ARRAY</c>, a <c>VARCHAR ARRAY</c> and a map, item
+        /// chains over the promoted column, two casts, a call and a constant.
         /// </summary>
         public static readonly TheoryData<string, string> ProjectedColumns = new()
         {
@@ -942,6 +1146,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             { "returning-decimal", "JSON_VALUE(c.\"DOC\", '$.price' RETURNING DECIMAL(10, 2))" },
             { "returning-variant", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT)" },
             { "returning-variant-element", "JSON_VALUE(c.\"DOC\", '$.tags[0]' RETURNING VARIANT)" },
+            { "returning-any", "JSON_VALUE(c.\"DOC\", '$.x' RETURNING ANY)" },
+            { "cast-varchar-of-returning-any", "CAST(JSON_VALUE(c.\"DOC\", '$.x' RETURNING ANY) AS VARCHAR)" },
             { "returning-integer-null-on-empty", "JSON_VALUE(c.\"DOC\", '$.price' RETURNING INTEGER NULL ON EMPTY)" },
             { "json-query", "JSON_QUERY(c.\"DOC\", '$.obj')" },
             { "json-query-integer-array", "JSON_QUERY(c.\"DOC\", '$.x' RETURNING INTEGER ARRAY)" },
@@ -1028,10 +1234,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         }
 
         /// <summary>
-        /// A projection binds no path for a <c>RETURNING VARIANT</c>, nor for what reads through one: an item of it, an item of
-        /// that, an accessor over it, or <c>StringToArray</c> over it. Calcite reads each through the accessor, which is null
-        /// where the path holds an array or an object, and so wherever a path beneath it is defined; a field of that path reads
-        /// the value the document holds there.
+        /// A projection binds no path for a <c>RETURNING VARIANT</c> or a <c>RETURNING ANY</c>, nor for what reads
+        /// through one: an item of it, an item of that, an accessor over it, <c>StringToArray</c> over it, or a cast of
+        /// it to text. Calcite reads each through the accessor, which is null where the path holds an array or an
+        /// object, and so wherever a path beneath it is defined; a field of that path reads the value the document
+        /// holds there.
         /// </summary>
         [Theory]
         [InlineData("JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT)")]
@@ -1043,7 +1250,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
         [InlineData("JSON_VALUE(JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT), '$.a' RETURNING INTEGER)")]
         [InlineData("JSON_QUERY(JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT), '$.a')")]
         [InlineData("StringToArray(JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT))")]
-        public void AProjectionBindsNoPathForWhatReadsThroughAReturningVariant(string expression)
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.x' RETURNING ANY)")]
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.x' RETURNING ANY)['a']")]
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.x' RETURNING ANY)[1]")]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.x' RETURNING ANY) AS VARCHAR)")]
+        public void AProjectionBindsNoPathForWhatReadsThroughAReturningVariantOrAny(string expression)
         {
             var project = new EndToEnd.Corpus.PlannerHarness().ToLogical($"SELECT {expression} AS \"e\", c.\"DOC\" AS \"d\" FROM products AS c")
                 .Should().BeAssignableTo<org.apache.calcite.rel.core.Project>().Subject;

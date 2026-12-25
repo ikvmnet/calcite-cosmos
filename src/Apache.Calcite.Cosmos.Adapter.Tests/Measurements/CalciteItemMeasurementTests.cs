@@ -95,7 +95,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
 
             // Each reading by the name the vocabulary keys it by, and each type test's body over it, at every path an
             // element is read at, a raise where it raises: the text of each character type, a RETURNING of each type,
-            // and the accessor of each type read as the raw value, re-typed ANY, which no statement spells, by Calcite's
+            // and the raw value, typed ANY as the adapter's raw accessor is, which no statement spells, by Calcite's
             // executor. RETURNING VARIANT's value, which the client reads in no box (it raises a mapping exception of its
             // own over every scalar), is compared by the executor alone.
             var differs = new Dictionary<string, List<string>>

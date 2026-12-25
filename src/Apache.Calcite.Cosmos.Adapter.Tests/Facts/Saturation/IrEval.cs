@@ -736,8 +736,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             string Text(int i) => AsText(call.Operands[i], operands[i]) is SqlDatum.Text t ? t.Value : throw new InvalidOperationException($"{call} reads no text at {i} this model reads.");
             int Count(int i) => operands[i] is SqlDatum.Exact e ? (int)e.Value : throw new InvalidOperationException($"{call} reads no count at {i}.");
 
-            if (call.Function is "+" or "-" or "*" or "/" or "%" or "MOD")
-                return Arithmetic(call.Function, call.Type ?? throw new InvalidOperationException($"{call} has no type: the loader types every arithmetic place."), operands[0], operands[1]);
+            // The arithmetic of numbers by its key, the checked and the datetime operators of its names being others.
+            if (call.Function is Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Plus or Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Minus
+                or Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Multiply or Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Divide or "%" or "MOD")
+                return Arithmetic(Apache.Calcite.Cosmos.Adapter.Metadata.CosmosOperatorKey.NameOf(call.Function), call.Type ?? throw new InvalidOperationException($"{call} has no type: the loader types every arithmetic place."), operands[0], operands[1]);
 
             try
             {
@@ -749,13 +751,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
                 return new SqlDatum.Text(call.Function switch
                 {
-                    "||" or "CONCAT" => string.Concat(Enumerable.Range(0, operands.Length).Select(Text)),
+                    "||" or StringCalls.ConcatFunction => string.Concat(Enumerable.Range(0, operands.Length).Select(Text)),
                     "UPPER" => org.apache.calcite.runtime.SqlFunctions.upper(Text(0)),
                     "LOWER" => org.apache.calcite.runtime.SqlFunctions.lower(Text(0)),
                     "SUBSTRING" => org.apache.calcite.runtime.SqlFunctions.substring(Text(0), Count(1), Count(2)),
                     "LEFT" => org.apache.calcite.runtime.SqlFunctions.left(Text(0), Count(1)),
                     "RIGHT" => org.apache.calcite.runtime.SqlFunctions.right(Text(0), Count(1)),
-                    "REVERSE" => org.apache.calcite.runtime.SqlFunctions.reverse(Text(0)),
+                    StringCalls.Reverse => org.apache.calcite.runtime.SqlFunctions.reverse(Text(0)),
                     "REPEAT" => org.apache.calcite.runtime.SqlFunctions.repeat(Text(0), Count(1)),
                     "REPLACE" => org.apache.calcite.runtime.SqlFunctions.replace(Text(0), Text(1), Text(2), true),
                     "TRIM BOTH" => org.apache.calcite.runtime.SqlFunctions.trim(true, true, Text(0), Text(1)),
@@ -1022,7 +1024,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
         /// <summary>
         /// A value read where text is read: a reading of a number or a boolean there is one the loader read cast to unsized
-        /// text, a cast it drops over an accessor (<c>CosmosRexShapes.StripRedundantTextCast</c>), so it is the text Calcite's
+        /// text, a cast it drops over an accessor (<c>CosmosRexShapes.StripTextCast</c>), so it is the text Calcite's
         /// cast writes its value as (<c>SqlFunctions.toString</c>), an integer in its digits, an approximate number as Java
         /// writes it but zero as <c>0E0</c>, a boolean <c>TRUE</c> or <c>FALSE</c>; any other value is as it was read.
         /// </summary>

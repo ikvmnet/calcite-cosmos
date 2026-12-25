@@ -125,49 +125,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
                 command.Parameters.Add(parameter);
             }
 
-            var counter = new Counter();
-            using var hook = org.apache.calcite.runtime.Hook.PLANNER.addThread(new Listen(counter));
+            var counter = new RegisteredExpressionCounter();
+            using var hook = org.apache.calcite.runtime.Hook.PLANNER.addThread(counter);
 
             var plan = ((string?)command.ExecuteScalar() ?? "").Replace("\r\n", "\n");
             return (plan, counter.Registered);
-        }
-
-        sealed class Listen : java.util.function.Consumer
-        {
-
-            readonly Counter _counter;
-
-            public Listen(Counter counter) => _counter = counter;
-
-            public void accept(object o)
-            {
-                if (o is RelOptPlanner planner)
-                    planner.addListener(_counter);
-            }
-
-            public java.util.function.Consumer andThen(java.util.function.Consumer after) => throw new NotSupportedException();
-
-        }
-
-        sealed class Counter : RelOptListener
-        {
-
-            public int Registered { get; private set; }
-
-            public void relEquivalenceFound(RelOptListener.RelEquivalenceEvent e)
-            {
-                if (e.isPhysical() == false)
-                    Registered++;
-            }
-
-            public void ruleAttempted(RelOptListener.RuleAttemptedEvent e) { }
-
-            public void ruleProductionSucceeded(RelOptListener.RuleProductionEvent e) { }
-
-            public void relDiscarded(RelOptListener.RelDiscardedEvent e) { }
-
-            public void relChosen(RelOptListener.RelChosenEvent e) { }
-
         }
 
         static int Scans(string plan, string container) => Regex.Matches(plan, $@"CosmosTableScan\(table=\[\[COSMOS, {container}\]\]\)").Count;
