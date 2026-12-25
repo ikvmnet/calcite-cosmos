@@ -464,6 +464,11 @@ namespace Apache.Calcite.Cosmos.Facts
         /// property constrained by one <c>const</c> or one <c>enum</c> is the whole of what this
         /// reads; anything else yields nothing.
         /// </para>
+        /// <para>
+        /// <b>A reference counts as a constraint, and what stands beside it as another.</b> 2020-12
+        /// applies both, so a <c>not</c> of a reference with a <c>required</c> beside it holds where
+        /// either fails, which is a disjunction again.
+        /// </para>
         /// </remarks>
         static void WalkNegation(
             JsonNode node,
@@ -472,17 +477,15 @@ namespace Apache.Calcite.Cosmos.Facts
             List<JsonFactRule> rules,
             JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers)
         {
-            if (resolver.Follow(node.Get("not")) is not JsonNode negated || negated is not JsonObject)
+            // One keyword at every step, as written and as followed.
+            if (node.Get("not") is not JsonObject { Count: 1 } refused || resolver.Follow(refused) is not JsonObject { Count: 1 } negated)
                 return;
 
-            if (negated.Size() != 1 || negated.Get("properties") is not JsonObject properties || properties.Count != 1)
+            if (negated.Get("properties") is not JsonObject { Count: 1 } properties)
                 return;
 
-            var (name, property) = System.Linq.Enumerable.First(properties);
-            if (resolver.Follow(property) is not JsonNode subschema)
-                return;
-
-            if (subschema.Size() != 1)
+            var (name, property) = properties.First();
+            if (property is not JsonObject { Count: 1 } || resolver.Follow(property) is not JsonObject { Count: 1 } subschema)
                 return;
 
             var child = path.Property(name);
@@ -971,7 +974,8 @@ namespace Apache.Calcite.Cosmos.Facts
             if (node.Get("if") is not JsonNode condition)
                 return;
 
-            if (TryConditionAtoms(condition, path, resolver, recognisers, out var atoms) == false)
+            var atoms = new List<JsonFact>();
+            if (TryConditionAtoms(condition, path, resolver, recognisers, atoms) == false)
                 return;
 
             if (node.Get("then") is JsonNode then)
@@ -1000,25 +1004,42 @@ namespace Apache.Calcite.Cosmos.Facts
         /// Reads the whole of an <c>if</c> condition as facts a query could establish, or fails.
         /// </summary>
         /// <remarks>
+        /// <para>
         /// Understood: <c>properties</c> whose subschemas carry only <c>const</c>, <c>enum</c> or
-        /// <c>type</c>, and <c>required</c>. Anything else — a <c>pattern</c>, a numeric bound, a
-        /// nested conditional — fails the whole condition, for the reason
-        /// <see cref="WalkConditional"/> gives.
+        /// <c>type</c>, <c>required</c>, and a <c>$ref</c> to such a condition. Anything else — a
+        /// <c>pattern</c>, a numeric bound, a nested conditional, a reference to a reference — fails the
+        /// whole condition, for the reason <see cref="WalkConditional"/> gives.
+        /// </para>
+        /// <para>
+        /// <b>A reference is read with what stands beside it</b>, here and in a property's subschema:
+        /// 2020-12 applies both, and the target alone would be the subset that makes a weaker guard.
+        /// Draft 7 drops what stands beside, which leaves the guard stronger than the schema's and so
+        /// still sound; and the target must give an atom of its own, so that an <c>else</c> never rests
+        /// on an equality Draft 7 drops.
+        /// </para>
         /// </remarks>
-        static bool TryConditionAtoms(JsonNode condition, JsonDocumentPath path, JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers, out IReadOnlyList<JsonFact> atoms)
+        /// <param name="condition">The condition.</param>
+        /// <param name="path">The path it is asked at.</param>
+        /// <param name="resolver">Resolves a reference standing in the way.</param>
+        /// <param name="found">Collects the atoms read.</param>
+        /// <returns><c>true</c> where every keyword was understood and at least one atom came of it.</returns>
+        static bool TryConditionAtoms(JsonNode condition, JsonDocumentPath path, JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers, List<JsonFact> found)
         {
-            var found = new List<JsonFact>();
-            atoms = found;
-
-            condition = resolver.Follow(condition) ?? condition;
-
             if (condition is not JsonObject obj)
                 return false;
+
+            var before = found.Count;
 
             foreach (var (keyword, value) in obj)
             {
                 switch (keyword)
                 {
+                    case "$ref" when resolver.Resolve(condition, out _) is JsonNode target && Text(target, "$ref") is null:
+                        if (TryConditionAtoms(target, path, resolver, recognisers, found) == false)
+                            return false;
+
+                        break;
+
                     case "properties" when value is JsonObject properties:
                         foreach (var (name, subschema) in properties)
                         {
@@ -1051,7 +1072,7 @@ namespace Apache.Calcite.Cosmos.Facts
                 }
             }
 
-            return found.Count > 0;
+            return found.Count > before;
         }
 
         /// <summary>
@@ -1064,8 +1085,6 @@ namespace Apache.Calcite.Cosmos.Facts
         /// <returns><c>true</c> where every keyword was understood and at least one atom came of it.</returns>
         static bool TryPropertyCondition(JsonNode subschema, JsonDocumentPath path, JsonSchemaResolver resolver, JsonSchemaRecognisers recognisers, List<JsonFact> found)
         {
-            subschema = resolver.Follow(subschema) ?? subschema;
-
             if (subschema is not JsonObject obj)
                 return false;
 
@@ -1075,6 +1094,12 @@ namespace Apache.Calcite.Cosmos.Facts
             {
                 switch (keyword)
                 {
+                    case "$ref" when resolver.Resolve(subschema, out _) is JsonNode target && Text(target, "$ref") is null:
+                        if (TryPropertyCondition(target, path, resolver, recognisers, found) == false)
+                            return false;
+
+                        break;
+
                     // A null here is the JSON null the const names, the member being there.
                     case "const" when TryLiteral(value, out var constant):
                         found.Add(new JsonFact(path, new JsonClaim.EqualTo(constant)));
