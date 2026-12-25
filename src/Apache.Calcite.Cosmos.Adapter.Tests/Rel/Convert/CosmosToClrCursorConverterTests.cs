@@ -824,12 +824,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// function answers null. Wrong in both directions at once.
         /// </para>
         /// <para>
-        /// The whitespace case is the one that decides the reading. The document here is stored with
-        /// spaces between its tokens and the column reads <c>["a","b"]</c> without them, which is what
-        /// Calcite's own <c>JSON_QUERY</c> answers — see
+        /// The documents here are stored with spaces between their tokens, which Calcite's own
+        /// <c>JSON_QUERY</c> leaves out — see
         /// <c>CalciteJsonValueMeasurementTests.JsonQueryAnswersStructureOnlyAndWritesItCompactly</c>.
-        /// Handing over the service's own bytes, as the document column does, would have differed by
-        /// exactly those spaces.
+        /// How it spells what is between them is held by
+        /// <c>CosmosJsonTests.AJsonFragmentReadsAsTheTextCalcitesOwnJsonQueryWrites</c>.
         /// </para>
         /// </remarks>
         [Fact]
@@ -850,9 +849,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// </summary>
         /// <remarks>
         /// The split rules send the fragment as a column of its own and leave the rest above it, so its spelling decides the
-        /// answer. <c>{"t":"é"}</c> written with the <c>é</c> escaped equals no text a query writes and sorts before
-        /// <c>{"t":"z"}</c>, where Calcite's sorts after. Each answer is the one Calcite gives over the same JSON in a
-        /// <c>VALUES</c>, and the stub's rows are the ones the statement asks for.
+        /// answer. <c>{"t":"é"}</c> written with the <c>é</c> escaped is not the text these statements compare with, and
+        /// sorts before <c>{"t":"z"}</c>, where Calcite's sorts after. Each answer is the one Calcite gives over the same
+        /// JSON in a <c>VALUES</c>, and the stub's rows are the ones the statement asks for.
         /// </remarks>
         [Theory]
         [InlineData("SELECT JSON_QUERY(c.\"DOC\", '$.o') AS \"q\" FROM products AS c", "q", new[] { """{"t":"é"}""", """{"t":"z"}""" })]
