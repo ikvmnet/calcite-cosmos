@@ -50,9 +50,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// type only an <c>if</c>, a <c>not</c>, a <c>then</c>, an <c>else</c>, a <c>dependentSchemas</c> or a union's
     /// branch declares; or in the branches of a discriminated <c>oneOf</c> within an untyped <c>p</c>, two and three
     /// of them, with and without a shared <c>required</c>, with the shared child pinned to <c>"abc"</c>, beside a
-    /// branch typed an object, nested, and within a <c>p</c> typed an object or a text. Three require it beside a
-    /// <c>oneOf</c> one of whose branches admits a text alone, its <c>type</c> in an <c>allOf</c> alone or second, or
-    /// beside a <c>$ref</c>. The last four are the declarations the measurements read, as written; the last three,
+    /// branch typed an object, nested, and within a <c>p</c> typed an object or a text. Four require it beside a
+    /// <c>oneOf</c> one of whose branches admits a text alone, its <c>type</c> in an <c>allOf</c> alone or between two
+    /// others, beside a <c>$ref</c>, or in what one names. The last four are the declarations the measurements read, as written; the last three,
     /// and the one whose shared child is pinned to <c>"abc"</c>, are asked <see cref="AsWritten"/> too. Calcite's
     /// answer is its own plan over a table of the same documents, which no rule of the adapter reads. Offline each
     /// request is answered over the documents as the service answers it on the target
@@ -358,11 +358,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ["oneof_allof_text"] = (Declaring($$"""{ {{Q}}, "oneOf": [ { "allOf": [ { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""), "$.p.q",
                 [Texts[0], """{"id":"d1","k":"a","p":5}""", """{"id":"d2","k":"b","p":{"q":"1"}}""", Nulls[3]]),
             ["oneof_allof_second_text"] = (Declaring("""
-                { "required": ["q"], "oneOf": [ { "allOf": [ { "required": ["a"] }, { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }
+                { "required": ["q"], "oneOf": [ { "allOf": [ { "required": ["a"] }, { "type": "string" }, { "required": ["b"] } ] }, { "properties": { "q": { "type": "string" } } } ] }
                 """), "$.p.q", NoTexts),
             ["oneof_ref_text"] = (Declaring("""
                 { "required": ["q"], "oneOf": [ { "$ref": "#/$defs/O", "type": "string" }, { "properties": { "q": { "type": "string" } } } ] }
                 """, """ "$defs": { "O": { "required": ["a"] } }, """), "$.p.q", NoTexts),
+            ["oneof_ref_names_text"] = (Declaring("""
+                { "required": ["q"], "oneOf": [ { "$ref": "#/$defs/T" }, { "properties": { "q": { "type": "string" } } } ] }
+                """, """ "$defs": { "T": { "type": "string" } }, """), "$.p.q", NoTexts),
             ["disc_shared_abc"] = (Declaring("""
                 { "oneOf": [ { "properties": { "kind": { "const": "a" }, "q": { "const": "abc" } }, "required": ["kind", "q"] },
                              { "properties": { "kind": { "const": "b" }, "q": { "const": "abc" } }, "required": ["kind", "q"] } ] }

@@ -1096,9 +1096,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
                 ["$.p present"] },
             { "a required beside a oneOf one of whose branches is an allOf of a text", Holding("""{ "required": ["q"], "oneOf": [ { "allOf": [ { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""),
                 ["$.p present"] },
-            { "a required beside a oneOf one of whose branches is an allOf of a required, then a text", Holding("""{ "required": ["q"], "oneOf": [ { "allOf": [ { "required": ["a"] }, { "type": "string" } ] }, { "properties": { "q": { "type": "string" } } } ] }"""),
+            { "a required beside a oneOf one of whose branches is an allOf of a text between two requireds", Holding("""{ "required": ["q"], "oneOf": [ { "allOf": [ { "required": ["a"] }, { "type": "string" }, { "required": ["b"] } ] }, { "properties": { "q": { "type": "string" } } } ] }"""),
                 ["$.p present"] },
             { "a required beside a oneOf one of whose branches is a text beside a $ref", Holding("""{ "required": ["q"], "oneOf": [ { "$ref": "#/$defs/O", "type": "string" }, { "properties": { "q": { "type": "string" } } } ] }""", """ "$defs": { "O": { "required": ["a"] } }, """),
+                ["$.p present"] },
+            { "a required beside a oneOf one of whose branches is a $ref to a text", Holding("""{ "required": ["q"], "oneOf": [ { "$ref": "#/$defs/T" }, { "properties": { "q": { "type": "string" } } } ] }""", """ "$defs": { "T": { "type": "string" } }, """),
                 ["$.p present"] },
             { "a discriminated oneOf at the root, p an object", Tied("\"type\": \"object\","),
                 ["$.k present", "$.p present => $.p.b present", "$.k present, $.k = \"a\" => $.p present", "$.k present, $.k = \"a\", $.p present => $.p.c present",
@@ -1147,9 +1149,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         /// alike, but the meet drops the discriminator: so the branches' shared <c>required</c> holds of the parent
         /// wherever it is present only under a <c>oneOf</c> two of whose branches admit every non-object, whatever type
         /// is declared beside it; beside a <c>oneOf</c> of a branch that admits a text alone, its <c>type</c> bare, in an
-        /// <c>allOf</c> alone or second, or beside a <c>$ref</c>, and one that admits every non-object, which a number
-        /// validates, a <c>required</c> states nothing. The first <c>allOf</c>, <c>then</c> and discriminated
-        /// <c>oneOf</c>, the first at the root and the untyped object are declarations measured as written.
+        /// <c>allOf</c> alone or between two others, beside a <c>$ref</c> or in what one names, and one that admits every
+        /// non-object, which a number validates, a <c>required</c> states nothing. The first <c>allOf</c>, <c>then</c> and
+        /// discriminated <c>oneOf</c>, the first at the root and the untyped object are declarations measured as written.
         /// </para>
         /// </remarks>
         [Theory]
