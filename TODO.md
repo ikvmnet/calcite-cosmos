@@ -3041,6 +3041,14 @@ across documents* and *A join of a container to itself* is the record.
   is built, so an account with many databases pays a read per container to reach one. Statistics are
   already lazy; the definitions want a lazy `Map`.
 - **Client disposal** — *small.* See *A rebuilt root leaks its client* in section 1.
+- **Opening a connection can stall while the machine is loaded** — *calcite-dotnet's, small.* The first
+  connection of a connection string builds its root under a lock that the provider's pruning tick takes
+  too (`CalciteDataSource.TryPrune`), every ten seconds by default, so each tick holds a thread of .NET's
+  pool until the root is built, and the build needs one: `CosmosSchemaFactory.ReadContainers` blocks on
+  a request. .NET adds threads slowly to a busy machine's pool and gives them to the ticks first, so
+  `Open` may not return while the load lasts. Met once, by three such connections at 100% CPU; with the
+  pool held to eight threads, a tick a second and a reply fourteen seconds late, `Open` does not return
+  either. The fix is a tick that passes over a data source whose root is being built.
 - **Server-side functions** — *medium.* Cosmos has stored procedures and JavaScript UDFs. A UDF is
   nameable in a query, so it could be exposed as a Calcite operator the way the built-ins are.
 - **The build follows Calcite's newest snapshot** — *small here; what blocks it is upstream.* The
