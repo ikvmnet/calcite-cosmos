@@ -1753,7 +1753,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// reinterpreting what the document holds rather than converting a value that already has a
         /// type. The literal must be text — a numeric literal is a different comparison — and must be
         /// text <see cref="IsUnambiguousText"/> admits, which is where the argument above is enforced
-        /// rather than assumed. A cast carrying a format is refused by arity.
+        /// rather than assumed. A cast carrying a format is refused by arity. A <c>VARIANT</c> box is a document value by its
+        /// type whatever it holds, so the caller asks of the operand whether it holds a <c>JSON_QUERY</c>'s text
+        /// (<see cref="RendersAFragment"/>), which takes what a field is bound to.
         /// </para>
         /// </remarks>
         internal static RexNode? TryTextCastOperand(RexNode node, RexNode other)
@@ -3314,9 +3316,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
             if (KindOf(call) == nameof(SqlKind.__Enum.EQUALS))
             {
-                if (TryTextCastOperand(left, right) is RexNode unwrappedLeft)
+                // The cast is dropped only where the value beneath it is the stored one. A VARIANT box is a document value by its
+                // type, and a box over a JSON_QUERY holds the fragment's text: measured, `CAST(CAST(JSON_QUERY(DOC, '$.p') AS
+                // VARIANT) AS VARCHAR) = 'abc'` was sent as `c.p = 'abc'` and kept a stored "abc", over which the query is null.
+                if (TryTextCastOperand(left, right) is RexNode unwrappedLeft && RendersAFragment(unwrappedLeft) == false)
                     left = unwrappedLeft;
-                else if (TryTextCastOperand(right, left) is RexNode unwrappedRight)
+                else if (TryTextCastOperand(right, left) is RexNode unwrappedRight && RendersAFragment(unwrappedRight) == false)
                     right = unwrappedRight;
                 else if ((_paths.IsTextRendering(leftValue) && IsUnambiguousTextEquality(leftValue, rightValue) == false
                     || _paths.IsTextRendering(rightValue) && IsUnambiguousTextEquality(rightValue, leftValue) == false)
@@ -3718,6 +3723,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
+        /// Determines whether an expression is a plain <c>JSON_QUERY</c> or a field bound to one, in a box or not: the
+        /// fragment's text, which is null over every scalar.
+        /// </summary>
+        /// <remarks>
+        /// No equality of it with a text selects what the path does: the service compares the object as it stands, which
+        /// equals no string, and matches the stored string the literal spells, over which <c>JSON_QUERY</c> is null.
+        /// </remarks>
+        bool RendersAFragment(RexNode node)
+        {
+            var value = StripCoercions(node);
+            return _paths.IsTextRendering(value) && _paths.IsScalarRendering(value) == false;
+        }
+
+        /// <summary>
         /// Determines whether an equality over a <c>JSON_VALUE</c> read as text selects the same
         /// documents with the accessor written as the path.
         /// </summary>
@@ -3729,10 +3748,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (accessor is RexCall call && (IsTextJsonValue(call) ? IsPlainJsonValue(call) : call.getOperands().size() == 2) == false)
                 return false;
 
-            // The fragment's text against text: the service compares the object as it stands, which
-            // equals no string, and the stored string the literal spells, which JSON_QUERY answers
-            // null for. No literal makes the two select the same documents.
-            if (_paths.IsTextRendering(accessor) && _paths.IsScalarRendering(accessor) == false)
+            if (RendersAFragment(accessor))
                 return false;
 
             if (other is not RexLiteral literal)

@@ -68,10 +68,10 @@ twenty values or more, the request may read the array as a column beside the doc
 it.
 
 Over an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`, a comparison, arithmetic, a
-numeric function or a cast of the element is sent as it stands and may answer otherwise than Calcite:
-`e.v = 0.1` keeps `[0.1]`, which Calcite compares exactly and drops (Chapter 23). A string function of
-the element, `UPPER(e.v)` or `CHAR_LENGTH(e.v)`, is computed in process, and answers or fails as
-Calcite's does.
+numeric function or a `LIKE` of the element, or an equality of its cast to text, may be sent as it
+stands, and may then answer otherwise than Calcite: `e.v = 0.1` keeps `[0.1]`, which Calcite compares
+exactly and drops (Chapter 23). A string function of the element, `UPPER(e.v)` or `CHAR_LENGTH(e.v)`,
+and its cast to a number or a boolean are computed in process, and answer or fail as Calcite's do.
 
 `JSON_VALUE` or `JSON_QUERY` over the element reads a string as a document, as Calcite does, and is
 computed in process, as is a type test such as `IS_DEFINED` over it; over an element that is no string,

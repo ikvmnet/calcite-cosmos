@@ -1854,7 +1854,7 @@ like an assertion about a document is often an assertion about a document **if s
 | `if`/`then`/`else` | a conditional | a guard, only where the whole condition is read |
 | `dependentRequired`, `dependentSchemas` | conditionals keyed on presence | the same, guarded by the trigger |
 | `not` | a negation | one property under one `const` or `enum`; otherwise nothing |
-| `$ref` | the target, and siblings too under 2020-12 | the target; siblings dropped, which is Draft 7's rule |
+| `$ref` | the target, and siblings too under 2020-12 | the target; siblings dropped where they would only add a claim, which is Draft 7's rule, and read with it in an `if` and where a `oneOf`'s branch is asked whether it admits every non-object; a `not` that holds a `$ref` with siblings states nothing |
 | `$defs`, `definitions` | a place to keep schemas | nothing — they constrain no path |
 | `additionalProperties`, `patternProperties`, `propertyNames` | constrain paths that cannot be named here | nothing |
 | `items`, `prefixItems`, `contains` | constrain elements | nothing |
@@ -1893,16 +1893,17 @@ and not at all where the parent declares no type or admits any other. The type i
 `allOf` and the union's branches, and at every node that applies at the same path wherever the `required`
 does: the root's `properties.p` beside a `required` in an `allOf` branch's or a root `then`'s
 `properties.p`, each node's children applying wherever the node does. A `then`, an `else`, a
-`dependentSchemas` or a union's branch applies only under its condition, so a type it declares shows
-nothing to a `required` in the root's own `properties.p`. A `oneOf` two of whose branches each admit every
-value that is not an object, constraining an object alone, is failed by every such value, which both
-validate, so the parent is an object wherever it is present and the branches' shared `required` holds
-there. The document is an object, and so is a parent within its own `dependentSchemas`, its `else`, or a
-`then` whose `if` requires a child, whose guard holds a child of it there. A discriminated branch's guard
-holds one too, but the meet drops it, so where the branch may be something else it is walked twice: with
-what the parent admits, which the meet reads, and as of an object, whose further claims hold only under
-its discriminator and stay out of the meet. The second walk stays at the parent's path, what lies below
-reading the same in both, so nested unions do not double it.
+`dependentSchemas` or a union's branch applies only under its condition, an `if` only where it validates,
+and a `not` must fail, so a type only one of them declares shows nothing to a `required` in the root's own
+`properties.p`. A `oneOf` two of whose branches each admit every value that is not an object, constraining
+an object alone, is failed by every such value, which both validate, so the parent is an object wherever
+it is present and the branches' shared `required` holds there. The document is an object, and so is a
+parent within its own `dependentSchemas`, its `else`, or a `then` whose `if` requires a child, whose guard
+holds a child of it there. A discriminated branch's guard holds one too, but the meet drops it, so where
+the branch may be something else it is walked twice: with what the parent admits, which the meet reads,
+and as of an object, whose further claims hold only under its discriminator and stay out of the meet. The
+second walk stays at the parent's path, what lies below reading the same in both, so nested unions do not
+double it.
 
 **The meet is taken by entailment, and a discriminated union has one too (#175).** It used to be the
 claims every branch stated *equally*, so `"a string"` in one branch and `null` in another cancelled —
@@ -4857,7 +4858,13 @@ renders as `'30'` and keeps; `CAST(CAST(label AS VARIANT) AS VARCHAR) LIKE '3%'`
 `STARTSWITH(c.label, '3')` and lost it too; and `CAST(label AS VARIANT) IS NULL` tested the path's null
 set and lost the array and the object. Each now asks of what is in the box, through
 `StripVariantCoercion`, and the box Calcite alone builds is refused where it is written. Against
-unambiguous text the box changes nothing, and the equality pushes. Selected, the box is the value: one
+unambiguous text a box over a `JSON_VALUE` or a stored value changes nothing, and the equality pushes.
+One over a plain `JSON_QUERY` holds the fragment's text, which is null over the string the literal
+spells. The box was taken by its type for the stored value, so `CAST(CAST(JSON_QUERY(DOC, '$.p') AS
+VARIANT) AS VARCHAR) = 'abc'` was sent as `c.p = 'abc'`, returned the document storing `"abc"` and let a
+`DELETE` remove it. It is made in process, and what the box holds is asked where a field's binding is
+known, since a view's column may hold the query (`CosmosRexTranslator.RendersAFragment`,
+`CosmosComposedAccessorTests`, the `B` statements). Selected, the box is the value: one
 over a path read as text holds the text, and the service would hand back the number stored there, so it
 is made in process unless the path is known to hold a string
 (`CosmosPlannerTests.ABoxOverATextIsMadeOverTheText`).
@@ -4897,9 +4904,10 @@ addresses, and through nothing else but `StringToArray` over one (`CosmosRexPath
 *`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read*); a geography's
 constructor asks the same of its text. Every other column is refused with `id`, with a step or without:
 Calcite parses the text of `_etag`, and fails the statement over `_ts` or a partition key column, which
-hold no text. A plain `JSON_QUERY` stays a base only beneath a step. At the query's own root it is none:
-the query is null over a scalar and `JSON_VALUE` null over an object or an array, so
-`JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')` is null whatever is stored and names no path. Read as `c.p`, it
+hold no text. A plain `JSON_QUERY` stays a `JSON_VALUE`'s base only beneath a step. At the query's own
+root it is none: the query is null over a scalar and `JSON_VALUE` null over an object or an array, so
+`JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')` is null whatever is stored and names no path; a
+`JSON_QUERY` there reads the same fragment, and names the query's path. Read as `c.p`, the `JSON_VALUE`
 returned the documents holding a scalar and let a `DELETE` remove them, which Calcite's plan keeps. A
 type test of it is its body's now, over the query's answer, so `IS_DEFINED` holds over an object or an
 array alone. Only the document's own root, an object, reads as before
