@@ -2848,17 +2848,6 @@ across documents* and *A join of a container to itself* is the record.
   band; and a Java string can hold one. A CESU-8 pair read so becomes the UTF-16 pair, which the service
   ranks as two surrogates and counts as 2. It needs a transcoder of its own, `System.Text.Json` having
   none, so it is not small. `FF`, `C0 AF` and a lone `80` have no such reading and must still fail.
-- **A projected `JSON_QUERY` is written out by another writer than Calcite's** — *small, a wrong answer, found
-  beside the work on bytes and not yet fixed.* `CosmosJson.GetJsonTextProperty` writes the fragment with
-  `Utf8JsonWriter`'s default encoder, which escapes every character outside ASCII and the HTML-sensitive ones,
-  and copies a number's text as stored. Calcite's own `JSON_QUERY` writes through Jackson, which escapes
-  neither and re-renders a number from what it parsed. Measured in process on 2026-10-19: over
-  `{"t":"é","u":"<>&"}` Calcite answers `{"t":"é","u":"<>&"}`, and the reader answers
-  `{"t":"\u00E9","u":"\u003C\u003E\u0026"}`. So the pushed column is another string than the in-process one
-  wherever a fragment holds such a character, and by the same token wherever it holds a number Jackson would
-  print otherwise (`1.50` as `1.5`). The rendering should be delegated as `GetText`'s is, to the function
-  Calcite writes the fragment with, over the value built as Calcite would hold it: a number past int64 is a
-  `BigInteger` to Jackson and a `Double` to `GetNatural`, so that reading needs care too.
 - **A projected `JSON_VALUE` of a whole number past int64 served as digits reads as its double** — *small, a wrong
   answer; measured on the emulators, and older than "fail like Calcite", whose checks found it.*
   `CosmosJson.GetNatural` reads a number `TryGetInt64` refuses as a `java.lang.Double`, so `GetText` renders the
@@ -2868,9 +2857,12 @@ across documents* and *A join of a container to itself* is the record.
   as its digits, so `SELECT c."id", JSON_VALUE(c."DOC", '$.v')` over a stored `1e19` answers `1.0E19` there under
   either target's plan, as main does. Azure stores an integer written outside int64 as a double and prints it with an
   exponent, 2^63 as `9.223372036854776E+18` (`Service.IntegerOutsideLongIsStoredAsADouble`), which both read alike;
-  that it prints no whole double in [2^63, 1e20) as digits is not pinned. The fix is `GetNatural` boxing an integer
+  that it prints no whole double in [2^63, 1e20) as digits is not pinned. The graphs hold the same of an `ANY`'s cast to
+  text (`Calcite.CastOfARawValueToText`, `Sql/CosmosAxioms.cs`), so `SELECT c."id" FROM products AS c WHERE
+  CAST(JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n'] AS VARCHAR) = '10000000000000000000'` is sent as `c.o.n = @p0`, a
+  text no stored number equals, where Calcite renders those digits: a lost row. The fix is `GetNatural` boxing an integer
   outside int64 as a `java.math.BigInteger`, as Jackson does, and keeping `Double` for a fraction or an exponent, then
-  holding the `VARIANT` and `ANY` readers and the `ORDER BY` comparison to Calcite over it.
+  restating that row and holding the `VARIANT` and `ANY` readers and the `ORDER BY` comparison to Calcite over it.
 - **An integer written in [2^63, 2^64) reads back two ways on the emulator** — *the emulator's alone,
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
@@ -3004,13 +2996,6 @@ across documents* and *A join of a container to itself* is the record.
   Calcite's box holds the type it boxed, so a selected box of a number of any other type is refused
   (`CosmosJson.ReadsBackInItsOwnBox`) and computed over the documents read. The proper fix is the reader's: box a
   selected number in its own type.
-- **A box the reader makes rounds half up where it is cast** — *small, soundness; on `main`.* The reader boxes a fraction
-  with `HALF_UP` (`CosmosJson.GetVariant`), where every box Calcite makes rounds as its type system does, toward zero, so
-  `CAST(c."$.category" AS BIGINT)` over a stored 2.5 is 3 where a box Calcite made of 2.5 casts to 2. A number's box
-  selected is made in process unless the number is a `BIGINT` (`CosmosJson.ReadsBackInItsOwnBox`), but a box of a
-  `VARIANT` or an `ANY` value is sent and read so: `CAST(CAST(StringToNumber(JSON_VALUE(c."DOC", '$.t')) AS VARIANT) AS
-  BIGINT)` over a stored `"2.5"` is 3 too. The proper fix is the read-back's: make the box with the type system's
-  rounding mode.
 - **A selected `DECIMAL` of a scale is made in process** — *small; RU, never rows.* The service sends `7.50` back as
   `7.5`, and the reader keeps the digits it reads (`CosmosJson.GetDecimal`), so a projection typed `DECIMAL(p, s)` with
   `s` above 0 is refused (`CosmosJson.ReadsBackAtItsScale`) and computed over the documents read. The proper fix is the

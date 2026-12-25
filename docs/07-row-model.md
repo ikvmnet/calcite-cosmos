@@ -310,7 +310,8 @@ What a `DbDataReader` hands back depends on the column's SQL type:
 and what is refused.
 
 `JSON_QUERY` returns compact JSON — `["a","b"]` — whatever whitespace the document was stored with, so
-the same query gives the same text pushed down or in process.
+the same query gives the same text pushed down or in process. A number with a fraction is written as Java
+writes a double: a stored `0.0001` reads `1.0E-4`.
 
 ## 7.7 A typed view over a container
 

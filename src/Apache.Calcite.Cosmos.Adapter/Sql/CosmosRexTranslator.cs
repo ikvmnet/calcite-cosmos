@@ -2645,9 +2645,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <para>
         /// <b>Read as <see cref="CosmosReading.JsonText"/> rather than as the declared <c>VARCHAR</c>,</b>
         /// because the value that comes back is a fragment and not a string. The reading writes it out
-        /// as compact JSON, which is what Calcite's own <c>JSON_QUERY</c> answers — measured, a path
-        /// stored as <c>[ "a" ,   "b" ]</c> reads <c>["a","b"]</c> there, so handing over the service's
-        /// own bytes would differ by whatever whitespace the document happened to carry.
+        /// as Calcite's own <c>JSON_QUERY</c> does, which is not the service's own bytes: a path stored
+        /// as <c>[ "a" ,   "b" ]</c> reads <c>["a","b"]</c>, and a number in one stored as
+        /// <c>0.0001</c> reads <c>1.0E-4</c>.
         /// </para>
         /// </remarks>
         /// <param name="node">The projected expression.</param>
