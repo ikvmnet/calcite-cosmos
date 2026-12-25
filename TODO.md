@@ -2848,6 +2848,20 @@ across documents* and *A join of a container to itself* is the record.
   band; and a Java string can hold one. A CESU-8 pair read so becomes the UTF-16 pair, which the service
   ranks as two surrogates and counts as 2. It needs a transcoder of its own, `System.Text.Json` having
   none, so it is not small. `FF`, `C0 AF` and a lone `80` have no such reading and must still fail.
+- **A value nested 62 levels or more fails the statement that reads it** — *small; it fails, and answers nothing
+  wrong.* What the service sends is parsed at `JsonDocument`'s default depth of 64 (`CosmosQueryExecutor`), and a page
+  and its row take three of them. So a query reads a `DOC`, or the value of a `JSON_QUERY`, nested 61 levels, and at 62
+  raises `JsonReaderException`, *The maximum configured depth of 64 has been exceeded*, which names neither the column
+  nor the document. `SELECT c."id"` over the same document answers, and Calcite's own `JSON_QUERY` reads 100 levels
+  (measured on 2026-12-25, on EN20261123 and EN20261202). The fix is a larger `JsonDocumentOptions.MaxDepth` there, and
+  at the other places that parse JSON at that default: the point reads beside it, `CosmosOrderedCursor`, and a write's
+  `CosmosDocument` and `CosmosCursors`, which were read and not measured.
+- **A `JSON_QUERY` of a fragment holding a property name past 50,000 characters raises, where Calcite answers null** —
+  *small; it fails, and answers nothing wrong.* Jackson refuses so long a name. Calcite parses the document and its
+  clause answers null to the refusal; `CosmosJson.GetJsonTextProperty` parses the fragment with the same function and
+  lets the refusal out, an `InvalidJsonException` naming neither the column nor the document (measured in process on
+  2026-12-25). The fix is null there. An accessor of another path in such a document is null in Calcite too, and a
+  pushed one answers its value: a row read does not show the name.
 - **A projected `JSON_VALUE` of a whole number past int64 served as digits reads as its double** — *small, a wrong
   answer; measured on the emulators, and older than "fail like Calcite", whose checks found it.*
   `CosmosJson.GetNatural` reads a number `TryGetInt64` refuses as a `java.lang.Double`, so `GetText` renders the
