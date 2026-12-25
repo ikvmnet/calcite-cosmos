@@ -1128,6 +1128,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
             JsonClaim.Present => $"{fact.Path} present",
             JsonClaim.EqualTo equal => $"{fact.Path} = {equal.Value}",
             JsonClaim.NotEqualTo unequal => $"{fact.Path} <> {unequal.Value}",
+            JsonClaim.OneOf domain => $"{fact.Path} in [{string.Join(", ", domain.Values)}]",
+            JsonClaim.OfType { OrNull: false } typed => $"{fact.Path} : {typed.Type}",
             var claim => $"{fact.Path} {claim}",
         };
 
@@ -1160,6 +1162,75 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
         {
             Read(schema).Where(rule => rule.Head.Claim is JsonClaim.Present).Select(Spelled).Distinct()
                 .Should().BeEquivalentTo(presences, "{0} states these present and no others", name);
+        }
+
+        /// <summary>
+        /// <c>p</c> an object, beside the keywords given and what their references name: <c>C</c>, a <c>k</c> of
+        /// <c>"z"</c>; <c>Z</c>, that value alone; <c>S</c>, it or a 5; <c>Any</c>, which constrains nothing; and
+        /// <c>B</c>, a reference to <c>C</c>.
+        /// </summary>
+        static string Referring(string keywords) => $$"""
+            { "type": "object", "properties": { "p": { "type": "object" } }, {{keywords}},
+              "$defs": { "C": { "properties": { "k": { "const": "z" } } }, "Z": { "const": "z" }, "S": { "enum": ["z", 5] },
+                         "Any": { "title": "anything" }, "B": { "$ref": "#/$defs/C" } } }
+            """;
+
+        /// <summary>An <c>if</c> as given, whose branch requires <c>q</c> of <c>p</c>.</summary>
+        static string Choosing(string condition, string branch = "then") =>
+            Referring($$""" "if": {{condition}}, "{{branch}}": { "properties": { "p": {{RequiresQ}} } } """);
+
+        const string WhereKIsZ = "$.k = \"z\", $.p present => $.p.q present";
+
+        /// <summary>
+        /// Each declaration: its name, its schema, and every rule whose head is a presence or an inequality, spelled as
+        /// <see cref="Spelled(JsonFactRule)"/> spells one.
+        /// </summary>
+        public static TheoryData<string, string, string[]> References => new()
+        {
+            { "an if of a $ref alone", Choosing("""{ "$ref": "#/$defs/C" }"""), [WhereKIsZ] },
+            { "an if of a $ref beside a title", Choosing("""{ "$ref": "#/$defs/C", "title": "of kind z" }"""), [WhereKIsZ] },
+            { "an if of a $ref beside a required", Choosing("""{ "$ref": "#/$defs/C", "required": ["m"] }"""), ["$.k = \"z\", $.m present, $.p present => $.p.q present"] },
+            { "an if of a $ref beside a keyword not read", Choosing("""{ "$ref": "#/$defs/C", "minProperties": 3 }"""), [] },
+            { "an if of a $ref beside a required, over a child of the document", Referring(""" "if": { "$ref": "#/$defs/C", "required": ["m"] }, "then": { "required": ["x"] } """),
+                ["$.k = \"z\", $.m present => $.x present"] },
+            { "an if whose property is a $ref alone", Choosing("""{ "properties": { "k": { "$ref": "#/$defs/Z" } } }"""), [WhereKIsZ] },
+            { "an if whose property is a $ref beside a type", Choosing("""{ "properties": { "k": { "$ref": "#/$defs/S", "type": "string" } } }"""),
+                ["$.k in [\"z\", 5], $.k : String, $.p present => $.p.q present"] },
+            { "an if of a $ref to a $ref", Choosing("""{ "$ref": "#/$defs/B" }"""), [] },
+            { "an if of a $ref to itself", Choosing("""{ "$ref": "#/if" }"""), [] },
+            { "an if of a $ref that is no text", Choosing("""{ "$ref": 5 }"""), [] },
+            { "an if whose property is a $ref that is no text", Choosing("""{ "properties": { "k": { "$ref": 5 } } }"""), [] },
+            { "the else of an if of a $ref alone", Choosing("""{ "$ref": "#/$defs/C" }""", "else"), ["$.k present, $.k <> \"z\", $.p present => $.p.q present"] },
+            { "the else of an if of a $ref beside a required", Choosing("""{ "$ref": "#/$defs/C", "required": ["m"] }""", "else"), [] },
+            { "the else of an if of a $ref that constrains nothing beside a value", Choosing("""{ "$ref": "#/$defs/Any", "properties": { "k": { "const": "z" } } }""", "else"), [] },
+            { "a not of a $ref alone", Referring(""" "not": { "$ref": "#/$defs/C" } """), ["$.k present", "$.k <> \"z\""] },
+            { "a not of a $ref beside a required", Referring(""" "not": { "$ref": "#/$defs/C", "required": ["m"] } """), [] },
+            { "a not whose property is a $ref alone", Referring(""" "not": { "properties": { "k": { "$ref": "#/$defs/Z" } } } """), ["$.k present", "$.k <> \"z\""] },
+            { "a not whose property is a $ref beside a type", Referring(""" "not": { "properties": { "k": { "$ref": "#/$defs/S", "type": "string" } } } """), [] },
+        };
+
+        /// <summary>
+        /// What stands beside a <c>$ref</c> applies with what the reference names, as 2020-12 has it, so an <c>if</c> is
+        /// read as both and a <c>not</c> of both states nothing.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// Dropping what stands beside loses a claim where the schema holds and invents one where it is a condition or is
+        /// negated: <c>{ "$ref": "#/$defs/C", "required": ["m"] }</c> does not hold of a document with no <c>m</c>, whose
+        /// <c>p</c> the <c>then</c> says nothing of, and its <c>not</c> holds of one whose <c>k</c> is <c>"z"</c>. A
+        /// <c>$ref</c> alone, or beside a title, reads as what it names.
+        /// </para>
+        /// <para>
+        /// Draft 7 drops what stands beside a <c>$ref</c>, and an <c>else</c> read from an equality standing beside one that
+        /// constrains nothing would be stated of documents whose <c>if</c> holds there: it states nothing.
+        /// </para>
+        /// </remarks>
+        [Theory]
+        [MemberData(nameof(References))]
+        public void AConditionAndANotAreReadWithWhatStandsBesideAReference(string name, string schema, string[] claims)
+        {
+            Read(schema).Where(rule => rule.Head.Claim is JsonClaim.Present or JsonClaim.NotEqualTo).Select(Spelled).Distinct()
+                .Should().BeEquivalentTo(claims, "{0} states these and no others", name);
         }
 
         [Fact]
