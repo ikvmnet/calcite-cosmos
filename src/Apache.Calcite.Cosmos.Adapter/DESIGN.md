@@ -4902,9 +4902,10 @@ addresses, and through nothing else but `StringToArray` over one (`CosmosRexPath
 *`StringToArray` over `JSON_QUERY` is read as the path wherever a path is read*); a geography's
 constructor asks the same of its text. Every other column is refused with `id`, with a step or without:
 Calcite parses the text of `_etag`, and fails the statement over `_ts` or a partition key column, which
-hold no text. A plain `JSON_QUERY` stays a base only beneath a step. At the query's own root it is none:
-the query is null over a scalar and `JSON_VALUE` null over an object or an array, so
-`JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')` is null whatever is stored and names no path. Read as `c.p`, it
+hold no text. A plain `JSON_QUERY` stays a `JSON_VALUE`'s base only beneath a step. At the query's own
+root it is none: the query is null over a scalar and `JSON_VALUE` null over an object or an array, so
+`JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')` is null whatever is stored and names no path; a
+`JSON_QUERY` there reads the same fragment, and names the query's path. Read as `c.p`, the `JSON_VALUE`
 returned the documents holding a scalar and let a `DELETE` remove them, which Calcite's plan keeps. A
 type test of it is its body's now, over the query's answer, so `IS_DEFINED` holds over an object or an
 array alone. Only the document's own root, an object, reads as before
