@@ -501,13 +501,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
         /// A <c>VARIANT</c> of a fetched row, cast to a whole number, rounds as the plan's type system does.
         /// </summary>
         [Theory]
-        [InlineData(false, 2L)]
-        [InlineData(true, 3L)]
-        public async Task AVariantOfAFetchedRowRoundsAsThePlansTypeSystemDoes(bool up, long whole)
+        [InlineData("2.5", false, 2L)]
+        [InlineData("2.1", true, 3L)]
+        public async Task AVariantOfAFetchedRowRoundsAsThePlansTypeSystemDoes(string stored, bool up, long whole)
         {
             Given(
                 orders: ["""{"DOC":{"id":"a"},"id":"a","_ts":1,"_etag":"e","$.customer":"c1"}"""],
-                products: ["""{"DOC":{"id":"a","category":2.5},"id":"a","_ts":1,"_etag":"e","$.category":2.5}"""]);
+                products: [$$"""{"DOC":{"id":"a","category":{{stored}}},"id":"a","_ts":1,"_etag":"e","$.category":{{stored}}}"""]);
             if (up)
                 _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
 

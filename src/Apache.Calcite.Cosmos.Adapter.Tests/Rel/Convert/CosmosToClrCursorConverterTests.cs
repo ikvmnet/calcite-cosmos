@@ -895,17 +895,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// The same cast over a point read, whose row is walked out of the document and not read as the query's.
         /// </summary>
         [Theory]
-        [InlineData(false, 2L)]
-        [InlineData(true, 3L)]
-        public async Task AVariantAPointReadReadsRoundsAsThePlansTypeSystemDoes(bool up, long whole)
+        [InlineData("2.5", false, 2L)]
+        [InlineData("2.1", true, 3L)]
+        public async Task AVariantAPointReadReadsRoundsAsThePlansTypeSystemDoes(string stored, bool up, long whole)
         {
-            _executor = new StubExecutor(["""{ "id": "a", "category": 2.5, "$f0": 2.5 }"""]);
+            _executor = new StubExecutor([$$"""{ "id": "a", "category": {{stored}}, "$f0": {{stored}} }"""]);
             Register(new CosmosTable(Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
-                """{ "type": "object", "required": ["category"], "properties": { "category": { "const": 2.5 } } }"""))), _executor));
+                $$"""{ "type": "object", "required": ["category"], "properties": { "category": { "const": {{stored}} } } }""")!)), _executor));
             if (up)
                 _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
 
-            var rows = await Execute(PlanToClrWithHostRules("SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c WHERE c.\"id\" = 'a' AND c.\"$.category\" = CAST(CAST(2.5 AS DOUBLE) AS VARIANT)"));
+            var rows = await Execute(PlanToClrWithHostRules($"SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c WHERE c.\"id\" = 'a' AND c.\"$.category\" = CAST(CAST({stored} AS DOUBLE) AS VARIANT)"));
 
             _executor.Executed!.Value.PointReadId.Should().Be("a", "the row is the document's: " + _executor.Executed!.Value.Sql);
             rows.Should().Equal(java.lang.Long.valueOf(whole));

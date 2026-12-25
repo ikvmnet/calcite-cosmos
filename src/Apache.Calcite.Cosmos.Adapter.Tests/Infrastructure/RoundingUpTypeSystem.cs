@@ -4,8 +4,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Infrastructure
 {
 
     /// <summary>
-    /// Calcite's default type system but for its rounding, which is away from zero: a mode neither the default's nor any
-    /// other a reader might hold as a constant, so an answer under it shows whose was used.
+    /// Calcite's default type system but for its rounding, which is away from zero, so 2.1 cast to a whole number is 3 under
+    /// it, where the default's mode and one that rounds to the nearest answer 2.
     /// </summary>
     public sealed class RoundingUpTypeSystem : RelDataTypeSystemImpl
     {
