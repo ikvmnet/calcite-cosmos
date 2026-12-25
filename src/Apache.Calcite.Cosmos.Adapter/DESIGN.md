@@ -4856,7 +4856,13 @@ renders as `'30'` and keeps; `CAST(CAST(label AS VARIANT) AS VARCHAR) LIKE '3%'`
 `STARTSWITH(c.label, '3')` and lost it too; and `CAST(label AS VARIANT) IS NULL` tested the path's null
 set and lost the array and the object. Each now asks of what is in the box, through
 `StripVariantCoercion`, and the box Calcite alone builds is refused where it is written. Against
-unambiguous text the box changes nothing, and the equality pushes. Selected, the box is the value: one
+unambiguous text a box over a `JSON_VALUE` or a stored value changes nothing, and the equality pushes.
+One over a plain `JSON_QUERY` holds the fragment's text, which is null over the string the literal
+spells. The box was taken by its type for the stored value, so `CAST(CAST(JSON_QUERY(DOC, '$.p') AS
+VARIANT) AS VARCHAR) = 'abc'` was sent as `c.p = 'abc'`, returned the document storing `"abc"` and let a
+`DELETE` remove it. It is made in process, and what the box holds is asked where a field's binding is
+known, since a view's column may hold the query (`CosmosRexTranslator.RendersAFragment`,
+`CosmosComposedAccessorTests`, the `B` statements). Selected, the box is the value: one
 over a path read as text holds the text, and the service would hand back the number stored there, so it
 is made in process unless the path is known to hold a string
 (`CosmosPlannerTests.ABoxOverATextIsMadeOverTheText`).

@@ -727,6 +727,7 @@ documents it has to read.
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
 | `JSON_VALUE(… RETURNING ANY)`, and anything read through it, an item of it, an accessor or a `JSON_QUERY` over it among them, in a filter or a select list | Calcite's is null over an array or an object, as what is read through it is, where the service holds the structure as it stands (8.3) |
 | `JSON_QUERY(… RETURNING ANY)` and `RETURNING VARIANT`, read but by its null test or an item of it | it is null over every scalar, which the service holds as it stands (8.3) |
+| `JSON_QUERY` cast to `VARIANT` and then to text, compared for equality with a text, `CAST(CAST(JSON_QUERY(…, '$.p') AS VARIANT) AS VARCHAR) = 'abc'` | the query is null over a stored string, which the service would compare as it stands |
 | a cast to text of an item of `JSON_QUERY(… RETURNING VARIANT)` | the cast fails over any member it finds (8.3) |
 | `JSON_QUERY` returning another scalar type, a number, a boolean or a date, wherever it stands, its null test too | it casts the structure: null over a scalar, and it fails over an object or an array (8.3) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
