@@ -1387,6 +1387,7 @@ for them; and the questions a rule asks, each named for its licence rather than 
 | `CosmosSelfJoinRule`, a key read faithfully | one scalar type, one `UUID` spelling | every conjunct of the two sides' filters' disjunction |
 | `CosmosPartitionKeyExtractor`, the partition a statement is routed to, and whether it matches one document | the key there and holding one value | every conjunct |
 | the extractor, a point read, a batch of them, a whole-partition delete | the same, and every other conjunct `Always` | the conjuncts that pin the keys, and no other |
+| the extractor, what stands beside the key of a whole-partition delete | `RaisesNothing` of each conjunct that pins no key | nothing: `FALSE` gated on the conjunct, held only where nothing in it raises on an admitted document (`Raises`) |
 
 What these replaced: a fact extractor reading a predicate's conjuncts by hand, and every `Derive` of what it read at a
 filter site — the filter rule's whole predicate, the implementor's, the rewriter's whole predicate and its
@@ -1421,7 +1422,8 @@ skips holds no row the predicate keeps, so a key a sibling's kind declares route
 whole-partition delete apply no predicate, so they read only the conjuncts that pin their keys
 (`CosmosStatementScope.IsPin`: an equality of what the path holds or reads as, with one literal, or with one boxed, as
 a `VARIANT` field is compared with a literal since the switch (h15), never through a cast), and every other conjunct has to be `Always` in that scope or the operation answers another question than the
-query asked. The value is the oracle's, not the literal's: an equality over text a number renders as pins nothing,
+query asked. The delete asks of each of those one thing more, that nothing in it can fail (*Deleting a whole
+partition*). The value is the oracle's, not the literal's: an equality over text a number renders as pins nothing,
 `'30'` being a stored `"30"` and a stored `30`, two partitions. A number is sent as the client sends a literal of it, a
 whole one as a `long` and any other as a `double`, the oracle holding a `decimal` no partition key component takes.
 An equality with a number pins the key only where the declaration leaves the key one value the comparison may keep:
@@ -1619,9 +1621,8 @@ same on `main` (`TODO.md`; Chapter 23): the split, a part kept in process beside
 semi-join answered by a lookup join; a condition above a lookup join; a select list's cast computed above a sort and the
 filters over it (sf3w); and a filter on a `DISTINCT`'s keys moved beneath it over a cast the `DISTINCT` computes
 (dk1). A conjunct the declaration makes true, deleted from the text though it can fail, is kept in the plan,
-so where it stays in Calcite it fails as Calcite does; one the service takes is evaluated by nothing, nor is one in a
-projected `CASE` condition or beside a whole-partition delete, which reads it as saying nothing else (`TODO.md`, *A deletion stops evaluating a conjunct that
-may raise*, *A whole-partition delete reads a conjunct that may fail as nothing else*).
+so where it stays in Calcite it fails as Calcite does; one the service takes, and one in a projected `CASE` condition,
+may answer where Calcite fails (`TODO.md`, *A deletion stops evaluating a conjunct that may raise*).
 
 And the other way: where Calcite in process answers no rows and the query pushed down fails, it fails with a
 declaration or without one, where `main`'s reduce answered no rows. A semi-join or a correlated `EXISTS` over an outer
@@ -6919,10 +6920,6 @@ rather than expensive — a container is not less deletable for lacking a predic
 the predicate does pin `id` and a complete partition key the scan is already a point read, so the
 cheap case falls out of work that is done.
 
-What this does *not* do is the whole-partition case: a predicate pinning only the partition key could
-be `DeleteAllItemsByPartitionKeyStreamAsync`, which is not a query at all. That is
-`SupportsDeletePushDown` in the Flink table and is not attempted here.
-
 **A delete needs the partition key as a value, and the promoted columns are where it comes from.** A
 nested partition key path is not promoted, so it is read out of the document instead; a container
 whose key is nested is not therefore undeletable.
@@ -6932,6 +6929,33 @@ set.** A `Values` node advertises several collations at once — every ordering 
 satisfies — and asking such a trait set for its one collation throws. An `INSERT` whose source is
 `VALUES` is the first statement anyone writes, so without it the rule fails immediately; a `DELETE`
 never shows it, its input being a scan, which claims no collation at all.
+
+### Deleting a whole partition
+
+A `DELETE` that names one partition and asks nothing else is one request,
+`DeleteAllItemsByPartitionKeyStreamAsync`, after a count of the partition, which the service does not
+report. The request reads no document and applies no predicate, so whatever else the statement asked
+would be dropped, and documents it spares removed. `CosmosTableModifyRule.TryWholePartition` asks four
+things, in this order:
+
+- **The filter stands over the container's own scan**, through nothing but projections that pass columns
+  along, asked of every member of a set. Calcite removes a correlated `EXISTS` or `IN` into a correlate
+  beneath the filter and leaves the key alone above it, so the filter's condition says nothing of the
+  sub-query; nor would it of a page or a second filter there. A projection that computes is something
+  asked: Calcite computes it for every row, and may fail on one.
+- **The filter pins the complete key, and every other conjunct is `Always`** beside the pins (*The oracle in
+  the planner*).
+- **No other conjunct can fail**, which is the facts graph's to say (`CosmosFilterStatement.RaisesNothing`),
+  and what it cannot read counts as one that can. `Always` holds only wherever a conjunct does not fail,
+  and where Calcite fails on every document of the partition the request would remove them all. The key's
+  own equality is not asked: it holds of the partition it names, so it can fail only on another's
+  documents, and asking would cost `RETURNING INTEGER = 5` over a declared integer its one request. A
+  point read and a batch of them do not ask: declined, each would be a query the service answers alike.
+- **The account allows the request**, last, since asking is a round trip.
+
+Declined, the delete reads the rows its `WHERE` keeps and deletes each, as it does where the account allows
+no such request. The emulator allows it; no Azure account has run it (`TODO.md`, *Whole-partition
+`DELETE`*).
 
 ### Updating
 

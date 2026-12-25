@@ -557,13 +557,18 @@ where such a caller should be pointed.
 writer, the routing in `CosmosCursors`, and the refusal of every form that cannot be rendered. The
 column and the reads are in; the write is not.
 
-### Whole-partition `DELETE` — *built, and unverified on the path it exists for*
+### Whole-partition `DELETE` — *built, and run on the emulator alone*
 
 A predicate pinning exactly the complete partition key plans as
 `DeleteAllItemsByPartitionKeyStreamAsync` — one request, no query — with a probed account
 capability deciding which way the rule goes, and `COUNT(*)` first for the affected count. The
-design is in `DESIGN.md` under *Deleting a whole partition*; the fallback is exercised, and the
-fast path is not, because no account this repository can reach will run it.
+design is in `DESIGN.md` under *Deleting a whole partition*. The emulator runs the request, and removes
+exactly the partition named, on EN20261123 and on EN20261202 (`CosmosPartitionDeleteTests`); no Azure
+account this repository can reach will.
+
+A condition beside the key that cannot fail, but that the facts graph cannot say so of, sends a request a
+document: 1,331 of the 5,456 conditions made to reach this, among them most conversions and functions joined
+with a part the schema makes true.
 
 **The gate is a support request, not a switch.** The capability is an account capability —
 `az cosmosdb update --capabilities DeleteAllItemsByPartitionKey` — not a subscription preview
@@ -4018,28 +4023,16 @@ across documents* and *A join of a container to itself* is the record.
   with no request where Calcite fails on `"abc"`, in the host Chapter 21 describes and on main alike, when the deletion
   reached the plan. Since 2026-11-15 a deletion is the text's alone: the plan keeps the conjunct. Where it
   stays in Calcite it fails as Calcite does: `NOT (CAST(body AS INTEGER) = 1 AND kind = 'C')` with `kind` declared
-  `A` or `B` sends no `WHERE` and raises on `"abc"` in both hosts, where `main` answered. Where the service takes it,
-  it sits in the converted filter, whose text drops it, and nothing evaluates it, `main` the same; measured with
-  `kind` declared `A` or `B`, `n` `"1"` or `"2"`, `m` declared nothing and one document of kind `A` holding an
-  `m` of `"abc"`, in both hosts under both targets: `NOT (JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER) = 1 AND kind
-  = 'C')` sends no `WHERE` and answers every document where Calcite fails on that `m` (d3), and so do
-  `(… RETURNING INTEGER) = 1 OR kind <> 'C'` (d1), the same through `RETURNING DOUBLE` (d5), the same beside
-  `n = '1'`, which is sent (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12). The projected condition
-  above, and a whole-partition delete beside such a conjunct (*A whole-partition delete reads a conjunct that may fail
-  as nothing else*), answer where Calcite fails too. Asking `never raises` of the conjunct before deleting it covers
-  each.
-- **A whole-partition delete reads a conjunct that may fail as nothing else** — *small, a write where Calcite fails;
-  older than "fail like Calcite", the same on `main`, and left for a change of its own.* `DELETE FROM products WHERE
-  "$.category" = 'bikes' AND NOT (CAST(JSON_VALUE("DOC", '$.body') AS INTEGER) = 1 AND JSON_VALUE("DOC", '$.kind') =
-  'C')`, with `kind` declared `A` or `B`, plans `DeletePartition` where the account allows it, on this branch and on
-  `main`, though the plan keeps the cast in a `ClrCursorFilter`: `CosmosPartitionKeyExtractor.SaysNothingElse` asks
-  `Decide(i, licence) == Truth.Always` of each other conjunct, which holds wherever the conjunct does not fail, and the
-  partition delete applies no predicate (reached from `TryExtractWholePartition` and
-  `CosmosTableModifyRule.TryWholePartition`). With a `body` of `"abc"` in that partition Calcite fails and deletes
-  nothing, and the adapter deletes every document in it. Without the capability the fallback reads through the
-  residual and fails as Calcite does. The fix is `SaysNothingElse` also asking the facts graph's `never raises` of
-  each other conjunct, the gated verdict the request's decision reads, and declining the partition delete otherwise.
-  Chapter 13 and Chapter 23 record it.
+  `A` or `B` sends no `WHERE` and raises on `"abc"` in both hosts, where `main` answered. Where the service takes it, it
+  is sent if the facts graph reads it coarsely, as it does a number's `RETURNING`, and the service answers it; measured
+  with `kind` declared `A` or `B`, `n` `"1"` or `"2"`, `m` declared nothing and one document of kind `A` holding an `m`
+  of `"abc"`, under both targets: `NOT (JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER) = 1 AND kind = 'C')` (d3),
+  `(… RETURNING INTEGER) = 1 OR kind <> 'C'` (d1), the same through `RETURNING DOUBLE` (d5), the same beside `n = '1'`
+  (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12) are each sent, and each keeps that document, where
+  Calcite fails on its `m`. Read exactly, as `RETURNING BOOLEAN` is, it sits in the converted filter, whose text drops
+  it, and nothing evaluates it: `(… RETURNING BOOLEAN) = TRUE OR kind <> 'C'` beside the partition key's equality sends
+  that equality alone. A `DELETE` under either deletes such a document, one request each. The projected condition above
+  answers where Calcite fails too. Asking `never raises` of the conjunct before deleting it covers each one deleted.
 - **A lowering removes a raise Calcite would make, on documents its siblings exclude and, onto a declared integer
   form, on any document** — *small, an answer where Calcite fails.* A
   comparison lowered onto its stored form under `Siblings` no longer evaluates what raised, on documents the siblings
@@ -5784,7 +5777,7 @@ What the lookup join still declines, after #193 took left joins and `UUID` keys:
 | Flink | Here |
 |---|---|
 | `SupportsTargetColumnWriting`, `SupportsRowLevelUpdate` | **Patch** — the `UPDATE` tier, waiting on a column a `SET` could target; see sections 3 and 6. |
-| `SupportsDeletePushDown` | **Done, and unverifiable** — the whole-partition delete plans and is gated on a probed account capability; see section 3. |
+| `SupportsDeletePushDown` | **Done**, and run on the emulator alone — the whole-partition delete plans and is gated on a probed account capability; see section 3. |
 | `SupportsTruncate` | `TRUNCATE TABLE` — per-partition deletes, or recreating the container, which is cheaper and has different semantics. Worth deciding deliberately rather than by default. |
 | `SupportsOverwrite` | Upsert, which is native (`UpsertItemStreamAsync`). |
 | `SupportsPartitioning` | Writes routed by partition key. Bulk mode already groups by partition, so this is mostly about telling the planner. |

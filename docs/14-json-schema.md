@@ -171,8 +171,7 @@ adapter does not yet drop a conjunct through that cast. The plan deletes no conj
 text does, so one Calcite evaluates fails where Calcite does: `NOT (CAST(JSON_VALUE(c."DOC", '$.body') AS
 INTEGER) = 1 AND JSON_VALUE(c."DOC", '$.kind') = 'C')`, where no `kind` is `C`, is not sent, and the
 query fails on a `body` that is no number. One the service takes, and one in a projected `CASE`
-condition or beside a `DELETE` of a whole partition (Chapter 13), may answer where Calcite fails
-(Chapter 23).
+condition, may answer where Calcite fails (Chapter 23).
 
 The other conjuncts count only where the adapter's reasoning about the schema reads them as Calcite
 does. A comparison through a number's `RETURNING` (`RETURNING INTEGER`, `DOUBLE`, `DECIMAL`), through a

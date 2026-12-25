@@ -128,17 +128,17 @@ then issues the single delete.
 A numeric key is pinned so only where the container's schema leaves it one value whose double is
 the literal's, an integer it declares or a value its `enum` or `const` lists; otherwise the `DELETE`
 runs the ordinary way (Chapter 8.5). A condition beside the key that the schema makes true is read as
-nothing else, even where it can fail on a document, so the partition is deleted where Calcite would
-fail and delete nothing (Chapter 23).
+nothing else where the adapter can show that it fails on no document the schema allows. Beside any
+other condition, a sub-query among them, the `DELETE` runs the ordinary way.
 
 This needs an account capability that Azure enables **only on request to Azure Support**. The adapter
 probes for it the first time a statement could use it (with a request that cannot delete anything)
 and remembers the answer for the life of the schema. Without the capability, the same `DELETE` runs the
 ordinary way. Hierarchical partition keys are not supported by the service for this operation.
 
-> The fast path has been built and tested against its fallback; it has not been exercised against an
-> account with the capability enabled. The service documents that a count taken while a partition
-> delete is in progress may still include documents being removed.
+> The fast path has been tested against its fallback and on the emulator, which allows the request; it
+> has not been exercised against an Azure account with the capability enabled. The service documents
+> that a count taken while a partition delete is in progress may still include documents being removed.
 
 ## 13.5 What a write does to caches
 
