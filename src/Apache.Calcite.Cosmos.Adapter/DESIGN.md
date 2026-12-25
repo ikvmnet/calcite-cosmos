@@ -1837,8 +1837,8 @@ like an assertion about a document is often an assertion about a document **if s
 | keyword | what it asserts | what is read |
 | --- | --- | --- |
 | `properties` | the value **if the path has one** | the value; nothing about presence |
-| `required` | these children exist **if this object does** | presence, guarded by the parent's |
-| `type` | the type, unless `nullable` or a union widens it | nothing for a union or under `nullable: true` |
+| `required` | these children exist **if this value is an object**; any other value conforms without them | presence, guarded by the parent's where its type admits an object alone, and by its inequality to `null` too where it admits a null beside; nothing where it admits anything else or declares no type, except at the document and within the parent's own `dependentSchemas`, its `else`, or a `then` whose `if` requires a child, each an object |
+| `type` | the type, unless `nullable` or a union widens it | the type; `[T, "null"]` and `nullable: true` as T or null, `["integer","number"]` as a number; nothing for any other union |
 | `const`, `enum` | the value if present; scalars only | value and domain |
 | `pattern` | a regular expression | read once, under both of ECMA-262's readings: a stored form, where the strings it admits are a form's language; and the characters a string may hold (*Reading a pattern as characters*) |
 | `format` | an annotation | nothing |
@@ -1879,6 +1879,17 @@ the object, and `Present` cannot tell them apart since `IS_DEFINED` is true of a
 are kept under two more conditions at the union's path, `Present` and `NotEqualTo(null)`: a disequality
 alone holds of an absent path too, where no branch describes anything. Everything else below is a claim
 about a value if there is one, and a null makes it vacuous rather than false. #172.
+
+**`required` is read only of an object.** It constrains an object and nothing else: a null, a string, a
+number, a boolean or an array conforms in the parent's place with no child at all. So a child is stated
+under the parent's presence where the parent's type admits an object alone, under its presence and its
+inequality to `null` where it admits a null beside — a type array, `nullable`, or a union with `null` —
+and not at all where the parent declares no type or admits any other. The document is an object, and so
+is a parent within its own `dependentSchemas`, its `else`, or a `then` whose `if` requires a child, whose
+guard holds a child of it there. A discriminated branch's guard holds one too, but the meet drops it, so
+the branch is read with what the parent admits. The type is read through `$ref`, `allOf` and the union's
+branches; one declared only at another node for the same path — the root's `properties.p`, where the
+`required` is in a root `then`'s `properties.p` — is not, and that `required` states nothing.
 
 **The meet is taken by entailment, and a discriminated union has one too (#175).** It used to be the
 claims every branch stated *equally*, so `"a string"` in one branch and `null` in another cancelled —
