@@ -4033,8 +4033,8 @@ across documents* and *A join of a container to itself* is the record.
   (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12) are each sent, and each keeps that document, where
   Calcite fails on its `m`. Read exactly, as `RETURNING BOOLEAN` is, it sits in the converted filter, whose text drops
   it, and nothing evaluates it: `(… RETURNING BOOLEAN) = TRUE OR kind <> 'C'` beside the partition key's equality sends
-  that equality alone. A `DELETE` under either deletes such a document, one request each. The projected condition above
-  answers where Calcite fails too. Asking `never raises` of the conjunct before deleting it covers each one deleted.
+  that equality alone. A `DELETE` beside either condition deletes such a document. The projected condition above answers
+  where Calcite fails too. Asking `never raises` of the conjunct before deleting it covers each one deleted.
 - **A lowering removes a raise Calcite would make, on documents its siblings exclude and, onto a declared integer
   form, on any document** — *small, an answer where Calcite fails.* A
   comparison lowered onto its stored form under `Siblings` no longer evaluates what raised, on documents the siblings
