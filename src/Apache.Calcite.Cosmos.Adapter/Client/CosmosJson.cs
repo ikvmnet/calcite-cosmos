@@ -32,8 +32,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
     /// A value holding text that is not UTF-8, which Azure stores as a client wrote it, has no reading
     /// and is refused by every reading alike, with an error that names what holds it, the document where
     /// the row says which, and the bytes — <see cref="Undecodable"/>. Each reading of a row's column
-    /// catches the decoder's refusal and names it; the one that writes a value out rather than decoding
-    /// it looks for the bytes first.
+    /// catches the decoder's refusal and names it.
     /// </para>
     /// </remarks>
     public static class CosmosJson
@@ -192,28 +191,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         }
 
         /// <summary>
-        /// Reads a named property as compact JSON text, which is what <c>JSON_QUERY</c> answers.
+        /// Reads a named property as the JSON text <c>JSON_QUERY</c> answers for it.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Re-serialised rather than handed over, which is the whole difference from
-        /// <see cref="GetJsonProperty"/>. A document may be stored with whitespace between its
-        /// tokens; Calcite's own <c>JSON_QUERY</c> parses and writes the fragment back, and measured,
-        /// answers <c>["a","b"]</c> for a path holding <c>[ "a" ,   "b" ]</c>. Writing it out here
-        /// the same way is what keeps the pushed column and the in-process one the same string.
+        /// <b>Parsed and written by the two functions Calcite's <c>JSON_QUERY</c> parses and writes
+        /// with</b>, <c>JsonFunctions.dejsonize</c> and <c>jsonize</c>, so the pushed column and the
+        /// in-process one are the same string, and so is what is compared, joined or ordered over either.
+        /// The service's own text (<see cref="GetJsonProperty"/>) is not that string: Calcite drops the
+        /// spaces between tokens, spells a number as Java does, <c>0.0001</c> as <c>1.0E-4</c>, and
+        /// escapes only what JSON has to escape.
         /// </para>
         /// <para>
         /// A scalar at the path is not this operator's business and answers null — the guard renders
         /// that at the service, and this is the reading for what the guard admits.
-        /// </para>
-        /// <para>
-        /// <b>Text that is not UTF-8 is refused here as everywhere, and here it has to be looked for.</b>
-        /// Every other reading decodes, and <c>System.Text.Json</c> refuses to decode it; writing a
-        /// value out does not decode it, and the writer replaces each byte it cannot read with an
-        /// escaped U+FFFD. So <c>x ED A0 80 y</c> came out as <c>"x\uFFFD\uFFFD\uFFFDy"</c> and was
-        /// answered without a word, where the in-process plan raised and the service compares the bytes
-        /// as they are (<c>reports/verify-bytes.md</c>, L15). The value is searched first instead,
-        /// which is one validation of each string's bytes and nothing for a value that has none.
         /// </para>
         /// </remarks>
         /// <param name="row">The row object.</param>
@@ -226,19 +217,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             if (row.ValueKind != JsonValueKind.Object)
                 throw new CosmosMaterializationException($"Expected a JSON object for the row, got {row.ValueKind}.");
 
-            if (row.TryGetProperty(name, out var value) == false || value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            if (row.TryGetProperty(name, out var value) == false || value.ValueKind == JsonValueKind.Null)
                 return null;
 
-            if (IsDecodable(value) == false)
-                throw Undecodable($"Column '{name}'", DocumentIdOf(row, identity), value, null);
-
-            using var buffer = new System.IO.MemoryStream();
-
-            // Default options, so no indentation: the compact form Calcite writes.
-            using (var writer = new System.Text.Json.Utf8JsonWriter(buffer))
-                value.WriteTo(writer);
-
-            return System.Text.Encoding.UTF8.GetString(buffer.ToArray());
+            try
+            {
+                return org.apache.calcite.runtime.JsonFunctions.jsonize(org.apache.calcite.runtime.JsonFunctions.dejsonize(value.GetRawText()));
+            }
+            catch (InvalidOperationException e) when (IsUndecodable(e))
+            {
+                throw Undecodable($"Column '{name}'", DocumentIdOf(row, identity), value, e);
+            }
         }
 
         /// <summary>
@@ -1032,9 +1021,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// <param name="subject">What holds the value: a column, a path, a key.</param>
         /// <param name="document">The document's <c>id</c> as <see cref="DocumentIdOf"/> shows it, or <c>null</c> where it is not known.</param>
         /// <param name="value">The value the bytes are in.</param>
-        /// <param name="inner">The decoder's refusal, where there was one.</param>
+        /// <param name="inner">The decoder's refusal.</param>
         /// <returns>The error.</returns>
-        internal static CosmosMaterializationException Undecodable(string subject, string? document, JsonElement value, Exception? inner)
+        internal static CosmosMaterializationException Undecodable(string subject, string? document, JsonElement value, Exception inner)
         {
             var message = new System.Text.StringBuilder(subject);
 
@@ -1059,7 +1048,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
 
             message.Append(". Cosmos DB stores the bytes a client writes without checking them, and Calcite has no string that compares as the service compares these, so the value cannot be read. Rewrite it as UTF-8, or leave it out of what the statement reads.");
 
-            return inner is null ? new(message.ToString()) : new(message.ToString(), inner);
+            return new(message.ToString(), inner);
         }
 
         /// <summary>
@@ -1096,9 +1085,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         /// token is its quotes, its text and any escapes, and an escape is ASCII, so the text between the
         /// quotes is UTF-8 exactly where the bytes are. (An escaped lone surrogate is ASCII and still does
         /// not decode; the service never returns one, storing the escape as U+FFFD,
-        /// <c>Service.LoneSurrogateIsStoredAsReplacement</c>.) Nothing is allocated unless something is
-        /// found, which is what lets <see cref="GetJsonTextProperty"/> ask it of every value; the steps to
-        /// it are gathered on the way out, innermost first.
+        /// <c>Service.LoneSurrogateIsStoredAsReplacement</c>.) The steps to it are gathered on the way out,
+        /// innermost first.
         /// </remarks>
         /// <param name="value">The value.</param>
         /// <returns>The steps to it from the value, innermost first; its bytes; and whether they are a property's name; or <c>null</c>.</returns>
@@ -1149,13 +1137,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
                     return null;
             }
         }
-
-        /// <summary>
-        /// Determines whether every string and property name in a value is UTF-8.
-        /// </summary>
-        /// <param name="value">The value.</param>
-        /// <returns><c>true</c> where nothing in it would be refused.</returns>
-        internal static bool IsDecodable(JsonElement value) => FindUndecodable(value) is null;
 
         /// <summary>
         /// Writes one step of a JSON path: <c>.name</c>, <c>['odd name']</c> or <c>[3]</c>.

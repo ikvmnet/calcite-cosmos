@@ -844,6 +844,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                 .Should().Equal("[\"a\",\"b\"]");
         }
 
+        /// <summary>
+        /// What is computed in process over a pushed <c>JSON_QUERY</c> is computed over the text Calcite's own writes: a
+        /// comparison, an order, an extreme, a length and an object built of it.
+        /// </summary>
+        /// <remarks>
+        /// The split rules send the fragment as a column of its own and leave the rest above it, so its spelling decides the
+        /// answer. <c>{"t":"é"}</c> written with the <c>é</c> escaped equals no text a query writes and sorts before
+        /// <c>{"t":"z"}</c>, where Calcite's sorts after. Each answer is the one Calcite gives over the same JSON in a
+        /// <c>VALUES</c>, and the stub's rows are the ones the statement asks for.
+        /// </remarks>
+        [Theory]
+        [InlineData("SELECT JSON_QUERY(c.\"DOC\", '$.o') AS \"q\" FROM products AS c", "q", new[] { """{"t":"é"}""", """{"t":"z"}""" })]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"name\" FROM products AS c WHERE JSON_QUERY(c.\"DOC\", '$.o') = '{\"t\":\"é\"}'", "$f1", new[] { "accented" })]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"name\" FROM products AS c WHERE JSON_QUERY(c.\"DOC\", '$.o') <> '{\"t\":\"é\"}'", "$f1", new[] { "plain" })]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"name\" FROM products AS c ORDER BY JSON_QUERY(c.\"DOC\", '$.o') FETCH FIRST 1 ROWS ONLY", "EXPR$1", new[] { """plain, {"t":"z"}""" })]
+        [InlineData("SELECT MIN(JSON_QUERY(c.\"DOC\", '$.o')) AS \"q\" FROM products AS c", "$f0", new[] { """{"t":"z"}""" })]
+        [InlineData("SELECT CHAR_LENGTH(JSON_QUERY(c.\"DOC\", '$.o')) AS \"n\" FROM products AS c", "$f0", new[] { "9", "9" })]
+        [InlineData("SELECT JSON_OBJECT('o': JSON_QUERY(c.\"DOC\", '$.o')) AS \"d\" FROM products AS c", "$f0", new[] { """{"o":"{\"t\":\"é\"}"}""", """{"o":"{\"t\":\"z\"}"}""" })]
+        public async Task WhatIsComputedOverAPushedJsonQueryReadsTheTextCalciteWrites(string sql, string column, string[] answered)
+        {
+            Given($$"""{ "name": "accented", "{{column}}": { "t": "é" } }""", $$"""{ "name": "plain", "{{column}}": { "t": "z" } }""");
+
+            var rows = await Execute(PlanToClrWithHostRules(sql));
+
+            _executor.Executed!.Value.Sql.Should().Contain($"\"{column}\": (IS_OBJECT(c.o) OR IS_ARRAY(c.o) ? c.o : null)", "the fragment is a column of its own");
+            rows.Select(row => row is object[] columns ? string.Join(", ", columns) : row.ToString()).Should().Equal(answered);
+        }
+
         /// <remarks>
         /// The guard answers null at the service for a scalar, and the column reads as SQL null —
         /// which is what the function means, and what it did not do when the bare path was sent.

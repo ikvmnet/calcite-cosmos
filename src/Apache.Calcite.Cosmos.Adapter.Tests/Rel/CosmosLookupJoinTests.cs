@@ -481,6 +481,22 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         }
 
+        /// <summary>
+        /// A join on a pushed <c>JSON_QUERY</c>, which stays in process, pairs the rows whose text is the one Calcite writes.
+        /// </summary>
+        [Fact]
+        public async Task AJoinOnAJsonQueryPairsTheTextCalciteWrites()
+        {
+            Given(
+                orders: ["""{"DOC":{"id":"a","f":"{\"t\":\"é\"}"},"id":"a","_ts":1,"_etag":"e","customer":"c1"}"""],
+                products: ["""{"o":{"t":"é"}}""", """{"o":{"t":"z"}}"""]);
+
+            var rows = await Execute(Plan("SELECT o.id FROM orders o JOIN (SELECT JSON_QUERY(c.\"DOC\", '$.o') AS o FROM products AS c) p ON JSON_VALUE(o.\"DOC\", '$.f') = p.o"));
+
+            _productsExecutor.Executed.Should().ContainSingle().Which.Sql.Should().Contain("\"o\": (IS_OBJECT(c.o) OR IS_ARRAY(c.o) ? c.o : null)", "the fragment is a column of its own");
+            rows.Should().Equal("a");
+        }
+
         /// <remarks>
         /// The join's synchronous body is its own code rather than a wait on the awaiting one: it reads the
         /// build side with <c>Read</c> and waits only for each batch's fetch. So it is held to the same

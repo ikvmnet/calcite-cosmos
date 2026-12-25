@@ -571,10 +571,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             Held(CosmosJson.GetValue(Value(json), SqlTypeName.ARRAY, SqlTypeName.valueOf(component))).Should().Equal(Held(CalcitesPathRead(json)));
         }
 
-        /// <summary>What Calcite's <c>JSON_QUERY</c> of the whole text returns under the plain accessor's clauses, through its own path read.</summary>
-        internal static object? CalcitesPathRead(string json) =>
+        /// <summary>
+        /// What Calcite's <c>JSON_QUERY</c> of the whole text returns under the plain accessor's clauses, through its own path
+        /// read: the structure a <c>RETURNING</c> collection holds, or the text the plain accessor writes of it where
+        /// <paramref name="written"/> says so.
+        /// </summary>
+        internal static object? CalcitesPathRead(string json, bool written = false) =>
             new org.apache.calcite.runtime.JsonFunctions.StatefulFunction().jsonQuery(json, "$", org.apache.calcite.sql.SqlJsonQueryWrapperBehavior.WITHOUT_ARRAY,
-                org.apache.calcite.sql.SqlJsonQueryEmptyOrErrorBehavior.NULL, org.apache.calcite.sql.SqlJsonQueryEmptyOrErrorBehavior.NULL, false);
+                org.apache.calcite.sql.SqlJsonQueryEmptyOrErrorBehavior.NULL, org.apache.calcite.sql.SqlJsonQueryEmptyOrErrorBehavior.NULL, written);
 
         /// <summary>The elements of a list, each with the Java class it is held in, and those inside one that holds others.</summary>
         internal static List<string> Held(object? list) => [.. ((java.util.List)list!).toArray().Select(Shown)];
@@ -586,6 +590,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
             java.util.Map map => "{" + string.Join(", ", map.entrySet().toArray().Cast<java.util.Map.Entry>().Select(e => Shown(e.getKey()) + "=" + Shown(e.getValue()))) + "}",
             _ => value.GetType().Name + ":" + value,
         };
+
+        /// <summary>
+        /// A JSON fragment reads as the text Calcite's own <c>JSON_QUERY</c> writes of it: no character escaped but those JSON
+        /// has to escape, a number spelled as Java spells it, the last of a member written twice, and no space.
+        /// </summary>
+        /// <remarks>
+        /// Each is held to the text written out here and to what Calcite's function answers, the reader being that function's
+        /// parse and write.
+        /// </remarks>
+        [Theory]
+        [InlineData("""{"t":"é","u":"<>&"}""", """{"t":"é","u":"<>&"}""")]
+        [InlineData("""{"t":"it's"}""", """{"t":"it's"}""")]
+        [InlineData("""{"t":"a+b"}""", """{"t":"a+b"}""")]
+        [InlineData("""{"t":"say \"x\""}""", """{"t":"say \"x\""}""")]
+        [InlineData("""{"t":"😀"}""", """{"t":"😀"}""")]
+        [InlineData("""{"t":"\u2028"}""", "{\"t\":\"\u2028\"}")]
+        [InlineData("""{"t":"\u0001"}""", """{"t":"\u0001"}""")]
+        [InlineData("""{"n":0.0001}""", """{"n":1.0E-4}""")]
+        [InlineData("""{"n":10000000.5}""", """{"n":1.00000005E7}""")]
+        [InlineData("""{"n":1E+30}""", """{"n":1.0E30}""")]
+        [InlineData("""{"n":1.50}""", """{"n":1.5}""")]
+        [InlineData("""{"n":-0.0}""", """{"n":-0.0}""")]
+        [InlineData("""{"n":10000000000000000000}""", """{"n":10000000000000000000}""")]
+        [InlineData("""{"a":1,"a":2}""", """{"a":2}""")]
+        [InlineData("""[1, 2 ,{"x":null}]""", """[1,2,{"x":null}]""")]
+        [InlineData("{}", "{}")]
+        [InlineData("[]", "[]")]
+        public void AJsonFragmentReadsAsTheTextCalcitesOwnJsonQueryWrites(string json, string written)
+        {
+            CosmosJson.GetJsonTextProperty(Value("{\"o\":" + json + "}"), "o").Should().Be(written);
+            CalcitesPathRead(json, written: true).Should().Be(written);
+        }
 
         [Fact]
         public void ShouldReadNestedStructureUnderAny()
@@ -845,9 +881,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
-        /// A projected <c>JSON_QUERY</c> is written out rather than decoded, and the writer replaces what it cannot
-        /// read with an escaped U+FFFD: it answered <c>{"t":"x\uFFFD\uFFFD\uFFFDy"}</c> where the in-process plan raised.
-        /// It refuses as every other reading does now, and a fragment of valid text is written as before.
+        /// A JSON fragment holding text that is not UTF-8 is refused by name, as every other reading refuses it, where a
+        /// lenient writer would answer an escaped U+FFFD for each byte; one of valid text is written.
         /// </summary>
         [Fact]
         public void AJsonFragmentRefusesTextThatIsNotUtf8RatherThanReplacingIt()
@@ -891,8 +926,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
-        /// Text that is UTF-8 everywhere still reads, its escapes decoded, and a value that holds no text at all is not
-        /// searched for any.
+        /// Text that is UTF-8 everywhere still reads, its escapes decoded, and so does a value that holds no text.
         /// </summary>
         [Fact]
         public void TextThatIsUtf8StillReads()
@@ -901,7 +935,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
 
             CosmosJson.GetProperty(row, "s", SqlTypeName.VARCHAR).Should().Be("aé\U0001F600é");
             CosmosJson.GetProperty(row, "n", SqlTypeName.INTEGER).Should().Be(java.lang.Integer.valueOf(42));
-            CosmosJson.IsDecodable(row).Should().BeTrue();
         }
 
         /// <summary>
