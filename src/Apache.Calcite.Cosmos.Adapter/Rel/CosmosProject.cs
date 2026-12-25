@@ -200,16 +200,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         /// Determines whether a projected expression is one the service will order by.
         /// </summary>
         /// <remarks>
-        /// By name, because a call resolved through a schema carries an operator Calcite built around
-        /// the declaration rather than the operator itself — the same reason the translator dispatches
-        /// on names. Only the geodesic distance qualifies: measured, <c>ORDER BY ST_DISTANCE(…)</c> is
+        /// Only the geodesic distance qualifies: measured, <c>ORDER BY ST_DISTANCE(…)</c> is
         /// accepted while <c>ORDER BY DateTimeToTicks(…)</c> and <c>ORDER BY IIF(…)</c> are refused
         /// with 400, error 2206.
         /// </remarks>
         public static bool IsSortableAtTheService(RexNode node)
         {
-            return node is RexCall call
-                && string.Equals(call.getOperator().getName(), Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogDistance.getName(), StringComparison.Ordinal);
+            return CosmosRexShapes.IsCallOf(node, Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogDistance);
         }
 
         /// <summary>
@@ -380,7 +377,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                 return folded.isNull() == false;
 
             return node is RexCall call
-                && string.Equals(call.getOperator().getName(), Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName(), StringComparison.Ordinal)
+                && CosmosRexShapes.IsCallOf(call, Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson)
                 && call.getOperands().size() == 1
                 && call.getOperands().get(0) is RexLiteral literal
                 && literal.isNull() == false;

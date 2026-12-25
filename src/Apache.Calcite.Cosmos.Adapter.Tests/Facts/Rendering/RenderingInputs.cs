@@ -109,9 +109,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
                 yield return new("corpus", query.Name, query.Sql, () => harness.PlanToAsync(query.Sql));
         }
 
-        /// <summary>Statements over the given containers, planned as the differential plans them, each named by its index.</summary>
+        /// <summary>
+        /// Statements over the given containers, planned as the differential plans them, each named by its index and carrying
+        /// it, so a statement a test renames keeps its place in the input.
+        /// </summary>
         internal static IEnumerable<Statement> Differential(string input, IReadOnlyList<string> statements, CosmosContainerMetadata[] containers) =>
-            statements.Select((sql, i) => new Statement(input, i.ToString(CultureInfo.InvariantCulture), sql, () => Differential(sql, containers)));
+            statements.Select((sql, i) => new Statement(input, i.ToString(CultureInfo.InvariantCulture), sql, () => Differential(sql, containers), i));
 
         /// <summary>
         /// The planning half of <c>CosmosDifferentialTests.Run</c> with the pushdown rules: the same schema, operators,
@@ -121,8 +124,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             SqlLibraryOperatorTableFactory.INSTANCE.getOperatorTable(java.util.EnumSet.of(SqlLibrary.MYSQL, SqlLibrary.SPARK, SqlLibrary.HIVE, SqlLibrary.BIG_QUERY))),
             collations: true, calc: true);
 
-        /// <summary>An input statement: which input, its name or index, its text, and how to plan it.</summary>
-        internal sealed record Statement(string Input, string Name, string Sql, Func<RelNode> Plan);
+        /// <summary>An input statement: which input, its name or index, its text, how to plan it, and its index within the input, or -1.</summary>
+        internal sealed record Statement(string Input, string Name, string Sql, Func<RelNode> Plan, int Index = -1);
 
     }
 

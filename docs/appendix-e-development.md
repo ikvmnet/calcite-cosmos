@@ -201,6 +201,22 @@ yardstick asks its orders over them too, and **`APlantedWriteStopsAtAnIdItCannot
 reaching such an `id` to raising. The floors are read per target, an Emulator floor lower by exactly the
 pushes the emulator's spelling refuses, each named in `TODO.md`.
 
+**`AnOperatorOfASharedNameOrKindAnswersAsItself`** asks what the corpus cannot, since the corpus plans
+through no connection and so reaches no operator that comes only from a function library or a
+conformance a connection names. Each of its statements runs through a connection naming one, and its
+answer, or its failure, is held to Calcite's for the same statement over the same documents in
+process. Add a statement there when a pushdown reads an operator of a library.
+**`AStoredGeographyAnswersAsCalcites`** asks the same of geographies stored as GeoJSON, and
+**`AReadingThroughAConnectionAnswersAsCalcites`** of orders, accessors, `VARIANT` boxes, a `COALESCE`'s arm
+over a rendering, a decimal at its scale and type tests that a connection plans partly in process.
+**`EveryAccessorOfAStatementAnswersAsCalcites`** asks it of every SQL/JSON accessor a statement writes,
+under each `RETURNING`, form, cast and position, over a container of every class and one container a
+class. **`EveryRecordedReadingStillPartsFromCalcite`** holds 40 statements of three readings `TODO.md`
+records as open, 12 of a `JSON_QUERY` returning an array or a map, 20 of an element of an `ANY` or
+`VARIANT` array and 8 of an item of a `JSON_QUERY` typed `ANY`, to the way each parts from Calcite,
+and fails once one stops parting so: move that statement into the differential of the change that
+fixed it.
+
 `CosmosServiceOrderModelTests` asks the same question with no service at all: a model of each
 partition's order, the SDK's merge and Calcite's, over every value a fact set admits. Its sweep,
 `EveryVerdictOfTheQuestionHolds`, runs by default, and holds an order completed as the rows arrive to the
@@ -288,6 +304,68 @@ translator's own mutation line went with the switch: its faults are planted in t
   what the graph costs a plan, first and again, a schema's first plan, and the merged-view hierarchy. The
   timed ones run in Release, a fact a process, with `-showLiveOutput`: read the figures beside the
   machine's load.
+
+### The completeness probe and the census
+
+Two snapshots under `Tests/Coverage` hold what the adapter decides today, and their tests fail, with the diff, when a
+change moves a line, so a commit shows every decision it changes; a third, under `Tests/Planning`, holds what planning
+costs, and its test fails only past a tenth more:
+
+- `OperatorCompletenessTests.EveryOperatorCalciteHoldsIsDecidedByTheGraph` places what a connection delivers of the
+  calls each operator's own checker admits, for every operator Calcite holds, as a filter places a call, and records
+  what the loader, the rendering graph and the translator decide, and for an aggregate what its rule decides of each
+  call planning chose, over the row the statement reads, beside what the connection's conversion and planning
+  wrote: `operator-decisions.tsv` on every run, and `operator-decisions-full.tsv`, every call at every position, where
+  `COSMOS_PARTITION_GATE=1`. The full probe takes 15 to 25 minutes in Release on eight processors with
+  `DOTNET_gcServer=1` set, and well over 40 without it.
+- `OccurrenceCensusTests.EveryOccurrenceIsRecorded` records every call of every expression a chosen plan holds, a ranked
+  search's score, a traversal's array and a window's calls among them, over the digests' statements, the partition
+  run's first 200, the statements with parameters the digests plan with no values, and the provider corpus, with the
+  decision that survived planning and its reason: `occurrence-decisions.tsv`. The provider corpus,
+  `Tests/EndToEnd/Corpus/ProviderShaped`, is SQL as a provider that casts its parameters writes it, each shape written
+  both ways an entity reaches the container, over a view of its columns and over the document, and a traversal over
+  the view alone; it is planned and timed, never run.
+- `RegisteredExpressionsTests.NoCorpusStatementRegistersATenthMore` holds each corpus statement's planner to a tenth
+  more registered expressions than `Tests/Planning/registered-expressions.tsv`.
+
+A change that moves a decision on purpose regenerates the files and commits them with the change. The writers are
+explicit, and each writes to the folder or file its variable names, `TestResults` otherwise:
+
+```sh
+Apache.Calcite.Cosmos.Adapter.Tests.exe -explicit only \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OperatorCompletenessTests.WriteOperatorDecisions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OccurrenceCensusTests.WriteOccurrenceDecisions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Planning.RegisteredExpressionsTests.WriteRegisteredExpressions \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.CosmosOperatorUniverseTests.WriteOperatorUniverse \
+  -method Apache.Calcite.Cosmos.Adapter.Tests.Coverage.OperatorCrossingWriter.WriteOperatorCrossing
+```
+
+`COSMOS_OPERATOR_DECISIONS` names the probe's folder, `COSMOS_OCCURRENCE_DECISIONS`, `COSMOS_REGISTERED_EXPRESSIONS`,
+`COSMOS_OPERATOR_UNIVERSE` and `COSMOS_OPERATOR_CROSSING` the other files. With `COSMOS_PARTITION_GATE=1` the census
+writer adds the full sources beside the table, among them the suite's own plans: run the suite once with
+`COSMOS_OCCURRENCE_CAPTURE` naming a file, which every planner of the process appends its chosen plans' occurrences to,
+and name that file in `COSMOS_OCCURRENCE_SUITE`. `RenderingPerQueryCostTests.TheProvidersStatementsAreRecorded` times
+the provider corpus's statements that compare with a cast parameter, as `EachShapeIsWithinItsLine` times the corpus's.
+
+### The decider inventory
+
+`RexDecidersTests.EveryRexDeciderIsClassed` reads the built adapter and finds every member that decides on a Calcite
+expression, or on a plan object a push branches on, and holds `Tests/Coverage/rex-deciders.tsv` to what it finds. When a
+change adds such a member, or a read to one listed, the test fails and names the member and the read. Add it to the file
+by hand, one row for each class its reads fall in and each pull request that moves them, with the reads separated by
+commas and a sentence on what they decide:
+
+- `a`: it reads an input into facts;
+- `b`: it decides what is legal to send;
+- `c`: it writes the statement;
+- `d`: it evaluates on concrete cells;
+- `defect`: it decides what is true, refuses or chooses in C# what the graph should.
+
+Name in `goes` the pull request that removes or moves a row's reads; a `defect` row always names one.
+
+Mark the member `reader` where another member calls it: its callers are then flagged for the call, and the test names
+each one to list. A change that removes a decider takes its row out. The test prints how many rows each class and each
+pull request holds.
 
 ### Generated soundness checks
 

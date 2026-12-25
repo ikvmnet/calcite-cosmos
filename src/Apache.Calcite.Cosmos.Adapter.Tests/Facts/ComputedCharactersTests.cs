@@ -56,7 +56,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
             var facts = Holding(S, W);
 
             facts.CharactersOf(Call("||", Text(A), Text(B))).Should().Be(Closed(S | W));
-            facts.CharactersOf(Call("CONCAT", Text(A), Lit("xß"), Text(B))).Should().Be(Closed(S | N | W));
+            facts.CharactersOf(Call(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.ConcatFunction, Text(A), Lit("xß"), Text(B))).Should().Be(Closed(S | N | W));
             facts.CharactersOf(Call("||", Lit("a"), Lit("b"))).Should().Be(JsonCharacterBand.None);
         }
 
@@ -89,7 +89,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
             facts.CharactersOf(Call("REPLACE", Text(A), Lit("x"), Text(B))).Should().Be(Closed(S | N | W));
             facts.CharactersOf(Call("TRIM BOTH", Lit(" "), Text(B))).Should().Be(Closed(N | W));
             facts.CharactersOf(Call("CASE", Text(A), Lit("\0"))).Should().Be(Closed(S | Z));
-            facts.CharactersOf(Call("REVERSE", Call("REPEAT", Text(B), Number(2)))).Should().Be(Closed(N | W));
+            facts.CharactersOf(Call(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse, Call("REPEAT", Text(B), Number(2)))).Should().Be(Closed(N | W));
         }
 
         [Fact]
@@ -130,7 +130,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
 
             scalars.CharactersOf(cast).Should().Be(Closed(S));
             scalars.CharactersOf(new SqlValue.Cast("CHAR", new SqlValue.Raw(A))).Should().Be(Closed(S));
-            scalars.CharactersOf(Call("REVERSE", new SqlValue.Cast("INTEGER", new SqlValue.Raw(A)))).Should().Be(JsonCharacterBand.Any, "no row says a cast to INTEGER writes text");
+            scalars.CharactersOf(Call(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse, new SqlValue.Cast("INTEGER", new SqlValue.Raw(A)))).Should().Be(JsonCharacterBand.Any, "no row says a cast to INTEGER writes text");
             Holding(S, JsonCharacterBand.None).CharactersOf(cast).Should().Be(JsonCharacterBand.Any, "the path may hold an object");
         }
 
@@ -145,7 +145,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
             var facts = Holding(S, N | W, new JsonFact(A, new JsonClaim.OfType(JsonType.String, OrNull: true)));
             var column = new SqlValue.Raw(A) { Column = "VARCHAR" };
 
-            facts.CharactersOf(Call("REVERSE", column)).Should().Be(Closed(S));
+            facts.CharactersOf(Call(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse, column)).Should().Be(Closed(S));
             facts.CharactersOf(Call("UPPER", column)).Should().Be(facts.CharactersOf(Call("UPPER", new SqlValue.Raw(A))));
             facts.CharactersOf(new SqlValue.Cast("VARCHAR", column)).Should().Be(Closed(S));
             facts.CharactersOf(Call("||", column, new SqlValue.Raw(B) { Column = "VARIANT" })).Should().Be(Closed(S | N | W));
@@ -183,7 +183,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts
                 new JsonFactTheory(rules).In(new JsonFactGenerations(rows with { Calcite = rows.Calcite with { AsOfAPath = named } })).Derive(null);
 
             SqlValue[] Readings(JsonDocumentPath p) =>
-                [Text(p), new SqlValue.Raw(p), new SqlValue.Cast("VARCHAR", new SqlValue.Raw(p)), Call("REVERSE", Text(p))];
+                [Text(p), new SqlValue.Raw(p), new SqlValue.Cast("VARCHAR", new SqlValue.Raw(p)), Call(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse, Text(p))];
             SqlValue Column(JsonDocumentPath p) => new SqlValue.Raw(p) { Column = "VARCHAR" };
             SqlValue[] Apart(JsonDocumentPath p) =>
                 [new SqlValue.Text(p) { Form = Cosmos.Facts.Saturation.PredicateAtom.FieldForm }, new SqlValue.Raw(p) { Form = Cosmos.Facts.Saturation.PredicateAtom.ItemForm },

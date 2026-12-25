@@ -381,12 +381,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 return random.Next(12) switch
                 {
                     0 => new SqlValue.Call("||", [Next(), Next()]),
-                    1 => new SqlValue.Call("CONCAT", [Next(), Next(), Next()]),
+                    1 => new SqlValue.Call(StringCalls.ConcatFunction, [Next(), Next(), Next()]),
                     2 or 3 => new SqlValue.Call("UPPER", [Next()]),
                     4 => new SqlValue.Call("LOWER", [Next()]),
                     5 => new SqlValue.Call("SUBSTRING", [Next(), Number(-1, 3), Number(0, 3)]),
                     6 => new SqlValue.Call(random.Next(2) == 0 ? "LEFT" : "RIGHT", [Next(), Number(0, 2)]),
-                    7 => new SqlValue.Call("REVERSE", [Next()]),
+                    7 => new SqlValue.Call(StringCalls.Reverse, [Next()]),
                     8 => new SqlValue.Call("REPEAT", [Next(), Number(0, 2)]),
                     9 => new SqlValue.Call("REPLACE", [Next(), SqlValue.Of(random.Next(2) == 0 ? "a" : "x"), Next()]),
                     10 => new SqlValue.Call(new[] { "TRIM BOTH", "TRIM LEADING", "TRIM TRAILING" }[random.Next(3)], [SqlValue.Of(" "), Next()]),
@@ -434,12 +434,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
                 {
                     0 => (new SqlValue.Call("UPPER", [text]), "VARCHAR"),
                     1 => (new SqlValue.Call("LOWER", [text]), "VARCHAR"),
-                    2 => (new SqlValue.Call("REVERSE", [text]), "VARCHAR"),
+                    2 => (new SqlValue.Call(StringCalls.Reverse, [text]), "VARCHAR"),
                     3 => (new SqlValue.Call("TRIM BOTH", [SqlValue.Of(" "), text]), "VARCHAR"),
                     4 => (new SqlValue.Call("SUBSTRING", [text, SqlValue.Of((decimal)random.Next(1, 3)), SqlValue.Of((decimal)random.Next(1, 3))]), "VARCHAR"),
                     5 => (new SqlValue.Call("CHAR_LENGTH", [text]), "INTEGER"),
                     6 => (new SqlValue.Call("POSITION", [SqlValue.Of(random.Next(2) == 0 ? "3" : "x"), text]), "INTEGER"),
-                    _ => (new SqlValue.Call(new[] { "+", "-", "*" }[random.Next(3)], [new SqlValue.Typed(path, "INTEGER"), SqlValue.Of((decimal)random.Next(0, 3))]), "INTEGER"),
+                    _ => (new SqlValue.Call(new[] { Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Plus, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Minus, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Multiply, Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Mod }[random.Next(4)], [new SqlValue.Typed(path, "INTEGER"), SqlValue.Of((decimal)random.Next(0, 3))]), "INTEGER"),
                 };
 
                 var place = Typed(call, type) ?? Typed(new SqlValue.Call("UPPER", [text]), "VARCHAR")!;

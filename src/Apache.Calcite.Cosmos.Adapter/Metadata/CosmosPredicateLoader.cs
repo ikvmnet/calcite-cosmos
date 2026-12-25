@@ -9,6 +9,7 @@ using Eggnog;
 
 using org.apache.calcite.rex;
 using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
 using org.apache.calcite.sql.type;
 
 namespace Apache.Calcite.Cosmos.Adapter.Metadata
@@ -20,7 +21,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
     /// <remarks>
     /// <para>
     /// <b>Calcite's types are decoded once, here.</b> The same path arrives as <c>JSON_VALUE</c> typed <c>VARCHAR</c>, as
-    /// the accessor re-typed <c>ANY</c>, as a promoted <c>VARIANT</c> column, under a <c>RETURNING</c>, through a numeric
+    /// the adapter's raw accessor, as a promoted <c>VARIANT</c> column, under a <c>RETURNING</c>, through a numeric
     /// cast, or as a field a projection bound to any of those. Each becomes a reading of its own —
     /// <see cref="SqlValue.Text"/>, <see cref="SqlValue.Raw"/>, <see cref="SqlValue.Typed"/>, <see cref="SqlValue.Cast"/> —
     /// and the oracle reasons about the reading, never the type. The recognisers are the translator's own, so a shape is
@@ -75,25 +76,25 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         }
 
         /// <summary>
-        /// Every name a call of an operator may be read by as a function of values: its own (<see cref="NameOf"/>), and as
+        /// Every name a call of an operator may be read by as a function of values: its key (<see cref="NameOf"/>), and as
         /// <c>Computed</c> spells a <c>TRIM</c> by its flag, a cast from text to text and a <c>CASE</c>.
         /// </summary>
         internal static IEnumerable<string> Spellings(SqlOperator op) => op.getKind().name() switch
         {
-            nameof(SqlKind.__Enum.TRIM) => [op.getName(), .. new[] { org.apache.calcite.sql.fun.SqlTrimFunction.Flag.BOTH, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.LEADING, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.TRAILING }.Select(f => "TRIM " + f.name())],
-            nameof(SqlKind.__Enum.CAST) or nameof(SqlKind.__Enum.SAFE_CAST) => [op.getName(), "CAST"],
-            nameof(SqlKind.__Enum.CASE) => [op.getName(), "CASE"],
+            nameof(SqlKind.__Enum.TRIM) => [NameOf(op), .. new[] { org.apache.calcite.sql.fun.SqlTrimFunction.Flag.BOTH, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.LEADING, org.apache.calcite.sql.fun.SqlTrimFunction.Flag.TRAILING }.Select(f => "TRIM " + f.name())],
+            nameof(SqlKind.__Enum.CAST) or nameof(SqlKind.__Enum.SAFE_CAST) => [NameOf(op), "CAST"],
+            nameof(SqlKind.__Enum.CASE) => [NameOf(op), "CASE"],
             _ => [NameOf(op)],
         };
 
         /// <summary>
-        /// The name a call of an operator is read by: its own, but the concatenation that reads a null as the empty string,
-        /// PostgreSQL's and SQL Server's <c>CONCAT</c> and Oracle's two-argument one, which share <c>CONCAT</c>'s name and
-        /// not its meaning, by a name of its own found by its kind (<see cref="Cosmos.Facts.Saturation.StringCalls.NullAsEmpty"/>),
-        /// so that rows of its own answer for it.
+        /// The name a call of an operator is read by: its key (<see cref="CosmosOperatorKey.Of"/>), so that rows measured of
+        /// one operator answer for it and for no other sharing its name. The concatenations are three keys of one name:
+        /// MySQL's and BigQuery's <c>CONCAT</c>, null over a null, and PostgreSQL's and SQL Server's and Oracle's
+        /// two-argument one, which read a null as the empty string, the last null over two, each answered by rows of its
+        /// own; checked arithmetic is no plain operator, and a host's function named like a built-in is neither.
         /// </summary>
-        internal static string NameOf(SqlOperator op) =>
-            op.getKind().name() is nameof(SqlKind.__Enum.CONCAT_WITH_NULL) or nameof(SqlKind.__Enum.CONCAT2) ? Cosmos.Facts.Saturation.StringCalls.NullAsEmpty : op.getName();
+        internal static string NameOf(SqlOperator op) => CosmosOperatorKey.Of(op);
 
         /// <summary>
         /// One binding being read: the paths its fields address, how each is read, and the numbering of what is opaque,
@@ -358,7 +359,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// </summary>
             SqlPredicate? Like(RexCall call)
             {
-                if (call.getOperands().size() != 2 || call.getOperator().getName() is not ("LIKE" or "NOT LIKE"))
+                var negated = CosmosRexShapes.IsCallOf(call, SqlStdOperatorTable.NOT_LIKE);
+                if (call.getOperands().size() != 2 || (negated || CosmosRexShapes.IsCallOf(call, SqlStdOperatorTable.LIKE)) == false)
                     return null;
 
                 var operand = (RexNode)call.getOperands().get(0);
@@ -370,7 +372,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 var text = Cosmos.Facts.Saturation.JsonValues.StringOf(pattern.Value);
                 SqlPredicate like = new SqlPredicate.Affix(Cosmos.Facts.Saturation.PredicateAtom.LikeTest, subject, text);
-                return call.getOperator().getName() == "NOT LIKE" ? new SqlPredicate.Not(like) : like;
+                return negated ? new SqlPredicate.Not(like) : like;
             }
 
             /// <summary>
@@ -524,7 +526,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// </summary>
             SqlValue? Value(RexNode node)
             {
-                node = CosmosRexShapes.StripRedundantTextCast(node);
+                node = CosmosRexShapes.StripTextCast(node);
 
                 switch (node)
                 {
@@ -537,15 +539,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                     case RexInputRef reference:
                         return Field(reference);
 
-                    case RexCall call when call.getOperator().getName() == "JSON_VALUE":
+                    case RexCall call when CosmosRexShapes.IsJsonValue(call):
                         return Accessor(call);
 
                     // A JSON_QUERY with no clause is its own reading of the path (G8): what it answers
                     // of each class its row's (Calcite.JsonQueryAnswersStructureOnly), an element's as of a path holding it
                     // (Calcite.ReadingsOfAnIndexAreAsOfAPath), and how a test of it is written its template's. A clause answers
                     // what the path does not hold (Calcite.JsonQueryClausesSubstitute), and is read as a call; so is one
-                    // RETURNING an ARRAY, whose row none is, and which raises over an object.
-                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && IsCharacter(call.getType()?.getSqlTypeName()) && Document(call) is JsonDocumentPath query:
+                    // RETURNING an ARRAY, whose row none is, and which raises over an object. One RETURNING ANY or VARIANT holds
+                    // the structure as text holds it, null over a scalar, and is no stored value.
+                    case RexCall call when CosmosRexShapes.IsPlainJsonQuery(call) && (IsCharacter(call.getType()?.getSqlTypeName()) || CosmosRexShapes.IsDocumentValueType(call.getType()?.getSqlTypeName()))
+                        && Document(call) is JsonDocumentPath query:
                         return new SqlValue.Query(query);
 
                     case RexCall call when Cast(call) is SqlValue cast:
@@ -588,10 +592,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// <remarks>
             /// Each largest node read as a reading of a path, inside an opaque term too, and beneath a cast the reading it
             /// converts as well, a cast's reader being its own. The raw value is a raw reading itself, and a rendering or a
-            /// typed <c>JSON_VALUE</c> re-typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>); a field has none to
-            /// re-type, so one read as text is named by the accessor over the document column below. The first
-            /// raw value, and the first node of each reader, is kept, each being the same value. Beside them, each path's
-            /// accessor over the input's document column re-typed <c>ANY</c>, which a test is written over where the conjunct
+            /// typed <c>JSON_VALUE</c> written as the adapter's raw accessor (<see cref="RenderingRexBuilder.RawValue"/>); a
+            /// field has none to re-type, so one read as text is named by the accessor over the document column below. The
+            /// first raw value, and the first node of each reader, is kept, each being the same value. Beside them, each path's
+            /// raw accessor over the input's document column, which a test is written over where the conjunct
             /// reads the path through a field, an item or a cast alone (h15b): over the column's reference as the conjunct
             /// holds it, or as the table declares it, <c>VARCHAR NOT NULL</c>.
             /// </remarks>
@@ -603,9 +607,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                 void Walk(RexNode node)
                 {
-                    node = CosmosRexShapes.StripRedundantTextCast(node);
+                    node = CosmosRexShapes.StripTextCast(node);
                     var value = Value(node);
-                    if (document is null && node is RexCall { } accessor && accessor.getOperator().getName() is "JSON_VALUE" or "JSON_QUERY" && accessor.getOperands().size() > 0
+                    if (document is null && node is RexCall { } accessor && (CosmosRexShapes.IsJsonValue(accessor) || CosmosRexShapes.IsJsonQuery(accessor)) && accessor.getOperands().size() > 0
                         && accessor.getOperands().get(0) is RexInputRef { } column && column.getIndex() == _document)
                         document = column;
 
@@ -646,8 +650,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
 
                     var operands = new java.util.ArrayList();
                     operands.add(document);
-                    operands.add(rexBuilder.makeLiteral(text));
-                    return rexBuilder.makeCall(rexBuilder.getTypeFactory().createSqlType(SqlTypeName.ANY), org.apache.calcite.sql.fun.SqlStdOperatorTable.JSON_VALUE, operands);
+                    operands.add(RenderingRexBuilder.Text(rexBuilder, text));
+                    return rexBuilder.makeCall(rexBuilder.getTypeFactory().createSqlType(SqlTypeName.ANY), CosmosOperators.RawAccessor, operands);
                 }
 
                 // A path read through a field as text has no raw value of its own (RenderingRexBuilder.RawValue): its accessor
@@ -691,11 +695,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// not read.
             /// </summary>
             /// <remarks>
-            /// Spelled as the operator is, so that what the theory knows of a function is what it knows of that name. A
-            /// <c>TRIM</c>'s flag is spelled into the name, <c>TRIM BOTH</c>; a <c>CASE</c> is read as its conditions and its
-            /// arms (<see cref="SqlValue.Case"/>), whose characters are its arms'. A cast is read only from text to text, a
-            /// conversion being a function of its own. Read <paramref name="partial"/>ly, an operand that is no value is left
-            /// out rather than the call, and a <c>CASE</c> missing one is the call of its arms read.
+            /// Named by its operator's key (<see cref="NameOf"/>), so that what the theory knows of a function is what it
+            /// knows of that operator. A <c>TRIM</c>'s flag is spelled into the name, <c>TRIM BOTH</c>; a <c>CASE</c> is
+            /// read as its conditions and its arms (<see cref="SqlValue.Case"/>), whose characters are its arms'. A cast is
+            /// read only from text to text, a conversion being a function of its own. Read <paramref name="partial"/>ly, an
+            /// operand that is no value is left out rather than the call, and a <c>CASE</c> missing one is the call of its
+            /// arms read.
             /// </remarks>
             SqlValue? Computed(RexCall call, bool partial = false)
             {
@@ -817,10 +822,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
 
             /// <summary>
-            /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, re-typed <c>ANY</c> by the adapter it
-            /// is the raw value, and under any other <c>RETURNING</c> it is that reading of the path, <c>RETURNING DECIMAL</c>
-            /// among them, whose parse of the rendering is the reading's own (<c>Calcite.ReturningDecimalParsesTheRendering</c>),
-            /// though the translator addresses no path through it (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
+            /// Reads <c>JSON_VALUE</c>: the plain accessor typed as text is a rendering, the adapter's raw accessor is the raw
+            /// value, and under any other <c>RETURNING</c> it is that reading of the path, <c>RETURNING DECIMAL</c> among them,
+            /// whose parse of the rendering is the reading's own (<c>Calcite.ReturningDecimalParsesTheRendering</c>), though
+            /// the translator addresses no path through it (<see cref="CosmosRexShapes.IsParsingJsonValue"/>).
             /// </summary>
             /// <remarks>
             /// <c>RETURNING VARIANT</c> is a <c>RETURNING</c> like the rest, not the raw value: it holds what it reads in no box,
@@ -828,8 +833,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             /// (<c>Calcite.VariantEqualsOnlyItsOwnBox</c>). So is <c>RETURNING ANY</c> written in a statement
             /// (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>): null over an object or an array, where the raw value
             /// holds one (<c>CalciteLikeMeasurementTests</c>), and read by no row; no path is read through it either. The
-            /// adapter's own accessor re-typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>, <c>Retyped</c>) is typed
-            /// <c>NOT NULL</c>, which no statement spells, and is the raw value.
+            /// adapter's raw accessor (<see cref="CosmosOperators.RawAccessor"/>), which no statement can write, is the raw
+            /// value.
             /// </remarks>
             SqlValue? Accessor(RexCall call)
             {
@@ -845,7 +850,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 if (IsCharacter(type))
                     return new SqlValue.Text(path);
 
-                if (type == SqlTypeName.ANY && CosmosRexShapes.IsAnyReturningJsonValue(call) == false)
+                // The adapter's raw accessor is the value at the path; a statement's RETURNING ANY, Calcite's operator typed
+                // alike, is the reading it is (CosmosRexShapes.IsAnyReturningJsonValue).
+                if (type == SqlTypeName.ANY && CosmosRexShapes.IsRawAccessor(call))
                     return new SqlValue.Raw(path);
 
                 return Returning(type) is string returned ? new SqlValue.Typed(path, returned) : null;
@@ -900,7 +907,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                         _ => null,
                     };
 
+                // An item of a JSON_QUERY typed VARIANT is the member in no box, which a cast raises over, and no stored value a
+                // conversion reads (CosmosRexShapes.IsVariantJsonQueryOrItem).
                 return kind == nameof(SqlKind.__Enum.CAST) && IsCharacter(target) == false && target?.getName() is string type
+                    && CosmosRexShapes.IsVariantJsonQueryOrItem(operand) == false
                     && Value(operand) is SqlValue converted && converted is SqlValue.Text or SqlValue.Raw ? new SqlValue.Cast(type, converted) : null;
             }
 

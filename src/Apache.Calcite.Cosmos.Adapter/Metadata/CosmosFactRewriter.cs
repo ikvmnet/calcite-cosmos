@@ -719,7 +719,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             call.getKind().name() is nameof(SqlKind.__Enum.CAST)
                 or nameof(SqlKind.__Enum.PLUS) or nameof(SqlKind.__Enum.MINUS)
                 or nameof(SqlKind.__Enum.TIMES) or nameof(SqlKind.__Enum.DIVIDE)
-            || string.Equals(call.getOperator().getName(), Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogDistance.getName(), StringComparison.Ordinal);
+            || CosmosRexShapes.IsCallOf(call, Apache.Calcite.Geography.Sql.GeographyOperatorTable.ClrStGeogDistance);
 
         /// <summary>
         /// Returns an expression with one node replaced, rebuilding only the calls above it.

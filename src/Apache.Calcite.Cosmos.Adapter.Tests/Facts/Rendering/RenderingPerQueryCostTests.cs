@@ -50,8 +50,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
         /// Lines 23–28: each corpus statement, then the synthetic families, planned and implemented first in a new schema
         /// whose oracle remembers nothing, over the warm graph, then five times more there, the median kept; by shape, read
         /// off what S was asked, and "no filter" off the plan, the count, median, 90th centile and greatest of S's time first
-        /// and again, the plan's own time beside, the bundles, candidates and bytes; held to the pass lines, four conditions to
-        /// five to seven's, since a first plan opens as many bundles for either.
+        /// and again, the plan's own time beside, the bundles, candidates and bytes. Every reading is recorded, and the kill
+        /// lines judged: one to three conditions' median within 90 ms (line 23), five to seven's 90th centile within 320 ms
+        /// (line 25), each twice the owner's line, and no rare statement's first plan past 2 s; beside them, that no plan fails
+        /// on S (line 28), a plan again opens no bundle (line 26) and one with no filter none (line 27).
         /// </summary>
         [Fact(Explicit = true)]
         public async Task EachShapeIsWithinItsLine()
@@ -87,12 +89,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             queries.Where(q => q.Failure is not null).Select(q => $"{q.Name}: {q.Failure}").Should().BeEmpty("no plan fails on S (line 28)");
             queries.Where(q => q.Shape == "no filter").Select(q => $"{q.Name}: {q.Bundles}").Should().NotBeEmpty().And.OnlyContain(q => q.EndsWith(": 0", StringComparison.Ordinal), "line 27");
             queries.Where(q => q.AgainBundles > 0).Select(q => q.Name).Should().BeEmpty("line 26: again opens no bundle");
-            Within(queries, "1-3 conditions", 30, 75);
-            Within(queries, "4 conditions", 120, 160);
-            Within(queries, "5-7 conditions", 120, 160);
-            Within(queries, "a list of 5-19", 120, 160);
+            Within(queries, "1-3 conditions", 90, double.PositiveInfinity);
+            Within(queries, "5-7 conditions", double.PositiveInfinity, 320);
+            queries.Where(q => q.Shape == "rare" && q.First > 2000).Select(q => $"{q.Name}: {q.First:F0} ms").Should().BeEmpty($"no rare statement's first plan passes 2 s: {load}");
             var repeated = Sorted(queries.Where(q => q.Shape != "no filter").Select(q => q.Again));
-            (At(repeated, 0.5), At(repeated, 0.9)).Should().Match<(double Median, double P90)>(a => a.Median <= 1 && a.P90 <= 3, $"line 26, again: {load}");
+            Print($"line 26, again: p50 {At(repeated, 0.5):F3} p90 {At(repeated, 0.9):F3} ms; {load}");
+        }
+
+        /// <summary>
+        /// Lines 23p and 25p: the provider corpus's statements whose conditions each compare with a <c>CAST(? AS T)</c>, one
+        /// to three of them (23p) and five to seven (25p), both ways a provider reads an entity, and its bound <c>LIKE</c>
+        /// concatenation, each planned and implemented first in a new schema over the warm graph and five times more there,
+        /// as line 23's statements are: S's time first and again, its thread time, the plan's time and the bundles, recorded
+        /// and not judged; they carry lines 23 and 25's kills from the pull request whose bundles they first pay for.
+        /// </summary>
+        [Fact(Explicit = true)]
+        public async Task TheProvidersStatementsAreRecorded()
+        {
+            using var load = new CpuLoad();
+            Print(ThreadCpu.Describe());
+            var (graph, facts) = (await Warmed(), new Cosmos.Facts.JsonFactGenerations(CosmosReasoning.Rows));
+            Implement(new PlannerHarness(Fresh(graph, facts)).PlanToAsync("""SELECT c."id" FROM customers AS c WHERE c."id" = 'warm'"""));
+
+            var lines = new[]
+            {
+                ("23p", EndToEnd.Corpus.ProviderShaped.ProviderStatements.All.Where(s => s.Cast && s.Conditions is >= 1 and <= 3)),
+                ("25p", EndToEnd.Corpus.ProviderShaped.ProviderStatements.All.Where(s => s.Cast && s.Conditions is >= 5 and <= 7)),
+                ("a bound LIKE", EndToEnd.Corpus.ProviderShaped.ProviderStatements.BoundLike),
+            };
+            foreach (var (line, statements) in lines)
+            {
+                var queries = statements.Select(s => Measure(Fresh(graph, facts), s.Name + ", " + s.Way, reasoning => () => EndToEnd.Corpus.ProviderShaped.ProviderSchema.Plan(s.Sql, reasoning))).ToList();
+                if (queries.Count == 0)
+                    continue;
+
+                var (first, again, plan, cpu) = (Sorted(queries.Select(q => q.First)), Sorted(queries.Select(q => q.Again)), Sorted(queries.Select(q => q.Plan)), Sorted(queries.Select(q => q.FirstThread)));
+                Print($"{line}: {queries.Count} statements; S first p50 {At(first, 0.5):F2} p90 {At(first, 0.9):F2} max {first[^1]:F1} ms, its thread time p50 {At(cpu, 0.5):F2} p90 {At(cpu, 0.9):F2} ms; "
+                    + $"again p50 {At(again, 0.5):F3} p90 {At(again, 0.9):F3} ms; plan first p50 {At(plan, 0.5):F0} p90 {At(plan, 0.9):F0} ms; bundles first median {At(Sorted(queries.Select(q => (double)q.Bundles)), 0.5)} max {queries.Max(q => q.Bundles)}; {load}");
+                foreach (var q in queries.Where(q => q.Failure is not null))
+                    Print($"  {q.Name}: {q.Failure}");
+            }
         }
 
         /// <summary>

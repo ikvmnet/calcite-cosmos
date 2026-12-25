@@ -80,7 +80,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 Translate(GeographyOperatorTable.ClrStGeogDistance, Geo(), Literal()).Should().Be($"ST_DISTANCE(c.location, {Point})");
                 Translate(GeographyOperatorTable.ClrStGeogWithin, Geo(), Literal()).Should().Be($"ST_WITHIN(c.location, {Point})");
                 Translate(GeographyOperatorTable.ClrStGeogIntersects, Geo(), Literal()).Should().Be($"ST_INTERSECTS(c.location, {Point})");
-                Translate(GeographyOperatorTable.ClrStGeogIsValid, Geo()).Should().Be("ST_ISVALID(c.location)");
+                Translate(GeographyOperatorTable.ClrStGeogIsValid, Geo()).Should().Be("(IS_OBJECT(c.location) ? ST_ISVALID(c.location) : null)", "the service's is false over what is no shape, where Calcite's is null");
             }
 
             /// <summary>
@@ -94,7 +94,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             public void DWithinBecomesADistanceComparison()
             {
                 Translate(GeographyOperatorTable.ClrStGeogDWithin, Geo(), Literal(), Num())
-                    .Should().Be($"ST_DISTANCE(c.location, {Point}) <= c.n");
+                    .Should().Be($"(ST_DISTANCE(c.location, {Point}) <= c.n)");
+
+                var within = _rex.makeCall(GeographyOperatorTable.ClrStGeogDWithin, Geo(), Literal(), Num());
+                Translate(SqlStdOperatorTable.NOT, within).Should().Be($"(NOT (ST_DISTANCE(c.location, {Point}) <= c.n))", "the service's NOT binds tighter than its comparisons");
+            }
+
+            /// <summary>
+            /// A stored geography is null exactly where its <c>JSON_QUERY</c> is; and a constructor over <c>JSON_VALUE</c>,
+            /// which is null over an object and the text of a string, names no path.
+            /// </summary>
+            [Fact]
+            public void AConstructorIsNullWhereItsTextIs()
+            {
+                RexNode Over(SqlOperator accessor) => _rex.makeCall(accessor, Document(), _rex.makeLiteral("$.location", _types.createSqlType(SqlTypeName.VARCHAR, 11)));
+
+                Translate(SqlStdOperatorTable.IS_NULL, Stored()).Should().Be(Translate(SqlStdOperatorTable.IS_NULL, Over(SqlStdOperatorTable.JSON_QUERY)));
+                Translate(SqlStdOperatorTable.IS_NOT_NULL, Stored()).Should().Be(Translate(SqlStdOperatorTable.IS_NOT_NULL, Over(SqlStdOperatorTable.JSON_QUERY)));
+
+                var valid = _rex.makeCall(GeographyOperatorTable.ClrStGeogIsValid, _rex.makeCall(GeographyOperatorTable.ClrStGeogGeomFromGeoJson, Over(SqlStdOperatorTable.JSON_VALUE)));
+                Translator().Invoking(t => t.Translate(valid)).Should().Throw<CosmosTranslationException>();
             }
 
             /// <summary>
@@ -202,25 +221,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             [Fact]
             public void AStoredGeographyPushesAsItsPath()
             {
-                Translate(GeographyOperatorTable.ClrStGeogIsValid, Stored()).Should().Be("ST_ISVALID(c.location)");
+                Translate(GeographyOperatorTable.ClrStGeogIsValid, Stored()).Should().Be("(IS_OBJECT(c.location) ? ST_ISVALID(c.location) : null)");
 
                 Translate(GeographyOperatorTable.ClrStGeogDWithin, Stored(), Literal(), Num())
-                    .Should().Be($"ST_DISTANCE(c.location, {Point}) <= c.n");
+                    .Should().Be($"(ST_DISTANCE(c.location, {Point}) <= c.n)");
             }
 
 
             /// <summary>
-            /// The geometry type is a GeoJSON member, so it pushes as a path rather than as a function.
+            /// The geometry type is a GeoJSON member, in capitals as Calcite names it: POINT where GeoJSON writes Point.
             /// </summary>
             /// <remarks>
             /// No spatial function is involved and no spatial index matters — the service reads a property.
-            /// The two vocabularies agree for anything a container can hold: JTS also spells `LinearRing`,
-            /// which GeoJSON has no member for, so a stored shape cannot be one.
             /// </remarks>
             [Fact]
             public void TheGeometryTypeIsAMemberOfTheShape()
             {
-                Translate(GeographyOperatorTable.ClrStGeogGeometryType, Stored()).Should().Be("c.location.type");
+                Translate(GeographyOperatorTable.ClrStGeogGeometryType, Stored()).Should().Be("UPPER(c.location.type)");
             }
 
             /// <summary>
@@ -293,8 +310,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             [Fact]
             public void AGeographyOperandStaysBareWhereAProjectedOneIsGuarded()
             {
-                Translator().TranslateProjection(_rex.makeCall(GeographyOperatorTable.ClrStGeogIsValid, Stored()), out _)
-                    .Should().Be("ST_ISVALID(c.location)");
+                Translator().TranslateProjection(_rex.makeCall(GeographyOperatorTable.ClrStGeogWithin, Stored(), Literal()), out _)
+                    .Should().Be($"ST_WITHIN(c.location, {Point})");
 
                 Translator().TranslateProjection(Stored(), out _)
                     .Should().Be("(IS_OBJECT(c.location) OR IS_ARRAY(c.location) ? c.location : null)");

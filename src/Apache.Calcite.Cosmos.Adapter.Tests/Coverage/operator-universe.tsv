@@ -1,0 +1,989 @@
+key	sources	declaring_field	class
+UNION	standard,library	SqlStdOperatorTable.UNION	org.apache.calcite.sql.SqlSetOperator
+UNION ALL	standard,library	SqlStdOperatorTable.UNION_ALL	org.apache.calcite.sql.SqlSetOperator
+EXCEPT	standard,library	SqlStdOperatorTable.EXCEPT	org.apache.calcite.sql.SqlSetOperator
+EXCEPT ALL	standard,library	SqlStdOperatorTable.EXCEPT_ALL	org.apache.calcite.sql.SqlSetOperator
+INTERSECT	standard,library	SqlStdOperatorTable.INTERSECT	org.apache.calcite.sql.SqlSetOperator
+INTERSECT ALL	standard,library	SqlStdOperatorTable.INTERSECT_ALL	org.apache.calcite.sql.SqlSetOperator
+MULTISET UNION DISTINCT	standard,library	SqlStdOperatorTable.MULTISET_UNION_DISTINCT	org.apache.calcite.sql.fun.SqlMultisetSetOperator
+MULTISET UNION ALL	standard,library	SqlStdOperatorTable.MULTISET_UNION	org.apache.calcite.sql.fun.SqlMultisetSetOperator
+MULTISET EXCEPT DISTINCT	standard,library	SqlStdOperatorTable.MULTISET_EXCEPT_DISTINCT	org.apache.calcite.sql.fun.SqlMultisetSetOperator
+MULTISET EXCEPT ALL	standard,library	SqlStdOperatorTable.MULTISET_EXCEPT	org.apache.calcite.sql.fun.SqlMultisetSetOperator
+MULTISET INTERSECT DISTINCT	standard,library	SqlStdOperatorTable.MULTISET_INTERSECT_DISTINCT	org.apache.calcite.sql.fun.SqlMultisetSetOperator
+MULTISET INTERSECT ALL	standard,library	SqlStdOperatorTable.MULTISET_INTERSECT	org.apache.calcite.sql.fun.SqlMultisetSetOperator
+AND	standard,library	SqlStdOperatorTable.AND	org.apache.calcite.sql.SqlBinaryOperator
+AS	standard,library	SqlStdOperatorTable.AS	org.apache.calcite.sql.SqlAsOperator
+=>	standard,library	SqlStdOperatorTable.ARGUMENT_ASSIGNMENT	org.apache.calcite.sql.fun.SqlArgumentAssignmentOperator
+DEFAULT	standard,library	SqlStdOperatorTable.DEFAULT	org.apache.calcite.sql.fun.SqlDefaultOperator
+FILTER	standard,library	SqlStdOperatorTable.FILTER	org.apache.calcite.sql.SqlFilterOperator
+WITHIN GROUP	standard,library	SqlStdOperatorTable.WITHIN_GROUP	org.apache.calcite.sql.SqlWithinGroupOperator
+WITHIN DISTINCT	standard,library	SqlStdOperatorTable.WITHIN_DISTINCT	org.apache.calcite.sql.SqlWithinDistinctOperator
+CUBE	standard,library	SqlStdOperatorTable.CUBE	org.apache.calcite.sql.fun.SqlRollupOperator
+ROLLUP	standard,library	SqlStdOperatorTable.ROLLUP	org.apache.calcite.sql.fun.SqlRollupOperator
+GROUPING SETS	standard,library	SqlStdOperatorTable.GROUPING_SETS	org.apache.calcite.sql.fun.SqlRollupOperator
+GROUPING	standard,library	SqlStdOperatorTable.GROUPING	org.apache.calcite.sql.fun.SqlGroupingFunction
+GROUP_ID	standard,library	SqlStdOperatorTable.GROUP_ID	org.apache.calcite.sql.fun.SqlGroupIdFunction
+GROUPING_ID	standard,library	SqlStdOperatorTable.GROUPING_ID	org.apache.calcite.sql.fun.SqlGroupingFunction
+EXTEND	standard,library	SqlStdOperatorTable.EXTEND	org.apache.calcite.sql.fun.SqlExtendOperator
+||	standard,library	SqlStdOperatorTable.CONCAT	org.apache.calcite.sql.SqlBinaryOperator
+/#DIVIDE	standard,library	SqlStdOperatorTable.DIVIDE	org.apache.calcite.sql.SqlBinaryOperator
+/#CHECKED_DIVIDE	standard,library	SqlStdOperatorTable.CHECKED_DIVIDE	org.apache.calcite.sql.SqlBinaryOperator
+%	standard,library	SqlStdOperatorTable.PERCENT_REMAINDER	org.apache.calcite.sql.SqlBinaryOperator
+RAND_INTEGER	standard,library	SqlStdOperatorTable.RAND_INTEGER	org.apache.calcite.sql.fun.SqlRandIntegerFunction
+RAND	standard,library	SqlStdOperatorTable.RAND	org.apache.calcite.sql.SqlBasicFunction
+/INT#DIVIDE_INTEGER	standard,library	SqlStdOperatorTable.DIVIDE_INTEGER	org.apache.calcite.sql.SqlBinaryOperator
+/INT#CHECKED_DIVIDE_INTEGER	standard,library	SqlStdOperatorTable.CHECKED_DIVIDE_INTEGER	org.apache.calcite.sql.SqlBinaryOperator
+DOT	standard,library	SqlStdOperatorTable.DOT	org.apache.calcite.sql.fun.SqlDotOperator
+=	standard,library	SqlStdOperatorTable.EQUALS	org.apache.calcite.sql.SqlBinaryOperator
+>	standard,library	SqlStdOperatorTable.GREATER_THAN	org.apache.calcite.sql.SqlBinaryOperator
+IS DISTINCT FROM	standard,library	SqlStdOperatorTable.IS_DISTINCT_FROM	org.apache.calcite.sql.SqlBinaryOperator
+IS NOT DISTINCT FROM	standard,library	SqlStdOperatorTable.IS_NOT_DISTINCT_FROM	org.apache.calcite.sql.SqlBinaryOperator
+$IS_DIFFERENT_FROM	standard,library	SqlStdOperatorTable.IS_DIFFERENT_FROM	org.apache.calcite.sql.SqlBinaryOperator
+>=	standard,library	SqlStdOperatorTable.GREATER_THAN_OR_EQUAL	org.apache.calcite.sql.SqlBinaryOperator
+IN	standard,library	SqlStdOperatorTable.IN	org.apache.calcite.sql.fun.SqlInOperator
+NOT IN	standard,library	SqlStdOperatorTable.NOT_IN	org.apache.calcite.sql.fun.SqlInOperator
+SEARCH	standard,library	SqlStdOperatorTable.SEARCH	org.apache.calcite.sql.fun.SqlSearchOperator
+< SOME	standard,library	SqlStdOperatorTable.SOME_LT	org.apache.calcite.sql.fun.SqlQuantifyOperator
+<= SOME	standard,library	SqlStdOperatorTable.SOME_LE	org.apache.calcite.sql.fun.SqlQuantifyOperator
+> SOME	standard,library	SqlStdOperatorTable.SOME_GT	org.apache.calcite.sql.fun.SqlQuantifyOperator
+>= SOME	standard,library	SqlStdOperatorTable.SOME_GE	org.apache.calcite.sql.fun.SqlQuantifyOperator
+= SOME	standard,library	SqlStdOperatorTable.SOME_EQ	org.apache.calcite.sql.fun.SqlQuantifyOperator
+<> SOME	standard,library	SqlStdOperatorTable.SOME_NE	org.apache.calcite.sql.fun.SqlQuantifyOperator
+< ALL	standard,library	SqlStdOperatorTable.ALL_LT	org.apache.calcite.sql.fun.SqlQuantifyOperator
+<= ALL	standard,library	SqlStdOperatorTable.ALL_LE	org.apache.calcite.sql.fun.SqlQuantifyOperator
+> ALL	standard,library	SqlStdOperatorTable.ALL_GT	org.apache.calcite.sql.fun.SqlQuantifyOperator
+>= ALL	standard,library	SqlStdOperatorTable.ALL_GE	org.apache.calcite.sql.fun.SqlQuantifyOperator
+= ALL	standard,library	SqlStdOperatorTable.ALL_EQ	org.apache.calcite.sql.fun.SqlQuantifyOperator
+<> ALL	standard,library	SqlStdOperatorTable.ALL_NE	org.apache.calcite.sql.fun.SqlQuantifyOperator
+<	standard,library	SqlStdOperatorTable.LESS_THAN	org.apache.calcite.sql.SqlBinaryOperator
+<=	standard,library	SqlStdOperatorTable.LESS_THAN_OR_EQUAL	org.apache.calcite.sql.SqlBinaryOperator
+-#MINUS	standard,library	SqlStdOperatorTable.MINUS	org.apache.calcite.sql.fun.SqlMonotonicBinaryOperator
+-#CHECKED_MINUS	standard,library	SqlStdOperatorTable.CHECKED_MINUS	org.apache.calcite.sql.fun.SqlMonotonicBinaryOperator
+-#UNARY_MINUS	standard,library	SqlStdOperatorTable.UNARY_MINUS	org.apache.calcite.sql.SqlPrefixOperator
+-#CHECKED_UNARY_MINUS	standard,library	SqlStdOperatorTable.CHECKED_UNARY_MINUS	org.apache.calcite.sql.SqlPrefixOperator
+-#MINUS_DATE	standard,library	SqlStdOperatorTable.MINUS_DATE	org.apache.calcite.sql.fun.SqlDatetimeSubtractionOperator
+*#MULTIPLY	standard,library	SqlStdOperatorTable.MULTIPLY	org.apache.calcite.sql.fun.SqlMonotonicBinaryOperator
+*#CHECKED_MULTIPLY	standard,library	SqlStdOperatorTable.CHECKED_MULTIPLY	org.apache.calcite.sql.fun.SqlMonotonicBinaryOperator
+<>	standard,library	SqlStdOperatorTable.NOT_EQUALS	org.apache.calcite.sql.SqlBinaryOperator
+OR	standard,library	SqlStdOperatorTable.OR	org.apache.calcite.sql.SqlBinaryOperator
++#PLUS	standard,library	SqlStdOperatorTable.PLUS	org.apache.calcite.sql.fun.SqlMonotonicBinaryOperator
++#CHECKED_PLUS	standard,library	SqlStdOperatorTable.CHECKED_PLUS	org.apache.calcite.sql.fun.SqlMonotonicBinaryOperator
++#DATETIME_PLUS	standard,library	SqlStdOperatorTable.DATETIME_PLUS	org.apache.calcite.sql.fun.SqlDatetimePlusOperator
++#UNARY_PLUS	standard,library	SqlStdOperatorTable.UNARY_PLUS	org.apache.calcite.sql.SqlPrefixOperator
+INTERVAL	standard,library	SqlStdOperatorTable.INTERVAL	org.apache.calcite.sql.fun.SqlIntervalOperator
+MEMBER OF	standard,library	SqlStdOperatorTable.MEMBER_OF	org.apache.calcite.sql.fun.SqlMultisetMemberOfOperator
+SUBMULTISET OF	standard,library	SqlStdOperatorTable.SUBMULTISET_OF	org.apache.calcite.sql.SqlBinaryOperator
+NOT SUBMULTISET OF	standard,library	SqlStdOperatorTable.NOT_SUBMULTISET_OF	org.apache.calcite.sql.SqlBinaryOperator
+DESC	standard,library	SqlStdOperatorTable.DESC	org.apache.calcite.sql.SqlPostfixOperator
+NULLS FIRST	standard,library	SqlStdOperatorTable.NULLS_FIRST	org.apache.calcite.sql.SqlPostfixOperator
+NULLS LAST	standard,library	SqlStdOperatorTable.NULLS_LAST	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT NULL	standard,library	SqlStdOperatorTable.IS_NOT_NULL	org.apache.calcite.sql.SqlPostfixOperator
+IS NULL	standard,library	SqlStdOperatorTable.IS_NULL	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT TRUE	standard,library	SqlStdOperatorTable.IS_NOT_TRUE	org.apache.calcite.sql.SqlPostfixOperator
+IS TRUE	standard,library	SqlStdOperatorTable.IS_TRUE	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT FALSE	standard,library	SqlStdOperatorTable.IS_NOT_FALSE	org.apache.calcite.sql.SqlPostfixOperator
+IS FALSE	standard,library	SqlStdOperatorTable.IS_FALSE	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT UNKNOWN	standard,library	SqlStdOperatorTable.IS_NOT_UNKNOWN	org.apache.calcite.sql.SqlPostfixOperator
+IS UNKNOWN	standard,library	SqlStdOperatorTable.IS_UNKNOWN	org.apache.calcite.sql.SqlPostfixOperator
+IS A SET	standard,library	SqlStdOperatorTable.IS_A_SET	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT A SET	standard,library	SqlStdOperatorTable.IS_NOT_A_SET	org.apache.calcite.sql.SqlPostfixOperator
+IS EMPTY	standard,library	SqlStdOperatorTable.IS_EMPTY	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT EMPTY	standard,library	SqlStdOperatorTable.IS_NOT_EMPTY	org.apache.calcite.sql.SqlPostfixOperator
+IS JSON VALUE	standard,library	SqlStdOperatorTable.IS_JSON_VALUE	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT JSON VALUE	standard,library	SqlStdOperatorTable.IS_NOT_JSON_VALUE	org.apache.calcite.sql.SqlPostfixOperator
+IS JSON OBJECT	standard,library	SqlStdOperatorTable.IS_JSON_OBJECT	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT JSON OBJECT	standard,library	SqlStdOperatorTable.IS_NOT_JSON_OBJECT	org.apache.calcite.sql.SqlPostfixOperator
+IS JSON ARRAY	standard,library	SqlStdOperatorTable.IS_JSON_ARRAY	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT JSON ARRAY	standard,library	SqlStdOperatorTable.IS_NOT_JSON_ARRAY	org.apache.calcite.sql.SqlPostfixOperator
+IS JSON SCALAR	standard,library	SqlStdOperatorTable.IS_JSON_SCALAR	org.apache.calcite.sql.SqlPostfixOperator
+IS NOT JSON SCALAR	standard,library	SqlStdOperatorTable.IS_NOT_JSON_SCALAR	org.apache.calcite.sql.SqlPostfixOperator
+FORMAT JSON	standard,library	SqlStdOperatorTable.JSON_VALUE_EXPRESSION	org.apache.calcite.sql.fun.SqlJsonValueExpressionOperator
+JSON_TYPE#JSON_TYPE_OPERATOR	standard,library	SqlStdOperatorTable.JSON_TYPE_OPERATOR	org.apache.calcite.sql.fun.SqlJsonTypeOperator
+JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	standard,library	SqlStdOperatorTable.JSON_TYPE	org.apache.calcite.sql.fun.SqlJsonTypeFunction
+EXISTS#SqlStdOperatorTable.EXISTS	standard,library	SqlStdOperatorTable.EXISTS	org.apache.calcite.sql.fun.SqlStdOperatorTable$1
+UNIQUE	standard,library	SqlStdOperatorTable.UNIQUE	org.apache.calcite.sql.fun.SqlStdOperatorTable$2
+NOT	standard,library	SqlStdOperatorTable.NOT	org.apache.calcite.sql.SqlPrefixOperator
+TABLE#EXPLICIT_TABLE	standard,library	SqlStdOperatorTable.EXPLICIT_TABLE	org.apache.calcite.sql.SqlPrefixOperator
+TABLE#COLLECTION_TABLE	standard,library	SqlStdOperatorTable.COLLECTION_TABLE	org.apache.calcite.sql.fun.SqlCollectionTableOperator
+FINAL	standard,library	SqlStdOperatorTable.FINAL	org.apache.calcite.sql.SqlPrefixOperator
+RUNNING	standard,library	SqlStdOperatorTable.RUNNING	org.apache.calcite.sql.SqlPrefixOperator
+SUM	standard,library	SqlStdOperatorTable.SUM	org.apache.calcite.sql.fun.SqlSumAggFunction
+COUNT	standard,library	SqlStdOperatorTable.COUNT	org.apache.calcite.sql.fun.SqlCountAggFunction
+MODE	standard,library	SqlStdOperatorTable.MODE	org.apache.calcite.sql.fun.SqlBasicAggFunction
+APPROX_COUNT_DISTINCT	standard,library	SqlStdOperatorTable.APPROX_COUNT_DISTINCT	org.apache.calcite.sql.fun.SqlCountAggFunction
+ARG_MAX	standard,library	SqlStdOperatorTable.ARG_MAX	org.apache.calcite.sql.fun.SqlBasicAggFunction
+ARG_MIN	standard,library	SqlStdOperatorTable.ARG_MIN	org.apache.calcite.sql.fun.SqlBasicAggFunction
+MIN	standard,library	SqlStdOperatorTable.MIN	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+MAX	standard,library	SqlStdOperatorTable.MAX	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+EVERY	standard,library	SqlStdOperatorTable.EVERY	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+SOME	standard,library	SqlStdOperatorTable.SOME	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+LAST_VALUE	standard,library	SqlStdOperatorTable.LAST_VALUE	org.apache.calcite.sql.fun.SqlFirstLastValueAggFunction
+ANY_VALUE	standard,library	SqlStdOperatorTable.ANY_VALUE	org.apache.calcite.sql.fun.SqlAnyValueAggFunction
+FIRST_VALUE	standard,library	SqlStdOperatorTable.FIRST_VALUE	org.apache.calcite.sql.fun.SqlFirstLastValueAggFunction
+NTH_VALUE	standard,library	SqlStdOperatorTable.NTH_VALUE	org.apache.calcite.sql.fun.SqlNthValueAggFunction
+LEAD	standard,library	SqlStdOperatorTable.LEAD	org.apache.calcite.sql.fun.SqlLeadLagAggFunction
+LAG	standard,library	SqlStdOperatorTable.LAG	org.apache.calcite.sql.fun.SqlLeadLagAggFunction
+NTILE	standard,library	SqlStdOperatorTable.NTILE	org.apache.calcite.sql.fun.SqlNtileAggFunction
+SINGLE_VALUE	standard,library	SqlStdOperatorTable.SINGLE_VALUE	org.apache.calcite.sql.fun.SqlSingleValueAggFunction
+AVG	standard,library	SqlStdOperatorTable.AVG	org.apache.calcite.sql.fun.SqlAvgAggFunction
+STDDEV_POP	standard,library	SqlStdOperatorTable.STDDEV_POP	org.apache.calcite.sql.fun.SqlAvgAggFunction
+REGR_COUNT	standard,library	SqlStdOperatorTable.REGR_COUNT	org.apache.calcite.sql.fun.SqlRegrCountAggFunction
+REGR_SXX	standard,library	SqlStdOperatorTable.REGR_SXX	org.apache.calcite.sql.fun.SqlCovarAggFunction
+REGR_SYY	standard,library	SqlStdOperatorTable.REGR_SYY	org.apache.calcite.sql.fun.SqlCovarAggFunction
+COVAR_POP	standard,library	SqlStdOperatorTable.COVAR_POP	org.apache.calcite.sql.fun.SqlCovarAggFunction
+COVAR_SAMP	standard,library	SqlStdOperatorTable.COVAR_SAMP	org.apache.calcite.sql.fun.SqlCovarAggFunction
+STDDEV_SAMP	standard,library	SqlStdOperatorTable.STDDEV_SAMP	org.apache.calcite.sql.fun.SqlAvgAggFunction
+STDDEV	standard,library	SqlStdOperatorTable.STDDEV	org.apache.calcite.sql.fun.SqlAvgAggFunction
+VAR_POP	standard,library	SqlStdOperatorTable.VAR_POP	org.apache.calcite.sql.fun.SqlAvgAggFunction
+VAR_SAMP	standard,library	SqlStdOperatorTable.VAR_SAMP	org.apache.calcite.sql.fun.SqlAvgAggFunction
+VARIANCE	standard,library	SqlStdOperatorTable.VARIANCE	org.apache.calcite.sql.fun.SqlAvgAggFunction
+BITCOUNT	standard,library	SqlStdOperatorTable.BITCOUNT	org.apache.calcite.sql.SqlBasicFunction
+BITAND	standard,library	SqlStdOperatorTable.BITAND	org.apache.calcite.sql.SqlBasicFunction
+BITOR	standard,library	SqlStdOperatorTable.BITOR	org.apache.calcite.sql.SqlBasicFunction
+BITXOR	standard,library	SqlStdOperatorTable.BITXOR	org.apache.calcite.sql.SqlBasicFunction
+^	standard,library	SqlStdOperatorTable.BITXOR_OPERATOR	org.apache.calcite.sql.SqlBinaryOperator
+&	standard,library	SqlStdOperatorTable.BITAND_OPERATOR	org.apache.calcite.sql.SqlBinaryOperator
+BITNOT	standard,library	SqlStdOperatorTable.BITNOT	org.apache.calcite.sql.SqlBasicFunction
+BIT_AND	standard,library	SqlStdOperatorTable.BIT_AND	org.apache.calcite.sql.fun.SqlBitOpAggFunction
+BIT_OR	standard,library	SqlStdOperatorTable.BIT_OR	org.apache.calcite.sql.fun.SqlBitOpAggFunction
+BIT_XOR	standard,library	SqlStdOperatorTable.BIT_XOR	org.apache.calcite.sql.fun.SqlBitOpAggFunction
+<<	standard,library	SqlStdOperatorTable.BIT_LEFT_SHIFT	org.apache.calcite.sql.SqlBinaryOperator
+LEFTSHIFT	standard,library	SqlStdOperatorTable.LEFTSHIFT	org.apache.calcite.sql.SqlBasicFunction
+>>	standard,library	SqlStdOperatorTable.BIT_RIGHT_SHIFT	org.apache.calcite.sql.SqlBinaryOperator
+RIGHTSHIFT	standard,library	SqlStdOperatorTable.RIGHTSHIFT	org.apache.calcite.sql.SqlBasicFunction
+$HISTOGRAM	standard,library	SqlStdOperatorTable.HISTOGRAM_AGG	org.apache.calcite.sql.fun.SqlHistogramAggFunction
+$HISTOGRAM_MIN	standard,library	SqlStdOperatorTable.HISTOGRAM_MIN	org.apache.calcite.sql.SqlBasicFunction
+$HISTOGRAM_MAX	standard,library	SqlStdOperatorTable.HISTOGRAM_MAX	org.apache.calcite.sql.SqlBasicFunction
+$HISTOGRAM_FIRST_VALUE	standard,library	SqlStdOperatorTable.HISTOGRAM_FIRST_VALUE	org.apache.calcite.sql.SqlBasicFunction
+$HISTOGRAM_LAST_VALUE	standard,library	SqlStdOperatorTable.HISTOGRAM_LAST_VALUE	org.apache.calcite.sql.SqlBasicFunction
+$SUM0	standard,library	SqlStdOperatorTable.SUM0	org.apache.calcite.sql.fun.SqlSumEmptyIsZeroAggFunction
+CUME_DIST	standard,library	SqlStdOperatorTable.CUME_DIST	org.apache.calcite.sql.SqlRankFunction
+DENSE_RANK	standard,library	SqlStdOperatorTable.DENSE_RANK	org.apache.calcite.sql.SqlRankFunction
+PERCENT_RANK	standard,library	SqlStdOperatorTable.PERCENT_RANK	org.apache.calcite.sql.SqlRankFunction
+RANK	standard,library	SqlStdOperatorTable.RANK	org.apache.calcite.sql.SqlRankFunction
+ROW_NUMBER	standard,library	SqlStdOperatorTable.ROW_NUMBER	org.apache.calcite.sql.SqlRankFunction
+ROW	standard,library	SqlStdOperatorTable.ROW	org.apache.calcite.sql.fun.SqlRowOperator
+IGNORE NULLS	standard,library	SqlStdOperatorTable.IGNORE_NULLS	org.apache.calcite.sql.SqlNullTreatmentOperator
+RESPECT NULLS	standard,library	SqlStdOperatorTable.RESPECT_NULLS	org.apache.calcite.sql.SqlNullTreatmentOperator
+MULTISET#MULTISET_VALUE	standard,library	SqlStdOperatorTable.MULTISET_VALUE	org.apache.calcite.sql.fun.SqlMultisetValueConstructor
+MULTISET#MULTISET_QUERY	standard,library	SqlStdOperatorTable.MULTISET_QUERY	org.apache.calcite.sql.fun.SqlMultisetQueryConstructor
+ARRAY#ARRAY_QUERY	standard,library	SqlStdOperatorTable.ARRAY_QUERY	org.apache.calcite.sql.fun.SqlArrayQueryConstructor
+ARRAY#ARRAY_VALUE_CONSTRUCTOR	standard,library	SqlStdOperatorTable.ARRAY_VALUE_CONSTRUCTOR	org.apache.calcite.sql.fun.SqlArrayValueConstructor
+MAP#MAP_QUERY	standard,library	SqlStdOperatorTable.MAP_QUERY	org.apache.calcite.sql.fun.SqlMapQueryConstructor
+MAP#MAP_VALUE_CONSTRUCTOR	standard,library	SqlStdOperatorTable.MAP_VALUE_CONSTRUCTOR	org.apache.calcite.sql.fun.SqlMapValueConstructor
+CURSOR	standard,library	SqlStdOperatorTable.CURSOR	org.apache.calcite.sql.fun.SqlCursorConstructor
+COLUMN_LIST	standard,library	SqlStdOperatorTable.COLUMN_LIST	org.apache.calcite.sql.fun.SqlColumnListConstructor
+UNNEST	standard,library	SqlStdOperatorTable.UNNEST	org.apache.calcite.sql.SqlUnnestOperator
+LATERAL	standard,library	SqlStdOperatorTable.LATERAL	org.apache.calcite.sql.SqlLateralOperator
+OVERLAPS	standard,library	SqlStdOperatorTable.OVERLAPS	org.apache.calcite.sql.fun.SqlOverlapsOperator
+CONTAINS	standard,library	SqlStdOperatorTable.CONTAINS	org.apache.calcite.sql.fun.SqlOverlapsOperator
+PRECEDES	standard,library	SqlStdOperatorTable.PRECEDES	org.apache.calcite.sql.fun.SqlOverlapsOperator
+IMMEDIATELY PRECEDES	standard,library	SqlStdOperatorTable.IMMEDIATELY_PRECEDES	org.apache.calcite.sql.fun.SqlOverlapsOperator
+SUCCEEDS	standard,library	SqlStdOperatorTable.SUCCEEDS	org.apache.calcite.sql.fun.SqlOverlapsOperator
+IMMEDIATELY SUCCEEDS	standard,library	SqlStdOperatorTable.IMMEDIATELY_SUCCEEDS	org.apache.calcite.sql.fun.SqlOverlapsOperator
+EQUALS	standard,library	SqlStdOperatorTable.PERIOD_EQUALS	org.apache.calcite.sql.fun.SqlOverlapsOperator
+VALUES	standard,library	SqlStdOperatorTable.VALUES	org.apache.calcite.sql.SqlValuesOperator
+$LiteralChain	standard,library	SqlStdOperatorTable.LITERAL_CHAIN	org.apache.calcite.sql.fun.SqlLiteralChainOperator
+$throw	standard,library	SqlStdOperatorTable.THROW	org.apache.calcite.sql.fun.SqlThrowOperator
+JSON_EXISTS	standard,library	SqlStdOperatorTable.JSON_EXISTS	org.apache.calcite.sql.fun.SqlJsonExistsFunction
+JSON_VALUE	standard,library	SqlStdOperatorTable.JSON_VALUE	org.apache.calcite.sql.fun.SqlJsonValueFunction
+JSON_QUERY	standard,library	SqlStdOperatorTable.JSON_QUERY	org.apache.calcite.sql.fun.SqlJsonQueryFunction
+JSON_OBJECT	standard,library	SqlStdOperatorTable.JSON_OBJECT	org.apache.calcite.sql.fun.SqlJsonObjectFunction
+JSON_OBJECTAGG_NULL_ON_NULL	standard,library	SqlStdOperatorTable.JSON_OBJECTAGG	org.apache.calcite.sql.fun.SqlJsonObjectAggAggFunction
+JSON_ARRAY	standard,library	SqlStdOperatorTable.JSON_ARRAY	org.apache.calcite.sql.fun.SqlJsonArrayFunction
+JSON_DEPTH#SqlStdOperatorTable.JSON_DEPTH	standard,library	SqlStdOperatorTable.JSON_DEPTH	org.apache.calcite.sql.fun.SqlJsonDepthFunction
+JSON_LENGTH#SqlStdOperatorTable.JSON_LENGTH	standard,library	SqlStdOperatorTable.JSON_LENGTH	org.apache.calcite.sql.fun.SqlJsonLengthFunction
+JSON_KEYS#SqlStdOperatorTable.JSON_KEYS	standard,library	SqlStdOperatorTable.JSON_KEYS	org.apache.calcite.sql.fun.SqlJsonKeysFunction
+JSON_PRETTY#SqlStdOperatorTable.JSON_PRETTY	standard,library	SqlStdOperatorTable.JSON_PRETTY	org.apache.calcite.sql.fun.SqlJsonPrettyFunction
+JSON_REMOVE#SqlStdOperatorTable.JSON_REMOVE	standard,library	SqlStdOperatorTable.JSON_REMOVE	org.apache.calcite.sql.fun.SqlJsonRemoveFunction
+JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	standard,library	SqlStdOperatorTable.JSON_STORAGE_SIZE	org.apache.calcite.sql.fun.SqlJsonStorageSizeFunction
+JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	standard,library	SqlStdOperatorTable.JSON_INSERT	org.apache.calcite.sql.fun.SqlJsonModifyFunction
+JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	standard,library	SqlStdOperatorTable.JSON_REPLACE	org.apache.calcite.sql.fun.SqlJsonModifyFunction
+JSON_SET#SqlStdOperatorTable.JSON_SET	standard,library	SqlStdOperatorTable.JSON_SET	org.apache.calcite.sql.fun.SqlJsonModifyFunction
+JSON_ARRAYAGG_ABSENT_ON_NULL	standard,library	SqlStdOperatorTable.JSON_ARRAYAGG	org.apache.calcite.sql.fun.SqlJsonArrayAggAggFunction
+BETWEEN ASYMMETRIC	standard,library	SqlStdOperatorTable.BETWEEN	org.apache.calcite.sql.fun.SqlBetweenOperator
+BETWEEN SYMMETRIC#SYMMETRIC_BETWEEN	standard,library	SqlStdOperatorTable.SYMMETRIC_BETWEEN	org.apache.calcite.sql.fun.SqlBetweenOperator
+NOT BETWEEN ASYMMETRIC	standard,library	SqlStdOperatorTable.NOT_BETWEEN	org.apache.calcite.sql.fun.SqlBetweenOperator
+NOT BETWEEN SYMMETRIC	standard,library	SqlStdOperatorTable.SYMMETRIC_NOT_BETWEEN	org.apache.calcite.sql.fun.SqlBetweenOperator
+NOT LIKE	standard,library	SqlStdOperatorTable.NOT_LIKE	org.apache.calcite.sql.fun.SqlLikeOperator
+LIKE	standard,library	SqlStdOperatorTable.LIKE	org.apache.calcite.sql.fun.SqlLikeOperator
+NOT SIMILAR TO	standard,library	SqlStdOperatorTable.NOT_SIMILAR_TO	org.apache.calcite.sql.fun.SqlLikeOperator
+SIMILAR TO	standard,library	SqlStdOperatorTable.SIMILAR_TO	org.apache.calcite.sql.fun.SqlLikeOperator
+POSIX REGEX CASE SENSITIVE	standard,library	SqlStdOperatorTable.POSIX_REGEX_CASE_SENSITIVE	org.apache.calcite.sql.fun.SqlPosixRegexOperator
+POSIX REGEX CASE INSENSITIVE	standard,library	SqlStdOperatorTable.POSIX_REGEX_CASE_INSENSITIVE	org.apache.calcite.sql.fun.SqlPosixRegexOperator
+NEGATED POSIX REGEX CASE SENSITIVE	standard,library	SqlStdOperatorTable.NEGATED_POSIX_REGEX_CASE_SENSITIVE	org.apache.calcite.sql.fun.SqlPosixRegexOperator
+NEGATED POSIX REGEX CASE INSENSITIVE	standard,library	SqlStdOperatorTable.NEGATED_POSIX_REGEX_CASE_INSENSITIVE	org.apache.calcite.sql.fun.SqlPosixRegexOperator
+ESCAPE	standard,library	SqlStdOperatorTable.ESCAPE	org.apache.calcite.sql.SqlSpecialOperator
+CASE	standard,library	SqlStdOperatorTable.CASE	org.apache.calcite.sql.fun.SqlCaseOperator
+CALL	standard,library	SqlStdOperatorTable.PROCEDURE_CALL	org.apache.calcite.sql.SqlProcedureCallOperator
+NEW	standard,library	SqlStdOperatorTable.NEW	org.apache.calcite.sql.fun.SqlNewOperator
+OVER	standard,library	SqlStdOperatorTable.OVER	org.apache.calcite.sql.SqlOverOperator
+Reinterpret	standard,library	SqlStdOperatorTable.REINTERPRET	org.apache.calcite.sql.fun.SqlStdOperatorTable$3
+SUBSTRING	standard,library	SqlStdOperatorTable.SUBSTRING	org.apache.calcite.sql.fun.SqlSubstringFunction
+REPLACE	standard,library	SqlStdOperatorTable.REPLACE	org.apache.calcite.sql.SqlBasicFunction
+CONVERT#CONVERT	standard,library	SqlStdOperatorTable.CONVERT	org.apache.calcite.sql.fun.SqlConvertFunction
+TRANSLATE	standard,library	SqlStdOperatorTable.TRANSLATE	org.apache.calcite.sql.fun.SqlTranslateFunction
+OVERLAY	standard,library	SqlStdOperatorTable.OVERLAY	org.apache.calcite.sql.fun.SqlOverlayFunction
+TRIM	standard,library	SqlStdOperatorTable.TRIM	org.apache.calcite.sql.fun.SqlTrimFunction
+POSITION	standard,library	SqlStdOperatorTable.POSITION	org.apache.calcite.sql.fun.SqlPositionFunction
+CHAR_LENGTH	standard,library	SqlStdOperatorTable.CHAR_LENGTH	org.apache.calcite.sql.SqlBasicFunction
+CHARACTER_LENGTH	standard,library	SqlStdOperatorTable.CHARACTER_LENGTH	org.apache.calcite.sql.SqlBasicFunction
+OCTET_LENGTH	standard,library	SqlStdOperatorTable.OCTET_LENGTH	org.apache.calcite.sql.SqlBasicFunction
+UPPER	standard,library	SqlStdOperatorTable.UPPER	org.apache.calcite.sql.SqlBasicFunction
+LOWER	standard,library	SqlStdOperatorTable.LOWER	org.apache.calcite.sql.SqlBasicFunction
+INITCAP	standard,library	SqlStdOperatorTable.INITCAP	org.apache.calcite.sql.SqlBasicFunction
+ASCII	standard,library	SqlStdOperatorTable.ASCII	org.apache.calcite.sql.SqlBasicFunction
+POWER#POWER	standard,library	SqlStdOperatorTable.POWER	org.apache.calcite.sql.SqlBasicFunction
+SQRT	standard,library	SqlStdOperatorTable.SQRT	org.apache.calcite.sql.SqlBasicFunction
+MOD	standard,library	SqlStdOperatorTable.MOD	org.apache.calcite.sql.SqlBasicFunction
+LN	standard,library	SqlStdOperatorTable.LN	org.apache.calcite.sql.SqlBasicFunction
+LOG10	standard,library	SqlStdOperatorTable.LOG10	org.apache.calcite.sql.SqlBasicFunction
+ABS	standard,library	SqlStdOperatorTable.ABS	org.apache.calcite.sql.SqlBasicFunction
+ACOS	standard,library	SqlStdOperatorTable.ACOS	org.apache.calcite.sql.SqlBasicFunction
+ASIN	standard,library	SqlStdOperatorTable.ASIN	org.apache.calcite.sql.SqlBasicFunction
+ATAN	standard,library	SqlStdOperatorTable.ATAN	org.apache.calcite.sql.SqlBasicFunction
+ATAN2	standard,library	SqlStdOperatorTable.ATAN2	org.apache.calcite.sql.SqlBasicFunction
+CBRT	standard,library	SqlStdOperatorTable.CBRT	org.apache.calcite.sql.SqlBasicFunction
+COS	standard,library	SqlStdOperatorTable.COS	org.apache.calcite.sql.SqlBasicFunction
+COT	standard,library	SqlStdOperatorTable.COT	org.apache.calcite.sql.SqlBasicFunction
+DEGREES	standard,library	SqlStdOperatorTable.DEGREES	org.apache.calcite.sql.SqlBasicFunction
+EXP	standard,library	SqlStdOperatorTable.EXP	org.apache.calcite.sql.SqlBasicFunction
+RADIANS	standard,library	SqlStdOperatorTable.RADIANS	org.apache.calcite.sql.SqlBasicFunction
+ROUND	standard,library	SqlStdOperatorTable.ROUND	org.apache.calcite.sql.SqlBasicFunction
+SIGN	standard,library	SqlStdOperatorTable.SIGN	org.apache.calcite.sql.SqlBasicFunction
+SIN	standard,library	SqlStdOperatorTable.SIN	org.apache.calcite.sql.SqlBasicFunction
+TAN	standard,library	SqlStdOperatorTable.TAN	org.apache.calcite.sql.SqlBasicFunction
+TRUNCATE	standard,library	SqlStdOperatorTable.TRUNCATE	org.apache.calcite.sql.SqlBasicFunction
+PI	standard,library	SqlStdOperatorTable.PI	org.apache.calcite.sql.SqlBasicFunction
+TYPEOF	standard,library	SqlStdOperatorTable.TYPEOF	org.apache.calcite.sql.SqlBasicFunction
+VARIANTNULL	standard,library	SqlStdOperatorTable.VARIANTNULL	org.apache.calcite.sql.SqlBasicFunction
+FIRST	standard,library	SqlStdOperatorTable.FIRST	org.apache.calcite.sql.SqlBasicFunction
+LAST	standard,library	SqlStdOperatorTable.LAST	org.apache.calcite.sql.SqlMatchFunction
+PREV	standard,library	SqlStdOperatorTable.PREV	org.apache.calcite.sql.SqlMatchFunction
+NEXT	standard,library	SqlStdOperatorTable.NEXT	org.apache.calcite.sql.SqlBasicFunction
+CLASSIFIER	standard,library	SqlStdOperatorTable.CLASSIFIER	org.apache.calcite.sql.SqlMatchFunction
+MATCH_NUMBER	standard,library	SqlStdOperatorTable.MATCH_NUMBER	org.apache.calcite.sql.SqlBasicFunction
+NULLIF	standard,library	SqlStdOperatorTable.NULLIF	org.apache.calcite.sql.fun.SqlNullifFunction
+COALESCE	standard,library	SqlStdOperatorTable.COALESCE	org.apache.calcite.sql.fun.SqlCoalesceFunction
+FLOOR#FLOOR	standard,library	SqlStdOperatorTable.FLOOR	org.apache.calcite.sql.fun.SqlFloorFunction
+CEIL#CEIL	standard,library	SqlStdOperatorTable.CEIL	org.apache.calcite.sql.fun.SqlFloorFunction
+USER	standard,library	SqlStdOperatorTable.USER	org.apache.calcite.sql.fun.SqlStringContextVariable
+CURRENT_USER	standard,library	SqlStdOperatorTable.CURRENT_USER	org.apache.calcite.sql.fun.SqlStringContextVariable
+SESSION_USER	standard,library	SqlStdOperatorTable.SESSION_USER	org.apache.calcite.sql.fun.SqlStringContextVariable
+SYSTEM_USER	standard,library	SqlStdOperatorTable.SYSTEM_USER	org.apache.calcite.sql.fun.SqlStringContextVariable
+CURRENT_PATH	standard,library	SqlStdOperatorTable.CURRENT_PATH	org.apache.calcite.sql.fun.SqlStringContextVariable
+CURRENT_ROLE	standard,library	SqlStdOperatorTable.CURRENT_ROLE	org.apache.calcite.sql.fun.SqlStringContextVariable
+CURRENT_CATALOG	standard,library	SqlStdOperatorTable.CURRENT_CATALOG	org.apache.calcite.sql.fun.SqlStringContextVariable
+CURRENT_SCHEMA	standard,library	SqlStdOperatorTable.CURRENT_SCHEMA	org.apache.calcite.sql.fun.SqlStringContextVariable
+LOCALTIME	standard,library	SqlStdOperatorTable.LOCALTIME	org.apache.calcite.sql.fun.SqlAbstractTimeFunction
+LOCALTIMESTAMP	standard,library	SqlStdOperatorTable.LOCALTIMESTAMP	org.apache.calcite.sql.fun.SqlAbstractTimeFunction
+CURRENT_TIME	standard,library	SqlStdOperatorTable.CURRENT_TIME	org.apache.calcite.sql.fun.SqlAbstractTimeFunction
+CURRENT_TIMESTAMP	standard,library	SqlStdOperatorTable.CURRENT_TIMESTAMP	org.apache.calcite.sql.fun.SqlAbstractTimeFunction
+CURRENT_DATE	standard,library	SqlStdOperatorTable.CURRENT_DATE	org.apache.calcite.sql.fun.SqlCurrentDateFunction
+TIMESTAMPADD	standard,library	SqlStdOperatorTable.TIMESTAMP_ADD	org.apache.calcite.sql.fun.SqlTimestampAddFunction
+TIMESTAMPDIFF	standard,library	SqlStdOperatorTable.TIMESTAMP_DIFF	org.apache.calcite.sql.fun.SqlTimestampDiffFunction
+CAST	standard,library	SqlStdOperatorTable.CAST	org.apache.calcite.sql.fun.SqlCastFunction
+EXTRACT#EXTRACT	standard,library	SqlStdOperatorTable.EXTRACT	org.apache.calcite.sql.fun.SqlExtractFunction
+YEAR	standard,library	SqlStdOperatorTable.YEAR	org.apache.calcite.sql.fun.SqlDatePartFunction
+QUARTER	standard,library	SqlStdOperatorTable.QUARTER	org.apache.calcite.sql.fun.SqlDatePartFunction
+MONTH	standard,library	SqlStdOperatorTable.MONTH	org.apache.calcite.sql.fun.SqlDatePartFunction
+WEEK	standard,library	SqlStdOperatorTable.WEEK	org.apache.calcite.sql.fun.SqlDatePartFunction
+DAYOFYEAR	standard,library	SqlStdOperatorTable.DAYOFYEAR	org.apache.calcite.sql.fun.SqlDatePartFunction
+DAYOFMONTH	standard,library	SqlStdOperatorTable.DAYOFMONTH	org.apache.calcite.sql.fun.SqlDatePartFunction
+DAYOFWEEK	standard,library	SqlStdOperatorTable.DAYOFWEEK	org.apache.calcite.sql.fun.SqlDatePartFunction
+HOUR	standard,library	SqlStdOperatorTable.HOUR	org.apache.calcite.sql.fun.SqlDatePartFunction
+MINUTE	standard,library	SqlStdOperatorTable.MINUTE	org.apache.calcite.sql.fun.SqlDatePartFunction
+SECOND	standard,library	SqlStdOperatorTable.SECOND	org.apache.calcite.sql.fun.SqlDatePartFunction
+LAST_DAY	standard,library	SqlStdOperatorTable.LAST_DAY	org.apache.calcite.sql.SqlBasicFunction
+ELEMENT	standard,library	SqlStdOperatorTable.ELEMENT	org.apache.calcite.sql.SqlBasicFunction
+ITEM	standard,library	SqlStdOperatorTable.ITEM	org.apache.calcite.sql.fun.SqlItemOperator
+COLON	standard,library	SqlStdOperatorTable.COLON	org.apache.calcite.sql.fun.SqlColonOperator
+$SLICE	standard,library	SqlStdOperatorTable.SLICE	org.apache.calcite.sql.fun.SqlStdOperatorTable$4
+$ELEMENT_SLICE	standard,library	SqlStdOperatorTable.ELEMENT_SLICE	org.apache.calcite.sql.fun.SqlStdOperatorTable$5
+$SCALAR_QUERY	standard,library	SqlStdOperatorTable.SCALAR_QUERY	org.apache.calcite.sql.fun.SqlStdOperatorTable$6
+$STRUCT_ACCESS	standard,library	SqlStdOperatorTable.STRUCT_ACCESS	org.apache.calcite.sql.SqlInternalOperator
+CARDINALITY	standard,library	SqlStdOperatorTable.CARDINALITY	org.apache.calcite.sql.SqlBasicFunction
+COLLECT	standard,library	SqlStdOperatorTable.COLLECT	org.apache.calcite.sql.fun.SqlBasicAggFunction
+PERCENTILE_CONT#PERCENTILE_CONT	standard,library	SqlStdOperatorTable.PERCENTILE_CONT	org.apache.calcite.sql.fun.SqlBasicAggFunction
+PERCENTILE_DISC#PERCENTILE_DISC	standard,library	SqlStdOperatorTable.PERCENTILE_DISC	org.apache.calcite.sql.fun.SqlBasicAggFunction
+LISTAGG	standard,library	SqlStdOperatorTable.LISTAGG	org.apache.calcite.sql.fun.SqlListaggAggFunction
+FUSION	standard,library	SqlStdOperatorTable.FUSION	org.apache.calcite.sql.fun.SqlBasicAggFunction
+INTERSECTION	standard,library	SqlStdOperatorTable.INTERSECTION	org.apache.calcite.sql.fun.SqlBasicAggFunction
+NEXT_VALUE	standard,library	SqlStdOperatorTable.NEXT_VALUE	org.apache.calcite.sql.fun.SqlSequenceValueOperator
+CURRENT_VALUE	standard,library	SqlStdOperatorTable.CURRENT_VALUE	org.apache.calcite.sql.fun.SqlSequenceValueOperator
+TABLESAMPLE	standard,library	SqlStdOperatorTable.TABLESAMPLE	org.apache.calcite.sql.fun.SqlStdOperatorTable$7
+DESCRIPTOR	standard,library	SqlStdOperatorTable.DESCRIPTOR	org.apache.calcite.sql.SqlDescriptorOperator
+TUMBLE	standard,library	SqlStdOperatorTable.TUMBLE	org.apache.calcite.sql.SqlTumbleTableFunction
+HOP	standard,library	SqlStdOperatorTable.HOP	org.apache.calcite.sql.SqlHopTableFunction
+SESSION	standard,library	SqlStdOperatorTable.SESSION	org.apache.calcite.sql.SqlSessionTableFunction
+$TUMBLE	standard,library	SqlStdOperatorTable.TUMBLE_OLD	org.apache.calcite.sql.fun.SqlStdOperatorTable$8
+TUMBLE_START	standard,library	SqlStdOperatorTable.TUMBLE_START	org.apache.calcite.sql.SqlGroupedWindowFunction
+TUMBLE_END	standard,library	SqlStdOperatorTable.TUMBLE_END	org.apache.calcite.sql.SqlGroupedWindowFunction
+$HOP	standard,library	SqlStdOperatorTable.HOP_OLD	org.apache.calcite.sql.fun.SqlStdOperatorTable$9
+HOP_START	standard,library	SqlStdOperatorTable.HOP_START	org.apache.calcite.sql.SqlGroupedWindowFunction
+HOP_END	standard,library	SqlStdOperatorTable.HOP_END	org.apache.calcite.sql.SqlGroupedWindowFunction
+$SESSION	standard,library	SqlStdOperatorTable.SESSION_OLD	org.apache.calcite.sql.fun.SqlStdOperatorTable$10
+SESSION_START	standard,library	SqlStdOperatorTable.SESSION_START	org.apache.calcite.sql.SqlGroupedWindowFunction
+SESSION_END	standard,library	SqlStdOperatorTable.SESSION_END	org.apache.calcite.sql.SqlGroupedWindowFunction
+|	standard,library	SqlStdOperatorTable.PATTERN_ALTER	org.apache.calcite.sql.SqlBinaryOperator
+#PATTERN_CONCAT	standard,library	SqlStdOperatorTable.PATTERN_CONCAT	org.apache.calcite.sql.SqlBinaryOperator
+PATTERN_QUANTIFIER	standard,library	SqlStdOperatorTable.PATTERN_QUANTIFIER	org.apache.calcite.sql.fun.SqlStdOperatorTable$11
+PATTERN_PERMUTE	standard,library	SqlStdOperatorTable.PATTERN_PERMUTE	org.apache.calcite.sql.fun.SqlStdOperatorTable$12
+PATTERN_EXCLUDE	standard,library	SqlStdOperatorTable.PATTERN_EXCLUDE	org.apache.calcite.sql.fun.SqlStdOperatorTable$13
+SET_SEMANTICS_TABLE	standard,library	SqlStdOperatorTable.SET_SEMANTICS_TABLE	org.apache.calcite.sql.SqlSetSemanticsTableOperator
+HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ACCUM	library		org.apache.calcite.sql.validate.SqlUserDefinedAggFunction
+ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ADDZ	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_AREA	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASBINARY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASEWKB	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASEWKT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASGEOJSON	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASGML	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASTEXT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASWKB	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ASWKT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_BOUNDARY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_BOUNDINGCIRCLE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CENTROID	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CLOSESTCOORDINATE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CLOSESTPOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_COLLECT	library		org.apache.calcite.sql.validate.SqlUserDefinedAggFunction
+ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CONTAINS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CONTAINSPROPERLY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CONVEXHULL	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_COORDDIM	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_COVEREDBY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_COVERS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_CROSSES	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DENSIFY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DIFFERENCE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DIMENSION	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DISJOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DISTANCE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_DWITHIN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ENDPOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ENVELOPE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ENVELOPESINTERSECT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_EQUALS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_EXPLODE	library		org.apache.calcite.sql.validate.SqlUserDefinedTableFunction
+ST_EXTENT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_EXTERIORRING	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_FLIPCOORDINATES	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_FORCE2D	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_FORCE3D	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_FURTHESTCOORDINATE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMETRYN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeometryType(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMETRYTYPECODE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMEWKB	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMEWKT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMGEOJSON	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_HOLES	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_INTERIORRING	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_INTERSECTION	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_INTERSECTS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_IS3D	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISCLOSED	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISEMPTY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_IsEmpty(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISEMPTY#fn:org.apache.calcite.runtime.GeographyValue.isEmpty(org.apache.calcite.runtime.GeographyValue)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISRECTANGLE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISRING	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISSIMPLE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ISVALID	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LENGTH	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LINEMERGE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LOCATEALONG	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_LONGESTLINE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEELLIPSE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEGRID	library		org.apache.calcite.sql.validate.SqlUserDefinedTableFunction
+ST_MAKEGRIDPOINTS	library		org.apache.calcite.sql.validate.SqlUserDefinedTableFunction
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAKEVALID	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MAXDISTANCE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MINIMUMDIAMETER	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MINIMUMRECTANGLE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_NORMALIZE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_NPOINTS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_NUMGEOMETRIES	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_NUMINTERIORRING	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_NUMINTERIORRINGS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_NUMPOINTS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_OCTAGONALENVELOPE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_OFFSETCURVE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ORDERINGEQUALS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_OVERLAPS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_PERIMETER	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINTN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POINTONSURFACE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString,int)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_POLYGONIZE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_PRECISIONREDUCER	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_PROJECTPOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_REDUCEPRECISION	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,java.lang.String)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_REMOVEHOLES	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_REMOVEPOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_REVERSE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SCALE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SETSRID	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SIMPLIFY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SIMPLIFYPRESERVETOPOLOGY	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SNAP	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SPLIT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SRID	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_STARTPOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_SYMDIFFERENCE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_TOMULTILINE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_TOMULTIPOINT	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_TOMULTISEGMENTS	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_TOUCHES	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_TRANSFORM	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_TRANSLATE	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_UNION	library		org.apache.calcite.sql.validate.SqlUserDefinedAggFunction
+ST_WITHIN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_X	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_XMAX	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_XMIN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_Y	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_YMAX	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_YMIN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_Z	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ZMAX	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+ST_ZMIN	library		org.apache.calcite.sql.validate.SqlUserDefinedFunction
+AGGREGATE	library	SqlLibraryOperators.AGGREGATE	org.apache.calcite.sql.fun.SqlBasicAggFunction
+CONVERT_TIMEZONE	library	SqlLibraryOperators.CONVERT_TIMEZONE	org.apache.calcite.sql.SqlBasicFunction
+DATE_ADD#DATE_ADD	library	SqlLibraryOperators.DATE_ADD	org.apache.calcite.sql.SqlBasicFunction
+DATE_ADD#DATE_ADD_SPARK	library	SqlLibraryOperators.DATE_ADD_SPARK	org.apache.calcite.sql.SqlBasicFunction
+DATE_DIFF	library	SqlLibraryOperators.DATE_DIFF	org.apache.calcite.sql.fun.SqlTimestampDiffFunction
+DATEADD	library	SqlLibraryOperators.DATEADD	org.apache.calcite.sql.fun.SqlTimestampAddFunction
+DATE_SUB#DATE_SUB_SPARK	library	SqlLibraryOperators.DATE_SUB_SPARK	org.apache.calcite.sql.SqlBasicFunction
+DATE_SUB#DATE_SUB	library	SqlLibraryOperators.DATE_SUB	org.apache.calcite.sql.SqlBasicFunction
+ADD_MONTHS	library	SqlLibraryOperators.ADD_MONTHS	org.apache.calcite.sql.SqlBasicFunction
+DATEDIFF	library	SqlLibraryOperators.DATEDIFF	org.apache.calcite.sql.fun.SqlTimestampDiffFunction
+CONVERT#MSSQL_CONVERT	library	SqlLibraryOperators.MSSQL_CONVERT	org.apache.calcite.sql.SqlBasicFunction
+CONVERT#CONVERT_ORACLE	library	SqlLibraryOperators.CONVERT_ORACLE	org.apache.calcite.sql.fun.SqlOracleConvertFunction
+DATE_PART	library	SqlLibraryOperators.DATE_PART	org.apache.calcite.sql.fun.SqlLibraryOperators$1
+DATEPART	library	SqlLibraryOperators.DATEPART	org.apache.calcite.sql.fun.SqlLibraryOperators$2
+DECODE	library	SqlLibraryOperators.DECODE	org.apache.calcite.sql.SqlBasicFunction
+IF	library	SqlLibraryOperators.IF	org.apache.calcite.sql.fun.SqlLibraryOperators$3
+NVL	library	SqlLibraryOperators.NVL	org.apache.calcite.sql.SqlBasicFunction
+NVL2	library	SqlLibraryOperators.NVL2	org.apache.calcite.sql.SqlBasicFunction
+IFNULL	library	SqlLibraryOperators.IFNULL	org.apache.calcite.sql.SqlBasicFunction
+LEN	library	SqlLibraryOperators.LEN	org.apache.calcite.sql.SqlBasicFunction
+LENGTH	library	SqlLibraryOperators.LENGTH	org.apache.calcite.sql.SqlBasicFunction
+LPAD	library	SqlLibraryOperators.LPAD	org.apache.calcite.sql.SqlBasicFunction
+RPAD	library	SqlLibraryOperators.RPAD	org.apache.calcite.sql.SqlBasicFunction
+LTRIM	library	SqlLibraryOperators.LTRIM	org.apache.calcite.sql.SqlBasicFunction
+RTRIM	library	SqlLibraryOperators.RTRIM	org.apache.calcite.sql.SqlBasicFunction
+SPLIT	library	SqlLibraryOperators.SPLIT	org.apache.calcite.sql.SqlBasicFunction
+SPLIT_PART	library	SqlLibraryOperators.SPLIT_PART	org.apache.calcite.sql.SqlBasicFunction
+STRPOS	library	SqlLibraryOperators.STRPOS	org.apache.calcite.sql.fun.SqlPositionFunction
+INSTR	library	SqlLibraryOperators.INSTR	org.apache.calcite.sql.fun.SqlPositionFunction
+STRING_TO_ARRAY	library	SqlLibraryOperators.STRING_TO_ARRAY	org.apache.calcite.sql.SqlBasicFunction
+ENDS_WITH	library	SqlLibraryOperators.ENDS_WITH	org.apache.calcite.sql.SqlBasicFunction
+ENDSWITH	library	SqlLibraryOperators.ENDSWITH	org.apache.calcite.sql.SqlBasicFunction
+STARTS_WITH	library	SqlLibraryOperators.STARTS_WITH	org.apache.calcite.sql.SqlBasicFunction
+STARTSWITH	library	SqlLibraryOperators.STARTSWITH	org.apache.calcite.sql.SqlBasicFunction
+SUBSTR#SUBSTR_BIG_QUERY	library	SqlLibraryOperators.SUBSTR_BIG_QUERY	org.apache.calcite.sql.SqlBasicFunction
+SUBSTR#SUBSTR_MYSQL	library	SqlLibraryOperators.SUBSTR_MYSQL	org.apache.calcite.sql.SqlBasicFunction
+SUBSTR#SUBSTR_ORACLE	library	SqlLibraryOperators.SUBSTR_ORACLE	org.apache.calcite.sql.SqlBasicFunction
+SUBSTR#SUBSTR_POSTGRESQL	library	SqlLibraryOperators.SUBSTR_POSTGRESQL	org.apache.calcite.sql.SqlBasicFunction
+PARSE_URL	library	SqlLibraryOperators.PARSE_URL	org.apache.calcite.sql.SqlBasicFunction
+FIND_IN_SET	library	SqlLibraryOperators.FIND_IN_SET	org.apache.calcite.sql.SqlBasicFunction
+GREATEST#GREATEST	library	SqlLibraryOperators.GREATEST	org.apache.calcite.sql.SqlBasicFunction
+GREATEST#GREATEST_PG	library	SqlLibraryOperators.GREATEST_PG	org.apache.calcite.sql.SqlBasicFunction
+LEAST#LEAST	library	SqlLibraryOperators.LEAST	org.apache.calcite.sql.SqlBasicFunction
+LEAST#LEAST_PG	library	SqlLibraryOperators.LEAST_PG	org.apache.calcite.sql.SqlBasicFunction
+CEIL#CEIL_BIG_QUERY	library	SqlLibraryOperators.CEIL_BIG_QUERY	org.apache.calcite.sql.fun.SqlFloorFunction
+FLOOR#FLOOR_BIG_QUERY	library	SqlLibraryOperators.FLOOR_BIG_QUERY	org.apache.calcite.sql.fun.SqlFloorFunction
+TRANSLATE3	library	SqlLibraryOperators.TRANSLATE3	org.apache.calcite.sql.fun.SqlTranslate3Function
+JSON_TYPE#SqlLibraryOperators.JSON_TYPE	library	SqlLibraryOperators.JSON_TYPE	org.apache.calcite.sql.fun.SqlJsonTypeFunction
+JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	library	SqlLibraryOperators.JSON_DEPTH	org.apache.calcite.sql.fun.SqlJsonDepthFunction
+JSON_LENGTH#SqlLibraryOperators.JSON_LENGTH	library	SqlLibraryOperators.JSON_LENGTH	org.apache.calcite.sql.fun.SqlJsonLengthFunction
+JSON_KEYS#SqlLibraryOperators.JSON_KEYS	library	SqlLibraryOperators.JSON_KEYS	org.apache.calcite.sql.fun.SqlJsonKeysFunction
+JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	library	SqlLibraryOperators.JSON_PRETTY	org.apache.calcite.sql.fun.SqlJsonPrettyFunction
+JSON_REMOVE#SqlLibraryOperators.JSON_REMOVE	library	SqlLibraryOperators.JSON_REMOVE	org.apache.calcite.sql.fun.SqlJsonRemoveFunction
+JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	library	SqlLibraryOperators.JSON_STORAGE_SIZE	org.apache.calcite.sql.fun.SqlJsonStorageSizeFunction
+JSON_INSERT#SqlLibraryOperators.JSON_INSERT	library	SqlLibraryOperators.JSON_INSERT	org.apache.calcite.sql.fun.SqlJsonModifyFunction
+JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	library	SqlLibraryOperators.JSON_REPLACE	org.apache.calcite.sql.fun.SqlJsonModifyFunction
+JSON_SET#SqlLibraryOperators.JSON_SET	library	SqlLibraryOperators.JSON_SET	org.apache.calcite.sql.fun.SqlJsonModifyFunction
+REGEXP_CONTAINS	library	SqlLibraryOperators.REGEXP_CONTAINS	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_EXTRACT	library	SqlLibraryOperators.REGEXP_EXTRACT	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_EXTRACT_ALL	library	SqlLibraryOperators.REGEXP_EXTRACT_ALL	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_INSTR	library	SqlLibraryOperators.REGEXP_INSTR	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_2	library	SqlLibraryOperators.REGEXP_REPLACE_2	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_3	library	SqlLibraryOperators.REGEXP_REPLACE_3	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_4	library	SqlLibraryOperators.REGEXP_REPLACE_4	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_5	library	SqlLibraryOperators.REGEXP_REPLACE_5	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	library	SqlLibraryOperators.REGEXP_REPLACE_5_ORACLE	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_6	library	SqlLibraryOperators.REGEXP_REPLACE_6	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	library	SqlLibraryOperators.REGEXP_REPLACE_BIG_QUERY_3	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_PG_3	library	SqlLibraryOperators.REGEXP_REPLACE_PG_3	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_REPLACE#REGEXP_REPLACE_PG_4	library	SqlLibraryOperators.REGEXP_REPLACE_PG_4	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_SUBSTR	library	SqlLibraryOperators.REGEXP_SUBSTR	org.apache.calcite.sql.SqlBasicFunction
+REGEXP	library	SqlLibraryOperators.REGEXP	org.apache.calcite.sql.SqlBasicFunction
+REGEXP_LIKE	library	SqlLibraryOperators.REGEXP_LIKE	org.apache.calcite.sql.SqlBasicFunction
+COMPRESS	library	SqlLibraryOperators.COMPRESS	org.apache.calcite.sql.SqlBasicFunction
+URL_DECODE	library	SqlLibraryOperators.URL_DECODE	org.apache.calcite.sql.SqlBasicFunction
+URL_ENCODE	library	SqlLibraryOperators.URL_ENCODE	org.apache.calcite.sql.SqlBasicFunction
+EXTRACTVALUE	library	SqlLibraryOperators.EXTRACT_VALUE	org.apache.calcite.sql.SqlBasicFunction
+XMLTRANSFORM	library	SqlLibraryOperators.XML_TRANSFORM	org.apache.calcite.sql.SqlBasicFunction
+EXTRACT#EXTRACT_XML	library	SqlLibraryOperators.EXTRACT_XML	org.apache.calcite.sql.SqlBasicFunction
+EXISTSNODE	library	SqlLibraryOperators.EXISTS_NODE	org.apache.calcite.sql.SqlBasicFunction
+BOOL_AND	library	SqlLibraryOperators.BOOL_AND	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+BOOL_OR	library	SqlLibraryOperators.BOOL_OR	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+BOOLAND_AGG	library	SqlLibraryOperators.BOOLAND_AGG	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+BOOLOR_AGG	library	SqlLibraryOperators.BOOLOR_AGG	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+LOGICAL_AND	library	SqlLibraryOperators.LOGICAL_AND	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+LOGICAL_OR	library	SqlLibraryOperators.LOGICAL_OR	org.apache.calcite.sql.fun.SqlMinMaxAggFunction
+COUNTIF	library	SqlLibraryOperators.COUNTIF	org.apache.calcite.sql.fun.SqlBasicAggFunction
+ARRAY_AGG	library	SqlLibraryOperators.ARRAY_AGG	org.apache.calcite.sql.fun.SqlBasicAggFunction
+ARRAY_CONCAT_AGG	library	SqlLibraryOperators.ARRAY_CONCAT_AGG	org.apache.calcite.sql.fun.SqlBasicAggFunction
+STRING_AGG	library	SqlLibraryOperators.STRING_AGG	org.apache.calcite.sql.fun.SqlBasicAggFunction
+GROUP_CONCAT	library	SqlLibraryOperators.GROUP_CONCAT	org.apache.calcite.sql.fun.SqlBasicAggFunction
+MAX_BY	library	SqlLibraryOperators.MAX_BY	org.apache.calcite.sql.fun.SqlBasicAggFunction
+MIN_BY	library	SqlLibraryOperators.MIN_BY	org.apache.calcite.sql.fun.SqlBasicAggFunction
+PERCENTILE_CONT#PERCENTILE_CONT2	library	SqlLibraryOperators.PERCENTILE_CONT2	org.apache.calcite.sql.fun.SqlBasicAggFunction
+PERCENTILE_DISC#PERCENTILE_DISC2	library	SqlLibraryOperators.PERCENTILE_DISC2	org.apache.calcite.sql.fun.SqlBasicAggFunction
+DATE	library	SqlLibraryOperators.DATE	org.apache.calcite.sql.SqlBasicFunction
+DATETIME	library	SqlLibraryOperators.DATETIME	org.apache.calcite.sql.SqlBasicFunction
+TIME	library	SqlLibraryOperators.TIME	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP	library	SqlLibraryOperators.TIMESTAMP	org.apache.calcite.sql.SqlBasicFunction
+CURRENT_DATETIME	library	SqlLibraryOperators.CURRENT_DATETIME	org.apache.calcite.sql.SqlBasicFunction
+SYSDATE	library	SqlLibraryOperators.SYSDATE	org.apache.calcite.sql.SqlBasicFunction
+SYSTIMESTAMP	library	SqlLibraryOperators.SYSTIMESTAMP	org.apache.calcite.sql.SqlBasicFunction
+DATE_FROM_UNIX_DATE	library	SqlLibraryOperators.DATE_FROM_UNIX_DATE	org.apache.calcite.sql.SqlBasicFunction
+UNIX_DATE	library	SqlLibraryOperators.UNIX_DATE	org.apache.calcite.sql.SqlBasicFunction
+CONTAINS_SUBSTR	library	SqlLibraryOperators.CONTAINS_SUBSTR	org.apache.calcite.sql.fun.SqlContainsSubstrFunction
+MONTHNAME	library	SqlLibraryOperators.MONTHNAME	org.apache.calcite.sql.SqlBasicFunction
+DAYNAME	library	SqlLibraryOperators.DAYNAME	org.apache.calcite.sql.SqlBasicFunction
+LEFT	library	SqlLibraryOperators.LEFT	org.apache.calcite.sql.SqlBasicFunction
+REPEAT	library	SqlLibraryOperators.REPEAT	org.apache.calcite.sql.SqlBasicFunction
+RIGHT	library	SqlLibraryOperators.RIGHT	org.apache.calcite.sql.SqlBasicFunction
+SPACE	library	SqlLibraryOperators.SPACE	org.apache.calcite.sql.SqlBasicFunction
+STRCMP	library	SqlLibraryOperators.STRCMP	org.apache.calcite.sql.SqlBasicFunction
+SOUNDEX#SOUNDEX	library	SqlLibraryOperators.SOUNDEX	org.apache.calcite.sql.SqlBasicFunction
+SOUNDEX#SOUNDEX_SPARK	library	SqlLibraryOperators.SOUNDEX_SPARK	org.apache.calcite.sql.SqlBasicFunction
+DIFFERENCE	library	SqlLibraryOperators.DIFFERENCE	org.apache.calcite.sql.SqlBasicFunction
+ILIKE	library	SqlLibraryOperators.ILIKE	org.apache.calcite.sql.fun.SqlLikeOperator
+NOT ILIKE	library	SqlLibraryOperators.NOT_ILIKE	org.apache.calcite.sql.fun.SqlLikeOperator
+RLIKE	library	SqlLibraryOperators.RLIKE	org.apache.calcite.sql.fun.SqlLikeOperator
+NOT RLIKE	library	SqlLibraryOperators.NOT_RLIKE	org.apache.calcite.sql.fun.SqlLikeOperator
+BIT_COUNT#BIT_COUNT_BIG_QUERY	library	SqlLibraryOperators.BIT_COUNT_BIG_QUERY	org.apache.calcite.sql.SqlBasicFunction
+BIT_COUNT#BIT_COUNT_MYSQL	library	SqlLibraryOperators.BIT_COUNT_MYSQL	org.apache.calcite.sql.SqlFunction
+CONCAT#CONCAT_FUNCTION	library	SqlLibraryOperators.CONCAT_FUNCTION	org.apache.calcite.sql.SqlBasicFunction
+CONCAT#CONCAT_FUNCTION_WITH_NULL	library	SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL	org.apache.calcite.sql.SqlBasicFunction
+CONCAT#CONCAT2	library	SqlLibraryOperators.CONCAT2	org.apache.calcite.sql.SqlBasicFunction
+CONCAT_WS#CONCAT_WS	library	SqlLibraryOperators.CONCAT_WS	org.apache.calcite.sql.SqlBasicFunction
+CONCAT_WS#CONCAT_WS_POSTGRESQL	library	SqlLibraryOperators.CONCAT_WS_POSTGRESQL	org.apache.calcite.sql.SqlBasicFunction
+CONCAT_WS#CONCAT_WS_MSSQL	library	SqlLibraryOperators.CONCAT_WS_MSSQL	org.apache.calcite.sql.SqlBasicFunction
+CONCAT_WS#CONCAT_WS_SPARK	library	SqlLibraryOperators.CONCAT_WS_SPARK	org.apache.calcite.sql.SqlBasicFunction
+ARRAY#ARRAY	library	SqlLibraryOperators.ARRAY	org.apache.calcite.sql.SqlBasicFunction
+MAP#MAP	library	SqlLibraryOperators.MAP	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_APPEND	library	SqlLibraryOperators.ARRAY_APPEND	org.apache.calcite.sql.SqlBasicFunction
+EXISTS#SqlLibraryOperators.EXISTS	library	SqlLibraryOperators.EXISTS	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_COMPACT	library	SqlLibraryOperators.ARRAY_COMPACT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_CONCAT	library	SqlLibraryOperators.ARRAY_CONCAT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_CONTAINS	library	SqlLibraryOperators.ARRAY_CONTAINS	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_DISTINCT	library	SqlLibraryOperators.ARRAY_DISTINCT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_EXCEPT	library	SqlLibraryOperators.ARRAY_EXCEPT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_INSERT	library	SqlLibraryOperators.ARRAY_INSERT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_INTERSECT	library	SqlLibraryOperators.ARRAY_INTERSECT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_JOIN	library	SqlLibraryOperators.ARRAY_JOIN	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_LENGTH	library	SqlLibraryOperators.ARRAY_LENGTH	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_MAX	library	SqlLibraryOperators.ARRAY_MAX	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_MIN	library	SqlLibraryOperators.ARRAY_MIN	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_POSITION	library	SqlLibraryOperators.ARRAY_POSITION	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_PREPEND	library	SqlLibraryOperators.ARRAY_PREPEND	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_REMOVE	library	SqlLibraryOperators.ARRAY_REMOVE	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_REPEAT	library	SqlLibraryOperators.ARRAY_REPEAT	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_REVERSE	library	SqlLibraryOperators.ARRAY_REVERSE	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_SIZE	library	SqlLibraryOperators.ARRAY_SIZE	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_SLICE	library	SqlLibraryOperators.ARRAY_SLICE	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_UNION	library	SqlLibraryOperators.ARRAY_UNION	org.apache.calcite.sql.SqlBasicFunction
+ARRAY_TO_STRING	library	SqlLibraryOperators.ARRAY_TO_STRING	org.apache.calcite.sql.SqlBasicFunction
+ARRAYS_OVERLAP	library	SqlLibraryOperators.ARRAYS_OVERLAP	org.apache.calcite.sql.SqlBasicFunction
+ARRAYS_ZIP	library	SqlLibraryOperators.ARRAYS_ZIP	org.apache.calcite.sql.SqlBasicFunction
+SORT_ARRAY	library	SqlLibraryOperators.SORT_ARRAY	org.apache.calcite.sql.SqlBasicFunction
+MAP_CONCAT	library	SqlLibraryOperators.MAP_CONCAT	org.apache.calcite.sql.SqlBasicFunction
+MAP_ENTRIES	library	SqlLibraryOperators.MAP_ENTRIES	org.apache.calcite.sql.SqlBasicFunction
+MAP_KEYS	library	SqlLibraryOperators.MAP_KEYS	org.apache.calcite.sql.SqlBasicFunction
+MAP_VALUES	library	SqlLibraryOperators.MAP_VALUES	org.apache.calcite.sql.SqlBasicFunction
+MAP_CONTAINS_KEY	library	SqlLibraryOperators.MAP_CONTAINS_KEY	org.apache.calcite.sql.SqlBasicFunction
+MAP_FROM_ARRAYS	library	SqlLibraryOperators.MAP_FROM_ARRAYS	org.apache.calcite.sql.SqlBasicFunction
+MAP_FROM_ENTRIES	library	SqlLibraryOperators.MAP_FROM_ENTRIES	org.apache.calcite.sql.SqlBasicFunction
+STR_TO_MAP	library	SqlLibraryOperators.STR_TO_MAP	org.apache.calcite.sql.SqlBasicFunction
+SUBSTRING_INDEX	library	SqlLibraryOperators.SUBSTRING_INDEX	org.apache.calcite.sql.SqlBasicFunction
+REVERSE#REVERSE	library	SqlLibraryOperators.REVERSE	org.apache.calcite.sql.SqlBasicFunction
+REVERSE#REVERSE_SPARK	library	SqlLibraryOperators.REVERSE_SPARK	org.apache.calcite.sql.SqlBasicFunction
+LEVENSHTEIN	library	SqlLibraryOperators.LEVENSHTEIN	org.apache.calcite.sql.SqlBasicFunction
+FROM_BASE64	library	SqlLibraryOperators.FROM_BASE64	org.apache.calcite.sql.SqlBasicFunction
+TO_BASE64	library	SqlLibraryOperators.TO_BASE64	org.apache.calcite.sql.SqlBasicFunction
+BASE64	library	SqlLibraryOperators.BASE64	org.apache.calcite.sql.SqlBasicFunction
+UNBASE64	library	SqlLibraryOperators.UN_BASE64	org.apache.calcite.sql.SqlBasicFunction
+FROM_BASE32	library	SqlLibraryOperators.FROM_BASE32	org.apache.calcite.sql.SqlBasicFunction
+TO_BASE32	library	SqlLibraryOperators.TO_BASE32	org.apache.calcite.sql.SqlBasicFunction
+FROM_HEX	library	SqlLibraryOperators.FROM_HEX	org.apache.calcite.sql.SqlBasicFunction
+TO_HEX	library	SqlLibraryOperators.TO_HEX	org.apache.calcite.sql.SqlBasicFunction
+HEX	library	SqlLibraryOperators.HEX	org.apache.calcite.sql.SqlBasicFunction
+FORMAT_NUMBER	library	SqlLibraryOperators.FORMAT_NUMBER	org.apache.calcite.sql.SqlBasicFunction
+TO_CHAR#TO_CHAR	library	SqlLibraryOperators.TO_CHAR	org.apache.calcite.sql.SqlBasicFunction
+TO_CHAR#TO_CHAR_PG	library	SqlLibraryOperators.TO_CHAR_PG	org.apache.calcite.sql.SqlBasicFunction
+TO_DATE#TO_DATE	library	SqlLibraryOperators.TO_DATE	org.apache.calcite.sql.SqlBasicFunction
+TO_DATE#TO_DATE_PG	library	SqlLibraryOperators.TO_DATE_PG	org.apache.calcite.sql.SqlBasicFunction
+TO_TIMESTAMP#TO_TIMESTAMP	library	SqlLibraryOperators.TO_TIMESTAMP	org.apache.calcite.sql.SqlBasicFunction
+TO_TIMESTAMP#TO_TIMESTAMP_PG	library	SqlLibraryOperators.TO_TIMESTAMP_PG	org.apache.calcite.sql.SqlBasicFunction
+PARSE_TIME	library	SqlLibraryOperators.PARSE_TIME	org.apache.calcite.sql.SqlBasicFunction
+PARSE_DATE	library	SqlLibraryOperators.PARSE_DATE	org.apache.calcite.sql.SqlBasicFunction
+PARSE_TIMESTAMP	library	SqlLibraryOperators.PARSE_TIMESTAMP	org.apache.calcite.sql.SqlBasicFunction
+PARSE_DATETIME	library	SqlLibraryOperators.PARSE_DATETIME	org.apache.calcite.sql.SqlBasicFunction
+FORMAT_TIME	library	SqlLibraryOperators.FORMAT_TIME	org.apache.calcite.sql.SqlBasicFunction
+FORMAT_DATE	library	SqlLibraryOperators.FORMAT_DATE	org.apache.calcite.sql.SqlBasicFunction
+FORMAT_TIMESTAMP	library	SqlLibraryOperators.FORMAT_TIMESTAMP	org.apache.calcite.sql.SqlBasicFunction
+FORMAT_DATETIME	library	SqlLibraryOperators.FORMAT_DATETIME	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_ADD	library	SqlLibraryOperators.TIMESTAMP_ADD2	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_DIFF	library	SqlLibraryOperators.TIMESTAMP_DIFF3	org.apache.calcite.sql.fun.SqlTimestampDiffFunction
+TIME_ADD	library	SqlLibraryOperators.TIME_ADD	org.apache.calcite.sql.SqlBasicFunction
+TIME_DIFF	library	SqlLibraryOperators.TIME_DIFF	org.apache.calcite.sql.fun.SqlTimestampDiffFunction
+DATE_TRUNC	library	SqlLibraryOperators.DATE_TRUNC	org.apache.calcite.sql.SqlBasicFunction
+TIME_SUB	library	SqlLibraryOperators.TIME_SUB	org.apache.calcite.sql.SqlBasicFunction
+TIME_TRUNC	library	SqlLibraryOperators.TIME_TRUNC	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_SUB	library	SqlLibraryOperators.TIMESTAMP_SUB	org.apache.calcite.sql.SqlBasicFunction
+DATETIME_SUB	library	SqlLibraryOperators.DATETIME_SUB	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_TRUNC	library	SqlLibraryOperators.TIMESTAMP_TRUNC	org.apache.calcite.sql.SqlBasicFunction
+DATETIME_TRUNC	library	SqlLibraryOperators.DATETIME_TRUNC	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_SECONDS	library	SqlLibraryOperators.TIMESTAMP_SECONDS	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_MILLIS	library	SqlLibraryOperators.TIMESTAMP_MILLIS	org.apache.calcite.sql.SqlBasicFunction
+TIMESTAMP_MICROS	library	SqlLibraryOperators.TIMESTAMP_MICROS	org.apache.calcite.sql.SqlBasicFunction
+UNIX_SECONDS	library	SqlLibraryOperators.UNIX_SECONDS	org.apache.calcite.sql.SqlBasicFunction
+UNIX_MILLIS	library	SqlLibraryOperators.UNIX_MILLIS	org.apache.calcite.sql.SqlBasicFunction
+UNIX_MICROS	library	SqlLibraryOperators.UNIX_MICROS	org.apache.calcite.sql.SqlBasicFunction
+DATETIME_ADD	library	SqlLibraryOperators.DATETIME_ADD	org.apache.calcite.sql.SqlBasicFunction
+DATETIME_DIFF	library	SqlLibraryOperators.DATETIME_DIFF	org.apache.calcite.sql.fun.SqlTimestampDiffFunction
+SAFE_ADD	library	SqlLibraryOperators.SAFE_ADD	org.apache.calcite.sql.SqlBasicFunction
+SAFE_DIVIDE	library	SqlLibraryOperators.SAFE_DIVIDE	org.apache.calcite.sql.SqlBasicFunction
+SAFE_MULTIPLY	library	SqlLibraryOperators.SAFE_MULTIPLY	org.apache.calcite.sql.SqlBasicFunction
+SAFE_NEGATE	library	SqlLibraryOperators.SAFE_NEGATE	org.apache.calcite.sql.SqlBasicFunction
+SAFE_SUBTRACT	library	SqlLibraryOperators.SAFE_SUBTRACT	org.apache.calcite.sql.SqlBasicFunction
+CHAR	library	SqlLibraryOperators.CHAR	org.apache.calcite.sql.SqlBasicFunction
+CHR	library	SqlLibraryOperators.CHR	org.apache.calcite.sql.SqlBasicFunction
+CODE_POINTS_TO_BYTES	library	SqlLibraryOperators.CODE_POINTS_TO_BYTES	org.apache.calcite.sql.SqlBasicFunction
+CODE_POINTS_TO_STRING	library	SqlLibraryOperators.CODE_POINTS_TO_STRING	org.apache.calcite.sql.SqlBasicFunction
+TO_CODE_POINTS	library	SqlLibraryOperators.TO_CODE_POINTS	org.apache.calcite.sql.SqlBasicFunction
+TANH	library	SqlLibraryOperators.TANH	org.apache.calcite.sql.SqlBasicFunction
+COTH	library	SqlLibraryOperators.COTH	org.apache.calcite.sql.SqlBasicFunction
+COSH	library	SqlLibraryOperators.COSH	org.apache.calcite.sql.SqlBasicFunction
+ACOSH	library	SqlLibraryOperators.ACOSH	org.apache.calcite.sql.SqlBasicFunction
+ASINH	library	SqlLibraryOperators.ASINH	org.apache.calcite.sql.SqlBasicFunction
+ATANH	library	SqlLibraryOperators.ATANH	org.apache.calcite.sql.SqlBasicFunction
+COSD	library	SqlLibraryOperators.COSD	org.apache.calcite.sql.SqlBasicFunction
+SIND	library	SqlLibraryOperators.SIND	org.apache.calcite.sql.SqlBasicFunction
+TAND	library	SqlLibraryOperators.TAND	org.apache.calcite.sql.SqlBasicFunction
+ACOSD	library	SqlLibraryOperators.ACOSD	org.apache.calcite.sql.SqlBasicFunction
+ASIND	library	SqlLibraryOperators.ASIND	org.apache.calcite.sql.SqlBasicFunction
+ATAND	library	SqlLibraryOperators.ATAND	org.apache.calcite.sql.SqlBasicFunction
+SECH	library	SqlLibraryOperators.SECH	org.apache.calcite.sql.SqlBasicFunction
+CSCH	library	SqlLibraryOperators.CSCH	org.apache.calcite.sql.SqlBasicFunction
+SINH	library	SqlLibraryOperators.SINH	org.apache.calcite.sql.SqlBasicFunction
+CSC	library	SqlLibraryOperators.CSC	org.apache.calcite.sql.SqlBasicFunction
+SEC	library	SqlLibraryOperators.SEC	org.apache.calcite.sql.SqlBasicFunction
+FACTORIAL	library	SqlLibraryOperators.FACTORIAL	org.apache.calcite.sql.SqlBasicFunction
+BIN	library	SqlLibraryOperators.BIN	org.apache.calcite.sql.SqlBasicFunction
+HYPOT	library	SqlLibraryOperators.HYPOT	org.apache.calcite.sql.SqlBasicFunction
+MD5	library	SqlLibraryOperators.MD5	org.apache.calcite.sql.SqlBasicFunction
+CRC32	library	SqlLibraryOperators.CRC32	org.apache.calcite.sql.SqlBasicFunction
+SHA1	library	SqlLibraryOperators.SHA1	org.apache.calcite.sql.SqlBasicFunction
+SHA256	library	SqlLibraryOperators.SHA256	org.apache.calcite.sql.SqlBasicFunction
+SHA512	library	SqlLibraryOperators.SHA512	org.apache.calcite.sql.SqlBasicFunction
+IS_INF	library	SqlLibraryOperators.IS_INF	org.apache.calcite.sql.SqlBasicFunction
+IS_NAN	library	SqlLibraryOperators.IS_NAN	org.apache.calcite.sql.SqlBasicFunction
+LOG#LOG	library	SqlLibraryOperators.LOG	org.apache.calcite.sql.SqlBasicFunction
+LOG#LOG_MYSQL	library	SqlLibraryOperators.LOG_MYSQL	org.apache.calcite.sql.SqlBasicFunction
+LOG#LOG_POSTGRES	library	SqlLibraryOperators.LOG_POSTGRES	org.apache.calcite.sql.SqlBasicFunction
+LOG2	library	SqlLibraryOperators.LOG2	org.apache.calcite.sql.SqlBasicFunction
+LOG1P	library	SqlLibraryOperators.LOG1P	org.apache.calcite.sql.SqlBasicFunction
+POW	library	SqlLibraryOperators.POW	org.apache.calcite.sql.SqlBasicFunction
+POWER#POWER_PG	library	SqlLibraryOperators.POWER_PG	org.apache.calcite.sql.SqlBasicFunction
+TRUNC	library	SqlLibraryOperators.TRUNC_BIG_QUERY	org.apache.calcite.sql.SqlBasicFunction
+::	library	SqlLibraryOperators.INFIX_CAST	org.apache.calcite.sql.fun.SqlCastOperator
+SAFE_CAST	library	SqlLibraryOperators.SAFE_CAST	org.apache.calcite.sql.fun.SqlCastFunction
+TRY_CAST	library	SqlLibraryOperators.TRY_CAST	org.apache.calcite.sql.fun.SqlCastFunction
+OFFSET#SqlLibraryOperators.OFFSET	library	SqlLibraryOperators.OFFSET	org.apache.calcite.sql.fun.SqlItemOperator
+ORDINAL	library	SqlLibraryOperators.ORDINAL	org.apache.calcite.sql.fun.SqlItemOperator
+SAFE_OFFSET	library	SqlLibraryOperators.SAFE_OFFSET	org.apache.calcite.sql.fun.SqlItemOperator
+SAFE_ORDINAL	library	SqlLibraryOperators.SAFE_ORDINAL	org.apache.calcite.sql.fun.SqlItemOperator
+<=>	library	SqlLibraryOperators.NULL_SAFE_EQUAL	org.apache.calcite.sql.SqlBinaryOperator
+BITAND_AGG	library	SqlLibraryOperators.BITAND_AGG	org.apache.calcite.sql.fun.SqlBitOpAggFunction
+BITOR_AGG	library	SqlLibraryOperators.BITOR_AGG	org.apache.calcite.sql.fun.SqlBitOpAggFunction
+BIT_LENGTH	library	SqlLibraryOperators.BIT_LENGTH	org.apache.calcite.sql.SqlBasicFunction
+BIT_GET	library	SqlLibraryOperators.BIT_GET	org.apache.calcite.sql.SqlBasicFunction
+GETBIT	library	SqlLibraryOperators.GETBIT	org.apache.calcite.sql.SqlBasicFunction
+RANDOM	library	SqlLibraryOperators.RANDOM	org.apache.calcite.sql.SqlBasicFunction
+AGE	library	SqlLibraryOperators.AGE	org.apache.calcite.sql.SqlBasicFunction
+FULLTEXTCONTAINS	cosmos	CosmosOperators.FullTextContains	org.apache.calcite.sql.SqlBasicFunction
+FULLTEXTCONTAINSALL	cosmos	CosmosOperators.FullTextContainsAll	org.apache.calcite.sql.SqlBasicFunction
+FULLTEXTCONTAINSANY	cosmos	CosmosOperators.FullTextContainsAny	org.apache.calcite.sql.SqlBasicFunction
+FULLTEXTSCORE	cosmos	CosmosOperators.FullTextScore	org.apache.calcite.sql.SqlBasicFunction
+RRF	cosmos	CosmosOperators.Rrf	org.apache.calcite.sql.SqlBasicFunction
+VECTORDISTANCE	cosmos	CosmosOperators.VectorDistance	org.apache.calcite.sql.SqlBasicFunction
+IS_DEFINED	cosmos	CosmosOperators.IsDefined	org.apache.calcite.sql.SqlBasicFunction
+IS_ARRAY	cosmos	CosmosOperators.IsArray	org.apache.calcite.sql.SqlBasicFunction
+IS_BOOL	cosmos	CosmosOperators.IsBool	org.apache.calcite.sql.SqlBasicFunction
+IS_NULL	cosmos	CosmosOperators.IsNull	org.apache.calcite.sql.SqlBasicFunction
+IS_NUMBER	cosmos	CosmosOperators.IsNumber	org.apache.calcite.sql.SqlBasicFunction
+IS_OBJECT	cosmos	CosmosOperators.IsObject	org.apache.calcite.sql.SqlBasicFunction
+IS_PRIMITIVE	cosmos	CosmosOperators.IsPrimitive	org.apache.calcite.sql.SqlBasicFunction
+IS_STRING	cosmos	CosmosOperators.IsString	org.apache.calcite.sql.SqlBasicFunction
+REGEXMATCH	cosmos	CosmosOperators.RegexMatch	org.apache.calcite.sql.SqlBasicFunction
+ToString	cosmos	CosmosOperators.ToStringFunction	org.apache.calcite.sql.SqlBasicFunction
+StringToNumber	cosmos	CosmosOperators.StringToNumber	org.apache.calcite.sql.SqlBasicFunction
+StringToObject	cosmos	CosmosOperators.StringToObject	org.apache.calcite.sql.SqlBasicFunction
+StringToArray	cosmos	CosmosOperators.StringToArray	org.apache.calcite.sql.SqlBasicFunction
+StringToBoolean	cosmos	CosmosOperators.StringToBoolean	org.apache.calcite.sql.SqlBasicFunction
+ObjectToArray	cosmos	CosmosOperators.ObjectToArray	org.apache.calcite.sql.SqlBasicFunction
+CLR_ST_GEOG_GEOMFROMGEOJSON	geography	GeographyOperatorTable.ClrStGeogGeomFromGeoJson	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	geography	GeographyOperatorTable.ClrStGeogGeomFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogGeomFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	geography	GeographyOperatorTable.ClrStGeogGeomFromWkt	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWktWithSrid	geography	GeographyOperatorTable.ClrStGeogGeomFromWktWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASGEOM	geography	GeographyOperatorTable.ClrStGeogAsGeom	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOM_ASGEOG	geography	GeographyOperatorTable.ClrStGeomAsGeog	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_DISTANCE	geography	GeographyOperatorTable.ClrStGeogDistance	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_DWITHIN	geography	GeographyOperatorTable.ClrStGeogDWithin	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_WITHIN	geography	GeographyOperatorTable.ClrStGeogWithin	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_INTERSECTS	geography	GeographyOperatorTable.ClrStGeogIntersects	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ISVALID	geography	GeographyOperatorTable.ClrStGeogIsValid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_CONTAINS	geography	GeographyOperatorTable.ClrStGeogContains	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_COVERS	geography	GeographyOperatorTable.ClrStGeogCovers	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_COVEREDBY	geography	GeographyOperatorTable.ClrStGeogCoveredBy	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_DISJOINT	geography	GeographyOperatorTable.ClrStGeogDisjoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_EQUALS	geography	GeographyOperatorTable.ClrStGeogEquals	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ENVELOPESINTERSECT	geography	GeographyOperatorTable.ClrStGeogEnvelopesIntersect	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_AREA	geography	GeographyOperatorTable.ClrStGeogArea	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LENGTH	geography	GeographyOperatorTable.ClrStGeogLength	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_PERIMETER	geography	GeographyOperatorTable.ClrStGeogPerimeter	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAXDISTANCE	geography	GeographyOperatorTable.ClrStGeogMaxDistance	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_OFFSETCURVE	geography	GeographyOperatorTable.ClrStGeogOffsetCurve	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEELLIPSE	geography	GeographyOperatorTable.ClrStGeogMakeEllipse	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LOCATEALONG	geography	GeographyOperatorTable.ClrStGeogLocateAlong	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MINIMUMDIAMETER	geography	GeographyOperatorTable.ClrStGeogMinimumDiameter	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_BOUNDINGCIRCLE	geography	GeographyOperatorTable.ClrStGeogBoundingCircle	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ISSIMPLE	geography	GeographyOperatorTable.ClrStGeogIsSimple	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ISRING	geography	GeographyOperatorTable.ClrStGeogIsRing	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_BUFFER	geography	GeographyOperatorTable.ClrStGeogBuffer	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_CENTROID	geography	GeographyOperatorTable.ClrStGeogCentroid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_CONVEXHULL	geography	GeographyOperatorTable.ClrStGeogConvexHull	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_SIMPLIFY	geography	GeographyOperatorTable.ClrStGeogSimplify	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_INTERSECTION	geography	GeographyOperatorTable.ClrStGeogIntersection	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_DIFFERENCE	geography	GeographyOperatorTable.ClrStGeogDifference	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_SYMDIFFERENCE	geography	GeographyOperatorTable.ClrStGeogSymDifference	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_UNARYUNION	geography	GeographyOperatorTable.ClrStGeogUnaryUnion	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_DENSIFY	geography	GeographyOperatorTable.ClrStGeogDensify	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_PROJECTPOINT	geography	GeographyOperatorTable.ClrStGeogProjectPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ENVELOPE	geography	GeographyOperatorTable.ClrStGeogEnvelope	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_EXTENT	geography	GeographyOperatorTable.ClrStGeogExtent	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_EXPAND	geography	GeographyOperatorTable.ClrStGeogExpand	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_CLOSESTCOORDINATE	geography	GeographyOperatorTable.ClrStGeogClosestCoordinate	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_FURTHESTCOORDINATE	geography	GeographyOperatorTable.ClrStGeogFurthestCoordinate	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_CLOSESTPOINT	geography	GeographyOperatorTable.ClrStGeogClosestPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LONGESTLINE	geography	GeographyOperatorTable.ClrStGeogLongestLine	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_X	geography	GeographyOperatorTable.ClrStGeogX	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_Y	geography	GeographyOperatorTable.ClrStGeogY	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_Z	geography	GeographyOperatorTable.ClrStGeogZ	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_XMIN	geography	GeographyOperatorTable.ClrStGeogXMin	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_XMAX	geography	GeographyOperatorTable.ClrStGeogXMax	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_YMIN	geography	GeographyOperatorTable.ClrStGeogYMin	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_YMAX	geography	GeographyOperatorTable.ClrStGeogYMax	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ZMIN	geography	GeographyOperatorTable.ClrStGeogZMin	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ZMAX	geography	GeographyOperatorTable.ClrStGeogZMax	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_COORDDIM	geography	GeographyOperatorTable.ClrStGeogCoordDim	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_DIMENSION	geography	GeographyOperatorTable.ClrStGeogDimension	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMETRYTYPE	geography	GeographyOperatorTable.ClrStGeogGeometryType	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMETRYTYPECODE	geography	GeographyOperatorTable.ClrStGeogGeometryTypeCode	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_NPOINTS	geography	GeographyOperatorTable.ClrStGeogNPoints	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_NUMPOINTS	geography	GeographyOperatorTable.ClrStGeogNumPoints	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_NUMGEOMETRIES	geography	GeographyOperatorTable.ClrStGeogNumGeometries	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_NUMINTERIORRING	geography	GeographyOperatorTable.ClrStGeogNumInteriorRing	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_NUMINTERIORRINGS	geography	GeographyOperatorTable.ClrStGeogNumInteriorRings	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_STARTPOINT	geography	GeographyOperatorTable.ClrStGeogStartPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ENDPOINT	geography	GeographyOperatorTable.ClrStGeogEndPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_EXTERIORRING	geography	GeographyOperatorTable.ClrStGeogExteriorRing	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_BOUNDARY	geography	GeographyOperatorTable.ClrStGeogBoundary	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_HOLES	geography	GeographyOperatorTable.ClrStGeogHoles	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ISEMPTY	geography	GeographyOperatorTable.ClrStGeogIsEmpty	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_IS3D	geography	GeographyOperatorTable.ClrStGeogIs3D	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ISCLOSED	geography	GeographyOperatorTable.ClrStGeogIsClosed	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_SRID	geography	GeographyOperatorTable.ClrStGeogSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASTEXT	geography	GeographyOperatorTable.ClrStGeogAsText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASWKT	geography	GeographyOperatorTable.ClrStGeogAsWkt	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASEWKT	geography	GeographyOperatorTable.ClrStGeogAsEwkt	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASGEOJSON	geography	GeographyOperatorTable.ClrStGeogAsGeoJson	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASGML	geography	GeographyOperatorTable.ClrStGeogAsGml	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASBINARY	geography	GeographyOperatorTable.ClrStGeogAsBinary	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASWKB	geography	GeographyOperatorTable.ClrStGeogAsWkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ASEWKB	geography	GeographyOperatorTable.ClrStGeogAsEwkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINTN	geography	GeographyOperatorTable.ClrStGeogPointN	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMETRYN	geography	GeographyOperatorTable.ClrStGeogGeometryN	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_INTERIORRING	geography	GeographyOperatorTable.ClrStGeogInteriorRing	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ORDERINGEQUALS	geography	GeographyOperatorTable.ClrStGeogOrderingEquals	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMEWKT	geography	GeographyOperatorTable.ClrStGeogGeomFromEwkt	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkb	geography	GeographyOperatorTable.ClrStGeogGeomFromWkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkbWithSrid	geography	GeographyOperatorTable.ClrStGeogGeomFromWkbWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMEWKB	geography	GeographyOperatorTable.ClrStGeogGeomFromEwkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	geography	GeographyOperatorTable.ClrStGeogGeomFromGml	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	geography	GeographyOperatorTable.ClrStGeogGeomFromGmlWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_FLIPCOORDINATES	geography	GeographyOperatorTable.ClrStGeogFlipCoordinates	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_FORCE2D	geography	GeographyOperatorTable.ClrStGeogForce2D	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_FORCE3D	geography	GeographyOperatorTable.ClrStGeogForce3D	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_NORMALIZE	geography	GeographyOperatorTable.ClrStGeogNormalize	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_REMOVEHOLES	geography	GeographyOperatorTable.ClrStGeogRemoveHoles	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPoints	geography	GeographyOperatorTable.ClrStGeogRemoveRepeatedPoints	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPointsWithTolerance	geography	GeographyOperatorTable.ClrStGeogRemoveRepeatedPointsWithTolerance	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_REVERSE	geography	GeographyOperatorTable.ClrStGeogReverse	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_TOMULTILINE	geography	GeographyOperatorTable.ClrStGeogToMultiLine	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_TOMULTIPOINT	geography	GeographyOperatorTable.ClrStGeogToMultiPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_TOMULTISEGMENTS	geography	GeographyOperatorTable.ClrStGeogToMultiSegments	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint	geography	GeographyOperatorTable.ClrStGeogAddPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPointAtIndex	geography	GeographyOperatorTable.ClrStGeogAddPointAtIndex	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_REMOVEPOINT	geography	GeographyOperatorTable.ClrStGeogRemovePoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_ADDZ	geography	GeographyOperatorTable.ClrStGeogAddZ	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINT#ClrStGeogPoint	geography	GeographyOperatorTable.ClrStGeogPoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINT#ClrStGeogPoint3D	geography	GeographyOperatorTable.ClrStGeogPoint3D	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOINT#ClrStGeogMakePoint	geography	GeographyOperatorTable.ClrStGeogMakePoint	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOINT#ClrStGeogMakePoint3D	geography	GeographyOperatorTable.ClrStGeogMakePoint3D	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine2	geography	GeographyOperatorTable.ClrStGeogMakeLine2	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine3	geography	GeographyOperatorTable.ClrStGeogMakeLine3	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine4	geography	GeographyOperatorTable.ClrStGeogMakeLine4	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine5	geography	GeographyOperatorTable.ClrStGeogMakeLine5	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine6	geography	GeographyOperatorTable.ClrStGeogMakeLine6	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon1	geography	GeographyOperatorTable.ClrStGeogMakePolygon1	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon2	geography	GeographyOperatorTable.ClrStGeogMakePolygon2	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon3	geography	GeographyOperatorTable.ClrStGeogMakePolygon3	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon4	geography	GeographyOperatorTable.ClrStGeogMakePolygon4	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon5	geography	GeographyOperatorTable.ClrStGeogMakePolygon5	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon6	geography	GeographyOperatorTable.ClrStGeogMakePolygon6	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon7	geography	GeographyOperatorTable.ClrStGeogMakePolygon7	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon8	geography	GeographyOperatorTable.ClrStGeogMakePolygon8	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon9	geography	GeographyOperatorTable.ClrStGeogMakePolygon9	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon10	geography	GeographyOperatorTable.ClrStGeogMakePolygon10	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon11	geography	GeographyOperatorTable.ClrStGeogMakePolygon11	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromText	geography	GeographyOperatorTable.ClrStGeogLineFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogLineFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkb	geography	GeographyOperatorTable.ClrStGeogLineFromWkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkbWithSrid	geography	GeographyOperatorTable.ClrStGeogLineFromWkbWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromText	geography	GeographyOperatorTable.ClrStGeogMLineFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogMLineFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromText	geography	GeographyOperatorTable.ClrStGeogMPointFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogMPointFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromText	geography	GeographyOperatorTable.ClrStGeogMPolyFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogMPolyFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromText	geography	GeographyOperatorTable.ClrStGeogPointFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogPointFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkb	geography	GeographyOperatorTable.ClrStGeogPointFromWkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkbWithSrid	geography	GeographyOperatorTable.ClrStGeogPointFromWkbWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromText	geography	GeographyOperatorTable.ClrStGeogPolyFromText	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromTextWithSrid	geography	GeographyOperatorTable.ClrStGeogPolyFromTextWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	geography	GeographyOperatorTable.ClrStGeogPolyFromWkb	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	geography	GeographyOperatorTable.ClrStGeogPolyFromWkbWithSrid	cli.Apache.Calcite.Geography.Sql.GeographyFunction
+AGG_M2M	internal	SqlInternalOperators.AGG_M2M	org.apache.calcite.sql.fun.SqlBasicAggFunction
+AGG_M2V	internal	SqlInternalOperators.AGG_M2V	org.apache.calcite.sql.fun.SqlBasicAggFunction
+$ANONYMOUS_ROW	internal	SqlInternalOperators.ANONYMOUS_ROW	org.apache.calcite.sql.fun.SqlInternalOperators$1
+$ANONYMOUS_ROW_NO_PARENTHESES	internal	SqlInternalOperators.ANONYMOUS_ROW_NO_PARENTHESES	org.apache.calcite.sql.fun.SqlInternalOperators$2
+CAST NOT NULL	internal	SqlInternalOperators.CAST_NOT_NULL	org.apache.calcite.sql.fun.SqlInternalOperators$5
+$CYCLE_PATH_CONTAINS	internal	SqlInternalOperators.CYCLE_PATH_CONTAINS	org.apache.calcite.sql.SqlInternalOperator
+BETWEEN SYMMETRIC#DRUID_BETWEEN	internal	SqlInternalOperators.DRUID_BETWEEN	org.apache.calcite.sql.fun.SqlInternalOperators$3
+DRUID_IN	internal	SqlInternalOperators.DRUID_IN	org.apache.calcite.sql.fun.SqlInOperator
+DRUID_NOT_IN	internal	SqlInternalOperators.DRUID_NOT_IN	org.apache.calcite.sql.fun.SqlInOperator
+FETCH	internal	SqlInternalOperators.FETCH	org.apache.calcite.sql.fun.SqlInternalOperators$SqlBasicOperator
+GROUP BY ALL	internal	SqlInternalOperators.GROUP_BY_ALL	org.apache.calcite.sql.fun.SqlRollupOperator
+GROUP BY DISTINCT	internal	SqlInternalOperators.GROUP_BY_DISTINCT	org.apache.calcite.sql.fun.SqlRollupOperator
+LITERAL_AGG	internal	SqlInternalOperators.LITERAL_AGG	org.apache.calcite.sql.fun.SqlBasicAggFunction
+M2V	internal	SqlInternalOperators.M2V	org.apache.calcite.sql.SqlInternalOperator
+M2X	internal	SqlInternalOperators.M2X	org.apache.calcite.sql.SqlInternalOperator
+MEASURE	internal	SqlInternalOperators.MEASURE	org.apache.calcite.sql.SqlMeasureOperator
+-#MINUS_DATE2	internal	SqlInternalOperators.MINUS_DATE2	org.apache.calcite.sql.fun.SqlDatetimeSubtractionOperator
+OFFSET#SqlInternalOperators.OFFSET	internal	SqlInternalOperators.OFFSET	org.apache.calcite.sql.fun.SqlInternalOperators$SqlBasicOperator
+ORDER BY ALL	internal	SqlInternalOperators.ORDER_BY_ALL	org.apache.calcite.sql.fun.SqlInternalOperators$4
+$RECURSIVE_PATH_APPEND	internal	SqlInternalOperators.RECURSIVE_PATH_APPEND	org.apache.calcite.sql.SqlInternalOperator
+SAME_PARTITION	internal	SqlInternalOperators.SAME_PARTITION	org.apache.calcite.sql.SqlInternalOperator
+SEPARATOR	internal	SqlInternalOperators.SEPARATOR	org.apache.calcite.sql.SqlInternalOperator
+$THROW_UNLESS	internal	SqlInternalOperators.THROW_UNLESS	org.apache.calcite.sql.SqlInternalOperator
+V2M	internal	SqlInternalOperators.V2M	org.apache.calcite.sql.SqlInternalOperator
+CLR_FT_CONTAINS	full-text	FullTextOperatorTable.ClrFtContains	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_CONTAINS_ALL	full-text	FullTextOperatorTable.ClrFtContainsAll	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_CONTAINS_ANY	full-text	FullTextOperatorTable.ClrFtContainsAny	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_SCORE	full-text	FullTextOperatorTable.ClrFtScore	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_RRF	full-text	FullTextOperatorTable.ClrFtRrf	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_WEIGHT	full-text	FullTextOperatorTable.ClrFtWeight	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_PHRASE	full-text	FullTextOperatorTable.ClrFtPhrase	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_PREFIX	full-text	FullTextOperatorTable.ClrFtPrefix	org.apache.calcite.sql.SqlBasicFunction
+CLR_FT_FUZZY	full-text	FullTextOperatorTable.ClrFtFuzzy	org.apache.calcite.sql.SqlBasicFunction

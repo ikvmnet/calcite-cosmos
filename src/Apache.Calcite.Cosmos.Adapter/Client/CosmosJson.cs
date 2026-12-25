@@ -596,6 +596,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
         }
 
         /// <summary>
+        /// Determines whether a value of a type, boxed as a <c>VARIANT</c> and read back, comes back in the box Calcite made:
+        /// the reader boxes by the JSON kind (<see cref="GetVariant"/>), so a text, a boolean and a <c>BIGINT</c> do, and a
+        /// box of a box or of an <c>ANY</c> holds what it held; an <c>INTEGER</c>, a <c>DOUBLE</c> or a <c>DECIMAL</c> comes
+        /// back as a <c>BIGINT</c> or a <c>DOUBLE</c>, which equals no box of its own type and answers another
+        /// <c>TYPEOF</c>.
+        /// </summary>
+        /// <param name="type">The type of the value boxed.</param>
+        /// <returns><c>true</c> where the box read back is the box made.</returns>
+        public static bool ReadsBackInItsOwnBox(org.apache.calcite.rel.type.RelDataType? type) => type?.getSqlTypeName()?.name() is
+            nameof(SqlTypeName.BOOLEAN) or nameof(SqlTypeName.BIGINT) or nameof(SqlTypeName.CHAR) or nameof(SqlTypeName.VARCHAR)
+            or nameof(SqlTypeName.VARIANT) or nameof(SqlTypeName.ANY);
+
+        /// <summary>
         /// Reads a value as a Calcite <c>VARIANT</c>: the natural value boxed with the runtime type
         /// learned from its JSON shape.
         /// </summary>
@@ -1318,6 +1331,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Client
             // the digits JSON carried are the digits the value keeps.
             return new java.math.BigDecimal(value.GetRawText());
         }
+
+        /// <summary>
+        /// Determines whether a value of a type the service computes is read back as Calcite holds it, at its scale: a
+        /// <c>DECIMAL</c> of a scale above zero is not, the service writing 7.00 as 7 and <see cref="GetDecimal"/> keeping
+        /// the digits it reads. A collection of one is, held as Calcite's <c>JSON_QUERY</c> holds it, each element as
+        /// stored (<see cref="GetHeldList"/>).
+        /// </summary>
+        /// <param name="type">The column's type.</param>
+        /// <returns><c>false</c> where the scale is lost.</returns>
+        public static bool ReadsBackAtItsScale(org.apache.calcite.rel.type.RelDataType? type) =>
+            type is null || type.getSqlTypeName() != SqlTypeName.DECIMAL || type.getScale() <= 0;
 
         static org.apache.calcite.avatica.util.ByteString GetBinary(JsonElement value)
         {
