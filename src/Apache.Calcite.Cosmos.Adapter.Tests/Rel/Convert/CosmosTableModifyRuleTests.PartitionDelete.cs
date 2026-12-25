@@ -67,7 +67,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             /// </summary>
             /// <param name="table">The container.</param>
             /// <param name="sql">The statement.</param>
-            /// <param name="beneath">What to put beneath the statement's filter in place of the scan it reads, or <c>null</c>.</param>
+            /// <param name="beneath">What to put beneath the statement's filter in place of the scan it reads, or <c>null</c>. No
+            /// rule then moves the filter through it, so that the walk meets it.</param>
             static RelNode Plan(CosmosTable table, string sql, Func<RelNode, RelNode>? beneath = null)
             {
                 var typeFactory = new JavaTypeFactoryImpl();
@@ -91,7 +92,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                 var converter = new SqlToRelConverter(null, validator, catalogReader, cluster, StandardConvertletTable.INSTANCE, SqlToRelConverter.config());
                 var logical = EndToEnd.Corpus.PlannerHarness.Rewrite(converter.convertQuery(validator.validate(parsed), false, true).rel);
                 if (beneath is not null)
+                {
                     logical = Beneath(logical, beneath);
+                    planner.setRuleDescExclusionFilter(java.util.regex.Pattern.compile("FilterProjectTransposeRule"));
+                }
 
                 foreach (var rule in CosmosRules.GetRules(table.Convention))
                     planner.addRule(rule);
@@ -235,6 +239,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                     case "nothing":
                         return scan;
                     case "a projection of its columns":
+                        // Two of them swapped, so that it is no identity, which a planner may remove.
+                        java.util.Collections.swap(columns, 1, 3);
                         return LogicalProject.create(scan, java.util.Collections.emptyList(), columns, names, java.util.Collections.emptySet());
                     case "a second condition":
                         return LogicalFilter.create(scan, rex.makeCall(SqlStdOperatorTable.EQUALS, rex.makeInputRef(scan, 1), rex.makeLiteral("x")));
@@ -268,12 +274,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             /// would fail on is in another.
             /// </summary>
             [Theory]
-            [InlineData("integer", "RETURNING INTEGER) = 5")]
-            [InlineData("boolean", "RETURNING BOOLEAN) = TRUE")]
-            public void AKeyReadAsItsTypeIsStillOneRequest(string type, string equals)
+            [InlineData("""{ "type": "integer" }""", "RETURNING INTEGER) = 5")]
+            [InlineData("{ }", "RETURNING BOOLEAN) = TRUE")]
+            public void AKeyReadAsItsTypeIsStillOneRequest(string key, string equals)
             {
                 var container = Container(supported: true).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
-                    $$"""{ "type": "object", "required": ["category"], "properties": { "category": { "type": "{{type}}" } } }""")!));
+                    $$"""{ "type": "object", "required": ["category"], "properties": { "category": {{key}} } }""")!));
 
                 Write(Plan(new CosmosTable(container), $"DELETE FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.category' {equals}"))
                     .Should().Be(CosmosWriteOperation.DeletePartition);
