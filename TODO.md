@@ -566,9 +566,26 @@ design is in `DESIGN.md` under *Deleting a whole partition*. The emulator runs t
 exactly the partition named, on EN20261123 and on EN20261202 (`CosmosPartitionDeleteTests`); no Azure
 account this repository can reach will.
 
-A condition beside the key that cannot fail, but that the facts graph cannot say so of, sends a request a
-document: 1,331 of the 5,456 conditions made to reach this, among them most conversions and functions joined
-with a part the schema makes true.
+A condition beside the key that the facts graph cannot say never fails sends a request a document: 1,331 of the
+5,456 conditions made to reach this do so though Calcite answered every document tried, among them most
+conversions and functions joined with a part the schema makes true. So does a declared integer's text, `= '7'`:
+the graph does not say what text a stored number is.
+
+**A sub-query on the container's own partition leaves documents Calcite removes** where Calcite does not
+decorrelate it: through a connection with `ForceDecorrelate` false, and in the host Chapter 21 describes.
+`DELETE FROM t AS c WHERE c."$.k" = 'a' AND EXISTS (SELECT 1 FROM t AS d WHERE d."$.k" = c."$.k" AND d."id" <>
+c."id")` over four documents of `a` keeps one: `CosmosCursors` deletes each row as it reads it, and the
+sub-query of the last row finds the others gone. The fix is for a write to read its rows before it writes one.
+
+**A key named through a reading Calcite fails on empties its partition**: `RETURNING BIGINT = 5` and `RETURNING
+DOUBLE = 5E0` over a declared integer, where Calcite fails on every document there. The ordinary `DELETE` and a
+`SELECT` answer them too (*The rendering graph lifts an agreement where a raise sits beside a truth value*).
+
+A point read and a batch of them still take every equality on the key as true of the partition it names, `'007'`
+as true of a stored `7`. No wrong answer is known: the statement goes as a query, or keeps the equality in process.
+
+The emulator lists a partition whose key is `"5"` with the documents of the key `5`, and `"true"` with `true`, so
+a delete of one counts both and removes one (EN20261123 and EN20261202).
 
 **The gate is a support request, not a switch.** The capability is an account capability —
 `az cosmosdb update --capabilities DeleteAllItemsByPartitionKey` — not a subscription preview
@@ -3349,6 +3366,15 @@ across documents* and *A join of a container to itself* is the record.
   `Equal/Null/Null`, which no planned row holds, so it answers widest. The translator records that the service equates
   a JSON null with a null (`CosmosRexTranslator`, its equality of two values that may be null), with no registry row; one
   is owed if a written form carries a null literal.
+- **A comparison of two constants, one of them null, is sent as the service reads it** — *small, rows Calcite drops.* In
+  the host Chapter 21 describes, which folds no constant, `c."$.k" = 'a' AND NOT (NULL = 1)` sends `NOT (@p1 = @p2)`
+  with a null and a 1, which the service answers true: a `DELETE` removes every document of `a`, one by one, where
+  Calcite removes none. A connection folds it first.
+- **A `NOT IN` of a sub-query is read as null over an absent operand** — *small, rows Calcite keeps.* `IN` is among the
+  functions `Calcite.ListedFunctionsAreNullOverANullOperand` lists (`Sql/CosmosAxioms.cs`), measured over literals
+  alone, so where a planner leaves sub-queries to the cost-based search `label NOT IN (SELECT t.v FROM UNNEST(tags) AS
+  t(v))` also sends `IS_DEFINED(label)`, and a document with neither `label` nor `tags` is lost, to a `SELECT` and to a
+  `DELETE`: `NOT IN` of nothing is true. The fix reads a call holding a sub-query as strict in nothing.
 - **A stratum resting on a coarse reading is not read beside a later round** — *small, and it touches plans.* A later
   round's conjunct is read beside the facts it was rendered from only where the facts graph reads every conjunct that
   stratum assumes as Calcite does (`DESIGN.md`); beside a typed number, `DECIMAL`, a double or a cast of a raw value the
@@ -3921,17 +3947,18 @@ across documents* and *A join of a container to itself* is the record.
   keeps nothing of `body` in Calcite, answering the rows the request returns, declared or not, where that connection's
   own Calcite fails on `"abc"` (measured on both emulators under both targets' plans;
   `CosmosConnectionPlanningTests.AFilterAboveTheHalfSentIsReducedWithWhatItHolds`). The host Chapter 21 describes
-  evaluates the cast. A lowered side read as false beside a join is the same reading (*A lowering removes a raise
-  Calcite would make*), and so is a split side read as false beside one: `SELECT a."id" FROM (SELECT c."id" FROM … AS c
-  WHERE kind = 'A' AND NOT (kind IS NOT NULL OR CAST(body AS INTEGER) = 1)) AS a JOIN (SELECT d."id" FROM … AS d WHERE
-  CAST(body AS INTEGER) = 7) AS b ON a."id" = b."id"` plans an empty `Values` and sends nothing, declared and not, under
-  both targets, where that connection's Calcite fails on `"abc"` (f4, `main` the same). So is a `CASE` whose planning
-  form is sent beside a disjunct its arm repeats: `CASE WHEN kind = 'A' THEN m = '1' ELSE FALSE END AND (m = '1' OR
-  CAST(body AS INTEGER) = 1)`, with `m` `"1"` or `"2"` (c1), sends `kind = 'A' AND m = '1'`, and the reduce reads the
-  `OR` away beside it, answering the rows the request returns where that connection's Calcite fails on `"abc"`, under
-  both targets (c1, c2, c5, c6 and c9 declared, c6 and c1x undeclared; `main` the same). The fix keeps the filter above
-  from reading what the half sent holds as a predicate, which moves that connection's plans. Chapter 14.2 and Chapter 23
-  record it.
+  evaluates the cast. A `DELETE` of that shape removes what Calcite fails on: `k = 'a' AND (k IS NOT NULL OR
+  CAST(body AS INTEGER) = 1)` empties the partition. A lowered side read as false beside a join is the same reading
+  (*A lowering removes a raise Calcite would make*), and so is a split side read as false beside one: `SELECT a."id"
+  FROM (SELECT c."id" FROM … AS c WHERE kind = 'A' AND NOT (kind IS NOT NULL OR CAST(body AS INTEGER) = 1)) AS a JOIN
+  (SELECT d."id" FROM … AS d WHERE CAST(body AS INTEGER) = 7) AS b ON a."id" = b."id"` plans an empty `Values` and sends
+  nothing, declared and not, under both targets, where that connection's Calcite fails on `"abc"` (f4, `main` the same).
+  So is a `CASE` whose planning form is sent beside a disjunct its arm repeats: `CASE WHEN kind = 'A' THEN m = '1' ELSE
+  FALSE END AND (m = '1' OR CAST(body AS INTEGER) = 1)`, with `m` `"1"` or `"2"` (c1), sends `kind = 'A' AND m = '1'`,
+  and the reduce reads the `OR` away beside it, answering the rows the request returns where that connection's Calcite
+  fails on `"abc"`, under both targets (c1, c2, c5, c6 and c9 declared, c6 and c1x undeclared; `main` the same). The fix
+  keeps the filter above from reading what the half sent holds as a predicate, which moves that connection's plans.
+  Chapter 14.2 and Chapter 23 record it.
 - **A filter on a grouping's key stays above a grouping that computes a cast** — *medium, a failure where Calcite
   answers no rows; plain pushdown's, with a declaration or without one, and with one new: `main` answered no rows.*
   `SELECT x.k, x.m FROM (SELECT kind AS k, MAX(CAST(body AS INTEGER)) AS m FROM … AS c WHERE n = '1' GROUP BY kind) AS
@@ -4028,13 +4055,14 @@ across documents* and *A join of a container to itself* is the record.
   `A` or `B` sends no `WHERE` and raises on `"abc"` in both hosts, where `main` answered. Where the service takes it, it
   is sent if the facts graph reads it coarsely, as it does a number's `RETURNING`, and the service answers it; measured
   with `kind` declared `A` or `B`, `n` `"1"` or `"2"`, `m` declared nothing and one document of kind `A` holding an `m`
-  of `"abc"`, under both targets: `NOT (JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER) = 1 AND kind = 'C')` (d3),
-  `(… RETURNING INTEGER) = 1 OR kind <> 'C'` (d1), the same through `RETURNING DOUBLE` (d5), the same beside `n = '1'`
-  (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12) are each sent, and each keeps that document, where
-  Calcite fails on its `m`. Read exactly, as `RETURNING BOOLEAN` is, it sits in the converted filter, whose text drops
-  it, and nothing evaluates it: `(… RETURNING BOOLEAN) = TRUE OR kind <> 'C'` beside the partition key's equality sends
-  that equality alone. A `DELETE` beside either condition deletes such a document. The projected condition above answers
-  where Calcite fails too. Asking `never raises` of the conjunct before deleting it covers each one deleted.
+  of `"abc"` and an `n` of `"1"`, under both targets: `NOT (JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER) = 1 AND
+  kind = 'C')` (d3), `(… RETURNING INTEGER) = 1 OR kind <> 'C'` (d1), the same through `RETURNING DOUBLE` (d5), the
+  same beside `n = '1'` (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12) are each sent, and each keeps
+  that document, where Calcite fails on its `m`. Read exactly, as `RETURNING BOOLEAN` is, it sits in the converted
+  filter, whose text drops it, and nothing evaluates it: `(… RETURNING BOOLEAN) = TRUE OR kind <> 'C'` beside the
+  partition key's equality sends that equality alone. A `DELETE` asking either beside its key deletes such a document.
+  The projected condition above answers where Calcite fails too. Asking `never raises` of the conjunct before deleting
+  it covers each one deleted.
 - **A lowering removes a raise Calcite would make, on documents its siblings exclude and, onto a declared integer
   form, on any document** — *small, an answer where Calcite fails.* A
   comparison lowered onto its stored form under `Siblings` no longer evaluates what raised, on documents the siblings
