@@ -39,7 +39,8 @@ No PRs are open and nothing is parked; `main` is where the work is and a new bra
 
 Reading, writing (`INSERT`, `DELETE` including the whole-partition form, and `UPDATE` of the map
 column as a whole-document replace), the lookup join, partial aggregates, `DISTINCT`, the scalar
-functions and the diagnostics surface are complete and covered. What remains below is not started.
+functions and the diagnostics surface are complete and covered, but for an `INSERT … VALUES` through a
+connection (section 3). What remains below is not started.
 
 **The Cosmos functions are now nameable through a connection**, a `CosmosSchema` and a
 `CosmosAccountSchema` declaring them where the catalog reader looks — so full text search is no
@@ -263,13 +264,17 @@ document column, or a second filter conjoining into the `WHERE`. The rows are ri
 planner compares a route it will not take. Asking the walk whether the filter's input wrote a `WHERE`,
 and whether the projection above reads every column as its path, would price what runs.
 
-### A container whose name is no identifier fails every query — *small*
+### A container whose name no rule's description can hold fails every query — *small*
 
-A query names its container in its `FROM` as the container is spelt (`CosmosQueryBuilder.WriteFrom`),
-and Cosmos SQL reads that name as an identifier, so every query of a container named `object-or-null`
-is refused with *incorrect syntax near '-'* (SC1001) by the SDK's query plan before it is sent. A
-container's name may hold a hyphen, and a query is sent to its container whatever its `FROM` calls it,
-so a name the adapter chooses would serve there.
+`CosmosConvention` names itself `COSMOS.` and the container's name, the description of each rule bound to
+it holds that name, and Calcite refuses a description with any character but an ASCII letter or digit,
+white space or one of `-_.,:()[]`. So every query of a container named `it's`, `a+b`, `a@b`, `a$b`,
+`ünï` or `数据`, which the service creates, raises *Rule description '…' is not valid* in planning and
+sends nothing, where Calcite answers. A statement that reads two containers of one name in two databases,
+through an account-level schema or two schemas of one model (`docs/04-models.md`), fails there too, since
+the planner refuses a second rule of one description: *Rule's description should be unique*. The fix is a
+convention's name that writes any other character as one of these and is one container's alone, by the
+database in it or a number of its own.
 
 ### The sample against SQL Server — *small*
 
@@ -307,6 +312,17 @@ resumable cursor would have to keep to that, or resume only orders proved when t
 
 Writes are item CRUD behind a `TableModify` — Cosmos SQL has no DML, and does not need to for the
 adapter to write. What each statement does and refuses is recorded in `DESIGN.md` under *Writing*.
+
+### `INSERT … VALUES` cannot be planned through a connection — *small*
+
+`INSERT INTO "plain" ("DOC") VALUES ('{"id":"n1","category":"v9"}')`, of the form the manual opens its
+chapter on writing with, raises `CannotPlanException`, *Missing conversion is
+LogicalTableModify[convention: NONE -> CLR_CURSOR]*, through the connection the README opens, one row or
+two. The adapter's rules join a statement's planner when a node of its convention enters the plan
+(`CosmosConvention.register`), which is a scan, and this statement scans nothing: `INSERT … SELECT` from
+a container plans and writes, a selected constant too. The tests give a planner of their own the rules
+(`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The fix registers a
+container's rules where its table is what a statement writes, with a test through a connection.
 
 ### `UPDATE`, the patch tier — *medium, and the blocker is a way to write it, not a type*
 
@@ -2867,14 +2883,13 @@ across documents* and *A join of a container to itself* is the record.
   Every reading refuses such a value with a `CosmosMaterializationException` naming the column or path,
   the document where the row says which, where in the value the bytes lie, and the bytes
   (`CosmosJson.Undecodable`; `docs/22-troubleshooting.md`). It used to fail with *"Cannot transcode invalid
-  UTF-8 JSON text to UTF-16 string"*, which names nothing, mid-stream; and a projected `JSON_QUERY`, which
-  writes the value out rather than decoding it, answered each byte as an escaped U+FFFD without a word. It
-  looks for the bytes first now. So does the reader completing an order, over its text keys, and a
-  `DISTINCT`'s repeat is told apart by the bytes. The failure is per decoded value, not per row or per
-  partition: a statement fails exactly where a row carries the bytes into a reading, and one whose rows
-  leave the value out is answered, in the same logical partition too. Every plan that is not pushed in full
-  reads `DOC` for every document it scans, though, so one such document fails all of those over its
-  container.
+  UTF-8 JSON text to UTF-16 string"*, which names nothing, mid-stream; and a projected `JSON_QUERY` answered
+  each byte as an escaped U+FFFD without a word. The reader completing an order refuses them in its text
+  keys too, and tells a `DISTINCT`'s repeat apart by the bytes. The failure is per decoded value, not per
+  row or per partition: a statement fails exactly where a row carries the bytes into a reading, and one
+  whose rows leave the value out is answered, in the same logical partition too. Every plan that is not
+  pushed in full reads `DOC` for every document it scans, though, so one such document fails all of those
+  over its container.
 
   **U+FFFD is no reading of them**, and was dropped as a candidate. The service compares the bytes as they
   are and counts a sequence by its lead byte: it ranks `80` and `C0 AF` below U+00E9, and says the raw
@@ -2889,17 +2904,45 @@ across documents* and *A join of a container to itself* is the record.
   band; and a Java string can hold one. A CESU-8 pair read so becomes the UTF-16 pair, which the service
   ranks as two surrogates and counts as 2. It needs a transcoder of its own, `System.Text.Json` having
   none, so it is not small. `FF`, `C0 AF` and a lone `80` have no such reading and must still fail.
-- **A projected `JSON_QUERY` is written out by another writer than Calcite's** — *small, a wrong answer, found
-  beside the work on bytes and not yet fixed.* `CosmosJson.GetJsonTextProperty` writes the fragment with
-  `Utf8JsonWriter`'s default encoder, which escapes every character outside ASCII and the HTML-sensitive ones,
-  and copies a number's text as stored. Calcite's own `JSON_QUERY` writes through Jackson, which escapes
-  neither and re-renders a number from what it parsed. Measured in process on 2026-10-19: over
-  `{"t":"é","u":"<>&"}` Calcite answers `{"t":"é","u":"<>&"}`, and the reader answers
-  `{"t":"\u00E9","u":"\u003C\u003E\u0026"}`. So the pushed column is another string than the in-process one
-  wherever a fragment holds such a character, and by the same token wherever it holds a number Jackson would
-  print otherwise (`1.50` as `1.5`). The rendering should be delegated as `GetText`'s is, to the function
-  Calcite writes the fragment with, over the value built as Calcite would hold it: a number past int64 is a
-  `BigInteger` to Jackson and a `Double` to `GetNatural`, so that reading needs care too.
+- **A value nested 62 levels or more fails the statement that reads it** — *small; it fails, but for a type test of a
+  text no request read, which answers wrong.* What the service sends is parsed at `JsonDocument`'s default depth of 64
+  (`CosmosQueryExecutor`), and a page and its row take three of them. So a query reads a `DOC`, or the value of a
+  `JSON_QUERY`, nested 61 levels, and at 62 raises `JsonReaderException`, *The maximum configured depth of 64 has been
+  exceeded*, which names neither the column nor the document. `SELECT c."id"` over the same document answers, and
+  Calcite's own `JSON_QUERY` reads 100 levels (measured on 2026-12-25, on EN20261123 and EN20261202). The fix is a
+  larger `JsonDocumentOptions.MaxDepth` there, and at the other places that parse JSON at that default: the point reads
+  beside it, `CosmosOrderedCursor`, and a write's `CosmosDocument` and `CosmosCursors`, which were read and not
+  measured; and the in-process type tests (`CosmosFunctionBodies.Kind`), which take the refusal for an absent path.
+  `IS_DEFINED` over a text of 65 levels in a `VALUES` is false already, and with the depth made larger everywhere but
+  there, `WHERE IS_DEFINED(JSON_VALUE(c."DOC", '$.s')) OR JSON_QUERY(c."DOC", '$.o') LIKE '%zzz%'` drops a document of 71
+  levels that holds `s` (measured).
+- **A `JSON_QUERY` of a fragment holding a property name past 50,000 characters raises, where Calcite answers null** —
+  *small; it fails, and any other accessor pushed over such a document answers a value where Calcite answers null.*
+  Jackson refuses so long a name, and Calcite parses the whole document, so every accessor over it is null.
+  `CosmosJson.GetJsonTextProperty`, and `GetHeldList` for a `RETURNING … ARRAY`, parse the fragment with the same
+  function and let the refusal out, an `InvalidJsonException` naming neither the column nor the document. The fix is
+  null in both. It leaves the accessors of other paths, and `WHERE JSON_QUERY(c."DOC", '$.long') IS NULL`, which drops
+  the document: no row read shows the name (measured on 2026-12-25, on EN20261123 and EN20261202).
+- **A backslash in a path's quoted name is read as written, where Calcite reads an escape** — *small, a wrong answer,
+  and a document deleted that Calcite keeps; on `main`.* JsonPath unescapes a quoted name
+  (`PathCompiler.readBracketPropertyToken`), so `'$["a\tb"]'` names the member spelled with a tab.
+  `CosmosRexPaths.TryExtendByJsonPath` keeps the backslash and sends `c["a\\tb"]`, the member spelled with a backslash
+  and a `t`; `'$["\\"]'` and `'$["\u00e9"]'` go wrong alike. So `DELETE FROM products AS c WHERE JSON_VALUE(c."DOC",
+  '$["a\tb"].n') = 'x'` deletes the document holding `x` beneath the wrong member and leaves the one Calcite deletes
+  (measured on 2026-12-25, on EN20261123 and EN20261202, under both targets). The fix is to unescape the name there as
+  JsonPath does, which serves the path sent, the in-process type tests and an accessor over a constant document alike,
+  and to escape it where the adapter spells a path to be read there: `JsonPathOf` in `CosmosPredicateLoader`, and
+  `CosmosConstraint.AccessorOf`.
+- **An in-process type test is false over a path the adapter does not read** — *small, a wrong answer, and a document
+  deleted that holds the member; on `main`.* `CosmosFunctionBodies.Kind` parses its path with
+  `CosmosRexPaths.TryExtendByJsonPath`, and takes a path that declines for an absent one. Calcite's accessors read more:
+  a mode (`'lax $.v'`, `'strict $.v'`), a hyphen after a dot (`$.odd-name`), a quote in a quoted name, `[-1]`, a
+  wildcard, a descent and a filter. Over each, `IS_DEFINED` is false beside a `JSON_VALUE` or `JSON_QUERY` that answers,
+  and `DELETE FROM products AS c WHERE NOT IS_DEFINED(JSON_VALUE(c."DOC", 'lax $.v'))` deletes every document, where
+  `'$.v'` deletes the ones that lack it (measured on 2026-12-25, on EN20261123 and EN20261202, under both targets).
+  Appendix B.5 says the test asks the document what it holds at the path. The proper fix is the body reading such a path
+  through JsonPath, as the accessor does; `CosmosTypeTestImplementor` refusing it, as it refuses an operand that names
+  no path, is the stopgap, and fails the statement.
 - **A projected `JSON_VALUE` of a whole number past int64 served as digits reads as its double** — *small, a wrong
   answer; measured on the emulators, and older than "fail like Calcite", whose checks found it.*
   `CosmosJson.GetNatural` reads a number `TryGetInt64` refuses as a `java.lang.Double`, so `GetText` renders the
@@ -2909,9 +2952,13 @@ across documents* and *A join of a container to itself* is the record.
   as its digits, so `SELECT c."id", JSON_VALUE(c."DOC", '$.v')` over a stored `1e19` answers `1.0E19` there under
   either target's plan, as main does. Azure stores an integer written outside int64 as a double and prints it with an
   exponent, 2^63 as `9.223372036854776E+18` (`Service.IntegerOutsideLongIsStoredAsADouble`), which both read alike;
-  that it prints no whole double in [2^63, 1e20) as digits is not pinned. The fix is `GetNatural` boxing an integer
-  outside int64 as a `java.math.BigInteger`, as Jackson does, and keeping `Double` for a fraction or an exponent, then
-  holding the `VARIANT` and `ANY` readers and the `ORDER BY` comparison to Calcite over it.
+  that it prints no whole double in [2^63, 1e20) as digits is not pinned. The graphs hold the same of an `ANY`'s cast
+  to text (`Calcite.CastOfARawValueToText`, `Sql/CosmosAxioms.cs`), so `SELECT c."id" FROM products AS c WHERE
+  CAST(JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n'] AS VARCHAR) = '10000000000000000000'` is sent as `c.o.n = @p0`, a
+  text no stored number equals, where Calcite renders those digits: a lost row. The fix is `GetNatural` boxing an
+  integer outside int64 as a `java.math.BigInteger`, as Jackson does, and keeping `Double` for a fraction or an
+  exponent, then restating `Calcite.CastOfARawValueToText` and holding the `VARIANT` and `ANY` readers and the
+  `ORDER BY` comparison to Calcite over it.
 - **An integer written in [2^63, 2^64) reads back two ways on the emulator** — *the emulator's alone,
   measured.* The emulator keeps such an integer as written and returns it so in a document read whole, but
   prints it projected as the double nearest it: 2^63 reads `9223372036854775808` through `SELECT VALUE c`,
@@ -3045,13 +3092,6 @@ across documents* and *A join of a container to itself* is the record.
   Calcite's box holds the type it boxed, so a selected box of a number of any other type is refused
   (`CosmosJson.ReadsBackInItsOwnBox`) and computed over the documents read. The proper fix is the reader's: box a
   selected number in its own type.
-- **A box the reader makes rounds half up where it is cast** — *small, soundness; on `main`.* The reader boxes a fraction
-  with `HALF_UP` (`CosmosJson.GetVariant`), where every box Calcite makes rounds as its type system does, toward zero, so
-  `CAST(c."$.category" AS BIGINT)` over a stored 2.5 is 3 where a box Calcite made of 2.5 casts to 2. A number's box
-  selected is made in process unless the number is a `BIGINT` (`CosmosJson.ReadsBackInItsOwnBox`), but a box of a
-  `VARIANT` or an `ANY` value is sent and read so: `CAST(CAST(StringToNumber(JSON_VALUE(c."DOC", '$.t')) AS VARIANT) AS
-  BIGINT)` over a stored `"2.5"` is 3 too. The proper fix is the read-back's: make the box with the type system's
-  rounding mode.
 - **A selected `DECIMAL` of a scale is made in process** — *small; RU, never rows.* The service sends `7.50` back as
   `7.5`, and the reader keeps the digits it reads (`CosmosJson.GetDecimal`), so a projection typed `DECIMAL(p, s)` with
   `s` above 0 is refused (`CosmosJson.ReadsBackAtItsScale`) and computed over the documents read. The proper fix is the
@@ -3068,6 +3108,14 @@ across documents* and *A join of a container to itself* is the record.
   is built, so an account with many databases pays a read per container to reach one. Statistics are
   already lazy; the definitions want a lazy `Map`.
 - **Client disposal** — *small.* See *A rebuilt root leaks its client* in section 1.
+- **Opening a connection can stall while the machine is loaded** — *calcite-dotnet's, small.* The first
+  connection of a connection string builds its root under a lock that the provider's pruning tick takes
+  too (`CalciteDataSource.TryPrune`), every ten seconds by default, so each tick holds a thread of .NET's
+  pool until the root is built, and the build needs one: `CosmosSchemaFactory.ReadContainers` blocks on
+  a request. .NET adds threads slowly to a busy machine's pool and gives them to the ticks first, so
+  `Open` may not return while the load lasts. Met at 100% CPU, with 63 ticks waiting on one connection's
+  lock; with the pool held to eight threads, a tick a second and a reply fourteen seconds late, `Open`
+  does not return either. The fix is a tick that passes over a data source whose root is being built.
 - **Server-side functions** — *medium.* Cosmos has stored procedures and JavaScript UDFs. A UDF is
   nameable in a query, so it could be exposed as a Calcite operator the way the built-ins are.
 - **The build follows Calcite's newest snapshot** — *small here; what blocks it is upstream.* The
@@ -3340,14 +3388,14 @@ across documents* and *A join of a container to itself* is the record.
 - **A numeric cast of a raw value is each column's own, and the facts graph reads it as a truncation** — *done at
   h15b.* `CalciteVariantMeasurementTests.ACastOfARawNumberIsEachColumnsOwn`: an `ANY` converts the Java number the
   reader built, so `CAST(… AS INTEGER)` wraps a long beyond an int (4294967297 is 1) and holds a double at the limit; a
-  `VARIANT` raises beyond the type, casts a string or a boolean to null, and under `BIGINT` does not read 2.5 as 2; a
-  `VARCHAR` column refuses a number. `NumberCast` read every one as truncating and saturating, so the split rule's
-  window for `CAST(… AS INTEGER) = 1` dropped a stored 4294967297 an `ANY` reads as 1. Since h15b the shared cast rule
-  reads a cast only where a row measured it (`measuredcast`: the text's parse as `INTEGER`, `BIGINT`, `DOUBLE` or
-  `BOOLEAN`, and a raw value's cast to text), keyed by the reading it converts with its column apart, so a numeric cast
-  of a raw value reads nothing in either graph and no window rests on it
-  (`PredicateVocabularyTests.ACastIsAReadingWhereARowMeasuredIt`); the corpus's one such cast sent nothing before and
-  after. A `Calcite.*` row stating each column's cast would make it a reading of its own.
+  `VARIANT` raises beyond the type and casts a string or a boolean to null; a `VARCHAR` column refuses a number.
+  `NumberCast` read every one as truncating and saturating, so the split rule's window for `CAST(… AS INTEGER) = 1`
+  dropped a stored 4294967297 an `ANY` reads as 1. Since h15b the shared cast rule reads a cast only where a row
+  measured it (`measuredcast`: the text's parse as `INTEGER`, `BIGINT`, `DOUBLE` or `BOOLEAN`, and a raw value's cast
+  to text), keyed by the reading it converts with its column apart, so a numeric cast of a raw value reads nothing in
+  either graph and no window rests on it (`PredicateVocabularyTests.ACastIsAReadingWhereARowMeasuredIt`); the corpus's
+  one such cast sent nothing before and after. A `Calcite.*` row stating each column's cast would make it a reading of
+  its own.
 - **The coarse cast to a double reads a decimal's double by .NET's cast** — *small, and it touches plans.*
   `Renderings.DoubleOf` casts, which rounds twice and misses at 9007199254740994.4: the coarse `CAST(… AS DOUBLE) =
   9007199254740994` answers FALSE of a stored 9007199254740994.4 where Calcite answers TRUE, and `Renderings.SameNumber`

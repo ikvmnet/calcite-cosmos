@@ -206,8 +206,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// Each case: its schema, the path of the required child, and the documents it is asked over. A case's name is its
-        /// container's too, so it is an identifier, which a query's <c>FROM</c> needs (<c>TODO.md</c>, <i>A container whose name
-        /// is no identifier fails every query</i>).
+        /// container's too.
         /// </summary>
         static readonly IReadOnlyDictionary<string, (string Schema, string Child, string[] Documents)> Cases = new Dictionary<string, (string, string, string[])>
         {

@@ -288,6 +288,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
             _executor.Deleted.Should().BeEmpty();
         }
 
+        /// <summary>
+        /// A <c>DELETE</c> on a <c>VARIANT</c> cast to a whole number, decided in process, removes the documents whose value
+        /// Calcite cuts to that number and no others: over 2.5, those where it is 2, and none where it is 3.
+        /// </summary>
+        [Theory]
+        [InlineData(3, new string[0])]
+        [InlineData(2, new[] { "a" })]
+        public async Task ADeleteOnAVariantCastToAWholeNumberDeletesWhatCalciteWould(int whole, string[] deleted)
+        {
+            Given(partitionDelete: false, """{"DOC":{"id":"a","category":2.5},"id":"a","_ts":1,"_etag":"e","category":2.5,"$.category":2.5}""");
+
+            var count = await CountAsync(Plan($"DELETE FROM products AS c WHERE CAST(c.\"$.category\" AS BIGINT) = {whole}"));
+
+            _executor.Deleted.Should().Equal(deleted);
+            count.Should().Be(deleted.Length);
+        }
+
         const string InsertTwo = """INSERT INTO products ("DOC") VALUES ('{"id":"x","category":"bikes"}'), ('{"id":"y","category":"shoes"}')""";
 
         /// <remarks>

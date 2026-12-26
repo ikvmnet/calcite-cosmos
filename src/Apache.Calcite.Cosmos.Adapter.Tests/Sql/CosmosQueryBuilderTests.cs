@@ -20,6 +20,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             Builder().Build().Should().Be("SELECT VALUE c FROM products c");
         }
 
+        /// <summary>
+        /// A container whose name is no bare identifier is named <c>ROOT</c> in every statement: written
+        /// as it is, a reserved word or <c>my-items</c> fails the parse, and <c>my.items</c> reads each
+        /// document's <c>items</c>.
+        /// </summary>
+        [Theory]
+        [InlineData("products", "products")]
+        [InlineData("Order_Lines2", "Order_Lines2")]
+        [InlineData("order", "ROOT")]
+        [InlineData("End", "ROOT")]
+        [InlineData("true", "ROOT")]
+        [InlineData("my-items", "ROOT")]
+        [InlineData("my.items", "ROOT")]
+        [InlineData("my items", "ROOT")]
+        [InlineData("2items", "ROOT")]
+        public void AContainerIsNamedWhereItsNameIsABareIdentifier(string container, string written)
+        {
+            var b = new CosmosQueryBuilder(container, "c") { Fetch = 5 };
+            b.Build().Should().Be($"SELECT VALUE c FROM {written} c OFFSET 0 LIMIT 5");
+            b.BuildUnpaged().Should().Be($"SELECT VALUE c FROM {written} c");
+            b.BuildValues("c.price", ordered: true, descending: false).Should().Be($"SELECT VALUE c.price FROM {written} c ORDER BY c.price ASC");
+        }
+
         [Fact]
         public void ValueProjectionIsUnwrapped()
         {

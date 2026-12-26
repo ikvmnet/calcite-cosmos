@@ -146,7 +146,16 @@ subqueries. That is the complete list.
 
 ### Reserved keywords
 
-`BETWEEN`, `DISTINCT`, `LIKE`, `IN`, `TOP`. That is the complete list.
+The documentation lists `BETWEEN`, `DISTINCT`, `LIKE`, `IN` and `TOP`. The emulator's EN20261123 and
+EN20261202 refuse 53 words written bare, wherever a name stands, after a dot in any clause or in `FROM`:
+`END`, `SET`, `ON` and 43 more in any case, and `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`
+and `udf` in that case alone. In brackets they refuse none. Azure was not asked.
+
+`CosmosSql.ReservedWords` holds the 53 and the published keywords both releases accept (`ALL`, `FIRST`,
+`LAST`, `LET`, `RANK`, `ROOT`), ignoring case, and a path writes each in brackets. A container's name has
+no bracketed form in `FROM`, so one that is no bare identifier is `ROOT` there.
+`CosmosReservedNamesServiceTests` asks the adapter's spelling of these, of T-SQL's reserved words and of
+the service's functions, so one a later release reserves fails it by name.
 
 There is no `UNION`, `INTERSECT`, or `EXCEPT`; no `HAVING`; no `CASE`/`WHEN`; no `WITH`/CTE; no
 window functions; no `CAST`; and no DML. `SETUNION` is an array function, not a set operator
@@ -2583,7 +2592,7 @@ using those invented paths, so the legality answer was about paths the container
 
 | Field | Renders to |
 | --- | --- |
-| Root alias | `FROM <container> <alias>` |
+| Root alias | `FROM <container> <alias>`, or `FROM ROOT <alias>` (*Reserved keywords*) |
 | Unnest bindings | `JOIN x IN <path>` (ordered) |
 | Projection | `SELECT VALUE { … }` or `SELECT VALUE <expr>` |
 | Predicate | `WHERE …` |
@@ -3301,11 +3310,12 @@ case that merely came back empty. The bare path was sent and the column read as 
 `CosmosJson.GetString` with *Expected a JSON string, got Object*, while a scalar at the path came back
 as itself where the function answers null.
 
-**The reading is a third one, and whitespace is why.** `CosmosReading.Json` hands over the service's
-own bytes, which is right for the `DOC` column and wrong here: measured, Calcite's `JSON_QUERY` parses
-and writes the fragment back, answering `["a","b"]` for a path stored as `[ "a" ,   "b" ]`. So
-`CosmosReading.JsonText` re-serialises compactly, and the pushed column and the in-process one are the
-same string rather than differing by whatever spaces the document happened to carry.
+**The reading is a third one, because Calcite writes the fragment anew.** `CosmosReading.Json` hands
+over the service's own bytes, which is right for the `DOC` column and wrong here: Calcite's `JSON_QUERY`
+parses the fragment and writes it back, answering `["a","b"]` for a path stored as `[ "a" ,   "b" ]` and
+`{"n":1.0E-4}` for one stored as `{"n":0.0001}`. So `CosmosReading.JsonText` parses and writes it with
+the two functions Calcite does, `JsonFunctions.dejsonize` and `jsonize`, and what is compared, joined or
+ordered in process over the pushed column is the string it is over the in-process one.
 
 **Only the plain form.** A validated `JSON_QUERY` always carries five operands — the wrapper and both
 behaviours are present as symbols whether or not they were written — and each of them substitutes
@@ -3377,7 +3387,7 @@ all. The declared type is what tells them apart, and it is the same test
 | `JSON_VALUE`, `DECIMAL` | *refused* — the clause parses a string; see *The document column* | — |
 | `JSON_VALUE`, `ARRAY` or `MULTISET` | *refused* — the column is left in process | — |
 | `JSON_VALUE` with a behaviour clause other than `NULL` | *refused* — the column is left in process | — |
-| `JSON_QUERY`, `VARCHAR` — the plain accessor | `IIF(IS_OBJECT(p) OR IS_ARRAY(p), p, null)` | `JsonText`, re-serialised compactly |
+| `JSON_QUERY`, `VARCHAR` — the plain accessor | `IIF(IS_OBJECT(p) OR IS_ARRAY(p), p, null)` | `JsonText`, written as Calcite writes it |
 | `JSON_QUERY`, `ARRAY` or `MULTISET` — `RETURNING … ARRAY` | `IIF(IS_ARRAY(p), p, null)` | `Typed`, a `java.util.List` |
 
 The `JSON_VALUE`, `ARRAY` row is the one the rest of this section is about, and it is a reversal of
@@ -6011,10 +6021,6 @@ named none of them and arrived mid-stream, after earlier rows had been handed ou
 - **Each reading of a row's column catches the decoder's refusal and names it.** The document is named from
   the plan's bindings, not from a column's name: the column bound to the path `id`, or the `id` inside the
   column bound to the document. A point read's row is the document, so its own `id` names it.
-- **The JSON fragment has to look.** A projected `JSON_QUERY` writes its value out rather than decoding it,
-  and the writer replaces each byte it cannot read with an escaped U+FFFD, so it answered without a word
-  where the in-process plan raised. It searches the value's strings and names first, one validation of each
-  string's bytes.
 - **The reader completing an order decodes its text keys strictly too**, tells a `DISTINCT`'s repeat apart
   by the bytes the service sent, and copies an extreme's row byte for byte, so it neither fails unnamed nor
   replaces in silence.
@@ -6025,11 +6031,12 @@ the lone unit it encodes is the one lenient reading that would agree with the se
 (section 7) keeps it as an option.
 
 Nesting is not truncated: the document column carries the document and the value goes as deep as the
-document does. Addressing is not limited either — `JSON_VALUE(c."DOC", '$.a.b.c')` folds the whole
-path into one Cosmos path, `c.a.b.c`, array subscripts included. What depth costs is planner
-metadata: nothing addressed this way has a type, a key or a collation, so it can be addressed but not
-reasoned about. The one limit is that the path must be a literal — a path assembled at run time names
-a property whose name is not known until the row is read, and is declined.
+document does, to 61 levels, past which the statement fails (`TODO.md`). Addressing is not limited
+either — `JSON_VALUE(c."DOC", '$.a.b.c')` folds the whole path into one Cosmos path, `c.a.b.c`, array
+subscripts included. What depth costs is planner metadata: nothing addressed this way has a type, a
+key or a collation, so it can be addressed but not reasoned about. The one limit is that the path must
+be a literal — a path assembled at run time names a property whose name is not known until the row is
+read, and is declined.
 
 #### A column with no reading is refused while the plan is made
 
@@ -6378,11 +6385,11 @@ upstream Calcite decision about a canonical variant order; see #165.
 **What the reader cannot give back as Calcite holds it is made in process.** `GetVariant` boxes by JSON
 kind, a whole number as a `BIGINT` and a fraction as a `DOUBLE`, where Calcite's box holds the type it
 boxed, so a number's box selected is made in process unless the number is a `BIGINT`
-(`CosmosJson.ReadsBackInItsOwnBox`). It rounds a fraction half up where Calcite's type system rounds
-toward zero, so the partition key's column and a box of a `VARIANT` or an `ANY` value, which are still
-read so, cast to an integer otherwise than Calcite's (`TODO.md`). The service sends `7.50` back as
-`7.5`, and the reader keeps the digits it reads, so a `DECIMAL` of a scale selected is made in process
-(`CosmosJson.ReadsBackAtItsScale`). Each is a limit of the reader, and `TODO.md` records its fix. The
+(`CosmosJson.ReadsBackInItsOwnBox`). The service sends `7.50` back as `7.5`, and the reader keeps the
+digits it reads, so a `DECIMAL` of a scale selected is made in process
+(`CosmosJson.ReadsBackAtItsScale`). Each is a limit of the reader, and `TODO.md` records its fix. How a
+box rounds is not one: a cast of a fraction to a `BIGINT` reads that from the box, so the reader makes it
+with the rounding mode of the plan's type system, toward zero unless a connection chose another. The
 service's conversions, `ToString`, `StringToNumber`, `StringToBoolean`, `StringToArray`,
 `StringToObject` and `ObjectToArray`, are typed nullable, each being undefined where it cannot convert,
 which the reader gives as null: typed `NOT NULL`, Calcite computed over one as over a value never null,
