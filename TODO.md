@@ -39,8 +39,8 @@ No PRs are open and nothing is parked; `main` is where the work is and a new bra
 
 Reading, writing (`INSERT`, `DELETE` including the whole-partition form, and `UPDATE` of the map
 column as a whole-document replace), the lookup join, partial aggregates, `DISTINCT`, the scalar
-functions and the diagnostics surface are complete and covered, but for an `INSERT … VALUES` through a
-connection (section 3). What remains below is not started.
+functions and the diagnostics surface are complete and covered, but for a write that scans nothing, as an
+`INSERT … VALUES` does, through a connection (section 3). What remains below is not started.
 
 **The Cosmos functions are now nameable through a connection**, a `CosmosSchema` and a
 `CosmosAccountSchema` declaring them where the catalog reader looks — so full text search is no
@@ -313,16 +313,18 @@ resumable cursor would have to keep to that, or resume only orders proved when t
 Writes are item CRUD behind a `TableModify` — Cosmos SQL has no DML, and does not need to for the
 adapter to write. What each statement does and refuses is recorded in `DESIGN.md` under *Writing*.
 
-### `INSERT … VALUES` cannot be planned through a connection — *small*
+### A write whose plan holds no scan cannot be planned through a connection — *small*
 
-`INSERT INTO "plain" ("DOC") VALUES ('{"id":"n1","category":"v9"}')`, of the form the manual opens its
-chapter on writing with, raises `CannotPlanException`, *Missing conversion is
-LogicalTableModify[convention: NONE -> CLR_CURSOR]*, through the connection the README opens, one row or
-two. The adapter's rules join a statement's planner when a node of its convention enters the plan
-(`CosmosConvention.register`), which is a scan, and this statement scans nothing: `INSERT … SELECT` from
-a container plans and writes, a selected constant too. The tests give a planner of their own the rules
-(`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The fix registers a
-container's rules where its table is what a statement writes, with a test through a connection.
+`INSERT INTO "products" ("DOC") VALUES (…)`, the manual's first write (Chapter 13.2), raises
+`CannotPlanException`, *Missing conversion is LogicalTableModify[convention: NONE -> CLR_CURSOR]*,
+through the connection the README opens. So do an `INSERT … SELECT` of a constant from no table, and a
+`DELETE` or an `UPDATE` whose sub-query Calcite folds away, such as
+`NOT EXISTS (SELECT 1 FROM (VALUES (1)) AS v(x))`. The adapter's rules join a statement's planner when a
+node of its convention enters the plan (`CosmosConvention.register`), which is a scan, and such a plan
+holds none; `INSERT … SELECT` from a container plans and writes. A host that registers the rules itself
+plans it, as the tests do (`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The
+fix registers a container's rules where its table is what a statement writes, with a test through a
+connection.
 
 ### `UPDATE`, the patch tier — *medium, and the blocker is a way to write it, not a type*
 
@@ -583,16 +585,6 @@ Calcite removes the first, and beside the key `EXISTS (SELECT 1 FROM t AS d WHER
 can remove one where Calcite removes all. With `ForceDecorrelate` false, and in the host Chapter 21
 describes, a correlated `EXISTS` over the rest of the partition leaves one. An `UPDATE` replaces so
 too. The fix is for a write to read its rows before it writes one.
-
-### A write whose plan holds no scan — *small, the statement fails through a connection*
-
-`INSERT INTO "products" ("DOC") VALUES (…)`, the manual's first write (Chapter 13.2), does not plan
-through a connection: *Missing conversion is LogicalTableModify*. Neither does an `INSERT … SELECT`
-of a constant, nor a `DELETE` or an `UPDATE` whose sub-query Calcite folds away, such as
-`NOT EXISTS (SELECT 1 FROM (VALUES (1)) AS v(x))`. The adapter's rules reach the planner with a
-scan's convention (`CosmosConvention.register`), and such a plan has none. A host that registers
-them itself plans it, as the tests do; none sends an `INSERT` through a connection. The fix is for
-the table a statement writes to bring them.
 
 ### Whole-partition `DELETE` — *built, and run on the emulator alone*
 
