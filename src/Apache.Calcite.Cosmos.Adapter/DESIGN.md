@@ -6926,8 +6926,8 @@ clause that pins neither has to read the rows before it can delete them.
 **Read-then-delete is allowed rather than refused, because the plan shows it.** The scan feeding the
 modify is right there in the tree, and refusing would make `DELETE … WHERE price > 100` impossible
 rather than expensive — a container is not less deletable for lacking a predicate over its key. Where
-the predicate does pin `id` and a complete partition key the scan is already a point read, so the
-cheap case falls out of work that is done.
+the predicate does pin `id` and a complete partition key the scan is a query of that one partition
+and not a point read, since its rows hold `DOC` (`TODO.md`, *The document column through a point read*).
 
 **A delete needs the partition key as a value, and the promoted columns are where it comes from.** A
 nested partition key path is not promoted, so it is read out of the document instead; a container
@@ -6947,28 +6947,29 @@ report. The request reads no document and applies no predicate, so whatever else
 would be dropped, and documents it spares removed. `CosmosTableModifyRule.TryWholePartition` asks four
 things, in this order:
 
-- **The filter stands over the container's own scan**, through nothing but projections that pass columns
-  along, asked of every member of a set. Calcite removes a correlated `EXISTS` or `IN` into a correlate
-  beneath the filter and leaves the key alone above it, so the filter's condition says nothing of the
-  sub-query; nor would it of a page or a second filter there. A projection that computes is something
-  asked: Calcite computes it for every row, and may fail on one.
-- **The filter pins the complete key, and every other conjunct is `Always`** beside the pins (*The oracle in
-  the planner*). The pins assume every equality on the key, so one that compares it with another value than
-  the one sent is asked where the key holds that one: over a declared integer the text `'007'` pins `7`,
-  whose text it is not, and beside `k = 'a'` another reading of `k` may ask for `5`.
+- **The filter stands over the container's own scan**, through nothing but projections that pass
+  columns along, asked of every member of a set. Calcite removes a correlated `EXISTS` or `IN` into a
+  correlate beneath the filter and leaves the key alone above it, so the filter's condition says
+  nothing of the sub-query; nor would it of a page or a second filter there. A projection that
+  computes is something asked: Calcite computes it for every row, and may fail on one.
+- **The filter pins the complete key, and every other conjunct is `Always`** beside the pins (*The
+  oracle in the planner*). The pins assume every equality on the key, so one that compares it with
+  another value than the one sent is asked where the key holds that one: over a declared integer the
+  text `'007'` pins `7`, whose text it is not, and beside `k = 'a'` another reading of `k` may ask for
+  `5`.
 - **Nothing beside the key's equality with that value can fail**, which is the facts graph's to say
-  (`CosmosFilterStatement.RaisesNothing`), and what it cannot read counts as one that can. `Always` holds
-  only wherever a conjunct does not fail, and where Calcite fails on every document of the partition the
-  request would remove them all. The key's own equality is not asked, which would cost `RETURNING INTEGER = 5`
-  over a declared integer its one request, though it fails only on another partition's documents. `RETURNING
-  BIGINT = 5`, which Calcite fails on over a stored `5`, empties the partition, as every statement answers
-  such a reading. A point read and a batch of them do not ask: declined, each would be a query the service
-  answers alike.
+  (`CosmosFilterStatement.RaisesNothing`), and what it cannot read counts as one that can. `Always`
+  holds only wherever a conjunct does not fail, and where Calcite fails on every document of the
+  partition the request would remove them all. The key's equality with the value as a plain literal is
+  not asked, which would cost `RETURNING INTEGER = 5` over a declared integer its one request, though
+  it fails only on another partition's documents. `RETURNING BIGINT = 5`, which Calcite fails on over
+  a stored `5`, empties the partition, as every statement answers it. A point read and a batch of them
+  do not ask: declined, each would be a query the service answers alike.
 - **The account allows the request**, last, since asking is a round trip.
 
-Declined, the delete reads the rows its `WHERE` keeps and deletes each, as it does where the account allows
-no such request. The emulator allows it; no Azure account has run it (`TODO.md`, *Whole-partition
-`DELETE`*).
+Declined, the delete reads the rows its `WHERE` keeps and deletes each, as it does where the account
+allows no such request. The emulator allows it; no Azure account has run it (`TODO.md`,
+*Whole-partition `DELETE`*).
 
 ### Updating
 
@@ -6981,8 +6982,7 @@ That gives a ladder:
 1. **Replace — implemented.** `SET "DOC" = …` is whole-document assignment by its own words, and
    `ReplaceItemAsync` is that operation, priced as what it is. Not a stand-in for a patch: when the
    named column is the document, replacing the document is the faithful reading. The read this
-   requires is the scan the plan already shows — the same argument recorded for deleting — and
-   where the predicate pins `id` and a complete partition key that scan is already a point read.
+   requires is the scan the plan already shows — the same argument recorded for deleting.
 2. **Patch for targeted `SET`s — waits on there being a target.** A `SET` of a plain document
    property is `PatchItemAsync`'s native input, far cheaper than a replace. But no such column
    exists: the row model's columns are all identity, placement, service bookkeeping, or the document

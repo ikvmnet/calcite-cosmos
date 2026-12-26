@@ -315,12 +315,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// every document of the partition the request would remove them all.
         /// </para>
         /// <para>
-        /// <b>The key's own equality compares it with the value sent</b>, and is asked neither. Over a
-        /// declared integer <c>RETURNING INTEGER = 5</c> may fail, but only on another partition's
-        /// documents; <c>RETURNING BIGINT = 5</c>, which Calcite fails on over a stored <c>5</c>, is
-        /// answered here as every statement answers it (Chapter 23). Any other equality on the key stands
-        /// beside it, and is asked where the key holds the value sent, since the pins assume it: the text
-        /// <c>'007'</c> pins a declared integer to <c>7</c>, whose text it is not.
+        /// <b>The key's own equality compares it with the value sent</b>, and is asked neither whether it
+        /// holds nor whether it can fail. Over a declared integer <c>RETURNING INTEGER = 5</c> may fail, but
+        /// only on another partition's documents; <c>RETURNING BIGINT = 5</c>, which Calcite fails on over a
+        /// stored <c>5</c>, is answered here as every statement answers it (Chapter 23). Any other equality
+        /// on the key stands beside it, and is asked where the key holds the value sent, since the pins
+        /// assume it: the text <c>'007'</c> pins a declared integer to <c>7</c>, whose text it is not.
         /// </para>
         /// </remarks>
         /// <param name="condition">The predicate, expressed over <paramref name="fields"/>.</param>

@@ -22,9 +22,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
     /// <para>
     /// The whole entry point for writing, and it is this small because Calcite does the hard part.
     /// <c>SqlToRelConverter</c> produces a <c>LogicalTableModify</c> for a table that unwraps to no
-    /// <c>ModifiableTable</c> — measured, not assumed — so nothing has to be implemented on the table to
-    /// make a write reachable. What the table does supply is column strategies, without which an
-    /// <c>INSERT</c> is rejected by the validator before any rule could see it; see
+    /// <c>ModifiableTable</c> — measured, not assumed. What the table does supply is column strategies,
+    /// without which an <c>INSERT</c> is rejected by the validator before any rule could see it; see
     /// <see cref="CosmosColumnStrategies"/>.
     /// </para>
     /// <para>

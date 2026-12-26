@@ -74,8 +74,8 @@ The new document is computed in process and written whole.
 
 How an update works, step by step:
 
-1. The `WHERE` clause is evaluated like any query — pushed down, routed, and a point read where it pins
-   `id` and the complete partition key.
+1. The `WHERE` clause is evaluated like any query — pushed down, and routed to one partition where it
+   pins the complete partition key.
 2. For each row read, the new `DOC` is computed, the service properties are removed from it, and the
    document is replaced, identified by the `id` and partition key it was read with.
 
@@ -102,9 +102,9 @@ DELETE FROM "products" AS c WHERE JSON_VALUE(c."DOC", '$.price' RETURNING INTEGE
 ```
 
 A delete needs each document's `id` and partition key, so the adapter reads the rows the `WHERE`
-selects — pushed down as usual — and deletes each one. Where the predicate pins `id` and the complete
-partition key, that read is a point read. A predicate over anything is allowed: the plan shows the
-read, and a container is not less deletable for lacking a predicate over its key.
+selects — pushed down as usual, and from one partition where the `WHERE` pins the complete key — and
+deletes each one. A predicate over anything is allowed: the plan shows the read, and a container is
+not less deletable for lacking a predicate over its key.
 
 A document already gone when its delete arrives is not counted, and is not an error.
 
@@ -127,9 +127,9 @@ then issues the single delete.
 
 A numeric key is pinned so only where the container's schema leaves it one value whose double is
 the literal's, an integer it declares or a value its `enum` or `const` lists, and where it is compared
-as a number and not as its text; otherwise the `DELETE` runs the ordinary way (Chapter 8.5). Compared
-through a reading Calcite fails on, as `RETURNING BIGINT` is over a stored `5` (Chapter 7.3), it still
-empties the partition. A condition beside the key that the key, the schema or what every document
+as a number and not as its text; otherwise the `DELETE` runs the ordinary way (Chapter 8.5). A key
+compared through `RETURNING BIGINT`, which Calcite fails on over a stored `5` (Chapter 7.3), still
+empties its partition. A condition beside the key that the key, the schema or what every document
 holds makes true is read as nothing else where the adapter can show that it fails on no document.
 Beside any other condition, a sub-query among them, the `DELETE` runs the ordinary way.
 
