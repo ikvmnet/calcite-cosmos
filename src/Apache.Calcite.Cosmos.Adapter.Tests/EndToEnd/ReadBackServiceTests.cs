@@ -50,6 +50,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             ("large", """{"n":10000000.5}""", """{"n":1.00000005E7}"""),
             ("exponent", """{"n":1e30}""", """{"n":1.0E30}"""),
             ("array", """[1, 2 ,{"x":null}]""", """[1,2,{"x":null}]"""),
+            ("nested", """{"it's":{"z":0.0001,"é":["a+b",1.50]},"a":1}""", """{"it's":{"z":1.0E-4,"é":["a+b",1.5]},"a":1}"""),
         ];
 
         /// <summary>The statements asked of the fragments, <c>{T}</c> the table, <c>{D}</c> the document and <c>{O}</c> the <c>JSON_QUERY</c>.</summary>

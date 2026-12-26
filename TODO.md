@@ -2857,9 +2857,9 @@ across documents* and *A join of a container to itself* is the record.
   larger `JsonDocumentOptions.MaxDepth` there, and at the other places that parse JSON at that default: the point reads
   beside it, `CosmosOrderedCursor`, and a write's `CosmosDocument` and `CosmosCursors`, which were read and not
   measured; and the in-process type tests (`CosmosFunctionBodies.Kind`), which take the refusal for an absent path.
-  `IS_DEFINED` over a text of 65 levels in a `VALUES` is false already, and with every place but that one raised, `WHERE
-  IS_DEFINED(JSON_VALUE(c."DOC", '$.s')) OR JSON_QUERY(c."DOC", '$.o') LIKE '%zzz%'` drops a document of 71 levels that
-  holds `s` (measured).
+  `IS_DEFINED` over a text of 65 levels in a `VALUES` is false already, and with the depth made larger everywhere but
+  there, `WHERE IS_DEFINED(JSON_VALUE(c."DOC", '$.s')) OR JSON_QUERY(c."DOC", '$.o') LIKE '%zzz%'` drops a document of 71
+  levels that holds `s` (measured).
 - **A `JSON_QUERY` of a fragment holding a property name past 50,000 characters raises, where Calcite answers null** —
   *small; it fails, and any other accessor pushed over such a document answers a value where Calcite answers null.*
   Jackson refuses so long a name, and Calcite parses the whole document, so every accessor over it is null.

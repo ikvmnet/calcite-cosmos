@@ -623,8 +623,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <summary>
-        /// A JSON fragment reads as the text Calcite's own <c>JSON_QUERY</c> writes of it: no character escaped but those JSON
-        /// has to escape, a number spelled as Java spells it, the last of a member written twice, and no space.
+        /// A JSON fragment reads as the text Calcite's own <c>JSON_QUERY</c> writes of it, at every depth: the members in the
+        /// order they stand in, no character escaped but those JSON has to escape, a number spelled as Java spells it, the
+        /// last of a member written twice, and no space.
         /// </summary>
         /// <remarks>
         /// Each is held to the text written out here and to what Calcite's function answers, the reader being that function's
@@ -646,6 +647,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         [InlineData("""{"n":10000000000000000000}""", """{"n":10000000000000000000}""")]
         [InlineData("""{"a":1,"a":2}""", """{"a":2}""")]
         [InlineData("""[1, 2 ,{"x":null}]""", """[1,2,{"x":null}]""")]
+        [InlineData("""{"it's":{"z":0.0001,"é":["a+b",1.50]},"a":1}""", """{"it's":{"z":1.0E-4,"é":["a+b",1.5]},"a":1}""")]
         [InlineData("{}", "{}")]
         [InlineData("[]", "[]")]
         public void AJsonFragmentReadsAsTheTextCalcitesOwnJsonQueryWrites(string json, string written)

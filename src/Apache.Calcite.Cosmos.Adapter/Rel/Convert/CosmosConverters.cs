@@ -410,7 +410,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </remarks>
         /// <param name="physType">The physical type of the rows.</param>
         /// <param name="rowType">The logical row type, whose field names key the JSON object.</param>
-        /// <param name="roundingMode">The rounding mode of the plan's type system, which a <c>VARIANT</c>'s box is made with.</param>
+        /// <param name="roundingMode">
+        /// The rounding mode of the plan's type system, which a <c>VARIANT</c>'s box is made with.
+        /// </param>
         /// <param name="readings">
         /// How each output field is to be read back, where that is not simply as its declared SQL type.
         /// A list shorter than the row type, or none at all, leaves every remaining ordinal

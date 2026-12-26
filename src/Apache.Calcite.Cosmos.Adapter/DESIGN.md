@@ -6020,11 +6020,12 @@ the lone unit it encodes is the one lenient reading that would agree with the se
 (section 7) keeps it as an option.
 
 Nesting is not truncated: the document column carries the document and the value goes as deep as the
-document does. Addressing is not limited either — `JSON_VALUE(c."DOC", '$.a.b.c')` folds the whole
-path into one Cosmos path, `c.a.b.c`, array subscripts included. What depth costs is planner
-metadata: nothing addressed this way has a type, a key or a collation, so it can be addressed but not
-reasoned about. The one limit is that the path must be a literal — a path assembled at run time names
-a property whose name is not known until the row is read, and is declined.
+document does, to 61 levels, past which the statement fails (`TODO.md`). Addressing is not limited
+either — `JSON_VALUE(c."DOC", '$.a.b.c')` folds the whole path into one Cosmos path, `c.a.b.c`, array
+subscripts included. What depth costs is planner metadata: nothing addressed this way has a type, a
+key or a collation, so it can be addressed but not reasoned about. The one limit is that the path must
+be a literal — a path assembled at run time names a property whose name is not known until the row is
+read, and is declined.
 
 #### A column with no reading is refused while the plan is made
 
