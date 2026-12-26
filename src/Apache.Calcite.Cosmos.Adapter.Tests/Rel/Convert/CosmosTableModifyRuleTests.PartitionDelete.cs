@@ -46,8 +46,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// </summary>
         /// <remarks>
         /// The probe is stubbed on both answers: no Azure account the tests reach allows the request, and
-        /// the emulator always does (<see cref="EndToEnd.CosmosPartitionDeleteTests"/>). That is the point
-        /// of the gate: the recovery must be invisible where the answer is no.
+        /// the emulator releases measured do (<see cref="EndToEnd.CosmosPartitionDeleteTests"/>). That is the
+        /// point of the gate: the recovery must be invisible where the answer is no.
         /// </remarks>
         public class PartitionDelete
         {
@@ -67,14 +67,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             /// </summary>
             /// <param name="table">The container.</param>
             /// <param name="sql">The statement.</param>
-            /// <param name="beneath">What to put beneath the statement's filter in place of the scan it reads, or <c>null</c>. No
-            /// rule then moves the filter through it, so that the walk meets it.</param>
-            static RelNode Plan(CosmosTable table, string sql, Func<RelNode, RelNode>? beneath = null)
+            /// <param name="instead">What to put in place of the statement's filter, or <c>null</c>. No rule then moves the
+            /// filter through a projection, so that the walk meets what stands beneath it; and there is a second container,
+            /// <c>others</c>, to read.</param>
+            static RelNode Plan(CosmosTable table, string sql, Func<Filter, RelNode>? instead = null)
             {
                 var typeFactory = new JavaTypeFactoryImpl();
 
                 var rootSchema = CalciteSchema.createRootSchema(false);
                 rootSchema.add("products", table);
+
+                var others = new CosmosTable(TestReasoning.Bind(new CosmosContainerMetadata("others", new[] { "/category" })));
+                rootSchema.add("others", others);
 
                 var properties = new java.util.Properties();
                 properties.setProperty("caseSensitive", "true");
@@ -91,10 +95,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
                 var cluster = RelOptCluster.create(planner, new RexBuilder(typeFactory));
                 var converter = new SqlToRelConverter(null, validator, catalogReader, cluster, StandardConvertletTable.INSTANCE, SqlToRelConverter.config());
                 var logical = EndToEnd.Corpus.PlannerHarness.Rewrite(converter.convertQuery(validator.validate(parsed), false, true).rel);
-                if (beneath is not null)
+                if (instead is not null)
                 {
-                    logical = Beneath(logical, beneath);
+                    logical = Replace(logical, instead);
                     planner.setRuleDescExclusionFilter(java.util.regex.Pattern.compile("FilterProjectTransposeRule"));
+
+                    foreach (var rule in CosmosRules.GetRules(others.Convention))
+                        planner.addRule(rule);
                 }
 
                 foreach (var rule in CosmosRules.GetRules(table.Convention))
@@ -110,13 +117,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             }
 
             /// <summary>
-            /// A tree with the input of its one filter replaced.
+            /// A tree with its one filter replaced.
             /// </summary>
-            static RelNode Beneath(RelNode rel, Func<RelNode, RelNode> beneath)
-            {
-                var input = rel is Filter filter ? beneath(filter.getInput()) : Beneath(rel.getInput(0), beneath);
-                return rel.copy(rel.getTraitSet(), java.util.Collections.singletonList(input));
-            }
+            static RelNode Replace(RelNode rel, Func<Filter, RelNode> instead) =>
+                rel is Filter filter ? instead(filter) : rel.copy(rel.getTraitSet(), java.util.Collections.singletonList(Replace(rel.getInput(0), instead)));
 
             static CosmosWriteOperation Write(RelNode plan)
             {
@@ -196,6 +200,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
 
             const string MayFailOr = "(CAST(JSON_VALUE(c.\"DOC\", '$.body') AS INTEGER) = 1 OR JSON_VALUE(c.\"DOC\", '$.kind') <> 'C')";
 
+            const string MayFailOnTheKey = "(CAST(JSON_VALUE(c.\"DOC\", '$.category') AS INTEGER) = 1 OR JSON_VALUE(c.\"DOC\", '$.kind') <> 'C')";
+
             /// <summary>
             /// A sub-query beside the key keeps some of the partition, and Calcite's removal of it leaves the key alone in the
             /// filter, over the correlate that does the keeping.
@@ -211,49 +217,73 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             }
 
             /// <summary>
-            /// What stands beneath the key's filter keeps fewer rows, or may fail on one, and the single request would drop it;
-            /// a projection that passes the columns along does neither.
+            /// What stands beneath the key's filter keeps fewer rows, reads another container or may fail on a row, and so may a
+            /// column computed above it: the single request would drop each. A projection that passes the columns along does none
+            /// of these, and the filter reads the column it puts where the key stood.
             /// </summary>
             [Theory]
-            [InlineData("nothing", CosmosWriteOperation.DeletePartition)]
-            [InlineData("a projection of its columns", CosmosWriteOperation.DeletePartition)]
-            [InlineData("a second condition", CosmosWriteOperation.Delete)]
-            [InlineData("a page of one", CosmosWriteOperation.Delete)]
-            [InlineData("a projection that computes", CosmosWriteOperation.Delete)]
-            public void OnlyTheScanAndItsColumnsStandBeneathTheKeysFilter(string beneath, CosmosWriteOperation write)
+            [InlineData("the scan alone", CosmosWriteOperation.DeletePartition)]
+            [InlineData("its columns beneath", CosmosWriteOperation.DeletePartition)]
+            [InlineData("the id beneath where the key stood", CosmosWriteOperation.Delete)]
+            [InlineData("a second condition beneath", CosmosWriteOperation.Delete)]
+            [InlineData("a page of one beneath", CosmosWriteOperation.Delete)]
+            [InlineData("a computed column beneath", CosmosWriteOperation.Delete)]
+            [InlineData("another container's scan beneath", CosmosWriteOperation.Delete)]
+            [InlineData("a computed column above", CosmosWriteOperation.Delete)]
+            public void OnlyTheScanAndItsColumnsStandAboutTheKeysFilter(string tree, CosmosWriteOperation write)
             {
-                Write(Plan(Declared(), "DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes'", scan => Over(scan, beneath)))
-                    .Should().Be(write, "beneath the key's filter stands {0}", beneath);
+                Write(Plan(Declared(), "DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes'", filter => About(filter, tree)))
+                    .Should().Be(write, "the key's filter stands with {0}", tree);
             }
 
-            static RelNode Over(RelNode scan, string beneath)
+            static RelNode About(Filter filter, string tree)
             {
+                var scan = filter.getInput();
                 var rex = scan.getCluster().getRexBuilder();
-                var columns = new java.util.ArrayList();
-                for (var i = 0; i < scan.getRowType().getFieldCount(); i++)
-                    columns.add(rex.makeInputRef(scan, i));
+                var number = rex.makeAbstractCast(rex.getTypeFactory().createSqlType(SqlTypeName.INTEGER), rex.makeCall(SqlStdOperatorTable.JSON_VALUE, rex.makeInputRef(scan, 0), rex.makeLiteral("$.body")), false);
+                RelNode Key(RelNode input) => filter.copy(filter.getTraitSet(), input, filter.getCondition());
 
-                var names = new java.util.ArrayList(scan.getRowType().getFieldNames());
-                switch (beneath)
+                switch (tree)
                 {
-                    case "nothing":
-                        return scan;
-                    case "a projection of its columns":
+                    case "the scan alone":
+                        return filter;
+                    case "its columns beneath":
                         // Two of them swapped, so that it is no identity, which a planner may remove.
-                        java.util.Collections.swap(columns, 1, 3);
-                        return LogicalProject.create(scan, java.util.Collections.emptyList(), columns, names, java.util.Collections.emptySet());
-                    case "a second condition":
-                        return LogicalFilter.create(scan, rex.makeCall(SqlStdOperatorTable.EQUALS, rex.makeInputRef(scan, 1), rex.makeLiteral("x")));
-                    case "a page of one":
-                        return LogicalSort.create(scan, RelCollations.EMPTY, null, rex.makeExactLiteral(java.math.BigDecimal.ONE));
-                    case "a projection that computes":
-                        var body = rex.makeCall(SqlStdOperatorTable.JSON_VALUE, rex.makeInputRef(scan, 0), rex.makeLiteral("$.body"));
-                        columns.add(rex.makeAbstractCast(rex.getTypeFactory().createSqlType(SqlTypeName.INTEGER), body, false));
-                        names.add("n");
-                        return LogicalProject.create(scan, java.util.Collections.emptyList(), columns, names, java.util.Collections.emptySet());
+                        return Key(Columns(scan, columns => java.util.Collections.swap(columns, 1, 3)));
+                    case "the id beneath where the key stood":
+                        var swapped = Columns(scan, columns => java.util.Collections.swap(columns, 1, 4));
+                        var id = LogicalFilter.create(swapped, rex.makeCall(SqlStdOperatorTable.EQUALS, rex.makeInputRef(swapped, 4), rex.makeLiteral("bikes")));
+                        return Columns(id, columns => java.util.Collections.swap(columns, 1, 4));
+                    case "a second condition beneath":
+                        return Key(LogicalFilter.create(scan, rex.makeCall(SqlStdOperatorTable.EQUALS, rex.makeInputRef(scan, 1), rex.makeLiteral("x"))));
+                    case "a page of one beneath":
+                        return Key(LogicalSort.create(scan, RelCollations.EMPTY, null, rex.makeExactLiteral(java.math.BigDecimal.ONE)));
+                    case "a computed column beneath":
+                        return Key(Columns(scan, columns => columns.add(number)));
+                    case "another container's scan beneath":
+                        return Key(scan.getTable().getRelOptSchema().getTableForMember(java.util.Collections.singletonList("others")).toRel(ViewExpanders.simpleContext(scan.getCluster())));
+                    case "a computed column above":
+                        return Columns(filter, columns => columns.set(4, rex.makeAbstractCast(((RexNode)columns.get(4)).getType(), number, false)));
                     default:
-                        throw new ArgumentOutOfRangeException(nameof(beneath), beneath, null);
+                        throw new ArgumentOutOfRangeException(nameof(tree), tree, null);
                 }
+            }
+
+            /// <summary>
+            /// A projection of an input's columns, changed, each under the name that stood in its place.
+            /// </summary>
+            static RelNode Columns(RelNode input, Action<java.util.List> change)
+            {
+                var columns = new java.util.ArrayList();
+                var names = new java.util.ArrayList(input.getRowType().getFieldNames());
+                for (var i = 0; i < names.size(); i++)
+                    columns.add(input.getCluster().getRexBuilder().makeInputRef(input, i));
+
+                change(columns);
+                if (columns.size() > names.size())
+                    names.add("n");
+
+                return LogicalProject.create(input, java.util.Collections.emptyList(), columns, names, java.util.Collections.emptySet());
             }
 
             /// <summary>
@@ -263,6 +293,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             [Theory]
             [InlineData(MayFail)]
             [InlineData(MayFailOr)]
+            [InlineData(MayFailOnTheKey)]
             public void AConditionThatMayFailBesideTheKeyStaysARowAtATime(string condition)
             {
                 Write(Plan(Declared(), $"DELETE FROM products AS c WHERE c.\"$.category\" = 'bikes' AND {condition}"))

@@ -140,8 +140,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
         static readonly string[] Bikes =
         [
-            """{"DOC":{"id":"a","category":"bikes"},"id":"a","_ts":1,"_etag":"e","category":"bikes"}""",
-            """{"DOC":{"id":"b","category":"bikes"},"id":"b","_ts":1,"_etag":"e","category":"bikes"}""",
+            """{"DOC":{"id":"a","category":"bikes","kind":"A"},"id":"a","_ts":1,"_etag":"e","category":"bikes"}""",
+            """{"DOC":{"id":"b","category":"bikes","kind":"B"},"id":"b","_ts":1,"_etag":"e","category":"bikes"}""",
         ];
 
         readonly JavaTypeFactoryImpl _typeFactory = new();
@@ -399,7 +399,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
             (await run.Should().ThrowAsync<Exception>()).Which.ToString().Should().Contain("abc");
             _executor.PartitionsDeleted.Should().BeEmpty();
-            _executor.Deleted.Should().NotContain("c");
+            _executor.Deleted.Should().Equal("a", "b");
         }
 
         /// <inheritdoc cref="ADeleteWhoseConditionFailsDeletesNoPartitionWhenOpenedWithAwait" />
@@ -413,7 +413,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel
 
             run.Should().Throw<Exception>().Which.ToString().Should().Contain("abc");
             _executor.PartitionsDeleted.Should().BeEmpty();
-            _executor.Deleted.Should().NotContain("c");
+            _executor.Deleted.Should().Equal("a", "b");
         }
 
     }

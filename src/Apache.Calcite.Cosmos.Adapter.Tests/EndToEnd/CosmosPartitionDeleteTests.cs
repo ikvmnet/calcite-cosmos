@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -26,8 +27,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
     /// <summary>
     /// A <c>DELETE</c> that names one partition, on an account that empties a partition in one request, removes what
-    /// Calcite's own plan selects over the same documents and nothing else, whatever it asks beside the key, and fails where
-    /// that plan fails.
+    /// Calcite's own plan selects over the same documents and nothing else, and fails where that plan fails, for each
+    /// condition of <see cref="Conditions"/>.
     /// </summary>
     /// <remarks>
     /// The emulator allows the request; an Azure account does only where Azure Support enabled it, so against one these hold of
@@ -49,8 +50,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// The containers, each partitioned by <c>k</c>: one whose <c>k</c> ties the texts of <c>p</c> and <c>q</c>, which no
-        /// <c>TRIM</c> of two characters reads, and one whose <c>body</c> is a number's text in some documents only.
+        /// The containers, each partitioned by <c>k</c>: one whose <c>k</c> ties the texts of <c>p</c> and <c>q</c>, over any
+        /// of which a <c>TRIM</c> of two characters fails, one whose <c>body</c> is a number's text in some documents only, one
+        /// whose <c>k</c> is a declared integer, and one that declares nothing.
         /// </summary>
         static readonly IReadOnlyDictionary<string, (string Schema, string[] Documents)> Containers = new Dictionary<string, (string, string[])>
         {
@@ -78,25 +80,45 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     """{"id":"d3","k":"b","kind":"A","body":"1","label":"old","tags":["old"]}""",
                     """{"id":"d4","k":"b","kind":"B","body":"abc"}""",
                 ]),
+            ["numbered"] = ("""{ "type": "object", "required": ["k"], "properties": { "k": { "type": "integer" } } }""",
+                [
+                    """{"id":"d0","k":7}""",
+                    """{"id":"d1","k":7}""",
+                    """{"id":"d2","k":1}""",
+                ]),
+            ["undeclared"] = ("{ }",
+                [
+                    """{"id":"d0","k":"5"}""",
+                    """{"id":"d1","k":"5"}""",
+                    """{"id":"d2","k":"7"}""",
+                ]),
         };
 
         /// <summary>
-        /// What is asked beside <c>k = 'a'</c>, <c>{d}</c> the document, and whether Calcite decorrelates it, as the connection
-        /// the README opens does.
+        /// Each container and the condition it is deleted by, <c>{k}</c> the partition key's column and <c>{d}</c> the document;
+        /// whether Calcite decorrelates it, as the connection the README opens does; and whether it says nothing beside the key,
+        /// which is one request.
         /// </summary>
-        public static TheoryData<string, string, bool> Beside => new()
+        public static TheoryData<string, string, bool, bool> Conditions => new()
         {
-            { "tied", "", true },
-            { "tied", " AND (TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c' OR JSON_VALUE({d}, '$.q') <> 'zz')", true },
-            { "tied", " AND (JSON_VALUE({d}, '$.q') <> 'zz' OR TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c')", true },
-            { "tied", " AND NOT (TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c' AND JSON_VALUE({d}, '$.q') = 'zz')", true },
-            { "tied", " AND CASE WHEN JSON_VALUE({d}, '$.q') <> 'zz' THEN TRUE ELSE TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c' END", true },
-            { "tagged", "", true },
-            { "tagged", " AND JSON_VALUE({d}, '$.kind') <> 'C'", true },
-            { "tagged", " AND NOT (CAST(JSON_VALUE({d}, '$.body') AS INTEGER) = 1 AND JSON_VALUE({d}, '$.kind') = 'C')", true },
-            { "tagged", " AND JSON_VALUE({d}, '$.label') IN (SELECT t.v FROM UNNEST(JSON_QUERY({d}, '$.tags' RETURNING VARCHAR ARRAY)) AS t(v))", true },
-            { "tagged", " AND EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY({d}, '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')", true },
-            { "tagged", " AND EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY({d}, '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')", false },
+            { "tied", "{k} = 'a'", true, true },
+            { "tied", "{k} = 'a' AND (TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c' OR JSON_VALUE({d}, '$.q') <> 'zz')", true, false },
+            { "tied", "{k} = 'a' AND (JSON_VALUE({d}, '$.q') <> 'zz' OR TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c')", true, false },
+            { "tied", "{k} = 'a' AND NOT (TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c' AND JSON_VALUE({d}, '$.q') = 'zz')", true, false },
+            { "tied", "{k} = 'a' AND CASE WHEN JSON_VALUE({d}, '$.q') <> 'zz' THEN TRUE ELSE TRIM(BOTH 'ab' FROM JSON_VALUE({d}, '$.p')) = 'c' END", true, false },
+            { "tagged", "{k} = 'a'", true, true },
+            { "tagged", "{k} = 'a'", false, true },
+            { "tagged", "{k} = 'a' AND JSON_VALUE({d}, '$.kind') <> 'C'", true, true },
+            { "tagged", "{k} = 'a' AND NOT (CAST(JSON_VALUE({d}, '$.body') AS INTEGER) = 1 AND JSON_VALUE({d}, '$.kind') = 'C')", true, false },
+            { "tagged", "{k} = 'a' AND JSON_VALUE({d}, '$.label') IN (SELECT t.v FROM UNNEST(JSON_QUERY({d}, '$.tags' RETURNING VARCHAR ARRAY)) AS t(v))", true, false },
+            { "tagged", "{k} = 'a' AND EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY({d}, '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')", true, false },
+            { "tagged", "{k} = 'a' AND EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY({d}, '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')", false, false },
+            { "numbered", "JSON_VALUE({d}, '$.k' RETURNING INTEGER) = 7", true, true },
+            { "numbered", "JSON_VALUE({d}, '$.k') = '7'", true, false },
+            { "numbered", "JSON_VALUE({d}, '$.k') = '007'", true, false },
+            { "undeclared", "{k} = '5' AND JSON_VALUE({d}, '$.k') = '5'", true, true },
+            { "undeclared", "{k} = '5' AND JSON_VALUE({d}, '$.k' RETURNING VARIANT) = '7'", true, false },
+            { "undeclared", "{k} = '5' AND JSON_VALUE({d}, '$.k' RETURNING DECIMAL) = 6", true, false },
         };
 
         static string Endpoint => CosmosEmulator.Endpoint!;
@@ -109,6 +131,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         static CosmosClient? _client;
         static Database? _made;
         static string? _initializationFailure;
+
+        /// <summary>Whether the account allows the request, as the adapter's own probe answers.</summary>
+        static bool _allows;
 
         static async Task ClassInitialize()
         {
@@ -145,6 +170,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     await Seed(database.GetContainer(name), documents, cts.Token);
                 }
 
+                _allows = await new CosmosQueryExecutor(database.GetContainer("tied")).SupportsPartitionDeleteAsync(cts.Token);
                 _client = client;
             }
             catch (Exception e)
@@ -160,7 +186,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             foreach (var json in documents)
             {
                 using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
-                using var written = await container.UpsertItemStreamAsync(stream, new PartitionKey(Property(json, "k")), cancellationToken: cancellationToken);
+                var key = JsonNode.Parse(json)!["k"]!.AsValue();
+                using var written = await container.UpsertItemStreamAsync(stream, key.TryGetValue<string>(out var text) ? new PartitionKey(text) : new PartitionKey(key.GetValue<double>()), cancellationToken: cancellationToken);
                 written.EnsureSuccessStatusCode();
             }
         }
@@ -204,7 +231,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
         """;
 
-        static string Property(string document, string name) => JsonNode.Parse(document)![name]!.GetValue<string>();
+        static string Id(string document) => JsonNode.Parse(document)!["id"]!.GetValue<string>();
 
         /// <summary>The ids a container holds, read through the SDK.</summary>
         static async Task<List<string>> Held(Container container)
@@ -219,14 +246,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>The ids Calcite's own plan of a <c>DELETE</c> selects over documents, or the exception it raised.</summary>
-        static (List<string> Selected, Exception? Raised) Calcite(DbConnection calcite, string[] documents, string beside)
+        static (List<string> Selected, Exception? Raised) Calcite(DbConnection calcite, string[] documents, string condition)
         {
             var table = MaterialisedTable.Of(documents).AddTo(calcite);
             var selected = new List<string>();
             try
             {
                 using var command = calcite.CreateCommand();
-                command.CommandText = $"SELECT JSON_VALUE(c.\"d\", '$.id') FROM \"{table}\" AS c WHERE JSON_VALUE(c.\"d\", '$.k') = 'a'" + beside.Replace("{d}", "c.\"d\"", StringComparison.Ordinal);
+                command.CommandText = $"SELECT JSON_VALUE(c.\"d\", '$.id') FROM \"{table}\" AS c WHERE {Over(condition, "JSON_VALUE(c.\"d\", '$.k')", "c.\"d\"")}";
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                     selected.Add(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
@@ -237,6 +264,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             {
                 return ([], e);
             }
+        }
+
+        /// <summary>A condition with what a source reads the key and the document as.</summary>
+        static string Over(string condition, string key, string document) =>
+            condition.Replace("{k}", key, StringComparison.Ordinal).Replace("{d}", document, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Counts the writes the service answers over a container, a document's or a partition's, until it is disposed.
+        /// </summary>
+        static MeterListener Writes(string container, Action answered)
+        {
+            var listener = new MeterListener
+            {
+                InstrumentPublished = (instrument, l) =>
+                {
+                    // By name: where nothing has measured yet, the field is still empty as its counter is published.
+                    if (instrument.Meter.Name == CosmosInstrumentation.Name && instrument.Name == "cosmos.responses")
+                        l.EnableMeasurementEvents(instrument);
+                },
+            };
+            listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+            {
+                var of = tags.ToArray().ToDictionary(t => t.Key, t => t.Value as string);
+                if (of["cosmos.container"] == container && of["cosmos.request_kind"] == CosmosInstrumentation.Kinds.Write)
+                    answered();
+            });
+            listener.Start();
+            return listener;
         }
 
         /// <summary>
@@ -267,19 +322,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A <c>DELETE</c> of a partition removes the documents Calcite's own plan selects and counts them; where that plan
-        /// fails it fails as that plan does, and every document the plan does not select by itself is still held, the other
-        /// partition's among them.
+        /// A <c>DELETE</c> of a partition removes the documents Calcite's own plan selects and counts them, in one request where
+        /// it says nothing beside the key and the account allows it, and otherwise one by one; where that plan fails it fails as
+        /// that plan does, and every document the plan does not select by itself is still held, the other partition's among
+        /// them.
         /// </summary>
         [Theory]
-        [MemberData(nameof(Beside))]
-        public async Task ADeleteOfAPartitionRemovesWhatCalcitesPlanSelects(string name, string beside, bool decorrelate)
+        [MemberData(nameof(Conditions))]
+        public async Task ADeleteOfAPartitionRemovesWhatCalcitesPlanSelects(string name, string condition, bool decorrelate, bool nothingElse)
         {
             RequireService();
 
             var documents = Containers[name].Documents;
             using var calcite = MaterialisedTable.Open();
-            var expected = Calcite(calcite, documents, beside);
+            var expected = Calcite(calcite, documents, condition);
 
             var settings = new CalciteConnectionStringBuilder { Model = "inline:" + Model, CaseSensitive = true };
             if (decorrelate == false)
@@ -293,19 +349,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             try
             {
                 await using var command = connection.CreateCommand();
-                command.CommandText = $"DELETE FROM \"COSMOS\".\"{name}\" AS c WHERE c.\"$.k\" = 'a'" + beside.Replace("{d}", "c.\"DOC\"", StringComparison.Ordinal);
+                command.CommandText = $"DELETE FROM \"COSMOS\".\"{name}\" AS c WHERE {Over(condition, "c.\"$.k\"", "c.\"DOC\"")}";
                 if (expected.Raised is null)
                 {
-                    var changed = await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
-                    (await Held(container)).Should().Equal(documents.Select(d => Property(d, "id")).Except(expected.Selected),
+                    var writes = 0;
+                    int changed;
+                    using (Writes(name, () => Interlocked.Increment(ref writes)))
+                        changed = await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+
+                    (await Held(container)).Should().Equal(documents.Select(Id).Except(expected.Selected),
                         "the documents Calcite's plan selects are removed and every other one kept");
                     changed.Should().Be(expected.Selected.Count);
+                    writes.Should().Be(nothingElse && _allows ? 1 : expected.Selected.Count, "a partition is one request, and a document one each");
                 }
                 else
                 {
                     var run = async () => await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
                     var raised = await Record.ExceptionAsync(run);
-                    (await Held(container)).Should().Contain(documents.Where(d => Calcite(calcite, [d], beside).Selected.Count == 0).Select(d => Property(d, "id")),
+                    (await Held(container)).Should().Contain(documents.Where(d => Calcite(calcite, [d], condition).Selected.Count == 0).Select(Id),
                         "a document Calcite's plan fails on, or does not select, is kept");
                     raised.Should().NotBeNull("Calcite's plan fails with {0}", expected.Raised.GetBaseException().Message);
                     raised!.GetBaseException().GetType().Should().Be(expected.Raised.GetBaseException().GetType());
