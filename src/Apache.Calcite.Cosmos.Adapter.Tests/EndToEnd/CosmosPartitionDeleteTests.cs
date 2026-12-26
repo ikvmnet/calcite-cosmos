@@ -31,8 +31,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
     /// condition of <see cref="Conditions"/>.
     /// </summary>
     /// <remarks>
-    /// The emulator allows the request; an Azure account does only where Azure Support enabled it, so against one these hold of
-    /// the ordinary delete.
+    /// The emulator allows the request; an Azure account does only where Azure Support enabled it, so against any other
+    /// these hold of the ordinary delete.
     /// </remarks>
     public class CosmosPartitionDeleteTests : IClassFixture<CosmosPartitionDeleteTests.Fixture>
     {
@@ -96,8 +96,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// Each container and the condition it is deleted by, <c>{k}</c> the partition key's column and <c>{d}</c> the document;
-        /// whether Calcite decorrelates it, as the connection the README opens does; and whether it says nothing beside the key,
-        /// which is one request.
+        /// whether Calcite decorrelates it, as the connection the README opens does; and whether it is one request.
         /// </summary>
         public static TheoryData<string, string, bool, bool> Conditions => new()
         {
@@ -323,13 +322,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
         /// <summary>
         /// A <c>DELETE</c> of a partition removes the documents Calcite's own plan selects and counts them, in one request where
-        /// it says nothing beside the key and the account allows it, and otherwise one by one; where that plan fails it fails as
+        /// its condition is marked so and the account allows it, and otherwise one by one; where that plan fails it fails as
         /// that plan does, and every document the plan does not select by itself is still held, the other partition's among
         /// them.
         /// </summary>
         [Theory]
         [MemberData(nameof(Conditions))]
-        public async Task ADeleteOfAPartitionRemovesWhatCalcitesPlanSelects(string name, string condition, bool decorrelate, bool nothingElse)
+        public async Task ADeleteOfAPartitionRemovesWhatCalcitesPlanSelects(string name, string condition, bool decorrelate, bool oneRequest)
         {
             RequireService();
 
@@ -360,7 +359,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                     (await Held(container)).Should().Equal(documents.Select(Id).Except(expected.Selected),
                         "the documents Calcite's plan selects are removed and every other one kept");
                     changed.Should().Be(expected.Selected.Count);
-                    writes.Should().Be(nothingElse && _allows ? 1 : expected.Selected.Count, "a partition is one request, and a document one each");
+                    writes.Should().Be(oneRequest && _allows ? 1 : expected.Selected.Count, "a partition is one request, and a document one each");
                 }
                 else
                 {

@@ -203,12 +203,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             const string MayFailOnTheKey = "(CAST(JSON_VALUE(c.\"DOC\", '$.category') AS INTEGER) = 1 OR JSON_VALUE(c.\"DOC\", '$.kind') <> 'C')";
 
             /// <summary>
-            /// A sub-query beside the key keeps some of the partition, and Calcite's removal of it leaves the key alone in the
-            /// filter, over the correlate that does the keeping.
+            /// A sub-query beside the key keeps some of the partition, or none, and Calcite's removal of it leaves the key alone
+            /// in the filter, over the correlate or the join that does the keeping.
             /// </summary>
             [Theory]
             [InlineData("EXISTS (SELECT 1 FROM UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS t(v) WHERE t.v = 'old')")]
             [InlineData("EXISTS (SELECT 1 FROM products AS d WHERE JSON_VALUE(d.\"DOC\", '$.ref') = c.\"id\")")]
+            [InlineData("EXISTS (SELECT 1 FROM products AS d WHERE JSON_VALUE(d.\"DOC\", '$.ref') = 'x')")]
             [InlineData("JSON_VALUE(c.\"DOC\", '$.label') IN (SELECT t.v FROM UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS t(v))")]
             public void ASubQueryBesideTheKeyStaysARowAtATime(string condition)
             {
