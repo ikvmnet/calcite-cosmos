@@ -2877,6 +2877,16 @@ across documents* and *A join of a container to itself* is the record.
   JsonPath does, which serves the path sent, the in-process type tests and an accessor over a constant document alike,
   and to escape it where the adapter spells a path to be read there: `JsonPathOf` in `CosmosPredicateLoader`, and
   `CosmosConstraint.AccessorOf`.
+- **An in-process type test is false over a path the adapter does not read** — *small, a wrong answer, and a document
+  deleted that holds the member; on `main`.* `CosmosFunctionBodies.Kind` parses its path with
+  `CosmosRexPaths.TryExtendByJsonPath`, and takes a path that declines for an absent one. Calcite's accessors read more:
+  a mode (`'lax $.v'`, `'strict $.v'`), a hyphen after a dot (`$.odd-name`), a quote in a quoted name, `[-1]`, a
+  wildcard, a descent and a filter. Over each, `IS_DEFINED` is false beside a `JSON_VALUE` or `JSON_QUERY` that answers,
+  and `DELETE FROM products AS c WHERE NOT IS_DEFINED(JSON_VALUE(c."DOC", 'lax $.v'))` deletes every document, where
+  `'$.v'` deletes the ones that lack it (measured on 2026-12-25, on EN20261123 and EN20261202, under both targets).
+  Appendix B.5 says the test asks the document what it holds at the path. The proper fix is the body reading such a path
+  through JsonPath, as the accessor does; `CosmosTypeTestImplementor` refusing it, as it refuses an operand that names
+  no path, is the stopgap, and fails the statement.
 - **A projected `JSON_VALUE` of a whole number past int64 served as digits reads as its double** — *small, a wrong
   answer; measured on the emulators, and older than "fail like Calcite", whose checks found it.*
   `CosmosJson.GetNatural` reads a number `TryGetInt64` refuses as a `java.lang.Double`, so `GetText` renders the
