@@ -39,7 +39,8 @@ No PRs are open and nothing is parked; `main` is where the work is and a new bra
 
 Reading, writing (`INSERT`, `DELETE` including the whole-partition form, and `UPDATE` of the map
 column as a whole-document replace), the lookup join, partial aggregates, `DISTINCT`, the scalar
-functions and the diagnostics surface are complete and covered. What remains below is not started.
+functions and the diagnostics surface are complete and covered, but for an `INSERT … VALUES` through a
+connection (section 3). What remains below is not started.
 
 **The Cosmos functions are now nameable through a connection**, a `CosmosSchema` and a
 `CosmosAccountSchema` declaring them where the catalog reader looks — so full text search is no
@@ -263,13 +264,17 @@ document column, or a second filter conjoining into the `WHERE`. The rows are ri
 planner compares a route it will not take. Asking the walk whether the filter's input wrote a `WHERE`,
 and whether the projection above reads every column as its path, would price what runs.
 
-### A container whose name is no identifier fails every query — *small*
+### A container whose name no rule's description can hold fails every query — *small*
 
-A query names its container in its `FROM` as the container is spelt (`CosmosQueryBuilder.WriteFrom`),
-and Cosmos SQL reads that name as an identifier, so every query of a container named `object-or-null`
-is refused with *incorrect syntax near '-'* (SC1001) by the SDK's query plan before it is sent. A
-container's name may hold a hyphen, and a query is sent to its container whatever its `FROM` calls it,
-so a name the adapter chooses would serve there.
+`CosmosConvention` names itself `COSMOS.` and the container's name, the description of each rule bound to
+it holds that name, and Calcite refuses a description with any character but an ASCII letter or digit,
+white space or one of `-_.,:()[]`. So every query of a container named `it's`, `a+b`, `a@b`, `a$b`,
+`ünï` or `数据`, which the service creates, raises *Rule description '…' is not valid* in planning and
+sends nothing, where Calcite answers. A statement that reads two containers of one name in two databases,
+through an account-level schema or two schemas of one model (`docs/04-models.md`), fails there too, since
+the planner refuses a second rule of one description: *Rule's description should be unique*. The fix is a
+convention's name that writes any other character as one of these and is one container's alone, by the
+database in it or a number of its own.
 
 ### The sample against SQL Server — *small*
 
@@ -307,6 +312,17 @@ resumable cursor would have to keep to that, or resume only orders proved when t
 
 Writes are item CRUD behind a `TableModify` — Cosmos SQL has no DML, and does not need to for the
 adapter to write. What each statement does and refuses is recorded in `DESIGN.md` under *Writing*.
+
+### `INSERT … VALUES` cannot be planned through a connection — *small*
+
+`INSERT INTO "plain" ("DOC") VALUES ('{"id":"n1","category":"v9"}')`, of the form the manual opens its
+chapter on writing with, raises `CannotPlanException`, *Missing conversion is
+LogicalTableModify[convention: NONE -> CLR_CURSOR]*, through the connection the README opens, one row or
+two. The adapter's rules join a statement's planner when a node of its convention enters the plan
+(`CosmosConvention.register`), which is a scan, and this statement scans nothing: `INSERT … SELECT` from
+a container plans and writes, a selected constant too. The tests give a planner of their own the rules
+(`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The fix registers a
+container's rules where its table is what a statement writes, with a test through a connection.
 
 ### `UPDATE`, the patch tier — *medium, and the blocker is a way to write it, not a type*
 
@@ -3052,6 +3068,14 @@ across documents* and *A join of a container to itself* is the record.
   is built, so an account with many databases pays a read per container to reach one. Statistics are
   already lazy; the definitions want a lazy `Map`.
 - **Client disposal** — *small.* See *A rebuilt root leaks its client* in section 1.
+- **Opening a connection can stall while the machine is loaded** — *calcite-dotnet's, small.* The first
+  connection of a connection string builds its root under a lock that the provider's pruning tick takes
+  too (`CalciteDataSource.TryPrune`), every ten seconds by default, so each tick holds a thread of .NET's
+  pool until the root is built, and the build needs one: `CosmosSchemaFactory.ReadContainers` blocks on
+  a request. .NET adds threads slowly to a busy machine's pool and gives them to the ticks first, so
+  `Open` may not return while the load lasts. Met at 100% CPU, with 63 ticks waiting on one connection's
+  lock; with the pool held to eight threads, a tick a second and a reply fourteen seconds late, `Open`
+  does not return either. The fix is a tick that passes over a data source whose root is being built.
 - **Server-side functions** — *medium.* Cosmos has stored procedures and JavaScript UDFs. A UDF is
   nameable in a query, so it could be exposed as a Calcite operator the way the built-ins are.
 - **The build follows Calcite's newest snapshot** — *small here; what blocks it is upstream.* The
