@@ -557,6 +557,27 @@ where such a caller should be pointed.
 writer, the routing in `CosmosCursors`, and the refusal of every form that cannot be rendered. The
 column and the reads are in; the write is not.
 
+### A write whose sub-query reads its own container — *medium, documents Calcite keeps are removed*
+
+`CosmosCursors` deletes each row as it reads it, and a join that asks the sub-query again for the
+next row finds the earlier documents gone. Over four documents of `a` whose `n` is 10, 5, 2 and 1,
+through the README's connection,
+`DELETE FROM t AS c WHERE c."$.k" = 'a' AND n >= ALL (SELECT n FROM t)` can remove all four where
+Calcite removes the first, and beside the key `EXISTS (SELECT 1 FROM t AS d WHERE d."id" = 'd0')`
+can remove one where Calcite removes all. With `ForceDecorrelate` false, and in the host Chapter 21
+describes, a correlated `EXISTS` over the rest of the partition leaves one. An `UPDATE` replaces so
+too. The fix is for a write to read its rows before it writes one.
+
+### A write whose plan holds no scan — *small, the statement fails through a connection*
+
+`INSERT INTO "products" ("DOC") VALUES (…)`, the manual's first write (Chapter 13.2), does not plan
+through a connection: *Missing conversion is LogicalTableModify*. Neither does an `INSERT … SELECT`
+of a constant, nor a `DELETE` or an `UPDATE` whose sub-query Calcite folds away, such as
+`NOT EXISTS (SELECT 1 FROM (VALUES (1)) AS v(x))`. The adapter's rules reach the planner with a
+scan's convention (`CosmosConvention.register`), and such a plan has none. A host that registers
+them itself plans it, as the tests do; none sends an `INSERT` through a connection. The fix is for
+the table a statement writes to bring them.
+
 ### Whole-partition `DELETE` — *built, and run on the emulator alone*
 
 A predicate pinning exactly the complete partition key plans as
@@ -566,26 +587,23 @@ design is in `DESIGN.md` under *Deleting a whole partition*. The emulator runs t
 exactly the partition named, on EN20261123 and on EN20261202 (`CosmosPartitionDeleteTests`); no Azure
 account this repository can reach will.
 
-A condition beside the key that the facts graph cannot say never fails sends a request a document: 1,331 of the
-5,456 conditions made to reach this do so though Calcite answered every document tried, among them most
-conversions and functions joined with a part the schema makes true. So does a declared integer's text, `= '7'`:
-the graph does not say what text a stored number is.
+A condition beside the key that the facts graph cannot say never fails sends a request a document:
+1,331 of the 5,456 conditions made to reach this do so though Calcite answered every document tried,
+among them most conversions and functions joined with a part the schema makes true. So does a
+declared integer's text, `= '7'`: the graph does not say what text a stored number is.
 
-**A sub-query on the container's own partition leaves documents Calcite removes** where Calcite does not
-decorrelate it: through a connection with `ForceDecorrelate` false, and in the host Chapter 21 describes.
-`DELETE FROM t AS c WHERE c."$.k" = 'a' AND EXISTS (SELECT 1 FROM t AS d WHERE d."$.k" = c."$.k" AND d."id" <>
-c."id")` over four documents of `a` keeps one: `CosmosCursors` deletes each row as it reads it, and the
-sub-query of the last row finds the others gone. The fix is for a write to read its rows before it writes one.
+**A key named through a reading Calcite fails on empties its partition**, such as
+`RETURNING BIGINT = 5` over a key declared an integer or listed as numbers, where Calcite fails on
+every document there. The ordinary `DELETE` and a `SELECT` answer it too (*The rendering graph lifts
+an agreement where a raise sits beside a truth value*).
 
-**A key named through a reading Calcite fails on empties its partition**: `RETURNING BIGINT = 5` and `RETURNING
-DOUBLE = 5E0` over a declared integer, where Calcite fails on every document there. The ordinary `DELETE` and a
-`SELECT` answer them too (*The rendering graph lifts an agreement where a raise sits beside a truth value*).
+A point read and a batch of them still take every equality on the key as true of the partition it
+names, and can answer a document Calcite drops: over a key listed as `[5.25, 7]`,
+`RETURNING DECIMAL = 5` beside an `id` reads that document of `5.25`. The fix is to ask the equality
+there as the delete does.
 
-A point read and a batch of them still take every equality on the key as true of the partition it names, `'007'`
-as true of a stored `7`. No wrong answer is known: the statement goes as a query, or keeps the equality in process.
-
-The emulator lists a partition whose key is `"5"` with the documents of the key `5`, and `"true"` with `true`, so
-a delete of one counts both and removes one (EN20261123 and EN20261202).
+The emulator lists a partition whose key is `"5"` with the documents of the key `5`, and `"true"`
+with `true`, so a delete of one counts both and removes one (EN20261123 and EN20261202).
 
 **The gate is a support request, not a switch.** The capability is an account capability —
 `az cosmosdb update --capabilities DeleteAllItemsByPartitionKey` — not a subscription preview
@@ -3369,7 +3387,7 @@ across documents* and *A join of a container to itself* is the record.
 - **A comparison of two constants, one of them null, is sent as the service reads it** — *small, rows Calcite drops.* In
   the host Chapter 21 describes, which folds no constant, `c."$.k" = 'a' AND NOT (NULL = 1)` sends `NOT (@p1 = @p2)`
   with a null and a 1, which the service answers true: a `DELETE` removes every document of `a`, one by one, where
-  Calcite removes none. A connection folds it first.
+  Calcite removes none. A connection folds it first. The fix reads a comparison with a null constant as unknown.
 - **A `NOT IN` of a sub-query is read as null over an absent operand** — *small, rows Calcite keeps.* `IN` is among the
   functions `Calcite.ListedFunctionsAreNullOverANullOperand` lists (`Sql/CosmosAxioms.cs`), measured over literals
   alone, so where a planner leaves sub-queries to the cost-based search `label NOT IN (SELECT t.v FROM UNNEST(tags) AS
