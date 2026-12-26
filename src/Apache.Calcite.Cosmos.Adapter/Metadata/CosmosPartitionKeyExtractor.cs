@@ -312,8 +312,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// <para>
         /// <b>And none beside the key may fail</b> (<see cref="CosmosFilterStatement.RaisesNothing"/>). The
         /// declaration makes a conjunct true only wherever it does not fail, and where Calcite fails on
-        /// every document of the partition the request would remove them all. A pin of the key is not
-        /// asked: it holds of the partition it names, and can fail only on another's documents.
+        /// every document of the partition the request would remove them all.
+        /// </para>
+        /// <para>
+        /// <b>The key's own equality compares it with the value sent</b>, and is asked neither. Over a
+        /// declared integer <c>RETURNING INTEGER = 5</c> may fail, but only on another partition's
+        /// documents; <c>RETURNING BIGINT = 5</c>, which Calcite fails on over a stored <c>5</c>, is
+        /// answered here as every statement answers it (Chapter 23). Any other equality on the key stands
+        /// beside it, and is asked where the key holds the value sent, since the pins assume it: the text
+        /// <c>'007'</c> pins a declared integer to <c>7</c>, whose text it is not.
         /// </para>
         /// </remarks>
         /// <param name="condition">The predicate, expressed over <paramref name="fields"/>.</param>
@@ -336,9 +343,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             if (Complete(read.Pinned(licence), container, out var partitionKey) == false || read.SaysNothingElse(licence) == false)
                 return false;
 
-            var beside = read.Conjuncts.Where((_, i) => CosmosStatementScope.IsPin(read.Statement.Conjuncts[i], licence.Pins!) == false);
-            if (beside.All(conjunct => CosmosFilterStatement.Of(conjunct, fields, readings, container, RexBuilderHolder.Value, rootAlias).RaisesNothing) == false)
-                return false;
+            var sent = read.Sent(licence);
+            for (var i = 0; i < read.Conjuncts.Count; i++)
+            {
+                var pins = CosmosStatementScope.IsPin(read.Statement.Conjuncts[i], licence.Pins!);
+                if (pins && Reading.Names(read.Statement.Conjuncts[i], sent))
+                    continue;
+
+                var beside = CosmosFilterStatement.Of(read.Conjuncts[i], fields, readings, container, RexBuilderHolder.Value, rootAlias);
+                if (beside.RaisesNothing == false || (pins && beside.Decide(0, OracleLicence.Arm(0, sent)) != Truth.Always))
+                    return false;
+            }
 
             values = partitionKey;
             return true;
@@ -515,6 +530,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
                 decimal number => (double)number,
                 var other => other,
             };
+
+            /// <summary>
+            /// Returns what every document of the partition the pins name holds: at each key path, the value sent.
+            /// </summary>
+            public IReadOnlyList<SqlPredicate> Sent(OracleLicence licence)
+            {
+                var facts = _statement.FactsUnder(licence);
+
+                return licence.Pins!
+                    .SelectMany(path => facts.TryGetConstant(path, out var value) ? new[] { new SqlPredicate.Compare(SqlPredicate.Compare.Equal, new SqlValue.Raw(path), SqlValue.Of(value)) } : [])
+                    .ToArray();
+            }
+
+            /// <summary>
+            /// Determines whether a pin compares its path with the very value sent, however it reads the path.
+            /// </summary>
+            public static bool Names(SqlPredicate pin, IReadOnlyList<SqlPredicate> sent)
+            {
+                var (read, literal) = pin switch
+                {
+                    SqlPredicate.Compare { Left: var value, Right: SqlValue.Literal { Value: var point } } => (value, point),
+                    SqlPredicate.In { Value: var value, Points: var points } => (value, points.Single()),
+                    _ => (null, null),
+                };
+
+                return read?.PathRead is { } path && sent.Contains(new SqlPredicate.Compare(SqlPredicate.Compare.Equal, new SqlValue.Raw(path), new SqlValue.Literal(literal!)));
+            }
 
             /// <summary>
             /// Determines whether every conjunct but one is true wherever the facts a licence admits hold.

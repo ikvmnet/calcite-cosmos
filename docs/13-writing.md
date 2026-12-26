@@ -126,10 +126,12 @@ and a delete per document. The adapter counts the partition first, for the affec
 then issues the single delete.
 
 A numeric key is pinned so only where the container's schema leaves it one value whose double is
-the literal's, an integer it declares or a value its `enum` or `const` lists; otherwise the `DELETE`
-runs the ordinary way (Chapter 8.5). A condition beside the key that the schema makes true is read as
-nothing else where the adapter can show that it fails on no document the schema allows. Beside any
-other condition, a sub-query among them, the `DELETE` runs the ordinary way.
+the literal's, an integer it declares or a value its `enum` or `const` lists, and where it is compared
+as a number and not as its text; otherwise the `DELETE` runs the ordinary way (Chapter 8.5). Compared
+through a reading Calcite fails on, as `RETURNING BIGINT` is over a stored `5` (Chapter 7.3), it still
+empties the partition. A condition beside the key that the key, the schema or what every document
+holds makes true is read as nothing else where the adapter can show that it fails on no document.
+Beside any other condition, a sub-query among them, the `DELETE` runs the ordinary way.
 
 This needs an account capability that Azure enables **only on request to Azure Support**. The adapter
 probes for it the first time a statement could use it (with a request that cannot delete anything)

@@ -1387,7 +1387,8 @@ for them; and the questions a rule asks, each named for its licence rather than 
 | `CosmosSelfJoinRule`, a key read faithfully | one scalar type, one `UUID` spelling | every conjunct of the two sides' filters' disjunction |
 | `CosmosPartitionKeyExtractor`, the partition a statement is routed to, and whether it matches one document | the key there and holding one value | every conjunct |
 | the extractor, a point read, a batch of them, a whole-partition delete | the same, and every other conjunct `Always` | the conjuncts that pin the keys, and no other |
-| the extractor, what stands beside the key of a whole-partition delete | `RaisesNothing` of each conjunct that pins no key | nothing: `FALSE` gated on the conjunct, held only where nothing in it raises on an admitted document (`Raises`) |
+| the extractor, what stands beside the key of a whole-partition delete | `RaisesNothing` of each conjunct but the key's equality with the value sent | nothing: `FALSE` gated on the conjunct, held only where nothing in it raises on an admitted document (`Raises`) |
+| the extractor, any other equality on the key beside it | `Always` | the key holding the value sent (`Arm`) |
 
 What these replaced: a fact extractor reading a predicate's conjuncts by hand, and every `Derive` of what it read at a
 filter site — the filter rule's whole predicate, the implementor's, the rewriter's whole predicate and its
@@ -1422,7 +1423,7 @@ skips holds no row the predicate keeps, so a key a sibling's kind declares route
 whole-partition delete apply no predicate, so they read only the conjuncts that pin their keys
 (`CosmosStatementScope.IsPin`: an equality of what the path holds or reads as, with one literal, or with one boxed, as
 a `VARIANT` field is compared with a literal since the switch (h15), never through a cast), and every other conjunct has to be `Always` in that scope or the operation answers another question than the
-query asked. The delete asks of each of those one thing more, that nothing in it can fail (*Deleting a whole
+query asked. The delete asks more, of those and of every equality on the key (*Deleting a whole
 partition*). The value is the oracle's, not the literal's: an equality over text a number renders as pins nothing,
 `'30'` being a stored `"30"` and a stored `30`, two partitions. A number is sent as the client sends a literal of it, a
 whole one as a `long` and any other as a `double`, the oracle holding a `decimal` no partition key component takes.
@@ -6952,13 +6953,17 @@ things, in this order:
   sub-query; nor would it of a page or a second filter there. A projection that computes is something
   asked: Calcite computes it for every row, and may fail on one.
 - **The filter pins the complete key, and every other conjunct is `Always`** beside the pins (*The oracle in
-  the planner*).
-- **No other conjunct can fail**, which is the facts graph's to say (`CosmosFilterStatement.RaisesNothing`),
-  and what it cannot read counts as one that can. `Always` holds only wherever a conjunct does not fail,
-  and where Calcite fails on every document of the partition the request would remove them all. The key's
-  own equality is not asked: it holds of the partition it names, so it can fail only on another's
-  documents, and asking would cost `RETURNING INTEGER = 5` over a declared integer its one request. A
-  point read and a batch of them do not ask: declined, each would be a query the service answers alike.
+  the planner*). The pins assume every equality on the key, so one that compares it with another value than
+  the one sent is asked where the key holds that one: over a declared integer the text `'007'` pins `7`,
+  whose text it is not, and beside `k = 'a'` another reading of `k` may ask for `5`.
+- **Nothing beside the key's equality with that value can fail**, which is the facts graph's to say
+  (`CosmosFilterStatement.RaisesNothing`), and what it cannot read counts as one that can. `Always` holds
+  only wherever a conjunct does not fail, and where Calcite fails on every document of the partition the
+  request would remove them all. The key's own equality is not asked, which would cost `RETURNING INTEGER = 5`
+  over a declared integer its one request, though it fails only on another partition's documents. `RETURNING
+  BIGINT = 5`, which Calcite fails on over a stored `5`, empties the partition, as every statement answers
+  such a reading. A point read and a batch of them do not ask: declined, each would be a query the service
+  answers alike.
 - **The account allows the request**, last, since asking is a round trip.
 
 Declined, the delete reads the rows its `WHERE` keeps and deletes each, as it does where the account allows

@@ -270,19 +270,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             }
 
             /// <summary>
-            /// The key's own equality is not asked whether it can fail: it holds of the partition it names, and a document it
-            /// would fail on is in another.
+            /// The key's own equality is not asked whether it can fail: each of these fails only on a document of another
+            /// partition.
             /// </summary>
             [Theory]
             [InlineData("""{ "type": "integer" }""", "RETURNING INTEGER) = 5")]
             [InlineData("{ }", "RETURNING BOOLEAN) = TRUE")]
             public void AKeyReadAsItsTypeIsStillOneRequest(string key, string equals)
             {
-                var container = Container(supported: true).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
-                    $$"""{ "type": "object", "required": ["category"], "properties": { "category": {{key}} } }""")!));
-
-                Write(Plan(new CosmosTable(container), $"DELETE FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.category' {equals}"))
+                Write(Plan(Keyed(key), $"DELETE FROM products AS c WHERE JSON_VALUE(c.\"DOC\", '$.category' {equals}"))
                     .Should().Be(CosmosWriteOperation.DeletePartition);
+            }
+
+            /// <summary>
+            /// A container the account allows the request over, whose documents each hold a key as declared.
+            /// </summary>
+            static CosmosTable Keyed(string key) => new(Container(supported: true).WithFacts(CosmosSchemaRecognition.ReadFrom(JsonNode.Parse(
+                $$"""{ "type": "object", "required": ["category"], "properties": { "category": {{key}} } }""")!)));
+
+            /// <summary>
+            /// An equality on the key that names a partition may hold of none of its documents: a declared integer's text
+            /// <c>'007'</c> names 7, whose text is <c>'7'</c>, and beside the key's own equality stands one with another value.
+            /// </summary>
+            [Theory]
+            [InlineData("""{ "type": "integer" }""", "JSON_VALUE(c.\"DOC\", '$.category') = '007'", CosmosWriteOperation.Delete)]
+            [InlineData("""{ "type": "integer" }""", "JSON_VALUE(c.\"DOC\", '$.category') IN ('7.0')", CosmosWriteOperation.Delete)]
+            [InlineData("""{ "enum": [5.5, 7.25] }""", "JSON_VALUE(c.\"DOC\", '$.category') = '5.50'", CosmosWriteOperation.Delete)]
+            [InlineData("{ }", "c.\"$.category\" = 'a' AND JSON_VALUE(c.\"DOC\", '$.category' RETURNING ANY) = 5", CosmosWriteOperation.Delete)]
+            [InlineData("{ }", "c.\"$.category\" = 'a' AND JSON_VALUE(c.\"DOC\", '$.category' RETURNING VARIANT) = 'b'", CosmosWriteOperation.Delete)]
+            [InlineData("{ }", "JSON_VALUE(c.\"DOC\", '$.category' RETURNING DECIMAL) = 6 AND c.\"$.category\" = '5'", CosmosWriteOperation.Delete)]
+            [InlineData("{ }", "c.\"$.category\" = 'a' AND JSON_VALUE(c.\"DOC\", '$.category') = 'a'", CosmosWriteOperation.DeletePartition)]
+            public void AnEqualityOnTheKeyHoldsOfThePartitionItNames(string key, string condition, CosmosWriteOperation write)
+            {
+                Write(Plan(Keyed(key), $"DELETE FROM products AS c WHERE {condition}")).Should().Be(write);
             }
 
             /// <summary>

@@ -381,6 +381,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Metadata
             ids.Should().Equal("x", "y");
         }
 
+        // ── An equality on the key that names a value it does not hold of ─────────
+
+        /// <summary>
+        /// A text of the key names the partition of the value it reads as, and is a whole partition only where every
+        /// document there has that text: a string does, and a number is <c>'007'</c> in none.
+        /// </summary>
+        /// <remarks>
+        /// <c>'7'</c> is declined too, the facts graph not saying what text a stored number is.
+        /// </remarks>
+        [Theory]
+        [InlineData("""{ "type": "string" }""", "007", true)]
+        [InlineData("""{ "type": "integer" }""", "007", false)]
+        [InlineData("""{ "type": "integer" }""", "7", false)]
+        [InlineData("""{ "enum": [5.5, 7.25] }""", "5.50", false)]
+        public void ATextOfTheKeyIsAWholePartitionWhereEveryDocumentThereHasIt(string key, string text, bool whole)
+        {
+            var container = Declaring($$"""{ "type": "object", "required": ["category"], "properties": { "category": {{key}} } }""", "/category");
+            var condition = Eq(Property("category"), Str(text));
+
+            Extract(condition, container, out _).Should().BeTrue("it names one partition");
+            CosmosPartitionKeyExtractor.TryExtractWholePartition(condition, Fields, null, container, "c", out _).Should().Be(whole);
+        }
+
         // ── Through a query of the document ───────────────────────────────────────
 
         RexNode Accessor(org.apache.calcite.sql.SqlOperator accessor, RexNode document, string path) => _rex.makeCall(
