@@ -270,8 +270,11 @@ and whether the projection above reads every column as its path, would price wha
 it holds that name, and Calcite refuses a description with any character but an ASCII letter or digit,
 white space or one of `-_.,:()[]`. So every query of a container named `it's`, `a+b`, `a@b`, `a$b`,
 `ünï` or `数据`, which the service creates, raises *Rule description '…' is not valid* in planning and
-sends nothing, where Calcite answers. The fix is a convention's name that writes any other character as
-one of these, two containers' names staying two.
+sends nothing, where Calcite answers. A statement that reads two containers of one name in two databases,
+through an account-level schema or two schemas of one model (`docs/04-models.md`), fails there too, since
+the planner refuses a second rule of one description: *Rule's description should be unique*. The fix is a
+convention's name that writes any other character as one of these and is one container's alone, by the
+database in it or a number of its own.
 
 ### The sample against SQL Server — *small*
 
@@ -3070,9 +3073,9 @@ across documents* and *A join of a container to itself* is the record.
   too (`CalciteDataSource.TryPrune`), every ten seconds by default, so each tick holds a thread of .NET's
   pool until the root is built, and the build needs one: `CosmosSchemaFactory.ReadContainers` blocks on
   a request. .NET adds threads slowly to a busy machine's pool and gives them to the ticks first, so
-  `Open` may not return while the load lasts. Met once, by three such connections at 100% CPU; with the
-  pool held to eight threads, a tick a second and a reply fourteen seconds late, `Open` does not return
-  either. The fix is a tick that passes over a data source whose root is being built.
+  `Open` may not return while the load lasts. Met at 100% CPU, with 63 ticks waiting on one connection's
+  lock; with the pool held to eight threads, a tick a second and a reply fourteen seconds late, `Open`
+  does not return either. The fix is a tick that passes over a data source whose root is being built.
 - **Server-side functions** — *medium.* Cosmos has stored procedures and JavaScript UDFs. A UDF is
   nameable in a query, so it could be exposed as a Calcite operator the way the built-ins are.
 - **The build follows Calcite's newest snapshot** — *small here; what blocks it is upstream.* The

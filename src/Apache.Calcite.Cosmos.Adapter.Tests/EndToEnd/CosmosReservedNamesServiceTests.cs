@@ -49,7 +49,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// <summary>The places a name is read from in one statement, beside the condition and the <c>ORDER BY</c> it is written in too.</summary>
         static readonly string[] Places = ["held", "root", "beneath", "element", "inElement"];
 
-        /// <summary>The documents of a container whose members are named by reserved words, among them <c>items</c>, which <c>my.items</c> reads as a path.</summary>
+        /// <summary>The documents of a container whose members are named by reserved words, beside <c>items</c>, which <c>my.items</c> reads as a path.</summary>
         static readonly string[] Documents =
         [
             """{"id":"1","category":"a","o":{"true":"x","end":"b","on":["p","q"],"rank":{"NaN":"n1"}},"items":[1]}""",
