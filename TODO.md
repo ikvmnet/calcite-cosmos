@@ -2867,6 +2867,16 @@ across documents* and *A join of a container to itself* is the record.
   function and let the refusal out, an `InvalidJsonException` naming neither the column nor the document. The fix is
   null in both. It leaves the accessors of other paths, and `WHERE JSON_QUERY(c."DOC", '$.long') IS NULL`, which drops
   the document: no row read shows the name (measured on 2026-12-25, on EN20261123 and EN20261202).
+- **A backslash in a path's quoted name is read as written, where Calcite reads an escape** — *small, a wrong answer,
+  and a document deleted that Calcite keeps; on `main`.* JsonPath unescapes a quoted name
+  (`PathCompiler.readBracketPropertyToken`), so `'$["a\tb"]'` names the member spelled with a tab.
+  `CosmosRexPaths.TryExtendByJsonPath` keeps the backslash and sends `c["a\\tb"]`, the member spelled with a backslash
+  and a `t`; `'$["\\"]'` and `'$["\u00e9"]'` go wrong alike. So `DELETE FROM products AS c WHERE JSON_VALUE(c."DOC",
+  '$["a\tb"].n') = 'x'` deletes the document holding `x` beneath the wrong member and leaves the one Calcite deletes
+  (measured on 2026-12-25, on EN20261123 and EN20261202, under both targets). The fix is to unescape the name there as
+  JsonPath does, which serves the path sent, the in-process type tests and an accessor over a constant document alike,
+  and to escape it where the adapter spells a path to be read there: `JsonPathOf` in `CosmosPredicateLoader`, and
+  `CosmosConstraint.AccessorOf`.
 - **A projected `JSON_VALUE` of a whole number past int64 served as digits reads as its double** — *small, a wrong
   answer; measured on the emulators, and older than "fail like Calcite", whose checks found it.*
   `CosmosJson.GetNatural` reads a number `TryGetInt64` refuses as a `java.lang.Double`, so `GetText` renders the
