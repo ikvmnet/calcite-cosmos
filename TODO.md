@@ -39,8 +39,8 @@ No PRs are open and nothing is parked; `main` is where the work is and a new bra
 
 Reading, writing (`INSERT`, `DELETE` including the whole-partition form, and `UPDATE` of the map
 column as a whole-document replace), the lookup join, partial aggregates, `DISTINCT`, the scalar
-functions and the diagnostics surface are complete and covered, but for an `INSERT … VALUES` through a
-connection (section 3). What remains below is not started.
+functions and the diagnostics surface are complete and covered, but for a write that scans nothing, as an
+`INSERT … VALUES` does, through a connection (section 3). What remains below is not started.
 
 **The Cosmos functions are now nameable through a connection**, a `CosmosSchema` and a
 `CosmosAccountSchema` declaring them where the catalog reader looks — so full text search is no
@@ -313,16 +313,18 @@ resumable cursor would have to keep to that, or resume only orders proved when t
 Writes are item CRUD behind a `TableModify` — Cosmos SQL has no DML, and does not need to for the
 adapter to write. What each statement does and refuses is recorded in `DESIGN.md` under *Writing*.
 
-### `INSERT … VALUES` cannot be planned through a connection — *small*
+### A write whose plan holds no scan cannot be planned through a connection — *small*
 
-`INSERT INTO "plain" ("DOC") VALUES ('{"id":"n1","category":"v9"}')`, of the form the manual opens its
-chapter on writing with, raises `CannotPlanException`, *Missing conversion is
-LogicalTableModify[convention: NONE -> CLR_CURSOR]*, through the connection the README opens, one row or
-two. The adapter's rules join a statement's planner when a node of its convention enters the plan
-(`CosmosConvention.register`), which is a scan, and this statement scans nothing: `INSERT … SELECT` from
-a container plans and writes, a selected constant too. The tests give a planner of their own the rules
-(`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The fix registers a
-container's rules where its table is what a statement writes, with a test through a connection.
+`INSERT INTO "products" ("DOC") VALUES (…)`, the manual's first write (Chapter 13.2), raises
+`CannotPlanException`, *Missing conversion is LogicalTableModify[convention: NONE -> CLR_CURSOR]*,
+through the connection the README opens. So do an `INSERT … SELECT` of a constant from no table, and a
+`DELETE` or an `UPDATE` whose sub-query Calcite folds away, such as
+`NOT EXISTS (SELECT 1 FROM (VALUES (1)) AS v(x))`. The adapter's rules join a statement's planner when a
+node of its convention enters the plan (`CosmosConvention.register`), which is a scan, and such a plan
+holds none; `INSERT … SELECT` from a container plans and writes. A host that registers the rules itself
+plans it, as the tests do (`CosmosTableModifyTests`, `CosmosTableModifyRuleTests`), so none sees it. The
+fix registers a container's rules where its table is what a statement writes, with a test through a
+connection.
 
 ### `UPDATE`, the patch tier — *medium, and the blocker is a way to write it, not a type*
 
@@ -573,13 +575,43 @@ where such a caller should be pointed.
 writer, the routing in `CosmosCursors`, and the refusal of every form that cannot be rendered. The
 column and the reads are in; the write is not.
 
-### Whole-partition `DELETE` — *built, and unverified on the path it exists for*
+### A write whose sub-query reads its own container — *medium, documents Calcite keeps are removed*
+
+`CosmosCursors` deletes each row as it reads it, and a join that asks the sub-query again for the
+next row finds the earlier documents gone. Over four documents of `a` whose `n` is 10, 5, 2 and 1,
+through the README's connection,
+`DELETE FROM t AS c WHERE c."$.k" = 'a' AND n >= ALL (SELECT n FROM t)` can remove all four where
+Calcite removes the first, and beside the key `EXISTS (SELECT 1 FROM t AS d WHERE d."id" = 'd0')`
+can remove one where Calcite removes all. With `ForceDecorrelate` false, and in the host Chapter 21
+describes, a correlated `EXISTS` over the rest of the partition leaves one. An `UPDATE` replaces so
+too. The fix is for a write to read its rows before it writes one.
+
+### Whole-partition `DELETE` — *built, and run on the emulator alone*
 
 A predicate pinning exactly the complete partition key plans as
 `DeleteAllItemsByPartitionKeyStreamAsync` — one request, no query — with a probed account
 capability deciding which way the rule goes, and `COUNT(*)` first for the affected count. The
-design is in `DESIGN.md` under *Deleting a whole partition*; the fallback is exercised, and the
-fast path is not, because no account this repository can reach will run it.
+design is in `DESIGN.md` under *Deleting a whole partition*. The emulator runs the request, and removes
+exactly the partition named, on EN20261123 and on EN20261202 (`CosmosPartitionDeleteTests`); no Azure
+account this repository can reach will.
+
+A condition beside the key that the facts graph cannot say never fails sends a request a document:
+1,331 of the 5,456 conditions made to reach this do so though Calcite answered every document tried,
+among them most conversions and functions joined with a part the schema makes true. So does a
+declared integer's text, `= '7'`: the graph does not say what text a stored number is.
+
+**A key named through a reading Calcite fails on empties its partition**, such as
+`RETURNING BIGINT = 5` over a key declared an integer or listed as numbers, where Calcite fails on
+every document there. The ordinary `DELETE` and a `SELECT` answer it too (*The rendering graph lifts
+an agreement where a raise sits beside a truth value*).
+
+A point read and a batch of them still take every equality on the key as true of the partition it
+names, and can answer a document Calcite drops: over a key listed as `[5.25, 7]`,
+`RETURNING DECIMAL = 5` beside an `id` reads that document of `5.25`. The fix is to ask the equality
+there as the delete does.
+
+The emulator lists a partition whose key is `"5"` with the documents of the key `5`, and `"true"`
+with `true`, so a delete of one counts both and removes one (EN20261123 and EN20261202).
 
 **The gate is a support request, not a switch.** The capability is an account capability —
 `az cosmosdb update --capabilities DeleteAllItemsByPartitionKey` — not a subscription preview
@@ -3392,6 +3424,15 @@ across documents* and *A join of a container to itself* is the record.
   `Equal/Null/Null`, which no planned row holds, so it answers widest. The translator records that the service equates
   a JSON null with a null (`CosmosRexTranslator`, its equality of two values that may be null), with no registry row; one
   is owed if a written form carries a null literal.
+- **A comparison of two constants, one of them null, is sent as the service reads it** — *small, rows Calcite drops.* In
+  the host Chapter 21 describes, which folds no constant, `c."$.k" = 'a' AND NOT (NULL = 1)` sends `NOT (@p1 = @p2)`
+  with a null and a 1, which the service answers true: a `DELETE` removes every document of `a`, one by one, where
+  Calcite removes none. A connection folds it first. The fix reads a comparison with a null constant as unknown.
+- **A `NOT IN` of a sub-query is read as null over an absent operand** — *small, rows Calcite keeps.* `IN` is among the
+  functions `Calcite.ListedFunctionsAreNullOverANullOperand` lists (`Sql/CosmosAxioms.cs`), measured over literals
+  alone, so where a planner leaves sub-queries to the cost-based search `label NOT IN (SELECT t.v FROM UNNEST(tags) AS
+  t(v))` also sends `IS_DEFINED(label)`, and a document with neither `label` nor `tags` is lost, to a `SELECT` and to a
+  `DELETE`: `NOT IN` of nothing is true. The fix reads a call holding a sub-query as strict in nothing.
 - **A stratum resting on a coarse reading is not read beside a later round** — *small, and it touches plans.* A later
   round's conjunct is read beside the facts it was rendered from only where the facts graph reads every conjunct that
   stratum assumes as Calcite does (`DESIGN.md`); beside a typed number, `DECIMAL`, a double or a cast of a raw value the
@@ -3964,17 +4005,18 @@ across documents* and *A join of a container to itself* is the record.
   keeps nothing of `body` in Calcite, answering the rows the request returns, declared or not, where that connection's
   own Calcite fails on `"abc"` (measured on both emulators under both targets' plans;
   `CosmosConnectionPlanningTests.AFilterAboveTheHalfSentIsReducedWithWhatItHolds`). The host Chapter 21 describes
-  evaluates the cast. A lowered side read as false beside a join is the same reading (*A lowering removes a raise
-  Calcite would make*), and so is a split side read as false beside one: `SELECT a."id" FROM (SELECT c."id" FROM … AS c
-  WHERE kind = 'A' AND NOT (kind IS NOT NULL OR CAST(body AS INTEGER) = 1)) AS a JOIN (SELECT d."id" FROM … AS d WHERE
-  CAST(body AS INTEGER) = 7) AS b ON a."id" = b."id"` plans an empty `Values` and sends nothing, declared and not, under
-  both targets, where that connection's Calcite fails on `"abc"` (f4, `main` the same). So is a `CASE` whose planning
-  form is sent beside a disjunct its arm repeats: `CASE WHEN kind = 'A' THEN m = '1' ELSE FALSE END AND (m = '1' OR
-  CAST(body AS INTEGER) = 1)`, with `m` `"1"` or `"2"` (c1), sends `kind = 'A' AND m = '1'`, and the reduce reads the
-  `OR` away beside it, answering the rows the request returns where that connection's Calcite fails on `"abc"`, under
-  both targets (c1, c2, c5, c6 and c9 declared, c6 and c1x undeclared; `main` the same). The fix keeps the filter above
-  from reading what the half sent holds as a predicate, which moves that connection's plans. Chapter 14.2 and Chapter 23
-  record it.
+  evaluates the cast. A `DELETE` of that shape removes what Calcite fails on: `k = 'a' AND (k IS NOT NULL OR
+  CAST(body AS INTEGER) = 1)` empties the partition. A lowered side read as false beside a join is the same reading
+  (*A lowering removes a raise Calcite would make*), and so is a split side read as false beside one: `SELECT a."id"
+  FROM (SELECT c."id" FROM … AS c WHERE kind = 'A' AND NOT (kind IS NOT NULL OR CAST(body AS INTEGER) = 1)) AS a JOIN
+  (SELECT d."id" FROM … AS d WHERE CAST(body AS INTEGER) = 7) AS b ON a."id" = b."id"` plans an empty `Values` and sends
+  nothing, declared and not, under both targets, where that connection's Calcite fails on `"abc"` (f4, `main` the same).
+  So is a `CASE` whose planning form is sent beside a disjunct its arm repeats: `CASE WHEN kind = 'A' THEN m = '1' ELSE
+  FALSE END AND (m = '1' OR CAST(body AS INTEGER) = 1)`, with `m` `"1"` or `"2"` (c1), sends `kind = 'A' AND m = '1'`,
+  and the reduce reads the `OR` away beside it, answering the rows the request returns where that connection's Calcite
+  fails on `"abc"`, under both targets (c1, c2, c5, c6 and c9 declared, c6 and c1x undeclared; `main` the same). The fix
+  keeps the filter above from reading what the half sent holds as a predicate, which moves that connection's plans.
+  Chapter 14.2 and Chapter 23 record it.
 - **A filter on a grouping's key stays above a grouping that computes a cast** — *medium, a failure where Calcite
   answers no rows; plain pushdown's, with a declaration or without one, and with one new: `main` answered no rows.*
   `SELECT x.k, x.m FROM (SELECT kind AS k, MAX(CAST(body AS INTEGER)) AS m FROM … AS c WHERE n = '1' GROUP BY kind) AS
@@ -4068,28 +4110,17 @@ across documents* and *A join of a container to itself* is the record.
   with no request where Calcite fails on `"abc"`, in the host Chapter 21 describes and on main alike, when the deletion
   reached the plan. Since 2026-11-15 a deletion is the text's alone: the plan keeps the conjunct. Where it
   stays in Calcite it fails as Calcite does: `NOT (CAST(body AS INTEGER) = 1 AND kind = 'C')` with `kind` declared
-  `A` or `B` sends no `WHERE` and raises on `"abc"` in both hosts, where `main` answered. Where the service takes it,
-  it sits in the converted filter, whose text drops it, and nothing evaluates it, `main` the same; measured with
-  `kind` declared `A` or `B`, `n` `"1"` or `"2"`, `m` declared nothing and one document of kind `A` holding an
-  `m` of `"abc"`, in both hosts under both targets: `NOT (JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER) = 1 AND kind
-  = 'C')` sends no `WHERE` and answers every document where Calcite fails on that `m` (d3), and so do
-  `(… RETURNING INTEGER) = 1 OR kind <> 'C'` (d1), the same through `RETURNING DOUBLE` (d5), the same beside
-  `n = '1'`, which is sent (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12). The projected condition
-  above, and a whole-partition delete beside such a conjunct (*A whole-partition delete reads a conjunct that may fail
-  as nothing else*), answer where Calcite fails too. Asking `never raises` of the conjunct before deleting it covers
-  each.
-- **A whole-partition delete reads a conjunct that may fail as nothing else** — *small, a write where Calcite fails;
-  older than "fail like Calcite", the same on `main`, and left for a change of its own.* `DELETE FROM products WHERE
-  "$.category" = 'bikes' AND NOT (CAST(JSON_VALUE("DOC", '$.body') AS INTEGER) = 1 AND JSON_VALUE("DOC", '$.kind') =
-  'C')`, with `kind` declared `A` or `B`, plans `DeletePartition` where the account allows it, on this branch and on
-  `main`, though the plan keeps the cast in a `ClrCursorFilter`: `CosmosPartitionKeyExtractor.SaysNothingElse` asks
-  `Decide(i, licence) == Truth.Always` of each other conjunct, which holds wherever the conjunct does not fail, and the
-  partition delete applies no predicate (reached from `TryExtractWholePartition` and
-  `CosmosTableModifyRule.TryWholePartition`). With a `body` of `"abc"` in that partition Calcite fails and deletes
-  nothing, and the adapter deletes every document in it. Without the capability the fallback reads through the
-  residual and fails as Calcite does. The fix is `SaysNothingElse` also asking the facts graph's `never raises` of
-  each other conjunct, the gated verdict the request's decision reads, and declining the partition delete otherwise.
-  Chapter 13 and Chapter 23 record it.
+  `A` or `B` sends no `WHERE` and raises on `"abc"` in both hosts, where `main` answered. Where the service takes it, it
+  is sent if the facts graph reads it coarsely, as it does a number's `RETURNING`, and the service answers it; measured
+  with `kind` declared `A` or `B`, `n` `"1"` or `"2"`, `m` declared nothing and one document of kind `A` holding an `m`
+  of `"abc"` and an `n` of `"1"`, under both targets: `NOT (JSON_VALUE(c."DOC", '$.m' RETURNING INTEGER) = 1 AND
+  kind = 'C')` (d3), `(… RETURNING INTEGER) = 1 OR kind <> 'C'` (d1), the same through `RETURNING DOUBLE` (d5), the
+  same beside `n = '1'` (d11), and `(… RETURNING INTEGER) = 1 OR kind IS NOT NULL` (d12) are each sent, and each keeps
+  that document, where Calcite fails on its `m`. Read exactly, as `RETURNING BOOLEAN` is, it sits in the converted
+  filter, whose text drops it, and nothing evaluates it: `(… RETURNING BOOLEAN) = TRUE OR kind <> 'C'` beside the
+  partition key's equality sends that equality alone. A `DELETE` asking either beside its key deletes such a document.
+  The projected condition above answers where Calcite fails too. Asking `never raises` of the conjunct before deleting
+  it covers each one deleted.
 - **A lowering removes a raise Calcite would make, on documents its siblings exclude and, onto a declared integer
   form, on any document** — *small, an answer where Calcite fails.* A
   comparison lowered onto its stored form under `Siblings` no longer evaluates what raised, on documents the siblings
@@ -5834,7 +5865,7 @@ What the lookup join still declines, after #193 took left joins and `UUID` keys:
 | Flink | Here |
 |---|---|
 | `SupportsTargetColumnWriting`, `SupportsRowLevelUpdate` | **Patch** — the `UPDATE` tier, waiting on a column a `SET` could target; see sections 3 and 6. |
-| `SupportsDeletePushDown` | **Done, and unverifiable** — the whole-partition delete plans and is gated on a probed account capability; see section 3. |
+| `SupportsDeletePushDown` | **Done**, and run on the emulator alone — the whole-partition delete plans and is gated on a probed account capability; see section 3. |
 | `SupportsTruncate` | `TRUNCATE TABLE` — per-partition deletes, or recreating the container, which is cheaper and has different semantics. Worth deciding deliberately rather than by default. |
 | `SupportsOverwrite` | Upsert, which is native (`UpsertItemStreamAsync`). |
 | `SupportsPartitioning` | Writes routed by partition key. Bulk mode already groups by partition, so this is mostly about telling the planner. |

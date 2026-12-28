@@ -22,9 +22,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
     /// <para>
     /// The whole entry point for writing, and it is this small because Calcite does the hard part.
     /// <c>SqlToRelConverter</c> produces a <c>LogicalTableModify</c> for a table that unwraps to no
-    /// <c>ModifiableTable</c> — measured, not assumed — so nothing has to be implemented on the table to
-    /// make a write reachable. What the table does supply is column strategies, without which an
-    /// <c>INSERT</c> is rejected by the validator before any rule could see it; see
+    /// <c>ModifiableTable</c> — measured, not assumed. What the table does supply is column strategies,
+    /// without which an <c>INSERT</c> is rejected by the validator before any rule could see it; see
     /// <see cref="CosmosColumnStrategies"/>.
     /// </para>
     /// <para>
@@ -66,10 +65,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Two questions, and the order matters: the predicate's shape is free to ask, the
+        /// Two questions, and the order matters: the statement's shape is free to ask, the
         /// account's capability costs a round trip. So the shape is recognised first and the
         /// capability asked only for a statement that could use it — a plan with no
         /// whole-partition delete in it never probes at all.
+        /// </para>
+        /// <para>
+        /// The shape is the key and nothing beside it, since the request reads no document: nothing
+        /// but the container's scan beneath the filter (<see cref="FindFilter(RelNode?, CosmosTable)"/>),
+        /// and in the filter no condition that keeps fewer documents or may fail on one
+        /// (<see cref="Metadata.CosmosPartitionKeyExtractor.TryExtractWholePartition"/>).
         /// </para>
         /// <para>
         /// Where either answer is no the delete stays what it was: a scan, and a delete per
@@ -83,7 +88,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (modify.getTable()?.unwrap(typeof(CosmosTable)) is not CosmosTable table)
                 return false;
 
-            if (FindFilter(modify.getInput()) is not Filter filter)
+            if (FindFilter(modify.getInput(), table) is not Filter filter)
                 return false;
 
             if (CosmosImplementor.TryBindOutput(filter.getInput(), out var fields, out var readings, out _) == false)
@@ -100,22 +105,32 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         }
 
         /// <summary>
-        /// Returns the filter a modify's input reads through, or <c>null</c> where it has none.
+        /// Returns the filter a modify's input reads its container through, or <c>null</c> where it has
+        /// none, or asks something beneath it.
         /// </summary>
-        static Filter? FindFilter(RelNode? node)
+        static Filter? FindFilter(RelNode? node, CosmosTable table)
         {
-            return FindFilter(node, CosmosPlanMembers.NewSeen());
+            return FindFilter(node, table, CosmosPlanMembers.NewSeen());
         }
 
-        /// <inheritdoc cref="FindFilter(RelNode?)" />
+        /// <inheritdoc cref="FindFilter(RelNode?, CosmosTable)" />
         /// <remarks>
+        /// <para>
         /// Every member, because one may present a <c>Filter</c> where another has pushed the
         /// predicate into the scan — and the whole point of asking is to read the predicate off the
         /// member that still carries it. See <see cref="CosmosPlanMembers"/>.
+        /// </para>
+        /// <para>
+        /// <b>Only a filter over the scan itself</b> (<see cref="Scans"/>): the caller reads the filter's
+        /// condition alone, so whatever else stands beneath it would be dropped. Calcite removes a
+        /// correlated <c>EXISTS</c> or <c>IN</c> into a correlate there, leaving the key alone above it.
+        /// A projection on the way passes columns along and computes nothing, for the same reason.
+        /// </para>
         /// </remarks>
         /// <param name="node">The subtree.</param>
+        /// <param name="table">The container the modify writes.</param>
         /// <param name="seen">The expressions already asked, which keeps a graph finite.</param>
-        static Filter? FindFilter(RelNode? node, System.Collections.Generic.HashSet<RelNode> seen)
+        static Filter? FindFilter(RelNode? node, CosmosTable table, System.Collections.Generic.HashSet<RelNode> seen)
         {
             foreach (var member in CosmosPlanMembers.Of(node))
             {
@@ -124,8 +139,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
                 var found = member switch
                 {
-                    Filter filter => filter,
-                    Project project => FindFilter(project.getInput(), seen),
+                    Filter filter when Scans(filter.getInput(), table, CosmosPlanMembers.NewSeen()) => filter,
+                    Project project when project.isMapping() => FindFilter(project.getInput(), table, seen),
                     _ => null,
                 };
 
@@ -134,6 +149,34 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Determines whether a subtree is every document of a container: its scan, beneath nothing but
+        /// projections that pass columns along.
+        /// </summary>
+        /// <remarks>
+        /// Of any member, the members being one relation. A projection that computes is no such thing:
+        /// Calcite computes it for every row, and it may fail on one.
+        /// </remarks>
+        /// <param name="node">The subtree.</param>
+        /// <param name="table">The container.</param>
+        /// <param name="seen">The expressions already asked, which keeps a graph finite.</param>
+        static bool Scans(RelNode? node, CosmosTable table, System.Collections.Generic.HashSet<RelNode> seen)
+        {
+            foreach (var member in CosmosPlanMembers.Of(node))
+            {
+                if (seen.Add(member) == false)
+                    continue;
+
+                if (member is TableScan scan && ReferenceEquals(scan.getTable()?.unwrap(typeof(CosmosTable)), table))
+                    return true;
+
+                if (member is Project project && project.isMapping() && Scans(project.getInput(), table, seen))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>

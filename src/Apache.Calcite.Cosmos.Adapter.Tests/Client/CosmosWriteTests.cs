@@ -203,10 +203,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Client
         }
 
         /// <remarks>
-        /// The execution path, with the request itself stubbed — no environment reachable from here
-        /// enables the preview, so what can be verified is everything around it: that the count
-        /// comes from the partition before it is emptied, that the input rows are never read, and
-        /// that the service is asked for exactly the partition the predicate named.
+        /// The execution path, with the request itself stubbed, so that everything around it is seen:
+        /// that the count comes from the partition before it is emptied, that the input rows are never
+        /// read, and that the service is asked for exactly the partition the predicate named. The
+        /// request itself runs on the emulator (<see cref="EndToEnd.CosmosPartitionDeleteTests"/>); no
+        /// Azure account reached from here allows it.
         /// </remarks>
         [Fact]
         public async Task AWholePartitionDeleteCountsFirstAndReadsNoRows()
