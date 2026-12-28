@@ -351,7 +351,7 @@ this theory's alone; `PredicateWriter` writes them.
 | term | means |
 | --- | --- |
 | `text(p)` | `JSON_VALUE(DOC, p)` read as text: a scalar's rendering, SQL null for anything else |
-| `raw(p)` | the value the service holds: a promoted `VARIANT` column, the accessor re-typed `ANY`, `id` |
+| `raw(p)` | the value the service holds: a promoted `VARIANT` column, the adapter's raw accessor, `id` |
 | `raw in(p, c)` | that value read through the column `c` a loading that reads places names (rawtyped): S's reading, and F's characters', never in F's statements |
 | `typed(p, T)` | `JSON_VALUE(… RETURNING T)`: the stored scalar, asserted to be of `T`; for `DECIMAL`, its rendering parsed |
 | `cast(T, v)` | a numeric cast, or the cast to text over a raw value |

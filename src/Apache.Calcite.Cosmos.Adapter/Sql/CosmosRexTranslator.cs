@@ -231,10 +231,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             try
             {
                 expression = TranslateConjunct(node);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "conjunct", node, "written", null);
+
                 return true;
             }
-            catch (CosmosTranslationException)
+            catch (CosmosTranslationException e)
             {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "conjunct", node, "refused", e.Message);
+
                 expression = null;
                 return false;
             }
@@ -264,10 +270,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             try
             {
                 expression = TranslateValue(node);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "value", node, "written", null);
+
                 return true;
             }
-            catch (CosmosTranslationException)
+            catch (CosmosTranslationException e)
             {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "value", node, "refused", e.Message);
+
                 expression = null;
                 return false;
             }
@@ -661,13 +673,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     return permitted;
             }
 
-            var name = call.getOperator().getName();
-
-            return GeographyFunctions.Contains(name)
+            return IsGeographyFunction(call)
                 || CosmosOperators.IsAbsenceObserving(call.getOperator())
-                || name is "VECTORDISTANCE"
-                    or "FULLTEXTCONTAINS" or "FULLTEXTCONTAINSALL" or "FULLTEXTCONTAINSANY" or "FULLTEXTSCORE"
-                    or "CLR_FT_CONTAINS" or "CLR_FT_CONTAINS_ALL" or "CLR_FT_CONTAINS_ANY" or "CLR_FT_SCORE";
+                || IsCallOf(call, CosmosOperators.VectorDistance)
+                || CosmosSearchFunctions.IsFullTextFunction(call);
         }
 
         void Write(StringBuilder builder, RexNode node)
@@ -941,8 +950,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// document, and <c>NOT (… = 'bikes')</c> kept the object and the array.
         /// </para>
         /// <para>
-        /// <c>null</c> for the raw value — a promoted column, a field typed as itself, an accessor S's Rex
-        /// builder typed <c>ANY</c> (<see cref="RenderingRexBuilder.RawValue"/>) — which is null only where the path is absent or holds null,
+        /// <c>null</c> for the raw value — a promoted column, a field typed as itself, the adapter's raw accessor
+        /// S's Rex builder writes (<see cref="RenderingRexBuilder.RawValue"/>) — which is null only where the path is absent or holds null,
         /// and which the null test and the guard already say in full.
         /// </para>
         /// </remarks>
@@ -959,14 +968,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (IsTextJsonValue(node))
                 return ScalarReading;
 
-            if (node is RexCall call && call.getOperator().getName() == "JSON_VALUE")
+            if (IsJsonValue(node))
             {
-                // Typed ANY by S's Rex builder to name the raw value at the path rather than the
-                // reading -- see IsDocumentValueType -- and the raw value is what that comparison is.
-                if (IsDocumentValueType(call.getType()?.getSqlTypeName()))
+                // The adapter's raw accessor, which S's Rex builder writes to name the raw value at the
+                // path rather than a reading -- see IsRawAccessor -- and the raw value is what that
+                // comparison is. A statement's RETURNING ANY is a reading, and no path.
+                if (IsRawAccessor(node))
                     return null;
 
-                return TypeTestOf(call.getType()) is SqlFunction test ? new[] { test } : ScalarReading;
+                return TypeTestOf(node.getType()) is SqlFunction test ? new[] { test } : ScalarReading;
             }
 
             if (node is RexInputRef reference && reference.getIndex() >= 0 && reference.getIndex() < _readings.Count)
@@ -1159,7 +1169,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void WriteCall(StringBuilder builder, RexCall call)
         {
-            if (_guardNestedAccessors && GeographyFunctions.Contains(call.getOperator().getName()))
+            if (_guardNestedAccessors && IsGeographyFunction(call))
             {
                 _guardNestedAccessors = false;
 
@@ -1445,10 +1455,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException(
                     "JSON_VALUE with RETURNING VARIANT holds what it reads in no box, and is null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
 
-            // And for RETURNING ANY a statement writes, which is no raw value -- see IsAnyReturningJsonValue.
+            // And for RETURNING ANY, which reads a scalar as Calcite holds it and nothing else -- see
+            // IsAnyReturningJsonValue.
             if (IsAnyReturningJsonValue(call))
                 throw new CosmosTranslationException(
-                    "JSON_VALUE with RETURNING ANY is null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
+                    "JSON_VALUE with RETURNING ANY is the scalar at the path as Calcite reads it, and null where the path holds an array or an object, where the service has the value as it stands, so it is left to the engine.");
 
             // The position a NOT puts its operand in belongs to predicates, and only the connectives
             // pass it on -- see CarriesPosition. Everything else is a value, written as one: cleared
@@ -1590,6 +1601,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     WriteTruthTest(builder, call, truth: false, negated: true);
                     break;
                 case nameof(SqlKind.__Enum.LIKE):
+                    RequireLike(call);
                     WriteLike(builder, call);
                     break;
                 case nameof(SqlKind.__Enum.ITEM):
@@ -1616,8 +1628,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     break;
                 default:
                     // Most scalar functions are OTHER_FUNCTION, but several carry a dedicated kind
-                    // — CHAR_LENGTH and POSITION among them — so dispatch on the name for anything
-                    // whose structure does not need special handling.
+                    // — CHAR_LENGTH and POSITION among them — so dispatch on the operator's key for
+                    // anything whose structure does not need special handling.
                     WriteNamedFunction(builder, call);
                     break;
             }
@@ -1741,7 +1753,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// reinterpreting what the document holds rather than converting a value that already has a
         /// type. The literal must be text — a numeric literal is a different comparison — and must be
         /// text <see cref="IsUnambiguousText"/> admits, which is where the argument above is enforced
-        /// rather than assumed. A cast carrying a format is refused by arity.
+        /// rather than assumed. A cast carrying a format is refused by arity. A <c>VARIANT</c> box is a document value by its
+        /// type whatever it holds, so the caller asks of the operand whether it holds a <c>JSON_QUERY</c>'s text
+        /// (<see cref="RendersAFragment"/>), which takes what a field is bound to.
         /// </para>
         /// </remarks>
         internal static RexNode? TryTextCastOperand(RexNode node, RexNode other)
@@ -1982,9 +1996,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Recognises a case fold — <c>UPPER</c> or <c>LOWER</c> of one argument — and returns what it
         /// folds.
         /// </summary>
-        /// <remarks>
-        /// By name, for the reason the named functions are dispatched by name.
-        /// </remarks>
         /// <param name="node">The expression to inspect.</param>
         /// <param name="upper">On success, whether the fold is to upper case.</param>
         /// <returns>The folded expression, or <c>null</c> where this is not a fold.</returns>
@@ -1995,16 +2006,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is not RexCall call || call.getOperands().size() != 1)
                 return null;
 
-            switch (call.getOperator().getName())
-            {
-                case "UPPER":
-                    upper = true;
-                    return (RexNode)call.getOperands().get(0);
-                case "LOWER":
-                    return (RexNode)call.getOperands().get(0);
-                default:
-                    return null;
-            }
+            upper = IsCallOf(call, SqlStdOperatorTable.UPPER);
+
+            return upper || IsCallOf(call, SqlStdOperatorTable.LOWER) ? Operand(call, 0) : null;
         }
 
         /// <summary>
@@ -2073,8 +2077,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (type?.getSqlTypeName() != SqlTypeName.VARCHAR || type.getPrecision() != org.apache.calcite.rel.type.RelDataType.PRECISION_NOT_SPECIFIED)
                 return null;
 
+            // A SQL/JSON accessor of any type is no raw value a projection renders: a statement's
+            // RETURNING ANY is null over an object or an array as JSON_VALUE and over every scalar as
+            // JSON_QUERY, and the adapter's raw accessor is written in no projection.
             var operand = Operand(call, 0);
-            if (operand.getType()?.getSqlTypeName() != SqlTypeName.ANY)
+            if (operand.getType()?.getSqlTypeName() != SqlTypeName.ANY || IsJsonValue(operand) || IsJsonQuery(operand))
                 return null;
 
             return operand;
@@ -2123,6 +2130,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (reading == CosmosReading.Typed && Client.CosmosJson.CanRead(node.getType()) == false)
                 throw new CosmosTranslationException(
                     $"A projection typed '{node.getType()}' has no Cosmos JSON reading, so pushing it would render a column that cannot be read back.");
+
+            // A DECIMAL of a scale is Calcite's at that scale, 7.00 for CAST(7 AS DECIMAL(12, 2)), and the service sends the
+            // number back without its trailing zeros, which the reader keeps as it reads them: 7, whose text is '7'.
+            if (reading == CosmosReading.Typed && Client.CosmosJson.ReadsBackAtItsScale(node.getType()) == false)
+                throw new CosmosTranslationException(
+                    $"A projection typed '{node.getType()}' is read back without the trailing zeros of its scale, which the service does not send.");
 
             return expression;
         }
@@ -2674,7 +2687,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             path = null;
 
             return node is RexCall call
-                && call.getOperator().getName() == Geography.Sql.GeographyOperatorTable.ClrStGeogAsGeoJson.getName()
+                && IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogAsGeoJson)
                 && call.getOperands().size() == 1
                 && _paths.TryResolveGeography(Operand(call, 0), out path);
         }
@@ -2717,7 +2730,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             expression = null;
 
             if (node is not RexCall call
-                || call.getOperator().getName() != Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName()
+                || IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson) == false
                 || call.getOperands().size() != 1)
                 return false;
 
@@ -2745,10 +2758,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             try
             {
                 expression = TranslateProjection(node, out reading);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "projection", node, "written", null);
+
                 return true;
             }
-            catch (CosmosTranslationException)
+            catch (CosmosTranslationException e)
             {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "projection", node, "refused", e.Message);
+
                 expression = null;
                 reading = CosmosReading.Typed;
                 return false;
@@ -3130,7 +3149,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void WriteCast(StringBuilder builder, RexCall call)
         {
-            // No cast to ANY names the raw value: the split rule re-types the accessor instead
+            // No cast to ANY names the raw value: the split rule writes the raw accessor instead
             // (RenderingRexBuilder.RawValue), and a query's own cast of the text to ANY is the text
             // Calcite holds, so '6' is equal to a stored 6 through it where c.q = "6" is not. It
             // converts, and is refused below.
@@ -3165,6 +3184,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     throw new CosmosTranslationException(boxed.getType()?.getSqlTypeName() == SqlTypeName.ANY
                         ? "A cast of an ANY to VARIANT is computed in process: Calcite has no box for ANY, and fails the statement."
                         : "A cast of an array, a multiset or a map to VARIANT is computed in process: Calcite's box keeps the collection's declared type, which the service does not see.");
+
+                // Selected, the box holds the text Calcite reads, or the query or the document as Calcite read it, and the
+                // column would bring back the value the service holds: a stored 5 for '5'.
+                if (_guardNestedAccessors && (IsUndeclaredRendering(boxed) || _paths.IsDocument(boxed)))
+                    throw new CosmosTranslationException("A VARIANT box over a reading as text, a query or the document holds what Calcite read, where the service would send the stored value.");
+
+                // Selected, the box is the operand's type, and the column is read back in the box of its JSON kind: a whole
+                // number as a BIGINT, any other number as a DOUBLE, so an INTEGER, a DOUBLE or a DECIMAL box comes back as
+                // another, which no other box equals.
+                if (_guardNestedAccessors && Client.CosmosJson.ReadsBackInItsOwnBox(boxed.getType()) == false)
+                    throw new CosmosTranslationException("A VARIANT box of a value of this type is read back in the box of its JSON kind, which is another type.");
 
                 Write(builder, boxed);
                 return;
@@ -3247,6 +3277,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var left = Operand(call, 0);
             var right = Operand(call, 1);
 
+            // Calcite compares two VARIANT boxes by their types as well as their values, and a number the service computes
+            // carries no type: CAST(1 + j AS VARIANT) equals no BIGINT box, and a remainder in one still raises at a zero
+            // divisor. Written bare, the comparison is the service's over the values.
+            if (IsBoxOfAComputedNumber(left) || IsBoxOfAComputedNumber(right))
+                throw new CosmosTranslationException("A comparison with a computed number in a VARIANT box compares the box's type, which the service does not hold.");
+
             // An instant read out of a path, against a parameter: written in the path's own spelling
             // when the value arrives. See TryWriteStoredInstantParameter.
             if (TryInstantParameter(right) is org.apache.calcite.rex.RexDynamicParam onRight && TryWriteStoredInstantParameter(builder, left, onRight, op))
@@ -3269,17 +3305,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // asked of it. Asked of the box, they saw no rendering: measured over the typed container,
             // `label = CAST('30' AS VARIANT)` pushed as `c.label = '30'` and lost the stored number 30,
             // which Calcite renders as '30' and keeps. Which is also the shape of an accessor compared
-            // with a promoted column, the validator boxing the accessor. The tests are asked beneath a
-            // box Calcite alone builds too (IsCalcitesBox), but WriteCast refuses that box when the
-            // operands are written below, so such a comparison is never sent.
-            var leftValue = StripVariantCoercion(left);
-            var rightValue = StripVariantCoercion(right);
+            // with a promoted column, the validator boxing the accessor. And beneath the assertion that it is not null
+            // which a COALESCE's arm puts around it (StripCoercions): measured over a path nothing declares,
+            // `COALESCE(s, '') LIKE '5%'` and `COALESCE(s, '') = '5'` were sent comparing the raw value in the arm and
+            // lost a stored 5, which Calcite renders as '5' and keeps. The tests are asked beneath a box Calcite alone
+            // builds too (IsCalcitesBox), but WriteCast refuses that box when the operands are written below, so such a
+            // comparison is never sent.
+            var leftValue = StripCoercions(left);
+            var rightValue = StripCoercions(right);
 
             if (KindOf(call) == nameof(SqlKind.__Enum.EQUALS))
             {
-                if (TryTextCastOperand(left, right) is RexNode unwrappedLeft)
+                // The cast is dropped only where the value beneath it is the stored one. A VARIANT box is a document value by its
+                // type, and a box over a JSON_QUERY holds the fragment's text: measured, `CAST(CAST(JSON_QUERY(DOC, '$.p') AS
+                // VARIANT) AS VARCHAR) = 'abc'` was sent as `c.p = 'abc'` and kept a stored "abc", over which the query is null.
+                if (TryTextCastOperand(left, right) is RexNode unwrappedLeft && RendersAFragment(unwrappedLeft) == false)
                     left = unwrappedLeft;
-                else if (TryTextCastOperand(right, left) is RexNode unwrappedRight)
+                else if (TryTextCastOperand(right, left) is RexNode unwrappedRight && RendersAFragment(unwrappedRight) == false)
                     right = unwrappedRight;
                 else if ((_paths.IsTextRendering(leftValue) && IsUnambiguousTextEquality(leftValue, rightValue) == false
                     || _paths.IsTextRendering(rightValue) && IsUnambiguousTextEquality(rightValue, leftValue) == false)
@@ -3377,8 +3419,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         (Metadata.CosmosOrderOperand Left, Metadata.CosmosOrderOperand Right) OrderOperands(RexNode left, RexNode right)
         {
-            left = StripVariantCoercion(left);
-            right = StripVariantCoercion(right);
+            left = StripCoercions(left);
+            right = StripCoercions(right);
 
             // A rendering compared with text is compared as text, in Calcite. Compared with a number it is not
             // Calcite's comparison at all — the validator compares text with text — but a bound on the raw value
@@ -3435,10 +3477,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is org.apache.calcite.rex.RexDynamicParam)
                 return Metadata.CosmosOrderOperand.ForParameter(type);
 
+            // A JSON_QUERY typed ANY or VARIANT is the fragment against a number too: it is Calcite's accessor, compared as the
+            // statement wrote it and null over every scalar, and no bound the split rule names.
             if (IsRendering(node))
             {
                 var at = _paths.TryResolvePath(node, out var rendered) ? DocumentOf(rendered) : null;
-                return text
+                return text || IsDocumentValueType(type)
                     ? Metadata.CosmosOrderOperand.ForPath(at, SqlTypeName.VARCHAR, _paths.IsScalarRendering(node) ? CosmosReading.Text : CosmosReading.JsonText)
                     : Metadata.CosmosOrderOperand.ForPath(at, SqlTypeName.ANY, CosmosReading.Typed);
             }
@@ -3679,6 +3723,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
+        /// Determines whether an expression is a plain <c>JSON_QUERY</c> or a field bound to one, in a box or not: the
+        /// fragment's text, which is null over every scalar.
+        /// </summary>
+        /// <remarks>
+        /// No equality of it with a text selects what the path does: the service compares the object as it stands, which
+        /// equals no string, and matches the stored string the literal spells, over which <c>JSON_QUERY</c> is null.
+        /// </remarks>
+        bool RendersAFragment(RexNode node)
+        {
+            var value = StripCoercions(node);
+            return _paths.IsTextRendering(value) && _paths.IsScalarRendering(value) == false;
+        }
+
+        /// <summary>
         /// Determines whether an equality over a <c>JSON_VALUE</c> read as text selects the same
         /// documents with the accessor written as the path.
         /// </summary>
@@ -3690,10 +3748,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (accessor is RexCall call && (IsTextJsonValue(call) ? IsPlainJsonValue(call) : call.getOperands().size() == 2) == false)
                 return false;
 
-            // The fragment's text against text: the service compares the object as it stands, which
-            // equals no string, and the stored string the literal spells, which JSON_QUERY answers
-            // null for. No literal makes the two select the same documents.
-            if (_paths.IsTextRendering(accessor) && _paths.IsScalarRendering(accessor) == false)
+            if (RendersAFragment(accessor))
                 return false;
 
             if (other is not RexLiteral literal)
@@ -4021,6 +4076,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             var beneath = StripVariantCoercion(tested);
             var value = IsCalcitesBox(beneath) ? tested : beneath;
 
+            // A geography is null exactly where its text is, and the constructor fails on any other text.
+            if (value is RexCall geography && IsCallOf(geography, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson) && geography.getOperands().size() == 1)
+            {
+                RequireGeographyReading(geography.getOperator().getName());
+                value = Operand(geography, 0);
+            }
+
             if (_paths.TryResolvePath(value, out var path) && path is not null)
             {
                 if (value is RexCall accessor && IsJsonAccessor(accessor))
@@ -4071,7 +4133,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Writes a <c>LIKE</c> predicate.
+        /// Refuses an operator of <c>LIKE</c>'s kind that is not <c>LIKE</c> itself, which <see cref="WriteLike"/> writes alone.
+        /// </summary>
+        /// <remarks>
+        /// <c>ILIKE</c> and <c>NOT ILIKE</c> share <c>LIKE</c>'s kind and match an ASCII letter without regard to case,
+        /// which no form written here does: <c>STARTSWITH(c.name, 'a')</c> for <c>ILIKE 'a%'</c> loses the documents
+        /// that begin with <c>A</c>. <c>NOT LIKE</c> is <c>LIKE</c>'s negation,
+        /// which the writer does not read; Calcite's conversion writes it as <c>NOT</c> over <c>LIKE</c>, as it writes
+        /// <c>NOT ILIKE</c> as <c>NOT</c> over <c>ILIKE</c>, so only a call built by hand holds it. Each is computed in
+        /// process, Calcite's implementor reading it as it is.
+        /// </remarks>
+        static void RequireLike(RexCall call)
+        {
+            if (ReferenceEquals(call.getOperator(), SqlStdOperatorTable.LIKE) == false)
+                throw new CosmosTranslationException($"{call.getOperator().getName()} is not LIKE, whose forms alone are written here: ILIKE and NOT ILIKE match an ASCII letter without regard to case, and NOT LIKE negates the match. It is computed in process.");
+        }
+
+        /// <summary>
+        /// Writes a <c>LIKE</c> predicate, reached for <c>LIKE</c> itself alone (<see cref="RequireLike"/>).
         /// </summary>
         /// <remarks>
         /// <para>
@@ -4168,16 +4247,50 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             Eggnog.ValueSet.From(System.Linq.Enumerable.Select(Rendering.LikeUnits, u => u.Unit));
 
         /// <summary>
+        /// Determines whether an expression is a number boxed as a <c>VARIANT</c> that is computed: neither a literal, a
+        /// parameter, an input nor a path's value.
+        /// </summary>
+        /// <remarks>
+        /// Beneath every cast that converts nothing, and in any arm of a <c>CASE</c> of boxes: a <c>COALESCE</c> of a box is
+        /// a <c>VARIANT</c> <c>CASE</c> whose arm is the box beneath Calcite's assertion that it is not null, itself a
+        /// <c>VARIANT</c> cast, and Calcite compares the <c>CASE</c> whole or pushes the comparison into its arms, as its
+        /// build has it. A <c>CASE</c> of numbers in a box, a numeric <c>COALESCE</c> or <c>NULLIF</c> among them, is a
+        /// computed number like any other call.
+        /// </remarks>
+        bool IsBoxOfAComputedNumber(RexNode node)
+        {
+            if (node.getType()?.getSqlTypeName() != SqlTypeName.VARIANT)
+                return false;
+
+            var value = StripCoercions(node);
+            if (value is RexCall choice && KindOf(choice) == nameof(SqlKind.__Enum.CASE) && choice.getType()?.getSqlTypeName() == SqlTypeName.VARIANT)
+            {
+                var count = choice.getOperands().size();
+                for (var i = 1; i < count; i += 2)
+                    if (IsBoxOfAComputedNumber(Operand(choice, i)))
+                        return true;
+
+                return IsBoxOfAComputedNumber(Operand(choice, count - 1));
+            }
+
+            return value is RexCall computed && ReferenceEquals(computed, node) == false
+                && SqlTypeName.NUMERIC_TYPES.contains(computed.getType()?.getSqlTypeName())
+                && _paths.TryResolvePath(computed, out _) == false;
+        }
+
+        /// <summary>
         /// Determines whether an expression is a rendering of a path not declared a string, one whose text may be a
         /// number's or a boolean's — itself, or one boxed as a <c>VARIANT</c> and cast back to text, the two coercions a
-        /// string operator's subject is unwrapped from before it is written.
+        /// string operator's subject is unwrapped from before it is written; and beneath a cast that converts nothing, the
+        /// assertion that it is not null a <c>COALESCE</c>'s arm puts around it among them (<see cref="StripCoercions"/>).
         /// </summary>
         bool IsUndeclaredRendering(RexNode node)
         {
+            node = StripCoercions(node);
             if (_paths.IsTextRendering(node))
                 return IsDeclaredString(node) == false;
 
-            var stripped = StripVariantCoercion(StripTextCoercion(node));
+            var stripped = StripCoercions(StripTextCoercion(node));
             return _paths.IsTextRendering(stripped) && IsDeclaredString(stripped) == false;
         }
 
@@ -4212,11 +4325,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// <c>ITEM</c> reaches into a value typed <c>ANY</c> — an array subscript, or a property of a
         /// promoted column — and must become a path extension rather than a function call. Only
-        /// constant accessors can be resolved this way, since Cosmos paths are static.
+        /// constant accessors can be resolved this way, since Cosmos paths are static. An item is read
+        /// as a path reads it (<see cref="CosmosRexShapes.IsPathItem"/>): <c>ITEM</c> at its own base,
+        /// and no other item operator, each of which raises where a path reads undefined.
         /// </remarks>
         void WriteItem(StringBuilder builder, RexCall call)
         {
             RequireOperandCount(call, 2);
+
+            if (IsPathItem(call) == false)
+                throw new CosmosTranslationException($"{call.getOperator().getName()} raises over a value that is not an array, where a path reads undefined, and is computed in process.");
 
             if (Operand(call, 1) is not RexLiteral accessor)
                 throw new CosmosTranslationException("ITEM requires a constant accessor.");
@@ -4241,7 +4359,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 CosmosSql.WritePropertyAccess(builder, _spelled && EmulatorStoredText.Escapes(name)
                     ? throw new CosmosTranslationException("Under the emulator a member's name holding U+0000 or U+FDD0 is stored escaped, and an accessor naming one is computed in process.")
                     : name);
-            else if (TryGetArrayIndex(value, out var index))
+            else if (TryGetArrayIndex(value, ((org.apache.calcite.sql.fun.SqlItemOperator)call.getOperator()).offset, out var index))
                 CosmosSql.WriteIndexAccess(builder, index);
             else
                 throw new CosmosTranslationException("ITEM accessor must be a string property name or an array subscript of one or more.");
@@ -4298,64 +4416,85 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         }
 
         /// <summary>
-        /// Every name the geography package declares, whether or not this adapter translates it.
+        /// Every operator the geography package declares, whether or not this adapter translates it.
         /// </summary>
         /// <remarks>
         /// Taken from the operator table rather than matched on the <c>CLR_ST_GEOG_</c> prefix, so that the
         /// refusal over a planar container covers the whole surface the package offers — including the
-        /// names translated in process, which would otherwise be pushed past the check by not being here.
-        /// The operators cannot be compared by instance: a schema-registered function is rebuilt by
-        /// <c>CalciteCatalogReader</c> on every lookup, so only the name survives into the plan.
+        /// operators translated in process, which would otherwise be pushed past the check by not being here.
         /// </remarks>
-        static readonly HashSet<string> GeographyFunctions = BuildGeographyFunctions();
+        static readonly HashSet<SqlOperator> GeographyFunctions = BuildGeographyFunctions();
 
-        static HashSet<string> BuildGeographyFunctions()
+        static HashSet<SqlOperator> BuildGeographyFunctions()
         {
-            var names = new HashSet<string>(StringComparer.Ordinal);
+            var held = new HashSet<SqlOperator>(ReferenceEqualityComparer.Instance);
 
             var operators = Geography.Sql.GeographyOperatorTable.Instance().getOperatorList();
             for (var i = 0; i < operators.size(); i++)
-                names.Add(((org.apache.calcite.sql.SqlOperator)operators.get(i)).getName());
+                held.Add((SqlOperator)operators.get(i));
 
-            return names;
+            return held;
         }
+
+        /// <summary>
+        /// Determines whether a call is one of the geography package's, as the operator its table holds or as a schema's
+        /// wrapping of that operator's function, which <c>CalciteCatalogReader</c> makes anew on every lookup.
+        /// </summary>
+        static bool IsGeographyFunction(RexCall call) =>
+            CosmosSchemaFunctions.Presented(call.getOperator()) is { } op && GeographyFunctions.Contains(op);
 
         /// <summary>
         /// Writes a function whose Cosmos form differs from SQL's only in name.
         /// </summary>
+        /// <remarks>
+        /// Each is found by its operator's key (<see cref="Metadata.CosmosOperatorKey"/>), not its name: of operators sharing
+        /// a name, the one written is the one its key names, and a host's function named like one of these is the host's,
+        /// which no key here names, so it is refused and computed in process with the host's body.
+        /// </remarks>
         void WriteNamedFunction(StringBuilder builder, RexCall call)
         {
             var name = call.getOperator().getName();
+            var key = Metadata.CosmosPredicateLoader.NameOf(call.getOperator());
 
-            if (GeographyFunctions.Contains(name))
+            if (IsGeographyFunction(call))
             {
                 RequireGeographyReading(name);
 
                 // Cosmos has no ST_DWITHIN and no constructor, so both are shapes rather than renames.
-                // Written as comparisons rather than switch labels because the names belong to the
+                // Written as comparisons rather than switch labels because the keys belong to the
                 // operators and a case label has to be a constant.
-                if (name == Geography.Sql.GeographyOperatorTable.ClrStGeogDWithin.getName())
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogDWithin))
                 {
                     WriteGeographyDWithin(builder, call);
                     return;
                 }
 
-                if (name == Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName())
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson))
                 {
                     WriteGeographyLiteral(builder, call);
                     return;
                 }
 
                 // GeoJSON records the geometry type as a member of the shape, so over a stored geography
-                // this is a path rather than a function and no spatial machinery is involved.
-                if (name == Geography.Sql.GeographyOperatorTable.ClrStGeogGeometryType.getName())
+                // this reads a path and no spatial machinery is involved.
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogGeometryType))
                 {
                     WriteGeographyType(builder, call);
                     return;
                 }
+
+                // Calcite's ISVALID is null over what is no shape, where the service's is false, so a path or a
+                // parameter is asked for one first; a literal is one.
+                if (key == Metadata.CosmosOperatorKey.Of(Geography.Sql.GeographyOperatorTable.ClrStGeogIsValid)
+                    && (_paths.TryResolveGeography(Operand(call, 0), out _) || IsGeographyParameter(Operand(call, 0))))
+                {
+                    var shape = WrittenAlone(Operand(call, 0));
+                    builder.Append($"({CosmosOperators.IsObject.getName()}({shape}) ? ST_ISVALID({shape}) : null)");
+                    return;
+                }
             }
 
-            switch (name)
+            switch (key)
             {
                 case "SUBSTRING":
                     WriteSubstring(builder, call);
@@ -4380,7 +4519,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 case "FULLTEXTCONTAINS":
                 case "FULLTEXTCONTAINSALL":
                 case "FULLTEXTCONTAINSANY":
-                    WriteFullTextPredicate(builder, call, name);
+                    WriteFullTextPredicate(builder, call, key);
                     return;
 
                 // The shared vocabulary, rendered as the service's own. Every one of these is a rename
@@ -4432,7 +4571,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         throw new CosmosTranslationException($"'{name}' is only legal in an ORDER BY RANK clause.");
 
                     // Same shape as the predicates: a property path, then the terms.
-                    WriteFullTextPredicate(builder, call, name);
+                    WriteFullTextPredicate(builder, call, key);
                     return;
 
                 case "RRF":
@@ -4446,7 +4585,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // What a call its rows name computes, its count, result, search and null-as-empty concatenation among them, is S's
             // image, which the column gate asked before anything was written (G6); the table is the spelling and the arity.
 
-            if (CosmosFunctionSpellings.DirectFunctions.TryGetValue(name, out var mapping) == false)
+            if (CosmosFunctionSpellings.DirectFunctions.TryGetValue(key, out var mapping) == false)
                 throw new CosmosTranslationException($"Unsupported function '{name}'.");
 
             var count = call.getOperands().size();
@@ -4454,7 +4593,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException($"Function '{name}' with {count} argument(s) has no Cosmos equivalent.");
 
             // REPLACE's search is matched against the subject, a compared position (_spelled); its replacement is not.
-            WriteFunctionCall(builder, call, mapping.Name, name == "REPLACE" ? 1 : -1);
+            WriteFunctionCall(builder, call, mapping.Name, key == "REPLACE" ? 1 : -1);
         }
 
         /// <summary>
@@ -4463,7 +4602,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <remarks>
         /// Cosmos has no <c>ST_DWITHIN</c>. It has <c>ST_DISTANCE</c>, and the reference documents a
         /// distance compared against a constant as what its spatial index answers, so the rewritten form
-        /// is the one the service was going to want anyway rather than a fallback.
+        /// is the one the service was going to want anyway rather than a fallback. The comparison is
+        /// parenthesized: the service's <c>NOT</c> binds tighter than <c>&lt;=</c>.
         /// <para>
         /// <b>The comparison is inclusive</b>, as the service's own is: measured against an account,
         /// <c>&lt;=</c> matches at the distance the service reports and <c>&lt;</c> does not. The package's
@@ -4474,31 +4614,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         void WriteGeographyDWithin(StringBuilder builder, RexCall call)
         {
-            builder.Append("ST_DISTANCE(");
+            builder.Append("(ST_DISTANCE(");
             Write(builder, Operand(call, 0));
             builder.Append(", ");
             Write(builder, Operand(call, 1));
             builder.Append(") <= ");
             Write(builder, Operand(call, 2));
+            builder.Append(')');
         }
 
         /// <summary>
-        /// Writes <c>CLR_ST_GEOG_GEOMETRYTYPE</c> as the GeoJSON member that already holds it.
+        /// Writes <c>CLR_ST_GEOG_GEOMETRYTYPE</c> as the GeoJSON member that holds it, in capitals.
         /// </summary>
         /// <remarks>
         /// <para>
         /// Not a spatial pushdown. A GeoJSON shape records its type as a <c>type</c> member, so over a
-        /// stored geography this is <c>c.location.type</c> — an ordinary property read, of the kind the
-        /// service answers without any spatial function being involved and without a spatial index
+        /// stored geography this is <c>UPPER(c.location.type)</c> — an ordinary property read, of the kind
+        /// the service answers without any spatial function being involved and without a spatial index
         /// mattering.
         /// </para>
         /// <para>
-        /// <b>The two vocabularies agree for anything a container can hold.</b> JTS spells the types
-        /// GeoJSON spells, and one more: <c>LinearRing</c>, which GeoJSON has no member for. A stored
-        /// shape therefore cannot be one, so the rendered answer and the in-process answer cannot differ
-        /// over a value that came out of a document. A geometry built in the query — from WKT, say —
-        /// does not resolve to a path and is declined here, which is also where that difference would
-        /// otherwise have appeared.
+        /// <b>Calcite names the type in capitals</b>, <c>POINT</c> where GeoJSON writes <c>Point</c>, and
+        /// otherwise as GeoJSON does, but for <c>LINEARRING</c>, which GeoJSON has no member for and so no
+        /// document holds. A geometry built in the query does not resolve to a path and is declined here.
         /// </para>
         /// </remarks>
         void WriteGeographyType(StringBuilder builder, RexCall call)
@@ -4507,7 +4645,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 throw new CosmosTranslationException(
                     $"'{call.getOperator().getName()}' translates over a geography that resolves to a document path.");
 
-            builder.Append(path.Property("type").ToString());
+            builder.Append("UPPER(").Append(path.Property("type").ToString()).Append(')');
         }
 
         /// <summary>
@@ -4540,7 +4678,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // A stored geography. The constructor disappears and the path is written where the call stood:
             // Cosmos reads the property itself as the shape, so parsing it out and handing back text is a
             // step the service never needed. This is what JSON_QUERY(c."DOC", '$.location') collapses to.
-            if (_paths.TryResolvePath(argument, out var path) && path is not null)
+            if (_paths.TryResolveGeography(call, out var path) && path is not null)
             {
                 builder.Append(path.ToString());
                 return;
@@ -4555,7 +4693,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             }
 
             throw new CosmosTranslationException(
-                "A geography translates where its GeoJSON is a literal or resolves to a document path.");
+                "A geography translates where its GeoJSON is a literal or the JSON text of the value at a document path.");
         }
 
         /// <summary>
@@ -4711,6 +4849,26 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (node is null)
                 throw new ArgumentNullException(nameof(node));
 
+            try
+            {
+                var text = Rank(node);
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "rank", node, "written", null);
+
+                return text;
+            }
+            catch (CosmosTranslationException e)
+            {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.Translator, "rank", node, "refused", e.Message);
+
+                throw;
+            }
+        }
+
+        /// <summary>Writes a scoring function for <see cref="TranslateRank"/>.</summary>
+        string Rank(RexNode node)
+        {
             if (IsScoringFunction(node) == false)
                 throw new CosmosTranslationException("An ORDER BY RANK clause takes a scoring function.");
 

@@ -55,7 +55,7 @@ each is sent as the weakening proved for it and rechecked.
 | --- | --- |
 | `=`, `<>`, `<`, `<=`, `>`, `>=` | the same operators (`<>` as `!=`) — subject to 8.3 |
 | `AND`, `OR`, `NOT` | the same, with guards that keep SQL's three-valued logic (8.4) |
-| `+`, `-`, `*`, `%`, unary `-` | the same |
+| `+`, `-`, `*`, `%`, unary `-` | the same; compared in a filter, in process (8.8), but in a condition the adapter's older writer keeps whole (Chapter 23) |
 | `/` | the same, where Calcite computes the quotient as a `DOUBLE`; an integer or `DECIMAL` division runs in process |
 | `x IS NULL` | `(NOT IS_DEFINED(x) OR IS_NULL(x))`, and over an accessor whatever else it reads as null (8.4) |
 | `x IS NOT NULL` | `(IS_DEFINED(x) AND NOT IS_NULL(x))`, likewise |
@@ -264,21 +264,37 @@ false even where the category is `"bikes"`, where the service's `c.category = "b
 item of it is null there too: `['a']` of it is null over `{"a": 1}`, where the service's `c.category.a`
 is 1. So every filter over it runs in process, a comparison, a null test and a type test such as
 `IS_STRING` alike, as does a comparison or a null test of an item of it, and the answer is Calcite's;
-a type test of an item of it, or of an accessor over it, fails, as one of anything but `JSON_VALUE` or
-`JSON_QUERY` of a path does (Chapter 23). Nothing is sent for it; the other conditions of the filter
-still are. In a select list it is computed in process from the document too, and so is anything read
-through it; read through a connection, such a column fails where the property holds a scalar, as
-Calcite's own `JSON_VALUE … RETURNING VARIANT` does, the value being in no `VARIANT` box, and is null
-where it holds an array or an object.
+a type test of an item of it fails, as one of anything but `JSON_VALUE` or `JSON_QUERY` of a path does
+(Chapter 23), and one of an accessor over it asks what the accessor reads (Appendix B.5). Nothing is
+sent for it; the other conditions of the filter still are. In a select list it is computed in process
+from the document too, and so is anything read through it; read through a connection, such a column
+fails where the property holds a scalar, as Calcite's own `JSON_VALUE … RETURNING VARIANT` does, the
+value being in no `VARIANT` box, and is null where it holds an array or an object.
 
-**And except `RETURNING ANY`.** Calcite's `JSON_VALUE(c."DOC", '$.a' RETURNING ANY)` is null where the
-property holds an array or an object, where the service has the structure: its `IS NULL` is true over
-`{"k": 1}`, which the service's null test is not, and an item of it, an accessor or a `JSON_QUERY` over
-it is null there too. So every filter over it runs in process, as over `RETURNING VARIANT`, and so does
-a filter over an item of it or an accessor over it, and the answer is Calcite's; a type test of an
-item of it, or of an accessor over it, fails, as one through `RETURNING VARIANT` does. Nothing is sent
-for it; the other conditions of the filter still are. In a select list it is computed in process from
-the document too, and so is anything read through it.
+**And except `RETURNING ANY`.** `JSON_VALUE(c."DOC", '$.category' RETURNING ANY)` is the scalar the
+property holds, as the bare accessor reads it, and null where it holds an array or an object, which the
+service holds as they stand: its `IS NULL` is true over `{"k": 1}`, which the service's null test is
+not, and an item of it, an accessor or a `JSON_QUERY` over it is null there too. So whatever reads it is
+computed in process from the document, in a filter and in a select list: a comparison, a null test, a
+cast of it to text, an item of it and an accessor over it alike, and the answer is Calcite's. A type
+test of an item of it fails, as Calcite's does, and one of an accessor over it asks what the accessor
+reads (Appendix B.5), as over `RETURNING VARIANT`. An ordering of it fails where the property holds a
+string and the other side a number, as Calcite's does. Nothing is sent for it; the other conditions of
+the filter still are.
+
+**And `JSON_QUERY` typed `ANY` or `VARIANT`.** `JSON_QUERY(c."DOC", '$.category' RETURNING ANY)` is null
+wherever the property holds a scalar, and the object or the array where it holds one, as
+`RETURNING VARIANT` is. Its null test is sent as `JSON_QUERY`'s (8.4). An item of it reads the member's
+path, so `JSON_QUERY(c."DOC", '$.o' RETURNING ANY)['n'] IS NOT NULL` answers over a document whose `o`
+is an array, where Calcite fails (Chapter 23). Whatever else reads it is computed in process from the
+document, a cast of it to text or to a boolean, compared or selected, and a comparison of it alike, and
+the answer is Calcite's. Of the `VARIANT` one, a cast to text of it or of an item of it is computed in
+process too, and fails where Calcite's does: over an object or an array, and over any member an item
+finds. A `JSON_QUERY` returning another scalar type, a number, a boolean or a date, `RETURNING INTEGER`
+among them, is computed in process wherever it stands, its null test too: Calcite's is null over a
+scalar and fails over an object or an array. One returning an array or a map is read as the path
+(Chapter 11), and answers where Calcite's fails over the other structure, an object for an array and an
+array for a map (Chapter 23).
 
 ### `CAST` to text: exact
 
@@ -551,26 +567,28 @@ plan proves keeps exactly the rows SQL keeps for every value of its type; or for
 at or above U+D800, the value deciding when it arrives and the rest checked in process (below); or, where
 neither is proved, the comparison stays in process and only what the plan proves it implies is sent: for
 `<>` over a property that may hold a number or a boolean, and on Azure for an ordering over one whose
-declared strings stay below U+D800 (an `enum` or a `pattern`, Chapter 14.4), that it holds another kind or a
-string that compares so with the value, as against text a number renders as (8.3); for `<>`,
-`(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A
-condition holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read
-through `SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `MOD`, a `CASE` whose
-value is compared or tested — is the exception, written whole as the adapter wrote it before (Chapter 23).
-So a comparison the plan cannot prove is computed in process where it was sent: a `REAL` one over a
-property that may hold a number, which Calcite compares as floats where the service compares the double it
-is sent, and which fails as Calcite does over a stored number, string or boolean (Chapter 7); a `DOUBLE` or
-`FLOAT` one over a property that may hold an integer past 2^53, which Calcite reads as its double; a
-`TINYINT` one, which Calcite compares as an unsigned byte, failing as Calcite does since
-`RETURNING TINYINT` boxes no number, but an equality over a property the schema declares an integer, a
-number whose `minimum` is 0 or more or something other than a number; arithmetic over a number, or a
-numeric function of one, as against a literal (8.8); on Azure, `REVERSE` of a property compared with one,
-but an ordering beneath `AND` and `OR` alone (Appendix B); the document column, `DOC`, compared with one,
-whose text the service holds no expression of (Chapter 7.2); a `BIGINT` one over a property that may hold a
-number past 2^53, which the plan does not yet prove; a `VARIANT` one, the partition key column's, which
-Calcite fails to compile as an ordering and, as an equality, compares otherwise than the service through
-Calcite's own driver; an array, a multiset or a map ordered against one; and a calendar date read through a
-plain cast (Chapter 15.3).
+declared strings stay below U+D800 (an `enum` or a `pattern`, Chapter 14.4), that it holds another kind
+or a string that compares so with the value, as against text a number renders as (8.3); for `<>`,
+`(IS_DEFINED(c.type) AND (NOT IS_STRING(c.type) OR (NOT IS_NULL(@p1) AND (c.type != @p0))))`. A condition
+holding a `UUID` cast compared with a parameter, or a term the plan does not read — a date read through
+`SAFE_CAST` or `TRY_CAST`, a geography or full-text test, a function such as `FLOOR`, a `CASE` whose
+value is compared or tested, a unary minus, a `CARDINALITY`, a `COALESCE` or `CASE` as an operand of
+arithmetic, or a term over an element of an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`
+but a string function, an accessor or a type test (Chapter 11.2) — is the exception, written whole as the
+adapter wrote it before (Chapter 23). So a comparison the plan cannot prove is computed in process where
+it was sent: a `REAL` one over a property that may hold a number, which Calcite compares as floats where
+the service compares the double it is sent, and which fails as Calcite does over a stored number, string
+or boolean (Chapter 7); a `DOUBLE` or `FLOAT` one over a property that may hold an integer past 2^53,
+which Calcite reads as its double; a `TINYINT` one, which Calcite compares as an unsigned byte, failing
+as Calcite does since `RETURNING TINYINT` boxes no number, but an equality over a property the schema
+declares an integer, a number whose `minimum` is 0 or more or something other than a number; arithmetic
+over a number, or a numeric function of one, as against a literal (8.8); on Azure, `REVERSE` of a
+property compared with one, but an ordering beneath `AND` and `OR` alone (Appendix B); the document
+column, `DOC`, compared with one, whose text the service holds no expression of (Chapter 7.2); a `BIGINT`
+one over a property that may hold a number past 2^53, which the plan does not yet prove; a `VARIANT` one,
+the partition key column's, which Calcite fails to compile as an ordering and, as an equality, compares
+otherwise than the service through Calcite's own driver; an array, a multiset or a map ordered against
+one; and a calendar date read through a plain cast (Chapter 15.3).
 
 **A number is sent as one Cosmos reads as itself.** Cosmos reads a number written with a decimal point
 as a double, and keeps a stored integer exact. So a whole number beyond 2^53
@@ -702,10 +720,17 @@ documents it has to read.
 | a JSON path with a wildcard, descent or filter | no Cosmos path expresses it |
 | `LIKE` with a `[` no equality, `STARTSWITH`, `ENDSWITH` or `CONTAINS` says, `ESCAPE`, a computed pattern or U+0000 in the pattern | Cosmos reads `[…]` as a range, and Calcite reads U+0000 as an escape; a `]` that closes none and a backslash are themselves to both |
 | `LIKE` with a `_` in a filter, over a string that may hold a line terminator | the service's `_` matches one, and Calcite's never does (8.2); in a select list it is sent (Chapter 23) |
-| `CAST` to a sized or numeric type in a projection, and a sized one in a comparison | it converts, and the service would not; `VARCHAR(3)` truncates |
+| `CAST` to a sized or numeric type in a projection; there, a number's or a boolean's to text, and to `VARIANT` the document's or that of a text nothing proves a string; a sized one in a comparison; and, wherever it stands, to `VARIANT` an array's, a multiset's or a map's (Chapter 11.4) | it converts, and the service would not; `VARCHAR(3)` truncates |
+| `CAST` to `VARIANT` in a projection of a number that is no `BIGINT`, `CAST(5 AS VARIANT)` | Calcite's box holds the number's type, and a box equals only a box of its own type; the service's answer is read back as a `BIGINT` where it is a whole number and as a `DOUBLE` otherwise |
+| a comparison with a computed number cast to `VARIANT`, `CAST(n + 1 AS VARIANT) = CAST(5 AS VARIANT)`, beneath a `COALESCE` or a `CASE` too | Calcite compares the boxes' types as well as their values, and the service, sent the bare comparison, the values alone |
+| a `DECIMAL` of a scale in a projection, `7.50` or `CAST(7 AS DECIMAL(12, 2))` | the service sends the number back without the trailing zeros of its scale, `7.5` and `7` |
 | `JSON_VALUE(… RETURNING DECIMAL)`, anywhere but the property's presence a comparison through it sends | it parses a stored string, and the service has the string (Chapter 7) |
+| `JSON_VALUE(… RETURNING ANY)`, and anything read through it, an item of it, an accessor or a `JSON_QUERY` over it among them, in a filter or a select list | Calcite's is null over an array or an object, as what is read through it is, where the service holds the structure as it stands (8.3) |
+| `JSON_QUERY(… RETURNING ANY)` and `RETURNING VARIANT`, read but by its null test or an item of it | it is null over every scalar, which the service holds as it stands (8.3) |
+| `JSON_QUERY` cast to `VARIANT` and then to text, compared for equality with a text, `CAST(CAST(JSON_QUERY(…, '$.p') AS VARIANT) AS VARCHAR) = 'abc'` | the query is null over a stored string, which the service would compare as it stands |
+| a cast to text of an item of `JSON_QUERY(… RETURNING VARIANT)` | the cast fails over any member it finds (8.3) |
+| `JSON_QUERY` returning another scalar type, a number, a boolean or a date, wherever it stands, its null test too | it casts the structure: null over a scalar, and it fails over an object or an array (8.3) |
 | `JSON_VALUE(… RETURNING VARIANT)` in any filter: a comparison, a null test or a type test; an item of it compared or tested for null | Calcite holds its value in no `VARIANT` box, so it equals no value cast to one, and it is null over an object, as an item of it is, where the service compares and tests the stored value (8.3) |
-| `JSON_VALUE(… RETURNING ANY)` in any filter, and an item of it, an accessor or a `JSON_QUERY` over it | Calcite's is null over an array or an object, as what is read through it is, where the service has the structure (8.3) |
 | a number literal a double reads as another whole number, `2.9999999999999999` | Cosmos reads it as a double, 3, and no value it can be sent is the number (8.7) |
 | `IS TRUE` and `IS FALSE` the plan proves no form of | null-versus-absent behaviour not measured |
 | `IS NOT DISTINCT FROM` a parameter, and the null-test half of `IS DISTINCT FROM` one, where the older writer refuses a part of it | the parameter's own null test, which Calcite's rewrite holds, is a term the plan does not read (8.4) |
@@ -716,18 +741,19 @@ documents it has to read.
 | `REPLACE` whose search may hold U+0000 | the service answers otherwise than Calcite over such a search, and Azure fails the statement over some (Appendix B.2) |
 | `POSITION` whose pattern is not proved a string of ASCII that holds something — a literal, or a `required` path whose `enum` lists only such strings; a literal beside a path in `CONCAT` or `\|\|` that is empty or holds anything beyond ASCII, but on Azure one in `CONCAT` holding U+0000 or characters from U+E000 up; `REPEAT` of a literal string; on the emulator, `REPEAT` of a count of 0 | the service's answers were measured with such patterns, literals, subjects and counts alone (Appendix B.2) |
 | `SUBSTRING` of a length below 0 | Calcite raises, where the service answers the empty string (Appendix B.2) |
-| a `U&` literal holding a lone surrogate | the SDK cannot encode it |
+| a `U&` literal holding a lone surrogate, and a property or a selected column whose name holds one | the SDK cannot encode it |
 | on the emulator, a constant holding U+0000 or U+FDD0, or a parameter that may hold text anywhere but a comparison with a stored value: a selected column, a `CASE` arm, a `COALESCE` fallback, a function's operand, a `REPLACE` replacement, a generic `LIKE` pattern | the emulator stores both characters in another spelling, and a raw U+0000 it returns fails the statement (Appendix E); a full-text function or `REGEXMATCH` given such a parameter has no body in process and fails the statement there. Azure sends them all |
 | on the emulator, a property or a selected column whose name holds U+0000 or U+FDD0 | the emulator stores a name in that spelling too, so the name written as it is reads nothing; read over the whole document. A table column so named cannot be read there at all |
 | on the emulator, `CHAR_LENGTH`, `LENGTH`, `SUBSTRING`, `LEFT`, `RIGHT`, `REVERSE`, `POSITION`, `REPLACE`, `\|\|`, `REPEAT`, and a `LIKE` whose pattern holds `_`, `0` or `1` beyond a prefix, over a string that may hold U+0000, U+FDD0 or another character from U+E000 up | the emulator's functions work on the two units it stores each escape as, and count, cut and match them as two (Appendix B.2) |
 | a column computed from parameters alone, such as `UPPER(CAST(? AS VARCHAR))` | the service would hand back what it was sent, and a parameter holding a lone surrogate could not be sent |
 | an integer or `DECIMAL` division | Calcite truncates or rounds in the operands' type; the service divides in doubles |
-| `+`, `-`, `*` or `%` with a decimal fraction, such as `price * 1.1` | Calcite computes it exactly; the service in doubles, where `1.1` is not exact |
+| `+`, `-`, `*` or `%` with a decimal fraction, such as `price * 1.1`, but over the element of an `ANY` array (11.2) | Calcite computes it exactly; the service in doubles, where `1.1` is not exact |
+| `%` or `MOD` compared in a filter, `MOD(n, 3) = 1`, but in a condition the adapter's older writer keeps (Chapter 23) or over the element of an `ANY` array (11.2) | Calcite raises at a zero divisor, where the service does not, and Azure takes a `BIGINT`'s remainder in doubles past 2^53. A selected remainder is sent, as a selected sum is |
 | a comparison selected, grouped by, or compared with something, where it can be null | the service's comparison is false where SQL's is null (8.4) |
 | `<`, `<=`, `>`, `>=` or `=` between a computed value — arithmetic, a function, a `CASE` — and a path or another computed value, where either side may be null | where SQL reads null the service may hold a JSON null or another value, and compares it: a `CASE` writing `NULL` against a null property is true there |
 | `GROUP BY` or `DISTINCT` over `JSON_VALUE`, where the path is not declared a string | Calcite groups the text, the service the value — `30` and `"30"` are one group or two (Chapter 10) |
-| `JSON_VALUE` or `JSON_QUERY` over the result of `JSON_VALUE` | Calcite parses the text as a document; the service has the value |
-| `JSON_VALUE(JSON_QUERY(…, '$.p'), '$')`, and the same over a view's or a lateral's column holding a `JSON_QUERY`; `JSON_VALUE(…, '$')` over `id`, `_etag`, `_ts`, a partition key column or an array's element | the query is null over a scalar and the value null over an object or an array, so it is null whatever is stored, and a type test of it asks the query: `IS_DEFINED` is true over an object or an array alone; over `id`, `_etag` or an element Calcite parses the text, and over `_ts` or a partition key column, which hold no text, the statement fails, as in Calcite |
+| `JSON_VALUE` or `JSON_QUERY` over the result of `JSON_VALUE`, over `id`, `_etag` or another column read as a string, over `_ts` or a partition key column, or over an array's element | Calcite parses the text as a document; the service has the value. Over an element that is no string, and over `_ts` or a partition key column, which hold no text, the statement fails, as in Calcite |
+| `JSON_VALUE(JSON_QUERY(…, '$.p'), '$')`, and the same over a view's or a lateral's column holding a `JSON_QUERY` | the query is null over a scalar and the value null over an object or an array, so it is null whatever is stored, and a type test of it asks the query: `IS_DEFINED` is true over an object or an array alone |
 | `IS NULL` over a comparison, and `COALESCE(comparison, …)` | the service has no unknown to test for (8.4) |
 | a comparison under a `NOT`, or an inequality, over a `CASE` or `COALESCE` | no guard follows the `CASE` into null (8.4) |
 | `SUBSTRING` without a length, `TRIM` of other characters, `TRUNCATE`/`ROUND` to decimal places | the Cosmos forms are not verified |
@@ -740,16 +766,18 @@ documents it has to read.
 reject the query, where Calcite would produce `NaN` for that row. In a filter such a call is sent only
 where what is known of its operand keeps it within the domain, and is computed in process elsewhere. In a
 projection it is pushed anyway, consistently with how `SQRT` always has been; if your data can produce
-such inputs, guard them in the query.
+such inputs, keep them out with a condition in the `WHERE` that the service is sent whole. A `CASE` around
+the call guards it only where the service is sent the whole `CASE`.
 
 **Integer overflow is computed, not wrapped.** Cosmos does arithmetic in doubles, so
 `price * 100000000` is the true product. Calcite's `INTEGER` arithmetic wraps where SQL would raise,
 so the two disagree once a result passes about two billion. A filter over such arithmetic is computed
 in process, against a literal or a parameter, the plan not yet proving that a sum stays within its type,
 so it keeps what Calcite keeps; a selected product is pushed, and fails the statement, not being an
-`INTEGER`. If your data can get there, make an operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading
-the value `RETURNING BIGINT` pushes the same way, but in process it fails for every value within an
-`INTEGER`'s range (Chapter 7).
+`INTEGER`. A condition the adapter's older writer keeps whole (8.7) takes its arithmetic to the
+service, and parts from Calcite where a result leaves its type. If your data can get there, make an
+operand a `DOUBLE` — `CAST(100000000 AS DOUBLE)`. Reading the value `RETURNING BIGINT` pushes the same
+way, but in process it fails for every value within an `INTEGER`'s range (Chapter 7).
 
 ---
 

@@ -15,6 +15,7 @@ using org.apache.calcite.rel.core;
 using org.apache.calcite.rel.metadata;
 using org.apache.calcite.rel.type;
 using org.apache.calcite.sql;
+using org.apache.calcite.sql.fun;
 using org.apache.calcite.util;
 
 namespace Apache.Calcite.Cosmos.Adapter.Rel
@@ -62,6 +63,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
     /// service skips an absent path as Calcite skips a null, so that much of the null class is
     /// free; a JSON null it counts, and an object or an array makes its answer undefined.
     /// </para>
+    /// <para>
+    /// A call is known by its operator, the standard table's <c>COUNT</c>, <c>SUM</c>, <c>$SUM0</c>, <c>MIN</c>,
+    /// <c>MAX</c> and <c>AVG</c>, and never by its kind. The boolean aggregates, <c>EVERY</c> and <c>SOME</c> and the
+    /// libraries' <c>BOOL_AND</c>, <c>BOOL_OR</c>, <c>BOOLAND_AGG</c>, <c>BOOLOR_AGG</c>, <c>LOGICAL_AND</c> and
+    /// <c>LOGICAL_OR</c>, share <c>MIN</c>'s and <c>MAX</c>'s kinds, and Calcite computes each as the <c>MIN</c> or
+    /// <c>MAX</c> of the boolean, but they are not read as those two yet, so each is computed in process.
+    /// </para>
     /// </remarks>
     public class CosmosAggregate : Aggregate, CosmosRel
     {
@@ -81,6 +89,19 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         /// <exception cref="ArgumentNullException">Any argument is <c>null</c>.</exception>
         public static bool CanImplement(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
         {
+            var refusal = RefusalOf(call, inputRowType, fields, readings, facts, grouped, target);
+            if (CosmosOccurrenceCapture.Armed)
+                CosmosOccurrenceCapture.Observer?.Aggregated(grouped ? "grouped" : "ungrouped", call, refusal is null ? "pushed" : "computed in process", refusal);
+
+            return refusal is null;
+        }
+
+        /// <summary>
+        /// Why the service does not compute an aggregate call as Calcite does, or <c>null</c> where it does:
+        /// <see cref="CanImplement"/>'s answer, and the census's reason for it.
+        /// </summary>
+        internal static string? RefusalOf(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, bool grouped, CosmosServiceTarget target)
+        {
             if (call is null)
                 throw new ArgumentNullException(nameof(call));
             if (inputRowType is null)
@@ -93,46 +114,58 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                 throw new ArgumentNullException(nameof(facts));
 
             // DISTINCT aggregates and FILTER clauses have no Cosmos equivalent.
-            if (call.isDistinct() || call.hasFilter() || call.distinctKeys is not null)
-                return false;
+            if (call.isDistinct())
+                return "a DISTINCT aggregate, which the service has no form of";
+            if (call.hasFilter())
+                return "a FILTER clause, which the service has no form of";
+            if (call.distinctKeys is not null)
+                return "WITHIN DISTINCT, which the service has no form of";
 
             // An aggregate carrying its own ordering cannot be expressed either.
             if (call.getCollation() is not null && call.getCollation().getFieldCollations().size() > 0)
-                return false;
+                return "an ordering of its own, which the service has no form of";
 
             var arguments = call.getArgList();
 
-            switch (call.getAggregation().getKind().name())
+            // Known by the operator, never by its kind: EVERY, SOME and the libraries' BOOL_AND, BOOL_OR, BOOLAND_AGG,
+            // BOOLOR_AGG, LOGICAL_AND and LOGICAL_OR are of MIN's and MAX's kinds and not read yet as the MIN or MAX Calcite
+            // computes each as, so each is computed in process, as APPROX_COUNT_DISTINCT and REGR_COUNT, of COUNT's, are.
+            switch (call.getAggregation())
             {
-                case nameof(SqlKind.__Enum.COUNT):
+                case var count when ReferenceEquals(count, SqlStdOperatorTable.COUNT):
                     // COUNT(*) counts rows and agrees with SQL. COUNT(x) does not: Cosmos counts
                     // the JSON null where SQL excludes it. Admitting COUNT(x) over a non-nullable
                     // column — the value aggregates' reasoning — was probed and is dead code:
                     // Calcite rewrites that COUNT(x) to COUNT(*) before any rule sees it.
-                    return arguments.size() == 0;
+                    return arguments.size() == 0 ? null : "a COUNT of a value, where the service counts a JSON null";
 
-                case nameof(SqlKind.__Enum.SUM):
+                case var sum when ReferenceEquals(sum, SqlStdOperatorTable.SUM):
                     // Only per group: over no document the service sums to 0, measured on both emulators, where SQL's SUM
                     // is NULL, and only an aggregate with no grouping sums no document. AGGREGATE_REDUCE_FUNCTIONS writes that
                     // one as CASE WHEN COUNT(x) = 0 THEN NULL ELSE $SUM0(x) END, which pushes its two calls.
-                    return grouped && arguments.size() == 1 && IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue());
+                    return grouped == false ? "a SUM with no grouping, which over no document the service sums to 0"
+                        : arguments.size() != 1 || IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "a SUM of a nullable argument"
+                        : null;
 
-                case nameof(SqlKind.__Enum.SUM0):
+                case var sum0 when ReferenceEquals(sum0, SqlStdOperatorTable.SUM0):
                     // SUM with no NULL of its own, where SUM is not pushed: with no grouping, over no document 0, as the
                     // service's SUM is on both emulators. Azure's over no document is not measured; the $SUM0 the reduce
                     // writes is read only where the count beside it is not 0, and nothing else writes one with no grouping.
-                    return grouped == false && arguments.size() == 1 && IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue());
+                    return grouped ? "a $SUM0 with a grouping"
+                        : arguments.size() != 1 || IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "a $SUM0 of a nullable argument"
+                        : null;
 
-                case nameof(SqlKind.__Enum.MIN):
-                case nameof(SqlKind.__Enum.MAX):
+                case var extreme when IsExtreme(extreme):
                     // An extreme is an order the service computes, and pushes where the order is Calcite's and the two
                     // skip the same values: asked once, of the facts the rows aggregated satisfy. See
                     // CosmosServiceOrder.Extreme, and ExtremeOf for the operand. One proved only around anchors is
                     // checked as the row arrives (CosmosOrderExtreme), which needs the one row an ungrouped aggregate has.
-                    return ExtremeVerdict(call, inputRowType, fields, readings, facts, CosmosRendering.SetFor(target)) is { } verdict
-                        && (verdict.IsProved || verdict.IsAnchored && grouped == false);
+                    return ExtremeVerdict(call, inputRowType, fields, readings, facts, CosmosRendering.SetFor(target)) is not { } verdict ? "an extreme whose argument binds no path"
+                        : verdict.IsProved || verdict.IsAnchored && grouped == false ? null
+                        : verdict.IsAnchored ? "an extreme proved only around anchors, with a grouping"
+                        : "an extreme whose order is not Calcite's: " + verdict.Reason;
 
-                case nameof(SqlKind.__Enum.AVG):
+                case var avg when ReferenceEquals(avg, SqlStdOperatorTable.AVG):
                     // Cosmos AVG returns the exact mean; Calcite types an integer AVG as an integer
                     // with truncating division. The fraction cannot be materialized as the declared
                     // type — found by the differential suite, a fractional mean of _ts failing to
@@ -141,12 +174,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                     // approximate and the two agree exactly; an integer AVG is carried by
                     // AGGREGATE_REDUCE_FUNCTIONS as SUM and COUNT with the division done above, in
                     // SQL's own semantics.
-                    return arguments.size() == 1
-                        && IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue())
-                        && IsApproximateNumeric(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue());
+                    return arguments.size() != 1 || IsNonNullable(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "an AVG of a nullable argument"
+                        : IsApproximateNumeric(inputRowType, ((java.lang.Integer)arguments.get(0)).intValue()) == false ? "an AVG of an exact argument"
+                        : null;
 
                 default:
-                    return false;
+                    return "an aggregate the rule does not read";
             }
         }
 
@@ -243,7 +276,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         static CosmosOrderVerdict? ExtremeVerdict(AggregateCall call, RelDataType inputRowType, IReadOnlyList<CosmosPath?> fields, IReadOnlyList<CosmosReading> readings, JsonFactSet facts, Facts.Rendering.RenderingSet set)
         {
             var arguments = call.getArgList();
-            if (call.getAggregation().getKind().name() is not (nameof(SqlKind.__Enum.MIN) or nameof(SqlKind.__Enum.MAX)) || arguments.size() != 1)
+            if (IsExtreme(call.getAggregation()) == false || arguments.size() != 1)
                 return null;
 
             return ExtremeOf(((java.lang.Integer)arguments.get(0)).intValue(), inputRowType, fields, readings) is CosmosOrderOperand operand
@@ -274,16 +307,23 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
         /// </summary>
         static string FunctionName(AggregateCall call)
         {
-            return call.getAggregation().getKind().name() switch
+            return call.getAggregation() switch
             {
-                nameof(SqlKind.__Enum.COUNT) => "COUNT",
-                nameof(SqlKind.__Enum.SUM) or nameof(SqlKind.__Enum.SUM0) => "SUM",
-                nameof(SqlKind.__Enum.MIN) => "MIN",
-                nameof(SqlKind.__Enum.MAX) => "MAX",
-                nameof(SqlKind.__Enum.AVG) => "AVG",
+                var op when ReferenceEquals(op, SqlStdOperatorTable.COUNT) => "COUNT",
+                var op when ReferenceEquals(op, SqlStdOperatorTable.SUM) || ReferenceEquals(op, SqlStdOperatorTable.SUM0) => "SUM",
+                var op when ReferenceEquals(op, SqlStdOperatorTable.MIN) => "MIN",
+                var op when ReferenceEquals(op, SqlStdOperatorTable.MAX) => "MAX",
+                var op when ReferenceEquals(op, SqlStdOperatorTable.AVG) => "AVG",
                 _ => throw new CosmosTranslationException($"Unsupported aggregate '{call.getAggregation().getName()}'."),
             };
         }
+
+        /// <summary>
+        /// Determines whether an aggregate is the standard <c>MIN</c> or <c>MAX</c>, the extremes the service computes, and
+        /// not one of the boolean aggregates that share their kinds.
+        /// </summary>
+        static bool IsExtreme(SqlAggFunction aggregation) =>
+            ReferenceEquals(aggregation, SqlStdOperatorTable.MIN) || ReferenceEquals(aggregation, SqlStdOperatorTable.MAX);
 
         /// <summary>
         /// Initializes a new instance.
@@ -438,7 +478,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                 {
                     var argument = ((java.lang.Integer)call.getArgList().get(0)).intValue();
                     var path = fields[argument]!;
-                    var max = call.getAggregation().getKind().name() == nameof(SqlKind.__Enum.MAX);
+                    var max = ReferenceEquals(call.getAggregation(), SqlStdOperatorTable.MAX);
                     var operand = ExtremeOf(argument, inputRowType, fields, inputReadings)!;
 
                     implementor.ExtremeAnchored(path.ToString(), new CosmosOrderExtreme(name, max, CosmosServiceOrder.ComparedAs(operand), verdict.Anchors[0], null,

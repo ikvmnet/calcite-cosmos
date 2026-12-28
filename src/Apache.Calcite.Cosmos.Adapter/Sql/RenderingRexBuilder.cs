@@ -58,15 +58,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         {
 
             /// <summary>
-            /// The path's accessor re-typed <c>ANY</c> over the input's document column, <c>JSON_VALUE(DOC, path)</c>, which the
+            /// The path's raw accessor over the input's document column, <c>JSON_VALUE(DOC, path)</c> typed <c>ANY</c>, which the
             /// in-process body takes apart into the document and the path; <c>null</c> where the input holds no document
             /// column, and for a call's place, which is no path (h15b).
             /// </summary>
             public RexNode? Retyped { get; init; }
 
             /// <summary>
-            /// The node a type test, and a guarded pair's <c>IS_NUMBER</c>, is written over: the path's accessor re-typed
-            /// <c>ANY</c> as the conjunct reads it, or the document column's (<see cref="Retyped"/>), or one typed as a number or
+            /// The node a type test, and a guarded pair's <c>IS_NUMBER</c>, is written over: the path's raw accessor
+            /// as the conjunct reads it, or the document column's (<see cref="Retyped"/>), or one typed as a number or
             /// a boolean, each a <c>JSON_VALUE</c> or <c>JSON_QUERY</c> the in-process body takes apart into the document and
             /// the path, which the filter beneath reads back as a test of the path (h15b); and where there is none, the raw
             /// value as it stands, a field or a call, which it reads back as a test of that, its body's raise a row
@@ -78,7 +78,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                     ?? Raw ?? Readers.OrderBy(r => r.Key, System.StringComparer.Ordinal).Select(r => r.Value).FirstOrDefault();
 
             /// <summary>Whether the in-process body takes a node apart into the document and a path: an accessor, which the loader reads back as the path's.</summary>
-            static bool TakenApart(RexNode? node) => node is RexCall call && call.getOperator().getName() is "JSON_VALUE" or "JSON_QUERY";
+            static bool TakenApart(RexNode? node) => CosmosRexShapes.IsJsonValue(node) || CosmosRexShapes.IsJsonQuery(node);
 
         }
 
@@ -171,7 +171,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             // (h15), or where neither, over the field, which the filter beneath reads back as the raw column's ordering.
             RexNode? StringComparison(SqlOperator comparison, RexNode raw, Accessor accessor, string literal)
             {
-                var text = rexBuilder.makeLiteral(JsonValues.StringOf(literal));
+                var text = Text(rexBuilder, JsonValues.StringOf(literal));
                 if (raw.getType()?.getSqlTypeName() != org.apache.calcite.sql.type.SqlTypeName.VARIANT)
                     return rexBuilder.makeCall(comparison, raw, text);
 
@@ -262,15 +262,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         };
 
         /// <summary>
+        /// A character literal of the text: in the type factory's default character set where that set encodes it, as
+        /// <c>RexBuilder.makeLiteral</c> writes one, and otherwise in UTF-16, as Calcite's parser writes a Unicode literal.
+        /// A path or a string written back holds what the statement's own literal held, a member named <c>名</c> among
+        /// them, which the default set, ISO-8859-1, cannot hold.
+        /// </summary>
+        internal static RexLiteral Text(RexBuilder rexBuilder, string text) =>
+            rexBuilder.getTypeFactory().getDefaultCharset().newEncoder().canEncode(text) ? rexBuilder.makeLiteral(text)
+                : rexBuilder.makeCharLiteral(new org.apache.calcite.util.NlsString(text, org.apache.calcite.util.ConversionUtil.NATIVE_UTF16_CHARSET_NAME, SqlCollation.IMPLICIT));
+
+        /// <summary>
         /// Names the raw value at the path a rendering reads, so that a comparison written over it is
         /// the one the service makes.
         /// </summary>
         /// <remarks>
-        /// Typed <c>ANY</c> and <c>NOT NULL</c>, which is what says "the raw value at this path" rather than "its
-        /// rendering": written over the accessor as it stands the translator would decline the
-        /// comparison, rightly, since that node means the rendering everywhere else. An accessor is
-        /// re-typed in place, which no query can write: the <c>RETURNING ANY</c> a statement writes is
-        /// nullable (<see cref="CosmosRexShapes.IsAnyReturningJsonValue"/>). A field bound to one has none: a reference
+        /// A <c>JSON_VALUE</c> or a <c>JSON_QUERY</c> is written as the adapter's raw accessor over its
+        /// document and its path, typed <c>ANY</c> (<see cref="CosmosOperators.RawAccessor"/>), which is
+        /// what says "the raw value at this path" rather than "its rendering": written over the accessor
+        /// as it stands the translator would decline the comparison, rightly, since that node means the
+        /// rendering everywhere else. No query can write that operator, so a statement's accessor typed
+        /// <c>ANY</c>, Calcite's, is never taken for it (<see cref="CosmosRexShapes.IsStoredDocumentValue"/>).
+        /// Any other call is re-typed in place. A field bound to one has none: a reference
         /// re-typed is lost to a host transposing the filter through the projection, and a cast to
         /// <c>ANY</c> is a query's own, which Calcite evaluates as the text it holds, so <c>'6'</c> is
         /// equal to a stored <c>6</c> through it where the raw value is not. Such a path is named by its
@@ -280,7 +292,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         {
             var any = rexBuilder.getTypeFactory().createSqlType(org.apache.calcite.sql.type.SqlTypeName.ANY);
 
-            return accessor is RexCall call ? rexBuilder.makeCall(any, call.getOperator(), call.getOperands()) : null;
+            if (accessor is not RexCall call)
+                return null;
+
+            if (CosmosRexShapes.IsJsonValue(call))
+                return rexBuilder.makeCall(any, CosmosOperators.RawAccessor, call.getOperands());
+
+            if (CosmosRexShapes.IsJsonQuery(call) == false)
+                return rexBuilder.makeCall(any, call.getOperator(), call.getOperands());
+
+            // Its wrapper and behaviours are JSON_QUERY's, which the accessor has none of.
+            var operands = new java.util.ArrayList();
+            operands.add(call.getOperands().get(0));
+            operands.add(call.getOperands().get(1));
+            return rexBuilder.makeCall(any, CosmosOperators.RawAccessor, operands);
         }
 
     }

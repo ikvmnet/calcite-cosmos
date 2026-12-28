@@ -88,11 +88,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             foreach (var function in new[] { "SUBSTRING", "LEFT", "RIGHT" })
                 StringCalls.Image(function, JsonCharacterBand.Surrogates).Should().Be(JsonCharacterBand.Surrogates | JsonCharacterBand.Unpaired, function);
 
-            foreach (var function in new[] { "REVERSE", "REPLACE" })
+            foreach (var function in new[] { StringCalls.Reverse, "REPLACE" })
                 StringCalls.Image(function, JsonCharacterBand.Surrogates).Should().Be(JsonCharacterBand.Surrogates, function);
             JsonValues.MaskOf(org.apache.calcite.runtime.SqlFunctions.trim(true, true, " ", "  a ")).Should().Be(JsonCharacterBand.NonAscii | JsonCharacterBand.Trimmed);
 
-            foreach (var function in new[] { "SUBSTRING", "LEFT", "RIGHT", "REVERSE", "REPEAT", "CAST", "LOWER", "TRIM BOTH", "||", "CASE" })
+            foreach (var function in new[] { "SUBSTRING", "LEFT", "RIGHT", StringCalls.Reverse, "REPEAT", "CAST", "LOWER", "TRIM BOTH", "||", "CASE" })
                 StringCalls.Image(function, JsonCharacterBand.Any).Should().Be(JsonCharacterBand.Any, function);
         }
 
@@ -111,14 +111,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             var called = new Dictionary<string, (int Strings, Func<string[], string> Call)>(StringComparer.Ordinal)
             {
                 ["||"] = (2, o => org.apache.calcite.runtime.SqlFunctions.concat(o[0], o[1])),
-                ["CONCAT"] = (3, o => org.apache.calcite.runtime.SqlFunctions.concatMulti(o)),
-                [StringCalls.NullAsEmpty] = (3, o => org.apache.calcite.runtime.SqlFunctions.concatMultiWithNull(o)),
+                [StringCalls.ConcatFunction] = (3, o => org.apache.calcite.runtime.SqlFunctions.concatMulti(o)),
+                [StringCalls.ConcatFunctionWithNull] = (3, o => org.apache.calcite.runtime.SqlFunctions.concatMultiWithNull(o)),
+                [StringCalls.Concat2] = (2, o => org.apache.calcite.runtime.SqlFunctions.concatWithNull(o[0], o[1])),
                 ["UPPER"] = (1, o => org.apache.calcite.runtime.SqlFunctions.upper(o[0])),
                 ["LOWER"] = (1, o => org.apache.calcite.runtime.SqlFunctions.lower(o[0])),
                 ["SUBSTRING"] = (1, o => org.apache.calcite.runtime.SqlFunctions.substring(o[0], 1, 2)),
                 ["LEFT"] = (1, o => org.apache.calcite.runtime.SqlFunctions.left(o[0], 1)),
                 ["RIGHT"] = (1, o => org.apache.calcite.runtime.SqlFunctions.right(o[0], 1)),
-                ["REVERSE"] = (1, o => org.apache.calcite.runtime.SqlFunctions.reverse(o[0])),
+                [StringCalls.Reverse] = (1, o => org.apache.calcite.runtime.SqlFunctions.reverse(o[0])),
                 ["REPEAT"] = (1, o => org.apache.calcite.runtime.SqlFunctions.repeat(o[0], 2)),
                 ["CAST"] = (1, o => o[0]),
                 ["REPLACE"] = (3, o => org.apache.calcite.runtime.SqlFunctions.replace(o[0], o[1], o[2], true)),
@@ -128,7 +129,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
             };
 
             StringCalls.Rows.Select(r => r.Function).Should().BeEquivalentTo(called.Keys.Append("CASE"));
-            StringCalls.Rows.Where(r => r.Function is "||" or "CONCAT" or StringCalls.NullAsEmpty or "CASE").Should().OnlyContain(r => r.Draws.Contains(FunctionKey.Every));
+            StringCalls.Rows.Where(r => r.Function is "||" or StringCalls.ConcatFunction or StringCalls.ConcatFunctionWithNull or StringCalls.Concat2 or "CASE").Should().OnlyContain(r => r.Draws.Contains(FunctionKey.Every));
             foreach (var (function, draws, _) in StringCalls.Rows.Where(r => called.ContainsKey(r.Function)))
                 for (var operand = 0; operand < called[function].Strings; operand++)
                 {

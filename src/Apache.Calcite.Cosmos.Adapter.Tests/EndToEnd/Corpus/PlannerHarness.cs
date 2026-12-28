@@ -140,6 +140,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus
         /// <see cref="RelCollationTraitDef"/> is registered whether or not anything produces a
         /// collation: the CLR join rules include a merge join, which asks its inputs for one and
         /// fails outright where the trait is not registered.
+        /// <para>
+        /// <c>Hook.PLANNER</c> is run on it, as a connection's prepare runs it on the planner it makes, so
+        /// that a listener a test hooks there (the registered expressions) hears this planner too.
+        /// </para>
         /// </remarks>
         /// <returns>The planner.</returns>
         public static VolcanoPlanner CreatePlanner()
@@ -147,15 +151,18 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus
             var planner = new VolcanoPlanner();
             planner.addRelTraitDef(ConventionTraitDef.INSTANCE);
             planner.addRelTraitDef(RelCollationTraitDef.INSTANCE);
+            org.apache.calcite.runtime.Hook.PLANNER.run(planner);
             return planner;
         }
 
         /// <summary>
         /// Plans a statement over containers of its own to the CLR convention, every container's Cosmos rules beside the
         /// way out, as a host registering several does: with the collation trait and the calc pass where the calling test
-        /// plans with them. A container no schema has bound reasons in <see cref="TestReasoning.Shared"/>.
+        /// plans with them. A container no schema has bound reasons in <see cref="TestReasoning.Shared"/>. Parsed and validated
+        /// under the conformance given, where one is: a lenient one admits <c>GEOMETRY</c> as a type name.
         /// </summary>
-        internal static RelNode Plan(string sql, IEnumerable<CosmosContainerMetadata> containers, SqlOperatorTable operators, bool collations, bool calc)
+        internal static RelNode Plan(string sql, IEnumerable<CosmosContainerMetadata> containers, SqlOperatorTable operators, bool collations, bool calc,
+            org.apache.calcite.sql.validate.SqlConformance? conformance = null)
         {
             var typeFactory = new JavaTypeFactoryImpl();
             var tables = containers.Select(TestReasoning.Bind).Select(bound => TestReasoning.Checked(new CosmosTable(bound), bound)).ToList();
@@ -168,8 +175,13 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd.Corpus
             properties.setProperty("caseSensitive", "true");
 
             var catalogReader = new CalciteCatalogReader(rootSchema, java.util.Collections.emptyList(), typeFactory, new CalciteConnectionConfigImpl(properties));
-            var parsed = SqlParser.create(sql, SqlParser.config().withUnquotedCasing(Casing.UNCHANGED)).parseQuery();
-            var validator = SqlValidatorUtil.newValidator(operators, catalogReader, typeFactory, SqlValidator.Config.DEFAULT);
+            var parsing = SqlParser.config().withUnquotedCasing(Casing.UNCHANGED);
+            var validating = SqlValidator.Config.DEFAULT;
+            if (conformance is not null)
+                (parsing, validating) = (parsing.withConformance(conformance), validating.withConformance(conformance));
+
+            var parsed = SqlParser.create(sql, parsing).parseQuery();
+            var validator = SqlValidatorUtil.newValidator(operators, catalogReader, typeFactory, validating);
 
             var planner = collations ? CreatePlanner() : new VolcanoPlanner();
             if (collations == false)

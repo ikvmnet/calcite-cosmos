@@ -36,6 +36,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             FunctionSubjects = CosmosAxiomRows.ReadFunctionSubjects(FunctionOutcomes),
             FunctionNames = CosmosAxiomRows.ReadFunctionNames(FunctionOutcomes),
             FunctionYields = CosmosAxiomRows.ReadFunctionYields(FunctionOutcomes),
+            Bodiless = CosmosOperators.BodilessKeys(),
             CallSpellings = Sql.CosmosFunctionSpellings.Spellings,
             TypeKinds = ReadTypeKinds(),
             Columns = CosmosAxiomRows.ReadColumns(CosmosAxioms.All),

@@ -26,6 +26,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <!-- The published list of Cosmos functions and the crossing of Calcite's operators with it, read once a process. -->
+        <EmbeddedResource Include="Sql\*.tsv" LogicalName="Sql/%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- The theory of JSON under Facts/Saturation is internal, and its tests are the adapter's. -->
         <InternalsVisibleTo Include="Apache.Calcite.Cosmos.Adapter.Tests" />
     </ItemGroup>

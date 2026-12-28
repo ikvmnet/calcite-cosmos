@@ -293,6 +293,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 .And.NotContain("ClrCursorCalc");
         }
 
+        /// <summary>
+        /// A cast to a boolean of a <c>JSON_QUERY</c> typed <c>ANY</c> or <c>VARIANT</c> is no stored boolean, however the path
+        /// is declared: the accessor is null over every scalar, a stored boolean among them, so Calcite makes the test, and of
+        /// the path no more is sent than its kind.
+        /// </summary>
+        /// <remarks>
+        /// Its type is the stored value's, which <c>TryStoredBoolean</c> took for the value: the cast was sent as
+        /// <c>c.flag</c> and kept a stored <c>true</c>, where Calcite's cast is null.
+        /// </remarks>
+        [Theory]
+        [InlineData("ANY")]
+        [InlineData("VARIANT")]
+        public void AJsonQueryTypedAsADocumentValueIsNoStoredBoolean(string returning)
+        {
+            foreach (var predicate in new[] { "v.f", "v.f IS TRUE", "v.f = TRUE", "v.f = FALSE", "NOT v.f", "v.f IS NOT FALSE" })
+            {
+                var (query, plan) = Plan(predicate, Unconditional, view: $"""CAST(JSON_QUERY(c."DOC", '$.flag' RETURNING {returning}) AS BOOLEAN)""");
+                var where = query.Sql.Contains(" WHERE ", System.StringComparison.Ordinal) ? query.Sql[(query.Sql.IndexOf(" WHERE ", System.StringComparison.Ordinal) + 7)..] : "";
+
+                System.Text.RegularExpressions.Regex.Replace(where, @"IS_(ARRAY|OBJECT|DEFINED|NULL)\(c\.flag\)", "").Should().NotContain("c.flag", $"for {predicate}: " + query.Sql);
+                plan.Should().Contain("ClrCursorFilter", $"so Calcite makes the test, for {predicate}: " + plan);
+            }
+        }
+
     }
 
 }

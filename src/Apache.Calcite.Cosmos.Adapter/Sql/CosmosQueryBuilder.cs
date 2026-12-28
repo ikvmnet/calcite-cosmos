@@ -174,9 +174,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <param name="expression">The rendered expression producing the value.</param>
         /// <exception cref="ArgumentException"><paramref name="alias"/> or <paramref name="expression"/> is <c>null</c> or empty.</exception>
         /// <exception cref="InvalidOperationException">A <c>VALUE</c> projection has already been set.</exception>
-        /// <exception cref="CosmosTranslationException">The alias holds U+0000 or U+FDD0 where <see cref="StoresSpelled"/>.</exception>
+        /// <exception cref="CosmosTranslationException">The alias holds a lone surrogate, or U+0000 or U+FDD0 where <see cref="StoresSpelled"/>.</exception>
         public void SelectProperty(string alias, string expression)
         {
+            if (Facts.Saturation.JsonValues.IsEncodable(alias ?? "") == false)
+                throw new CosmosTranslationException("A projected name holding a lone surrogate cannot be sent, the SDK encoding a statement as UTF-8, and the projection naming one is computed in process.");
+
             if (StoresSpelled && Facts.EmulatorStoredText.Escapes(alias ?? ""))
                 throw new CosmosTranslationException($"Under the emulator a projected name holding U+0000 or U+FDD0 is stored escaped, and the projection naming one is computed in process.");
 

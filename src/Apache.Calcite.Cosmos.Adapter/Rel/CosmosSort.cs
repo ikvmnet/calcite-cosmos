@@ -71,6 +71,46 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
             out IReadOnlyList<int> written,
             out IReadOnlyList<CosmosOrderedKey> ordered)
         {
+            var resolved = Resolve(collation, fields, readings, orderings, rowType, rootAlias, facts, set, out keys, out paths, out written, out ordered);
+            if (CosmosOccurrenceCapture.Armed)
+                TellKeys(collation, rowType, resolved);
+
+            return resolved;
+        }
+
+        /// <summary>
+        /// The census's (<see cref="CosmosOccurrenceCapture"/>): each key of a collation, as a reference to its column, and
+        /// whether the service orders by it.
+        /// </summary>
+        static void TellKeys(RelCollation? collation, org.apache.calcite.rel.type.RelDataType? rowType, bool resolved)
+        {
+            if (collation is null || rowType is null)
+                return;
+
+            for (var i = 0; i < collation.getFieldCollations().size(); i++)
+            {
+                var index = ((RelFieldCollation)collation.getFieldCollations().get(i)).getFieldIndex();
+                if (index >= 0 && index < rowType.getFieldCount())
+                    CosmosOccurrenceCapture.Observer?.Asked(CosmosOccurrenceCapture.Sort, "key", new RexInputRef(index, ((org.apache.calcite.rel.type.RelDataTypeField)rowType.getFieldList().get(index)).getType()),
+                        resolved ? "ordered by the service" : "refused", null);
+            }
+        }
+
+        /// <summary>Resolves a collation's keys: <see cref="TryResolveSortKeys"/>'s answer.</summary>
+        static bool Resolve(
+            RelCollation collation,
+            IReadOnlyList<CosmosPath?> fields,
+            IReadOnlyList<CosmosReading> readings,
+            IReadOnlyList<CosmosOrdering> orderings,
+            org.apache.calcite.rel.type.RelDataType rowType,
+            string rootAlias,
+            JsonFactSet facts,
+            Facts.Rendering.RenderingSet set,
+            out IReadOnlyList<CosmosSortKey> keys,
+            out IReadOnlyList<CosmosPath?> paths,
+            out IReadOnlyList<int> written,
+            out IReadOnlyList<CosmosOrderedKey> ordered)
+        {
             keys = System.Array.Empty<CosmosSortKey>();
             paths = System.Array.Empty<CosmosPath>();
             written = System.Array.Empty<int>();

@@ -24,33 +24,6 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
     {
 
         /// <summary>
-        /// The corpus planned twice over one harness schema — a reasoning of its own, its build awaited first, and one
-        /// harness's tables — each statement in a flow S writes through that schema's oracle, as production does since the
-        /// switch — admission, and the split's weakenings, which read the closing bundle where one answers them — and
-        /// measures what S was asked: each statement's digest, the bundles its plan opened, those its filters opened apart from
-        /// the questions the translator's bridge asked (<see cref="RenderingCostSample.Bridge"/>), and whether its plan holds a
-        /// filter; and the harness's counts after both (line 22).
-        /// </summary>
-        static readonly Lazy<((string Sql, string Line, int Bundles, int Filters, bool Filtered)[][] Passes, (long Hits, long Bundles, long Declines) Counts)> Twice = new(() =>
-        {
-            var harness = new HarnessReasonings();
-            var reasoning = harness.Make();
-            using (harness.Planning())
-            {
-                var corpus = RenderingInputs.Corpus(reasoning).ToList();
-                return ([Pass(corpus), Pass(corpus)], harness.Counts);
-            }
-        });
-
-        static (string, string, int, int, bool)[] Pass(IReadOnlyList<RenderingInputs.Statement> corpus) => [.. corpus.Select(statement =>
-        {
-            RelNode? planned = null;
-            using var cost = CosmosRenderingCost.Measure(out var samples);
-            var line = PlanDigests.Lines([statement with { Plan = () => planned = statement.Plan() }]).Single();
-            return (statement.Sql, line, samples.Sum(s => s.Cost.Bundles), samples.Where(s => s.Bridge == false).Sum(s => s.Cost.Bundles), planned is not null && PlanDigests.Filters(planned));
-        })];
-
-        /// <summary>
         /// Writes every digest to <c>TestResults/rendering/plan-digests.tsv</c>, or to the file
         /// <c>COSMOS_PLAN_DIGESTS</c> names: the partition run's first 200 predicates, or its 1,000 where
         /// <c>COSMOS_PARTITION_GATE=1</c>; every statement planned over one harness schema, its build awaited first,
@@ -87,7 +60,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
         /// they ran in; the memory the harness schema's, both passes over one harness.
         /// </summary>
         [Fact]
-        public void TheDigestsAreDeterministic() => Twice.Value.Passes[1].Select(s => s.Line).Should().Equal(Twice.Value.Passes[0].Select(s => s.Line));
+        public void TheDigestsAreDeterministic() => CorpusPasses.Twice.Value.Passes[1].Select(s => s.Line).Should().Equal(CorpusPasses.Twice.Value.Passes[0].Select(s => s.Line));
 
         /// <summary>
         /// Lines 26 and 27, riding the same two passes over one harness schema: the second plan of each statement opens no
@@ -98,10 +71,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
         [Fact]
         public void RepeatsOpenNoBundle()
         {
-            var (first, again) = (Twice.Value.Passes[0], Twice.Value.Passes[1]);
+            var (first, again) = (CorpusPasses.Twice.Value.Passes[0], CorpusPasses.Twice.Value.Passes[1]);
             var unfiltered = first.Where(s => s.Filtered == false).Select(s => s.Sql).ToHashSet();
-            TestContext.Current.TestOutputHelper?.WriteLine($"{first.Length} statements: {first.Sum(s => s.Bundles)} bundles first, {again.Sum(s => s.Bundles)} again; {unfiltered.Count} with no filter; the harness's reasoning: {Twice.Value.Counts}");
-            Twice.Value.Counts.Declines.Should().Be(0, "no question declines in CI");
+            TestContext.Current.TestOutputHelper?.WriteLine($"{first.Length} statements: {first.Sum(s => s.Bundles)} bundles first, {again.Sum(s => s.Bundles)} again; {unfiltered.Count} with no filter; the harness's reasoning: {CorpusPasses.Twice.Value.Counts}");
+            CorpusPasses.Twice.Value.Counts.Declines.Should().Be(0, "no question declines in CI");
             again.Where(s => s.Bundles > 0).Select(s => $"{s.Bundles}: {s.Sql}").Should().BeEmpty("a plan again asks S only what it remembers");
             first.Concat(again).Where(s => unfiltered.Contains(s.Sql) && s.Filters > 0).Select(s => s.Sql).Should().BeEmpty("a statement with no filter asks S of no filter");
             unfiltered.Should().NotBeEmpty();

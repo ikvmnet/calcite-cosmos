@@ -94,8 +94,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
 
         RexNode Any(RexNode node) => _rex.makeCast(_types.createSqlType(SqlTypeName.ANY), node);
 
-        /// <summary>The raw value at a path as S's Rex builder names it: the accessor over the document, field 2, re-typed <c>ANY</c>.</summary>
-        RexNode RawOf(string path) => _rex.makeCall(_types.createSqlType(SqlTypeName.ANY), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str(path)));
+        /// <summary>The raw value at a path as S's Rex builder names it: the adapter's raw accessor over the document, field 2.</summary>
+        RexNode RawOf(string path) => _rex.makeCall(_types.createSqlType(SqlTypeName.ANY), CosmosOperators.RawAccessor, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str(path)));
 
         RexNode Ref(int index, SqlTypeName type) => _rex.makeInputRef(_types.createSqlType(type), index);
 
@@ -650,6 +650,39 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
                 .Should().BeFalse();
         }
 
+        /// <summary>
+        /// PostgreSQL's <c>ILIKE</c> and <c>NOT ILIKE</c> are never written, as a filter, a column or a value, under a
+        /// <c>NOT</c> or over a case fold, at any pattern the <c>LIKE</c> writer has a form for. They share <c>LIKE</c>'s
+        /// kind and match an ASCII letter without regard to case, and none of those forms does: written as <c>LIKE</c>
+        /// is, <c>ILIKE 'bike%'</c> is <c>STARTSWITH(c.name, 'bike')</c>, which loses <c>Bike</c>. So each is computed in
+        /// process, where Calcite has an implementor for it. <c>NOT LIKE</c>, <c>LIKE</c>'s negation, which the writer
+        /// does not read and Calcite's conversion writes as <c>NOT</c> over <c>LIKE</c>, is refused too where a call of it
+        /// is built by hand. <c>LIKE</c> itself is written as before.
+        /// </summary>
+        [Fact]
+        public void ILikeIsNeverWrittenCaseSensitively()
+        {
+            Translate(Call(SqlStdOperatorTable.LIKE, Ref(0, SqlTypeName.VARCHAR), Str("bike%"))).Should().Be("STARTSWITH(c.name, @p0)");
+            Translator(Ascii).Translate(Call(SqlStdOperatorTable.NOT, Call(SqlStdOperatorTable.LIKE, Ref(0, SqlTypeName.VARCHAR), Str("%bike%"))))
+                .Should().Be("(NOT (c.name LIKE @p0))");
+
+            foreach (var op in new SqlOperator[] { SqlLibraryOperators.ILIKE, SqlLibraryOperators.NOT_ILIKE, SqlStdOperatorTable.NOT_LIKE })
+                foreach (var pattern in new[] { "bike%", "%bike", "%bike%", "bike", "b_ke%", "%" })
+                {
+                    var like = Call(op, Ref(0, SqlTypeName.VARCHAR), Str(pattern));
+                    var because = $"{op.getName()} '{pattern}'";
+
+                    Translator(Ascii).Invoking(translator => translator.TranslateValue(like)).Should().Throw<CosmosTranslationException>(because)
+                        .WithMessage($"{op.getName()} is not LIKE*computed in process.");
+                    CanTranslate(Translator(Ascii), like).Should().BeFalse(because);
+                    CanTranslate(Translator(Ascii), Call(SqlStdOperatorTable.NOT, like)).Should().BeFalse(because + " under NOT");
+                    Translator(Ascii).TryTranslateConjunct(like, out _).Should().BeFalse(because);
+                    Translator(Ascii).TryTranslateProjection(like, out _, out _).Should().BeFalse(because);
+                    CanTranslate(Declared(StringsOf(JsonCharacterBand.None)), Call(op, Call(SqlStdOperatorTable.UPPER, Ref(0, SqlTypeName.VARCHAR)), Str(pattern.ToUpperInvariant())))
+                        .Should().BeFalse(because + " over a fold");
+                }
+        }
+
         // ── A case fold under LIKE ────────────────────────────────────────────────
 
         /// <remarks>
@@ -837,6 +870,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             bounded.Translate(Call(SqlLibraryOperators.REPEAT, Ref(0, SqlTypeName.VARCHAR), Num(2))).Should().Be("REPLICATE(c.name, @p1)");
             CanTranslate(Declared(new JsonClaim.OfType(JsonType.String)), Call(SqlLibraryOperators.REPEAT, Ref(0, SqlTypeName.VARCHAR), Num(2)))
                 .Should().BeFalse("nothing bounds the string's length, so its result may be past the bound");
+        }
+
+        /// <summary>
+        /// A cast to text is an identity over an accessor read as text alone: over a <c>RETURNING INTEGER</c> it converts a
+        /// number, which no path reads as a string. The loader reads through both, and reads the number as the cast writes it.
+        /// </summary>
+        [Fact]
+        public void ACastToTextOverATypedAccessorIsNoIdentity()
+        {
+            RexNode Cast(SqlTypeName type) => _rex.makeAbstractCast(_types.createSqlType(SqlTypeName.VARCHAR),
+                _rex.makeCall(_types.createSqlType(type), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str("$.n"))), false);
+
+            CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripRedundantTextCast(Cast(SqlTypeName.VARCHAR))).Should().BeTrue();
+            CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripRedundantTextCast(Cast(SqlTypeName.INTEGER))).Should().BeFalse();
+            CosmosRexShapes.IsJsonValue(CosmosRexShapes.StripTextCast(Cast(SqlTypeName.INTEGER))).Should().BeTrue();
         }
 
         /// <remarks>
@@ -1301,6 +1349,57 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         {
             var node = Call(SqlStdOperatorTable.ITEM, Ref(2, SqlTypeName.ANY), Ref(0, SqlTypeName.VARCHAR));
             CanTranslate(Translator(), node).Should().BeFalse();
+        }
+
+        /// <summary>
+        /// BigQuery's <c>OFFSET</c>, <c>ORDINAL</c>, <c>SAFE_OFFSET</c> and <c>SAFE_ORDINAL</c> are never written as a
+        /// subscript, at any index, as a value, a test or a column. They share <c>ITEM</c>'s kind, each at a base of its own,
+        /// and each raises where a path reads undefined: over a value that is not an array, <c>OFFSET</c> and
+        /// <c>ORDINAL</c> past either end, and <c>SAFE_OFFSET</c> at the array's length and one past it, whatever its flag
+        /// says (<c>CosmosOperatorUniverseTests.AnItemOperatorsBaseAndSafetyAreItsOwn</c>).
+        /// So each is computed in process. While every item call was written from one, <c>OFFSET(c, 1)</c> was <c>c[0]</c>,
+        /// the element <c>OFFSET</c> names <c>0</c>. <c>ITEM</c> itself is still the path's subscript, from one.
+        /// </summary>
+        [Fact]
+        public void AnOffsetIsNeverWrittenAsAnItem()
+        {
+            Translate(Call(SqlStdOperatorTable.ITEM, Ref(2, SqlTypeName.ANY), Num(1))).Should().Be("c[0]");
+
+            foreach (var op in new[] { SqlLibraryOperators.OFFSET, SqlLibraryOperators.ORDINAL, SqlLibraryOperators.SAFE_OFFSET, SqlLibraryOperators.SAFE_ORDINAL })
+                foreach (var index in new[] { 0, 1, 2 })
+                {
+                    var item = Call(op, Ref(2, SqlTypeName.ANY), Num(index));
+                    Translator().Invoking(translator => translator.TranslateValue(item)).Should().Throw<CosmosTranslationException>()
+                        .WithMessage($"{op.getName()} *computed in process.");
+                    Translator().TryTranslateConjunct(Call(SqlStdOperatorTable.IS_NOT_NULL, item), out _).Should().BeFalse("{0} is no path to test", item);
+                    Translator().TryTranslateProjection(item, out _, out _).Should().BeFalse("{0} is no path to project", item);
+                }
+        }
+
+        /// <summary>
+        /// <c>StringToArray</c> over a <c>JSON_VALUE</c> read as text is the service's function over the text, no path, so it
+        /// is held to what every function over a rendering is: written where the container declares the path a string,
+        /// whose text is the value the service hands the function, and refused where nothing does, since a stored number
+        /// renders as text the service never sees. A <c>JSON_VALUE</c> with a <c>RETURNING</c> of another type is no
+        /// rendering, so the call over it is written wherever that accessor is, with nothing declared. While any accessor
+        /// beneath it was elided, the call was taken for an address and written past that check.
+        /// </summary>
+        [Fact]
+        public void StringToArrayOverATextIsWrittenOnlyOverADeclaredString()
+        {
+            var text = _rex.makeCall(_types.createSqlType(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str("$.name")));
+            var parsed = Call(CosmosOperators.StringToArray, text);
+
+            Declared(new JsonClaim.OfType(JsonType.String)).TranslateValue(parsed).Should().Be("StringToArray(c.name)");
+            Translator().Invoking(translator => translator.TranslateValue(parsed)).Should().Throw<CosmosTranslationException>()
+                .WithMessage("JSON_VALUE read as text is the rendering of the value at the path*");
+
+            var typed = _rex.makeCall(_types.createTypeWithNullability(_types.createSqlType(SqlTypeName.INTEGER), true), SqlStdOperatorTable.JSON_VALUE, java.util.Arrays.asList(Ref(2, SqlTypeName.VARCHAR), Str("$.name")));
+            var overTyped = Call(CosmosOperators.StringToArray, typed);
+
+            Translator().TranslateValue(overTyped).Should().Be("StringToArray(c.name)", "a typed accessor is no rendering");
+            Translator().Translate(Call(SqlStdOperatorTable.IS_NOT_NULL, overTyped))
+                .Should().Be("(IS_DEFINED(StringToArray(c.name)) AND NOT IS_NULL(StringToArray(c.name)))", "a typed accessor is no rendering");
         }
 
         // ── Refusal ───────────────────────────────────────────────────────────────

@@ -141,10 +141,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
             foreach (var op in new[] { "=", "<", ">=" })
                 atoms.AddRange([
                     Cmp(Text(X), op, Text(N)), Cmp(Text(X), op, Text(X)), Cmp(Typed(X, "BIGINT"), op, Typed(N, "BIGINT")),
-                    Cmp(Place("UPPER", "VARCHAR", Text(X)), op, Lit("A")), Cmp(Place("REVERSE", "VARCHAR", Text(X)), op, Lit("ba")),
+                    Cmp(Place("UPPER", "VARCHAR", Text(X)), op, Lit("A")), Cmp(Place(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse, "VARCHAR", Text(X)), op, Lit("ba")),
                     Cmp(Place("SUBSTRING", "VARCHAR", Text(X), Lit(1L), Lit(1L)), op, Lit("a")), Cmp(Place("TRIM BOTH", "VARCHAR", Lit(" "), Text(X)), op, Lit("a")),
                     Cmp(Place("CHAR_LENGTH", "INTEGER", Text(X)), op, Lit(1L)), Cmp(Place("POSITION", "INTEGER", Lit("a"), Text(X)), op, Lit(1L)),
-                    Cmp(Place("+", "INTEGER", Typed(N, "INTEGER"), Lit(1L)), op, Lit(2L)),
+                    Cmp(Place(Apache.Calcite.Cosmos.Adapter.Sql.CosmosAxioms.Plus, "INTEGER", Typed(N, "INTEGER"), Lit(1L)), op, Lit(2L)),
                 ]);
 
             var guard = new SqlPredicate.IsDefined(Raw(N));

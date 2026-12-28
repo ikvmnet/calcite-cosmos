@@ -877,7 +877,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// service takes, is computed in process under both targets, nothing sent, and the statement fails as Calcite's plan
         /// fails, the test having no in-process body over anything but a path's <c>JSON_VALUE</c> or <c>JSON_QUERY</c>
         /// (Appendix B.5): the column is the document's JSON text, of which neither graph reads an atom. Each was sent as the
-        /// test of <c>c</c>, which answered. Beside <c>MOD</c>, a term the plan does not read, the condition is the older
+        /// test of <c>c</c>, which answered. Beside <c>FLOOR</c>, a term the plan does not read, the condition is the older
         /// writer's and is written whole, as before (<c>TODO.md</c>).
         /// </summary>
         [Theory]
@@ -908,16 +908,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 using (var source = Open(null, new RecordingExecutor(kept), target, functions: true))
                 using (var connection = source.OpenConnection())
                 {
-                    var predicate = $"{test}(c.\"DOC\") OR MOD({N}, 2) = 0";
+                    var predicate = $"{test}(c.\"DOC\") OR FLOOR({N}) = 0";
                     var run = () => Rows(connection, $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}", []);
                     run.Should().NotThrow($"{target}: {predicate} is written whole");
-                    kept.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({test}(c) OR ((c.n % @p", $"{target}: {predicate}");
+                    kept.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({test}(c) OR (FLOOR(c.n) = @p", $"{target}: {predicate}");
                 }
             }
         }
 
         /// <summary>
-        /// In a condition the adapter's older writer keeps whole, beside <c>MOD</c>, a term the plan does not read (Chapter
+        /// In a condition the adapter's older writer keeps whole, beside <c>FLOOR</c>, a term the plan does not read (Chapter
         /// 23), a type test with no in-process body is written as before and answered where Calcite's plan fails (Appendix
         /// B.5): of a parameter on Azure, sent as the test of <c>@p0</c>, the emulator computing the condition in process and
         /// failing as Calcite's plan does; and of a promoted column under both targets. Alone, each fails as Calcite's plan
@@ -937,7 +937,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 })
                 {
                     object?[] values = test.Contains('?', StringComparison.Ordinal) ? ["bound"] : [];
-                    foreach (var (predicate, kept) in new[] { ($"{test} OR MOD({N}, 2) = 0", true), (test, false) })
+                    foreach (var (predicate, kept) in new[] { ($"{test} OR FLOOR({N}) = 0", true), (test, false) })
                     {
                         var sql = $"SELECT c.\"id\" FROM \"items\" AS c WHERE {predicate}";
                         var sent = new System.Collections.Generic.List<string>();
@@ -947,7 +947,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         if (kept && spelled is not null)
                         {
                             run.Should().NotThrow($"{target}: {predicate} is written whole");
-                            sent.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({spelled} OR ((c.n % @p", $"{target}: {predicate}");
+                            sent.Should().ContainSingle($"{target}: {predicate}").Which.Should().Contain($"WHERE ({spelled} OR (FLOOR(c.n) = @p", $"{target}: {predicate}");
                         }
                         else
                         {
@@ -1959,9 +1959,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// A type test of an item of a <c>JSON_VALUE … RETURNING VARIANT</c>, or of an accessor over one, fails through this
+        /// A type test of an item of a <c>JSON_VALUE … RETURNING VARIANT</c>, or of an accessor over one, answers through this
         /// connection as Calcite's own does over the same documents: Calcite has a body for a type test only of
-        /// <c>JSON_VALUE</c> or <c>JSON_QUERY</c> of a path, and nothing of it is sent.
+        /// <c>JSON_VALUE</c> or <c>JSON_QUERY</c> of a path, so a test of an item fails and a test of an accessor asks what
+        /// the accessor reads, null where the property holds an object; nothing of either is sent.
         /// </summary>
         /// <remarks>
         /// Resolved to the path beneath, the item was sent as the service's test of that path, <c>IS_DEFINED(c.x.a)</c>, and
@@ -1970,10 +1971,29 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         /// a <c>VALUES</c> list, which no rule of the adapter reads.
         /// </remarks>
         [Theory]
-        [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""")]
-        [InlineData("IS_NUMBER({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""")]
-        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""")]
-        public void ATypeTestOfAnItemOfAReturningVariantFailsAsCalcitesOwnOverTheSameDocuments(string test, string document)
+        [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
+        [InlineData("IS_NUMBER({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
+        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""", "rows ")]
+        public void ATypeTestOverAReturningVariantAnswersAsCalcitesOwnOverTheSameDocuments(string test, string document, string answer) =>
+            TypeTestAnswersAsCalcitesOwn("VARIANT", test, document, answer);
+
+        /// <summary>
+        /// So does a type test of an item of a <c>JSON_VALUE … RETURNING ANY</c>, or of an accessor over one: the item's fails,
+        /// and the accessor's asks what the accessor reads, null where the property holds an object and the member of the
+        /// text where it holds a string of JSON, as over <c>RETURNING VARIANT</c>.
+        /// </summary>
+        [Theory]
+        [InlineData("IS_DEFINED({0}['a'])", """{ "id": "x1", "x": { "a": 1 } }""", "fails to implement")]
+        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": { "a": "s" } }""", "rows ")]
+        [InlineData("IS_STRING(JSON_VALUE({0}, '$.a'))", """{ "id": "x1", "x": "{\"a\":\"s\"}" }""", "rows x1")]
+        public void ATypeTestOverAReturningAnyAnswersAsCalcitesOwnOverTheSameDocuments(string test, string document, string answer) =>
+            TypeTestAnswersAsCalcitesOwn("ANY", test, document, answer);
+
+        /// <summary>
+        /// A type test over <c>JSON_VALUE(c."DOC", '$.x' RETURNING <paramref name="returning"/>)</c> answers through this
+        /// connection as Calcite's own does over the document, and Calcite answers as given.
+        /// </summary>
+        static void TypeTestAnswersAsCalcitesOwn(string returning, string test, string document, string answer)
         {
             static string Run(string sql, ICosmosQueryExecutor executor)
             {
@@ -1990,12 +2010,38 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 }
             }
 
-            var condition = string.Format(test, "JSON_VALUE(c.\"DOC\", '$.x' RETURNING VARIANT)");
+            var condition = string.Format(test, $"JSON_VALUE(c.\"DOC\", '$.x' RETURNING {returning})");
             var adapter = Run($"SELECT c.\"id\" FROM \"items\" AS c WHERE {condition}", new Rel.Convert.CosmosToClrCursorConverterTests.SelectingExecutor(document));
             var calcite = Run($"SELECT c.\"id\" FROM (VALUES ('x1', '{document}')) AS c(\"id\", \"DOC\") WHERE {condition}", new NoExecutor());
 
-            calcite.Should().Be("fails to implement", "Calcite has a body for a type test only of a path");
+            calcite.Should().Be(answer, "Calcite has a body for a type test only of an accessor of a path, which reads what the accessor reads");
             adapter.Should().Be(calcite, document);
+        }
+
+        /// <summary>
+        /// A comparison Calcite pushes into a <c>COALESCE</c>'s arm is read as it is without the <c>COALESCE</c>, under both
+        /// targets: the arm asserts its operand is not null with a cast that converts nothing, and beneath it a rendering of a
+        /// path nothing declares compared as text, and a computed number in a <c>VARIANT</c> box compared by the box's type,
+        /// are no comparison the service makes.
+        /// </summary>
+        /// <remarks>
+        /// Sent in the arm, each compared the raw value: <c>STARTSWITH(c.s, @p0)</c> lost a stored 5, which Calcite renders
+        /// as <c>'5'</c> and keeps, and <c>((c.n + @p1) = @p2)</c> kept the <c>INTEGER</c> box of 5, which Calcite finds
+        /// equal to no <c>BIGINT</c>'s.
+        /// </remarks>
+        [Theory]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') LIKE '5%'", "STARTSWITH(c.s")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') LIKE '%5'", "(c.s LIKE @")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') NOT LIKE '5%'", "STARTSWITH(c.s")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') = '5'", "(c.s = @")]
+        [InlineData("COALESCE(JSON_VALUE(c.\"DOC\", '$.s'), '') IN ('5', '6')", "(c.s = @")]
+        [InlineData("COALESCE(JSON_QUERY(c.\"DOC\", '$.s'), '') = '[5]'", "(c.s = @")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.j' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)", ") = @")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.j' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(5 AS BIGINT) AS VARIANT)", ") != @")]
+        public void AComparisonInACoalescesArmIsReadAsItIsWithoutIt(string condition, string compared)
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+                Sends($"SELECT c.\"id\" FROM items AS c WHERE {condition}", false, Schema, target, null).Should().NotContain(compared, $"{target}: {condition}");
         }
 
         /// <summary>
@@ -2211,6 +2257,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                         """{ "id": "a", "category": "x", "at": "2016-11-61T00:00:00Z", "d": "2016-11-30", "t": "00:00:00", "m": "00:00" }""",
                         """{ "id": "b", "category": "x", "at": "2016-12-01T00:00:00Z", "d": "2016-12-01", "t": "00:00:00", "m": "00:00" }""",
                     ]).Should().Equal(["b", "a"], $"{target}: 2016-11-61 is 31 December to Calcite, after 1 December");
+        }
+
+        /// <summary>
+        /// An <c>UNNEST</c> of <c>StringToArray</c> over a <c>JSON_VALUE</c> traverses nothing at the service, and fails
+        /// before any request is sent, whether or not the container declares the path a string: undeclared, the function is
+        /// refused and Calcite has no body for it; declared, it is written into the pushed projection, and Calcite fails to
+        /// traverse what it answers, typed <c>ANY</c>, as it fails an <c>UNNEST</c> of any value so typed.
+        /// </summary>
+        [Theory]
+        [InlineData(false, "StringToArray is evaluated by the service and has no in-process body")]
+        [InlineData(true, "componentType is null for ANY")]
+        public void ATraversalOfStringToArrayOverAJsonValueFailsUnsent(bool declared, string failure)
+        {
+            var sent = new System.Collections.Generic.List<string>();
+            using var source = Open(declared ? """{ "type": "object", "properties": { "s": { "type": "string" } } }""" : null, new RecordingExecutor(sent), null, functions: true);
+            using var connection = source.OpenConnection();
+
+            var failed = FluentActions.Invoking(() => Rows(connection, """SELECT c."id" FROM "items" AS c, UNNEST("StringToArray"(JSON_VALUE(c."DOC", '$.s'))) AS t("e")""", []))
+                .Should().Throw<Exception>().Which;
+
+            Innermost(failed).Message.Should().Contain(failure);
+            sent.Should().BeEmpty("the plan fails as it is implemented, before any request");
         }
 
     }

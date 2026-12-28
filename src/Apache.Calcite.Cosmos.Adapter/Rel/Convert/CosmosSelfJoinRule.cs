@@ -573,7 +573,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (Strong.policy(call) == Strong.Policy.ANY)
                 return true;
 
-            return call.getOperator().getName() switch
+            return CosmosOperatorKey.Of(call.getOperator()) switch
             {
                 "LOWER" or "UPPER" or "TRIM" or "INITCAP" or "SUBSTRING" or "CHAR_LENGTH" or "CHARACTER_LENGTH" => true,
                 _ => false,

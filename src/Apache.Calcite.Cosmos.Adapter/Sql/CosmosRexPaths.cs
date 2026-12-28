@@ -26,7 +26,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     /// </para>
     /// <para>
     /// It reads shapes and nothing about the documents: no facts, no parameters, and of the container only whether its
-    /// target stores a member's name escaped (<see cref="NamesAnEscape"/>).
+    /// target stores a member's name escaped (<see cref="NamesAnEscape"/>). A path naming a member no statement can send
+    /// is none under every target (<see cref="NamesAnUnsendable"/>).
     /// </para>
     /// </remarks>
     internal sealed class CosmosRexPaths
@@ -69,15 +70,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// A field reference, a field of this row's own correlation variable, a chain of constant <c>ITEM</c> accessors over
-        /// one, a plain SQL/JSON accessor, or <c>StringToArray</c> over one. Every clause that needs a path asks this, so a
-        /// spelling refused here is refused everywhere. See DESIGN.md, <i>The document column</i>.
+        /// one, a plain SQL/JSON accessor, or <c>StringToArray</c> over a plain <c>JSON_QUERY</c> read as text. Every clause
+        /// that needs a path asks this, so a spelling refused here is refused everywhere. See DESIGN.md, <i>The document
+        /// column</i>.
         /// </remarks>
         /// <param name="node">The expression to inspect.</param>
         /// <param name="path">On success, the resolved path.</param>
         /// <returns><c>true</c> if the expression denotes a path; otherwise <c>false</c>.</returns>
         internal bool TryResolvePath(RexNode node, out CosmosPath? path)
         {
-            if (Resolve(node, out path) && (_spelled == false || NamesAnEscape(path) == false))
+            if (Resolve(node, out path) && (_spelled == false || NamesAnEscape(path) == false) && NamesAnUnsendable(path) == false)
                 return true;
 
             path = null;
@@ -98,6 +100,21 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             return false;
         }
 
+        /// <summary>
+        /// Whether a path names a member holding a lone surrogate, which no statement can send: the SDK encodes a statement
+        /// as UTF-8 and refuses one while it writes it (<c>Service.LoneSurrogateParameterIsNeverSent</c>), so a path
+        /// naming one is no path and what reads it is computed in process, where Calcite reads it.
+        /// </summary>
+        internal static bool NamesAnUnsendable(CosmosPath? path)
+        {
+            if (path is not null)
+                foreach (var segment in path.Segments)
+                    if (segment.Name is string name && Facts.Saturation.JsonValues.IsEncodable(name) == false)
+                        return true;
+
+            return false;
+        }
+
         bool Resolve(RexNode node, out CosmosPath? path)
         {
             switch (node)
@@ -105,24 +122,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 // A null binding is a field with no document path — a computed projection — and does
                 // not resolve. The caller declines the operator, exactly as it would for an ordinal
                 // that was never bound.
-                case RexInputRef inputRef when inputRef.getIndex() >= 0 && inputRef.getIndex() < _fields.Count:
-                    path = _fields[inputRef.getIndex()];
-                    return path is not null;
-
-                // A field of a correlation variable standing for this input's own row addresses that
-                // row, so it resolves against the same bindings as a plain field reference. This is
-                // how the array expression of a lateral unnest arrives. A variable standing for
-                // anything else — a join's other side, in the same shape — would name a plausible, wrong
-                // path, and one the caller has not named its own is none (DESIGN.md, The document column).
-                case RexFieldAccess access when access.getReferenceExpr() is RexCorrelVariable variable && _ownRow is not null && _ownRow.equals(variable.id)
-                    && access.getField().getIndex() >= 0 && access.getField().getIndex() < _fields.Count:
-                    path = _fields[access.getField().getIndex()];
+                case RexInputRef or RexFieldAccess when FieldOf(node) is int field && field < _fields.Count:
+                    path = _fields[field];
                     return path is not null;
 
                 // An item of a typed array or map is the member converted to the element type, and addresses no path
-                // (CosmosRexShapes.IsConvertingItem).
+                // (CosmosRexShapes.IsConvertingItem). Nor does an item operator other than ITEM itself, each of which
+                // raises where a path reads undefined (CosmosRexShapes.IsPathItem); ITEM's index is read at its own base.
                 case RexCall call when KindOf(call) == nameof(SqlKind.__Enum.ITEM) && call.getOperands().size() == 2:
-                    if (IsConvertingItem(call) || TryResolvePath(Operand(call, 0), out var basePath) == false || Operand(call, 1) is not RexLiteral accessor)
+                    if (IsConvertingItem(call) || IsPathItem(call) == false || TryResolvePath(Operand(call, 0), out var basePath) == false || Operand(call, 1) is not RexLiteral accessor)
                         break;
 
                     object? value;
@@ -141,7 +149,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                         return true;
                     }
 
-                    if (TryGetArrayIndex(value, out var index))
+                    if (TryGetArrayIndex(value, ((org.apache.calcite.sql.fun.SqlItemOperator)call.getOperator()).offset, out var index))
                     {
                         path = basePath!.Index(index);
                         return true;
@@ -171,10 +179,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </summary>
         /// <remarks>
         /// The path argument must be a literal in the plain subset <see cref="TryExtendByJsonPath"/> accepts, and the document
-        /// it reads through must be a document: a scalar rendering is text Calcite parses, where the service has the value.
-        /// A <c>JSON_QUERY</c> is null over a scalar, so a <c>JSON_VALUE</c> that adds no step to one is null whatever the
-        /// path holds, and addresses nothing. Nor does one at the root of any other column, whose text Calcite parses or
-        /// which holds none; only the document's own root, an object, still reads as its path, null to the service too.
+        /// it reads through must be one (<see cref="IsDocument"/>): any other text, and the element a traversal yields, is a
+        /// value Calcite parses, where the service has the value. A <c>JSON_QUERY</c> is null over a scalar, so a
+        /// <c>JSON_VALUE</c> that adds no step to one is null whatever the path holds, and addresses nothing; only the
+        /// document's own root, an object, still reads as its path, null to the service too.
         /// The trailing <c>RETURNING</c> and behaviour flags are <see cref="CosmosRexShapes.IsJsonAccessor"/>'s to refuse
         /// before this is asked. See DESIGN.md, <i>The document column</i> and <i>What an accessor reads, stated once</i>.
         /// </remarks>
@@ -182,10 +190,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         {
             path = null;
 
-            if (IsScalarRendering(Operand(call, 0)))
-                return false;
-
-            if (TryResolvePath(Operand(call, 0), out var basePath) == false || basePath is null)
+            if (IsDocument(Operand(call, 0)) == false || TryResolvePath(Operand(call, 0), out var basePath) == false || basePath is null)
                 return false;
 
             if (Operand(call, 1) is not RexLiteral literal)
@@ -201,8 +206,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
                 return false;
             }
 
-            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false)
-                && (call.getOperator().getName() != "JSON_VALUE" || basePath is { IsRoot: true, Alias: CosmosImplementor.DefaultRootAlias }
+            return value is string text && TryExtendByJsonPath(basePath, text, out path) && (_spelled == false || NamesAnEscape(path) == false) && NamesAnUnsendable(path) == false
+                && (IsJsonValue(call) == false || basePath is { IsRoot: true, Alias: CosmosImplementor.DefaultRootAlias }
                     || path!.Segments.Count > basePath.Segments.Count);
         }
 
@@ -306,11 +311,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (IsPlainJsonQuery(node))
                 return true;
 
-            return node is RexInputRef reference
-                && IsCharacter(reference)
-                && reference.getIndex() >= 0
-                && reference.getIndex() < _readings.Count
-                && _readings[reference.getIndex()] is CosmosReading.Text or CosmosReading.JsonText;
+            return IsCharacter(node) && FieldOf(node) is int field && ReadingOf(field) is CosmosReading.Text or CosmosReading.JsonText;
         }
 
         /// <summary>
@@ -322,13 +323,47 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// </remarks>
         internal bool IsScalarRendering(RexNode node)
         {
-            return IsTextJsonValue(node)
-                || node is RexInputRef reference
-                    && IsCharacter(reference)
-                    && reference.getIndex() >= 0
-                    && reference.getIndex() < _readings.Count
-                    && _readings[reference.getIndex()] is CosmosReading.Text;
+            return IsTextJsonValue(node) || IsCharacter(node) && FieldOf(node) is int field && ReadingOf(field) is CosmosReading.Text;
         }
+
+        /// <summary>
+        /// Determines whether an expression is a document an accessor reads through: the container's, the JSON text of the
+        /// value at a path, or the array that text parses to, which is read as the path wherever a path is read: a null test,
+        /// a member, an accessor over it (TODO.md).
+        /// </summary>
+        internal bool IsDocument(RexNode node)
+        {
+            return IsJsonText(node) || node is RexCall call && IsArrayFromJson(call)
+                || FieldOf(node) is int field && field < _fields.Count && _fields[field] is { IsRoot: true, Alias: CosmosImplementor.DefaultRootAlias };
+        }
+
+        /// <summary>
+        /// Determines whether an expression is the JSON text of the value at a path: a plain <c>JSON_QUERY</c> read as text,
+        /// or a field bound to one or to the document.
+        /// </summary>
+        bool IsJsonText(RexNode node)
+        {
+            return IsCharacter(node) && (IsPlainJsonQuery(node) || FieldOf(node) is int field && ReadingOf(field) is CosmosReading.Json or CosmosReading.JsonText);
+        }
+
+        /// <summary>
+        /// The input field an expression is: a field reference, or a field of the correlation variable standing for this
+        /// input's own row, which is how the array expression of a lateral unnest arrives; <c>null</c> for any other.
+        /// </summary>
+        /// <remarks>
+        /// A variable standing for anything else — a join's other side, in the same shape — would name a plausible, wrong
+        /// field. See DESIGN.md, <i>The document column</i>.
+        /// </remarks>
+        int? FieldOf(RexNode node) => node switch
+        {
+            RexInputRef reference when reference.getIndex() >= 0 => reference.getIndex(),
+            RexFieldAccess access when access.getReferenceExpr() is RexCorrelVariable variable && _ownRow is not null && _ownRow.equals(variable.id)
+                && access.getField().getIndex() >= 0 => access.getField().getIndex(),
+            _ => null,
+        };
+
+        /// <summary>How a field is read back, its declared type where the caller did not say.</summary>
+        CosmosReading ReadingOf(int field) => field < _readings.Count ? _readings[field] : CosmosReading.Typed;
 
         /// <summary>
         /// Returns the document path a statement's path reads, where it reads the container's document.
@@ -345,16 +380,24 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// Resolves the document path a geography was read from, seeing through the constructor.
         /// </summary>
         /// <remarks>
-        /// A stored geography is written as <c>CLR_ST_GEOG_GEOMFROMGEOJSON</c> over the text a document path yields, so the
-        /// path is one level down. See DESIGN.md, <i>Spatial is reachable, and nothing but the operator's name says which
-        /// reading is meant</i>.
+        /// A stored geography is written as <c>CLR_ST_GEOG_GEOMFROMGEOJSON</c> over the JSON text of the value at a document
+        /// path, so the path is one level down. Over any other text — a <c>JSON_VALUE</c>, null over an object, or a stored
+        /// string, which Calcite parses — it reads no path. See DESIGN.md, <i>Spatial is reachable, and nothing but the
+        /// operator's name says which reading is meant</i>.
         /// </remarks>
         internal bool TryResolveGeography(RexNode node, out CosmosPath? path)
         {
             if (node is RexCall call
-                && call.getOperator().getName() == Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson.getName()
+                && IsCallOf(call, Geography.Sql.GeographyOperatorTable.ClrStGeogGeomFromGeoJson)
                 && call.getOperands().size() == 1)
+            {
                 node = Operand(call, 0);
+                if (IsDocument(node) == false)
+                {
+                    path = null;
+                    return false;
+                }
+            }
 
             return TryResolvePath(node, out path) && path is not null;
         }

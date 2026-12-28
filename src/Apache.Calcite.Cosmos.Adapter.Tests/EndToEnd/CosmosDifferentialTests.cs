@@ -1066,15 +1066,12 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             // the pushdown from zero, so an off-by-one in the translation shows here as different
             // elements rather than as an error.
 
-            // SUBSTRING carries the same adjustment ARRAY_SLICE carried wrongly, and SQL's origin
-            // really is one here. Covered so that the two are not assumed to be the same question.
+            // SUBSTRING counts from one, as SQL does, where the service counts from zero.
             ("SELECT SUBSTRING(CAST(JSON_VALUE(c.\"DOC\", '$.name') AS VARCHAR) FROM 1 FOR 3) FROM products AS c", false),
             ("SELECT SUBSTRING(CAST(JSON_VALUE(c.\"DOC\", '$.name') AS VARCHAR) FROM 2 FOR 3) FROM products AS c", false),
 
 
-            // Not here, and the absences are facts rather than oversights: the library's
-            // ARRAY_SLICE takes exactly three arguments, so Cosmos's two-argument form has no SQL
-            // spelling to compare against; and ARRAY_CONCAT's operand checker refuses a map value,
+            // Not here, and the absence is a fact rather than an oversight: ARRAY_CONCAT's operand checker refuses a map value,
             // which is typed ANY, so the statement does not validate over this row model at all.
 
             // DISTINCT, which the adapter now emits as the keyword rather than as a GROUP BY over

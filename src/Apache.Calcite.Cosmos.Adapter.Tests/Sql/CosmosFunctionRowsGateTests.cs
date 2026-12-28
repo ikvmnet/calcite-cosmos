@@ -113,7 +113,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         {
             ("REPLACE", 1) => [Call(SqlStdOperatorTable.REPLACE, Lit("a0b1c"), Str(), Lit("x"))],
             ("REPLACE", 2) => [Call(SqlStdOperatorTable.REPLACE, Lit("a0b1c"), Lit("b"), Str())],
-            (Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.NullAsEmpty, _) => [Call(SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL, Str(), Lit("z")), Call(SqlLibraryOperators.CONCAT2, Str(), Lit("z"))],
+            (Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.ConcatFunctionWithNull, _) => [Call(SqlLibraryOperators.CONCAT_FUNCTION_WITH_NULL, Str(), Lit("z"))],
+            (Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Concat2, _) => [Call(SqlLibraryOperators.CONCAT2, Str(), Lit("z"))],
             _ => Measured(function),
         };
 
@@ -130,9 +131,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             "LOWER" => [Call(SqlStdOperatorTable.LOWER, Str())],
             "REPLACE" => [Call(SqlStdOperatorTable.REPLACE, Str(), Lit("0"), Lit("x")), Call(SqlStdOperatorTable.REPLACE, Str(), Lit("1"), Lit("x"))],
             "POSITION" => [Call(SqlStdOperatorTable.POSITION, Lit("0"), Str()), Call(SqlStdOperatorTable.POSITION, Lit("1"), Str())],
-            "REVERSE" => [Call(SqlLibraryOperators.REVERSE, Str())],
+            Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.Reverse => [Call(SqlLibraryOperators.REVERSE, Str())],
             "||" => [Call(SqlStdOperatorTable.CONCAT, Str(), Lit("z"))],
-            "CONCAT" => [Call(SqlLibraryOperators.CONCAT_FUNCTION, Str(), Lit("z"))],
+            Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.ConcatFunction => [Call(SqlLibraryOperators.CONCAT_FUNCTION, Str(), Lit("z"))],
             "REPEAT" => [Call(SqlLibraryOperators.REPEAT, Str(), Int(2))],
             "TRIM BOTH" => [Call(SqlStdOperatorTable.TRIM, _rex.makeFlag(SqlTrimFunction.Flag.BOTH), Lit(" "), Str())],
             "TRIM LEADING" => [Call(SqlStdOperatorTable.TRIM, _rex.makeFlag(SqlTrimFunction.Flag.LEADING), Lit(" "), Str())],

@@ -63,10 +63,15 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Planning
             foreach (var statement in RenderingInputs.Differential("parameters", CosmosDifferentialTests.ParameterisedStatements, containers))
                 yield return statement;
 
-            var dates = (reasoning is null ? Dates : Dates.WithReasoning(reasoning)).WithServiceTarget(target);
-            foreach (var statement in RenderingInputs.Differential("dates", DateCasts, [dates]))
+            foreach (var statement in DateCastStatements(reasoning, target))
                 yield return statement;
         }
+
+        /// <summary>The date casts over <see cref="Dates"/>, each planned with no values, which the census plans too.</summary>
+        /// <param name="reasoning">The reasoning the container is bound to, or <c>null</c> for the suite's shared one.</param>
+        /// <param name="target">The service the statements are planned for.</param>
+        internal static IEnumerable<RenderingInputs.Statement> DateCastStatements(CosmosReasoning? reasoning, CosmosServiceTarget target) =>
+            RenderingInputs.Differential("dates", DateCasts, [(reasoning is null ? Dates : Dates.WithReasoning(reasoning)).WithServiceTarget(target)]);
 
         /// <summary>
         /// A container of its own for the date casts, declaring <c>d</c> a calendar date spelled <c>YYYY-MM-DD</c>: the

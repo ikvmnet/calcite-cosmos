@@ -1,0 +1,845 @@
+key	candidates	needs	closer
+$CYCLE_PATH_CONTAINS	none	Calcite's alone: no Cosmos form	
+$RECURSIVE_PATH_APPEND	none	Calcite's alone: no Cosmos form	
+$SCALAR_QUERY	shape	Calcite's, the emulator's and the probe account's rows of (SELECT VALUE ...)	PR 7
+$SLICE	none	Calcite's alone: no Cosmos form	
+$STRUCT_ACCESS	none	Calcite's alone: no Cosmos form	
+$SUM0	rename	Calcite's, the emulator's and the probe account's rows of SUM	PR 12
+$THROW_UNLESS	none	Calcite's alone: no Cosmos form	
+%	rename	Calcite's, the emulator's and the probe account's rows of %	PR 6
+&	rename	Calcite's, the emulator's and the probe account's rows of &	PR 6
+*#CHECKED_MULTIPLY	rename	Calcite's, the emulator's and the probe account's rows of *	PR 6
+*#MULTIPLY	rename, shape	Calcite's, the emulator's and the probe account's rows of *, INTMUL	PR 6, PR 7
++#CHECKED_PLUS	rename	Calcite's, the emulator's and the probe account's rows of +	PR 6
++#DATETIME_PLUS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
++#PLUS	rename, shape	Calcite's, the emulator's and the probe account's rows of +, INTADD	PR 6, PR 7
++#UNARY_PLUS	rename	Calcite's, the emulator's and the probe account's rows of +	PR 6
+-#CHECKED_MINUS	rename	Calcite's, the emulator's and the probe account's rows of -	PR 6
+-#CHECKED_UNARY_MINUS	rename	Calcite's, the emulator's and the probe account's rows of -	PR 6
+-#MINUS	rename, shape	Calcite's, the emulator's and the probe account's rows of -, INTSUB	PR 6, PR 7
+-#MINUS_DATE	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+-#MINUS_DATE2	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
+-#UNARY_MINUS	rename	Calcite's, the emulator's and the probe account's rows of -	PR 6
+/#CHECKED_DIVIDE	shape	Calcite's, the emulator's and the probe account's rows of INTDIV	PR 7
+/#DIVIDE	rename, shape	Calcite's, the emulator's and the probe account's rows of /, INTDIV	PR 6, PR 7
+/INT#CHECKED_DIVIDE_INTEGER	shape	Calcite's, the emulator's and the probe account's rows of INTDIV	PR 7
+/INT#DIVIDE_INTEGER	shape	Calcite's, the emulator's and the probe account's rows of INTDIV	PR 7
+<	rename	Calcite's, the emulator's and the probe account's rows of <	PR 6
+< ALL	none	Calcite's alone: no Cosmos form	
+< SOME	none	Calcite's alone: no Cosmos form	
+<<	rename	Calcite's, the emulator's and the probe account's rows of <<	PR 6
+<=	rename	Calcite's, the emulator's and the probe account's rows of <=	PR 6
+<= ALL	none	Calcite's alone: no Cosmos form	
+<= SOME	none	Calcite's alone: no Cosmos form	
+<>	shape	Calcite's, the emulator's and the probe account's rows of !=, AND, IS_DEFINED, IS_NULL, IS_PRIMITIVE, NOT	PR 6
+<> ALL	none	Calcite's alone: no Cosmos form	
+<> SOME	none	Calcite's alone: no Cosmos form	
+=	rename	Calcite's, the emulator's and the probe account's rows of =	PR 6
+= ALL	none	Calcite's alone: no Cosmos form	
+= SOME	none	Calcite's alone: no Cosmos form	
+>	rename	Calcite's, the emulator's and the probe account's rows of >	PR 6
+> ALL	none	Calcite's alone: no Cosmos form	
+> SOME	none	Calcite's alone: no Cosmos form	
+>=	rename	Calcite's, the emulator's and the probe account's rows of >=	PR 6
+>= ALL	none	Calcite's alone: no Cosmos form	
+>= SOME	none	Calcite's alone: no Cosmos form	
+>>	rename	Calcite's, the emulator's and the probe account's rows of >>	PR 6
+ABS	rename	Calcite's, the emulator's and the probe account's rows of ABS	PR 6
+ACOS	rename	Calcite's, the emulator's and the probe account's rows of ACOS	PR 6
+ACOSD	none	Calcite's alone: no Cosmos form	
+ACOSH	none	Calcite's alone: no Cosmos form	
+AGE	none	Calcite's alone: no Cosmos form	
+AND	rename	Calcite's, the emulator's and the probe account's rows of AND	PR 6
+ANY_VALUE	rewrite	Calcite's, the emulator's and the probe account's rows of MAX, MIN	PR 12
+ARG_MAX	none	Calcite's alone: no Cosmos form	
+ARG_MIN	none	Calcite's alone: no Cosmos form	
+ARRAY#ARRAY	shape	Calcite's, the emulator's and the probe account's rows of [array]	PR 7
+ARRAY#ARRAY_QUERY	rename, shape	Calcite's, the emulator's and the probe account's rows of ARRAY, FROM ... IN	PR 6, PR 7
+ARRAY#ARRAY_VALUE_CONSTRUCTOR	shape	Calcite's, the emulator's and the probe account's rows of [array]	PR 7
+ARRAYS_OVERLAP	shape	Calcite's, the emulator's and the probe account's rows of ARRAY_CONTAINS_ANY	PR 7
+ARRAYS_ZIP	none	Calcite's alone: no Cosmos form	
+ARRAY_AGG	none	Calcite's alone: no Cosmos form	
+ARRAY_APPEND	none	Calcite's alone: no Cosmos form	
+ARRAY_COMPACT	none	Calcite's alone: no Cosmos form	
+ARRAY_CONCAT	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_CONCAT	PR 6
+ARRAY_CONCAT_AGG	none	Calcite's alone: no Cosmos form	
+ARRAY_CONTAINS	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_CONTAINS	PR 6
+ARRAY_DISTINCT	none	Calcite's alone: no Cosmos form	
+ARRAY_EXCEPT	none	Calcite's alone: no Cosmos form	
+ARRAY_INSERT	none	Calcite's alone: no Cosmos form	
+ARRAY_INTERSECT	none	Calcite's alone: no Cosmos form	
+ARRAY_JOIN	shape	Calcite's, the emulator's and the probe account's rows of STRINGJOIN	PR 7
+ARRAY_LENGTH	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
+ARRAY_MAX	none	Calcite's alone: no Cosmos form	
+ARRAY_MIN	none	Calcite's alone: no Cosmos form	
+ARRAY_POSITION	none	Calcite's alone: no Cosmos form	
+ARRAY_PREPEND	none	Calcite's alone: no Cosmos form	
+ARRAY_REMOVE	none	Calcite's alone: no Cosmos form	
+ARRAY_REPEAT	none	Calcite's alone: no Cosmos form	
+ARRAY_REVERSE	none	Calcite's alone: no Cosmos form	
+ARRAY_SIZE	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
+ARRAY_SLICE	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_SLICE	PR 6
+ARRAY_TO_STRING	shape	Calcite's, the emulator's and the probe account's rows of STRINGJOIN	PR 7
+ARRAY_UNION	rename	Calcite's, the emulator's and the probe account's rows of SETUNION	PR 6
+ASCII	none	Calcite's alone: no Cosmos form	
+ASIN	rename	Calcite's, the emulator's and the probe account's rows of ASIN	PR 6
+ASIND	none	Calcite's alone: no Cosmos form	
+ASINH	none	Calcite's alone: no Cosmos form	
+ATAN	rename	Calcite's, the emulator's and the probe account's rows of ATAN	PR 6
+ATAN2	rename	Calcite's, the emulator's and the probe account's rows of ATN2	PR 6
+ATAND	none	Calcite's alone: no Cosmos form	
+ATANH	none	Calcite's alone: no Cosmos form	
+AVG	rename	Calcite's, the emulator's and the probe account's rows of AVG	PR 12
+BASE64	none	Calcite's alone: no Cosmos form	
+BETWEEN ASYMMETRIC	shape	Calcite's, the emulator's and the probe account's rows of BETWEEN	PR 7
+BIN	none	Calcite's alone: no Cosmos form	
+BITAND	shape	Calcite's, the emulator's and the probe account's rows of &, INTBITAND	PR 7
+BITAND_AGG	none	Calcite's alone: no Cosmos form	
+BITCOUNT	none	Calcite's alone: no Cosmos form	
+BITNOT	shape	Calcite's, the emulator's and the probe account's rows of INTBITNOT	PR 7
+BITOR	shape	Calcite's, the emulator's and the probe account's rows of INTBITOR, |	PR 7
+BITOR_AGG	none	Calcite's alone: no Cosmos form	
+BITXOR	shape	Calcite's, the emulator's and the probe account's rows of INTBITXOR, ^	PR 7
+BIT_AND	none	Calcite's alone: no Cosmos form	
+BIT_COUNT#BIT_COUNT_BIG_QUERY	none	Calcite's alone: no Cosmos form	
+BIT_COUNT#BIT_COUNT_MYSQL	none	Calcite's alone: no Cosmos form	
+BIT_GET	none	Calcite's alone: no Cosmos form	
+BIT_LENGTH	none	Calcite's alone: no Cosmos form	
+BIT_OR	none	Calcite's alone: no Cosmos form	
+BIT_XOR	none	Calcite's alone: no Cosmos form	
+BOOLAND_AGG	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+BOOLOR_AGG	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
+BOOL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+BOOL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
+CARDINALITY	rename	Calcite's, the emulator's and the probe account's rows of ARRAY_LENGTH	PR 6
+CASE	shape	Calcite's, the emulator's and the probe account's rows of ?:, IIF	PR 10
+CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
+CBRT	none	Calcite's alone: no Cosmos form	
+CEIL#CEIL	rename	Calcite's, the emulator's and the probe account's rows of CEILING	PR 6
+CEIL#CEIL_BIG_QUERY	rename	Calcite's, the emulator's and the probe account's rows of CEILING	PR 6
+CHAR	none	Calcite's alone: no Cosmos form	
+CHARACTER_LENGTH	rename	Calcite's, the emulator's and the probe account's rows of LENGTH	PR 6
+CHAR_LENGTH	rename	Calcite's, the emulator's and the probe account's rows of LENGTH	PR 6
+CHR	none	Calcite's alone: no Cosmos form	
+CLR_FT_CONTAINS	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINS	PR 6
+CLR_FT_CONTAINS_ALL	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINSALL	PR 6
+CLR_FT_CONTAINS_ANY	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINSANY	PR 6
+CLR_FT_FUZZY	bound value	Calcite's, the emulator's and the probe account's rows of {object}	PR 6
+CLR_FT_PHRASE	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
+CLR_FT_RRF	rename	Calcite's, the emulator's and the probe account's rows of RRF	PR 6
+CLR_FT_SCORE	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTSCORE	PR 6
+CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPoint	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ADDPOINT#ClrStGeogAddPointAtIndex	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ADDZ	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_AREA	rename	Calcite's, the emulator's and the probe account's rows of ST_AREA	PR 6
+CLR_ST_GEOG_ASBINARY	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASEWKB	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASEWKT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 7
+CLR_ST_GEOG_ASGEOM	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASGML	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASTEXT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASWKB	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ASWKT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_BOUNDARY	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_BOUNDINGCIRCLE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_BUFFER	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_CENTROID	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_CLOSESTCOORDINATE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_CLOSESTPOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_CONTAINS	shape	Calcite's, the emulator's and the probe account's rows of ST_WITHIN	PR 7
+CLR_ST_GEOG_CONVEXHULL	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_COORDDIM	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_COVEREDBY	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_COVERS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_DENSIFY	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_DIFFERENCE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_DIMENSION	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_DISJOINT	shape	Calcite's, the emulator's and the probe account's rows of NOT, ST_INTERSECTS	PR 7
+CLR_ST_GEOG_DISTANCE	rename	Calcite's, the emulator's and the probe account's rows of ST_DISTANCE	PR 6
+CLR_ST_GEOG_DWITHIN	shape	Calcite's, the emulator's and the probe account's rows of <=, ST_DISTANCE	PR 6
+CLR_ST_GEOG_ENDPOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ENVELOPE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ENVELOPESINTERSECT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_EQUALS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_EXPAND	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_EXTENT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_EXTERIORRING	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_FLIPCOORDINATES	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_FORCE2D	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_FORCE3D	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_FURTHESTCOORDINATE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMETRYN	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMETRYTYPE	shape	Calcite's, the emulator's and the probe account's rows of .property, UPPER	PR 7
+CLR_ST_GEOG_GEOMETRYTYPECODE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMEWKB	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMEWKT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMGEOJSON	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 7
+CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGml	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMGML#ClrStGeogGeomFromGmlWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMTEXT#ClrStGeogGeomFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkb	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMWKB#ClrStGeogGeomFromWkbWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWkt	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_GEOMFROMWKT#ClrStGeogGeomFromWktWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_HOLES	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_INTERIORRING	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_INTERSECTION	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_INTERSECTS	rename	Calcite's, the emulator's and the probe account's rows of ST_INTERSECTS	PR 6
+CLR_ST_GEOG_IS3D	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ISCLOSED	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ISEMPTY	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ISRING	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ISSIMPLE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ISVALID	rename	Calcite's, the emulator's and the probe account's rows of ST_ISVALID	PR 6
+CLR_ST_GEOG_LENGTH	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_LINEFROMTEXT#ClrStGeogLineFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkb	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_LINEFROMWKB#ClrStGeogLineFromWkbWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_LOCATEALONG	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_LONGESTLINE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEELLIPSE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine2	shape	Calcite's, the emulator's and the probe account's rows of .property, [array], {object}	PR 7
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine3	shape	Calcite's, the emulator's and the probe account's rows of .property, [array], {object}	PR 7
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine4	shape	Calcite's, the emulator's and the probe account's rows of .property, [array], {object}	PR 7
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine5	shape	Calcite's, the emulator's and the probe account's rows of .property, [array], {object}	PR 7
+CLR_ST_GEOG_MAKELINE#ClrStGeogMakeLine6	shape	Calcite's, the emulator's and the probe account's rows of .property, [array], {object}	PR 7
+CLR_ST_GEOG_MAKEPOINT#ClrStGeogMakePoint	shape	Calcite's, the emulator's and the probe account's rows of [array], {object}	PR 7
+CLR_ST_GEOG_MAKEPOINT#ClrStGeogMakePoint3D	shape	Calcite's, the emulator's and the probe account's rows of [array], {object}	PR 7
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon1	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon10	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon11	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon2	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon3	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon4	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon5	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon6	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon7	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon8	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAKEPOLYGON#ClrStGeogMakePolygon9	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MAXDISTANCE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MINIMUMDIAMETER	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MLINEFROMTEXT#ClrStGeogMLineFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MPOINTFROMTEXT#ClrStGeogMPointFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_MPOLYFROMTEXT#ClrStGeogMPolyFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_NORMALIZE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_NPOINTS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_NUMGEOMETRIES	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_NUMINTERIORRING	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_NUMINTERIORRINGS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_NUMPOINTS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_OFFSETCURVE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ORDERINGEQUALS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_PERIMETER	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POINT#ClrStGeogPoint	shape	Calcite's, the emulator's and the probe account's rows of [array], {object}	PR 7
+CLR_ST_GEOG_POINT#ClrStGeogPoint3D	shape	Calcite's, the emulator's and the probe account's rows of [array], {object}	PR 7
+CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POINTFROMTEXT#ClrStGeogPointFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkb	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POINTFROMWKB#ClrStGeogPointFromWkbWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POINTN	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromText	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POLYFROMTEXT#ClrStGeogPolyFromTextWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkb	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_POLYFROMWKB#ClrStGeogPolyFromWkbWithSrid	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_PROJECTPOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_REMOVEHOLES	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_REMOVEPOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPoints	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_REMOVEREPEATEDPOINTS#ClrStGeogRemoveRepeatedPointsWithTolerance	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_REVERSE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_SIMPLIFY	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_SRID	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_STARTPOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_SYMDIFFERENCE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_TOMULTILINE	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_TOMULTIPOINT	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_TOMULTISEGMENTS	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_UNARYUNION	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_WITHIN	rename	Calcite's, the emulator's and the probe account's rows of ST_WITHIN	PR 6
+CLR_ST_GEOG_X	shape	Calcite's, the emulator's and the probe account's rows of .property, [index]	PR 7
+CLR_ST_GEOG_XMAX	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_XMIN	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_Y	shape	Calcite's, the emulator's and the probe account's rows of .property, [index]	PR 7
+CLR_ST_GEOG_YMAX	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_YMIN	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_Z	shape	Calcite's, the emulator's and the probe account's rows of .property, [index]	PR 7
+CLR_ST_GEOG_ZMAX	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOG_ZMIN	none	Calcite's alone: no Cosmos form	
+CLR_ST_GEOM_ASGEOG	none	Calcite's alone: no Cosmos form	
+COALESCE	shape	Calcite's, the emulator's and the probe account's rows of ??	PR 10
+CODE_POINTS_TO_BYTES	none	Calcite's alone: no Cosmos form	
+CODE_POINTS_TO_STRING	none	Calcite's alone: no Cosmos form	
+COLLECT	none	Calcite's alone: no Cosmos form	
+COMPRESS	none	Calcite's alone: no Cosmos form	
+CONCAT#CONCAT2	rename	Calcite's, the emulator's and the probe account's rows of CONCAT	PR 6
+CONCAT#CONCAT_FUNCTION	rename	Calcite's, the emulator's and the probe account's rows of CONCAT	PR 6
+CONCAT#CONCAT_FUNCTION_WITH_NULL	rename	Calcite's, the emulator's and the probe account's rows of CONCAT	PR 6
+CONCAT_WS#CONCAT_WS	none	Calcite's alone: no Cosmos form	
+CONCAT_WS#CONCAT_WS_MSSQL	none	Calcite's alone: no Cosmos form	
+CONCAT_WS#CONCAT_WS_POSTGRESQL	none	Calcite's alone: no Cosmos form	
+CONCAT_WS#CONCAT_WS_SPARK	none	Calcite's alone: no Cosmos form	
+CONTAINS_SUBSTR	shape	Calcite's, the emulator's and the probe account's rows of CONTAINS	PR 7
+CONVERT#CONVERT	none	Calcite's alone: no Cosmos form	
+CONVERT#CONVERT_ORACLE	none	Calcite's alone: no Cosmos form	
+COS	rename	Calcite's, the emulator's and the probe account's rows of COS	PR 6
+COSD	none	Calcite's alone: no Cosmos form	
+COSH	none	Calcite's alone: no Cosmos form	
+COT	rename	Calcite's, the emulator's and the probe account's rows of COT	PR 6
+COTH	none	Calcite's alone: no Cosmos form	
+COUNT	rename	Calcite's, the emulator's and the probe account's rows of COUNT	PR 12
+COUNTIF	rewrite	Calcite's, the emulator's and the probe account's rows of IIF, SUM	PR 12
+CRC32	none	Calcite's alone: no Cosmos form	
+CSC	none	Calcite's alone: no Cosmos form	
+CSCH	none	Calcite's alone: no Cosmos form	
+CURRENT_CATALOG	none	Calcite's alone: no Cosmos form	
+CURRENT_DATE	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC	PR 8
+CURRENT_DATETIME	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC	PR 8
+CURRENT_PATH	none	Calcite's alone: no Cosmos form	
+CURRENT_ROLE	none	Calcite's alone: no Cosmos form	
+CURRENT_TIME	none	Calcite's alone: no Cosmos form	
+CURRENT_TIMESTAMP	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC	PR 8
+CURRENT_USER	none	Calcite's alone: no Cosmos form	
+CURRENT_VALUE	none	Calcite's alone: no Cosmos form	
+DATE	none	Calcite's alone: no Cosmos form	
+DATEADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+DATEDIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+DATEPART	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+DATETIME	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEFROMPARTS	PR 8
+DATETIME_ADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+DATETIME_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+DATETIME_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
+DATETIME_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
+DATE_ADD#DATE_ADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+DATE_ADD#DATE_ADD_SPARK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+DATE_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+DATE_FROM_UNIX_DATE	none	Calcite's alone: no Cosmos form	
+DATE_PART	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+DATE_SUB#DATE_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
+DATE_SUB#DATE_SUB_SPARK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
+DATE_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
+DAYNAME	none	Calcite's alone: no Cosmos form	
+DAYOFMONTH	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+DAYOFYEAR	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of +, DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART	PR 8
+DEFAULT	none	Calcite's alone: no Cosmos form	
+DEGREES	rename	Calcite's, the emulator's and the probe account's rows of DEGREES	PR 6
+DENSE_RANK	none	Calcite's alone: no Cosmos form	
+DIFFERENCE	none	Calcite's alone: no Cosmos form	
+DOT	shape	Calcite's, the emulator's and the probe account's rows of .property	PR 6
+ELEMENT	none	Calcite's alone: no Cosmos form	
+ENDSWITH	rename	Calcite's, the emulator's and the probe account's rows of ENDSWITH	PR 6
+ENDS_WITH	rename	Calcite's, the emulator's and the probe account's rows of ENDSWITH	PR 6
+EVERY	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+EXISTS#SqlLibraryOperators.EXISTS	shape	Calcite's, the emulator's and the probe account's rows of EXISTS, FROM ... IN	PR 17
+EXISTS#SqlStdOperatorTable.EXISTS	rename	Calcite's, the emulator's and the probe account's rows of EXISTS	PR 6
+EXISTSNODE	none	Calcite's alone: no Cosmos form	
+EXP	rename	Calcite's, the emulator's and the probe account's rows of EXP	PR 6
+EXTRACT#EXTRACT	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+EXTRACT#EXTRACT_XML	none	Calcite's alone: no Cosmos form	
+EXTRACTVALUE	none	Calcite's alone: no Cosmos form	
+FACTORIAL	none	Calcite's alone: no Cosmos form	
+FILTER	none	Calcite's alone: no Cosmos form	
+FIND_IN_SET	none	Calcite's alone: no Cosmos form	
+FIRST_VALUE	none	Calcite's alone: no Cosmos form	
+FLOOR#FLOOR	rename, stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN, FLOOR	PR 6, PR 8
+FLOOR#FLOOR_BIG_QUERY	rename, stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN, FLOOR	PR 6, PR 8
+FORMAT JSON	none	Calcite's alone: no Cosmos form	
+FORMAT_DATE	none	Calcite's alone: no Cosmos form	
+FORMAT_DATETIME	none	Calcite's alone: no Cosmos form	
+FORMAT_NUMBER	none	Calcite's alone: no Cosmos form	
+FORMAT_TIME	none	Calcite's alone: no Cosmos form	
+FORMAT_TIMESTAMP	none	Calcite's alone: no Cosmos form	
+FROM_BASE32	none	Calcite's alone: no Cosmos form	
+FROM_BASE64	none	Calcite's alone: no Cosmos form	
+FROM_HEX	none	Calcite's alone: no Cosmos form	
+FULLTEXTCONTAINS	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINS	PR 6
+FULLTEXTCONTAINSALL	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINSALL	PR 6
+FULLTEXTCONTAINSANY	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTCONTAINSANY	PR 6
+FULLTEXTSCORE	rename	Calcite's, the emulator's and the probe account's rows of FULLTEXTSCORE	PR 6
+FUSION	none	Calcite's alone: no Cosmos form	
+GETBIT	none	Calcite's alone: no Cosmos form	
+GROUPING	none	Calcite's alone: no Cosmos form	
+GROUPING_ID	none	Calcite's alone: no Cosmos form	
+HEX	none	Calcite's alone: no Cosmos form	
+HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+HILBERT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.hilbert(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+HOUR	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+HYPOT	none	Calcite's alone: no Cosmos form	
+ILIKE	shape	Calcite's, the emulator's and the probe account's rows of STARTSWITH	PR 7
+IN	rename	Calcite's, the emulator's and the probe account's rows of IN	PR 6
+INITCAP	none	Calcite's alone: no Cosmos form	
+INSTR	shape	Calcite's, the emulator's and the probe account's rows of +, INDEX_OF	PR 7
+INTERSECTION	none	Calcite's alone: no Cosmos form	
+IS A SET	none	Calcite's alone: no Cosmos form	
+IS DISTINCT FROM	shape	Calcite's, the emulator's and the probe account's rows of =, NOT	PR 7
+IS EMPTY	none	Calcite's alone: no Cosmos form	
+IS FALSE	shape	Calcite's, the emulator's and the probe account's rows of =	PR 6
+IS JSON ARRAY	none	Calcite's alone: no Cosmos form	
+IS JSON OBJECT	none	Calcite's alone: no Cosmos form	
+IS JSON SCALAR	none	Calcite's alone: no Cosmos form	
+IS JSON VALUE	none	Calcite's alone: no Cosmos form	
+IS NOT A SET	none	Calcite's alone: no Cosmos form	
+IS NOT DISTINCT FROM	shape	Calcite's, the emulator's and the probe account's rows of =	PR 7
+IS NOT EMPTY	none	Calcite's alone: no Cosmos form	
+IS NOT FALSE	shape	Calcite's, the emulator's and the probe account's rows of =, IS_DEFINED, NOT, OR	PR 6
+IS NOT JSON ARRAY	none	Calcite's alone: no Cosmos form	
+IS NOT JSON OBJECT	none	Calcite's alone: no Cosmos form	
+IS NOT JSON SCALAR	none	Calcite's alone: no Cosmos form	
+IS NOT JSON VALUE	none	Calcite's alone: no Cosmos form	
+IS NOT NULL	shape	Calcite's, the emulator's and the probe account's rows of AND, IS_DEFINED, IS_NULL, IS_PRIMITIVE, NOT	PR 6
+IS NOT TRUE	shape	Calcite's, the emulator's and the probe account's rows of =, IS_DEFINED, NOT, OR	PR 6
+IS NOT UNKNOWN	shape	Calcite's, the emulator's and the probe account's rows of AND, IS_BOOL, IS_DEFINED, IS_NULL, NOT	PR 6
+IS NULL	shape	Calcite's, the emulator's and the probe account's rows of IS_DEFINED, IS_NULL, IS_PRIMITIVE, NOT, OR	PR 6
+IS TRUE	shape	Calcite's, the emulator's and the probe account's rows of =	PR 6
+IS UNKNOWN	shape	Calcite's, the emulator's and the probe account's rows of IS_BOOL, IS_DEFINED, IS_NULL, NOT, OR	PR 6
+IS_ARRAY	rename	Calcite's, the emulator's and the probe account's rows of IS_ARRAY	PR 6
+IS_BOOL	rename	Calcite's, the emulator's and the probe account's rows of IS_BOOL	PR 6
+IS_DEFINED	rename	Calcite's, the emulator's and the probe account's rows of IS_DEFINED	PR 6
+IS_INF	shape	Calcite's, the emulator's and the probe account's rows of IS_FINITE_NUMBER, NOT	PR 7
+IS_NAN	shape	Calcite's, the emulator's and the probe account's rows of IS_FINITE_NUMBER	PR 7
+IS_NULL	rename	Calcite's, the emulator's and the probe account's rows of IS_NULL	PR 6
+IS_NUMBER	rename	Calcite's, the emulator's and the probe account's rows of IS_NUMBER	PR 6
+IS_OBJECT	rename	Calcite's, the emulator's and the probe account's rows of IS_OBJECT	PR 6
+IS_PRIMITIVE	rename	Calcite's, the emulator's and the probe account's rows of IS_PRIMITIVE	PR 6
+IS_STRING	rename	Calcite's, the emulator's and the probe account's rows of IS_STRING	PR 6
+ITEM	shape	Calcite's, the emulator's and the probe account's rows of -, .property, [index]	PR 6
+JSON_ARRAY	shape	Calcite's, the emulator's and the probe account's rows of [array]	PR 7
+JSON_ARRAYAGG_ABSENT_ON_NULL	none	Calcite's alone: no Cosmos form	
+JSON_DEPTH#SqlLibraryOperators.JSON_DEPTH	none	Calcite's alone: no Cosmos form	
+JSON_DEPTH#SqlStdOperatorTable.JSON_DEPTH	none	Calcite's alone: no Cosmos form	
+JSON_EXISTS	shape	Calcite's, the emulator's and the probe account's rows of IS_DEFINED	PR 7
+JSON_INSERT#SqlLibraryOperators.JSON_INSERT	none	Calcite's alone: no Cosmos form	
+JSON_INSERT#SqlStdOperatorTable.JSON_INSERT	none	Calcite's alone: no Cosmos form	
+JSON_KEYS#SqlLibraryOperators.JSON_KEYS	none	Calcite's alone: no Cosmos form	
+JSON_KEYS#SqlStdOperatorTable.JSON_KEYS	none	Calcite's alone: no Cosmos form	
+JSON_LENGTH#SqlLibraryOperators.JSON_LENGTH	none	Calcite's alone: no Cosmos form	
+JSON_LENGTH#SqlStdOperatorTable.JSON_LENGTH	none	Calcite's alone: no Cosmos form	
+JSON_OBJECT	shape	Calcite's, the emulator's and the probe account's rows of {object}	PR 7
+JSON_OBJECTAGG_NULL_ON_NULL	none	Calcite's alone: no Cosmos form	
+JSON_PRETTY#SqlLibraryOperators.JSON_PRETTY	none	Calcite's alone: no Cosmos form	
+JSON_PRETTY#SqlStdOperatorTable.JSON_PRETTY	none	Calcite's alone: no Cosmos form	
+JSON_QUERY	shape	Calcite's, the emulator's and the probe account's rows of .property	PR 6
+JSON_REMOVE#SqlLibraryOperators.JSON_REMOVE	none	Calcite's alone: no Cosmos form	
+JSON_REMOVE#SqlStdOperatorTable.JSON_REMOVE	none	Calcite's alone: no Cosmos form	
+JSON_REPLACE#SqlLibraryOperators.JSON_REPLACE	none	Calcite's alone: no Cosmos form	
+JSON_REPLACE#SqlStdOperatorTable.JSON_REPLACE	none	Calcite's alone: no Cosmos form	
+JSON_SET#SqlLibraryOperators.JSON_SET	none	Calcite's alone: no Cosmos form	
+JSON_SET#SqlStdOperatorTable.JSON_SET	none	Calcite's alone: no Cosmos form	
+JSON_STORAGE_SIZE#SqlLibraryOperators.JSON_STORAGE_SIZE	none	Calcite's alone: no Cosmos form	
+JSON_STORAGE_SIZE#SqlStdOperatorTable.JSON_STORAGE_SIZE	none	Calcite's alone: no Cosmos form	
+JSON_TYPE#JSON_TYPE_OPERATOR	none	Calcite's alone: no Cosmos form	
+JSON_TYPE#SqlLibraryOperators.JSON_TYPE	none	Calcite's alone: no Cosmos form	
+JSON_TYPE#SqlStdOperatorTable.JSON_TYPE	none	Calcite's alone: no Cosmos form	
+JSON_VALUE	shape	Calcite's, the emulator's and the probe account's rows of .property	PR 6
+LAG	none	Calcite's alone: no Cosmos form	
+LAST_DAY	none	Calcite's alone: no Cosmos form	
+LAST_VALUE	none	Calcite's alone: no Cosmos form	
+LEAD	none	Calcite's alone: no Cosmos form	
+LEFT	rename	Calcite's, the emulator's and the probe account's rows of LEFT	PR 6
+LEFTSHIFT	shape	Calcite's, the emulator's and the probe account's rows of <<, INTBITLEFTSHIFT	PR 7
+LENGTH	rename	Calcite's, the emulator's and the probe account's rows of LENGTH	PR 6
+LEVENSHTEIN	none	Calcite's alone: no Cosmos form	
+LIKE	rename, shape	Calcite's, the emulator's and the probe account's rows of LIKE, STARTSWITH	PR 6
+LISTAGG	none	Calcite's alone: no Cosmos form	
+LITERAL_AGG	none	Calcite's alone: no Cosmos form	
+LN	rename	Calcite's, the emulator's and the probe account's rows of LOG	PR 6
+LOCALTIME	none	Calcite's alone: no Cosmos form	
+LOCALTIMESTAMP	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of GETCURRENTDATETIME, GETCURRENTDATETIMESTATIC	PR 8
+LOG#LOG	rename	Calcite's, the emulator's and the probe account's rows of LOG	PR 6
+LOG#LOG_MYSQL	shape	Calcite's, the emulator's and the probe account's rows of LOG	PR 7
+LOG#LOG_POSTGRES	shape	Calcite's, the emulator's and the probe account's rows of LOG	PR 7
+LOG10	rename	Calcite's, the emulator's and the probe account's rows of LOG10	PR 6
+LOG1P	none	Calcite's alone: no Cosmos form	
+LOG2	shape	Calcite's, the emulator's and the probe account's rows of LOG	PR 7
+LOGICAL_AND	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MIN	PR 12
+LOGICAL_OR	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
+LOWER	rename	Calcite's, the emulator's and the probe account's rows of LOWER	PR 6
+LPAD	none	Calcite's alone: no Cosmos form	
+LTRIM	rename	Calcite's, the emulator's and the probe account's rows of LTRIM	PR 6
+MAP#MAP	shape	Calcite's, the emulator's and the probe account's rows of {object}	PR 7
+MAP#MAP_VALUE_CONSTRUCTOR	shape	Calcite's, the emulator's and the probe account's rows of {object}	PR 7
+MAP_CONCAT	none	Calcite's alone: no Cosmos form	
+MAP_CONTAINS_KEY	none	Calcite's alone: no Cosmos form	
+MAP_ENTRIES	none	Calcite's alone: no Cosmos form	
+MAP_FROM_ARRAYS	none	Calcite's alone: no Cosmos form	
+MAP_FROM_ENTRIES	none	Calcite's alone: no Cosmos form	
+MAP_KEYS	none	Calcite's alone: no Cosmos form	
+MAP_VALUES	none	Calcite's alone: no Cosmos form	
+MAX	rename	Calcite's, the emulator's and the probe account's rows of MAX	PR 12
+MAX_BY	none	Calcite's alone: no Cosmos form	
+MD5	none	Calcite's alone: no Cosmos form	
+MEMBER OF	shape	Calcite's, the emulator's and the probe account's rows of ARRAY_CONTAINS	PR 6
+MIN	rename	Calcite's, the emulator's and the probe account's rows of MIN	PR 12
+MINUTE	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+MIN_BY	none	Calcite's alone: no Cosmos form	
+MOD	shape	Calcite's, the emulator's and the probe account's rows of %, INTMOD	PR 6, PR 7
+MODE	none	Calcite's alone: no Cosmos form	
+MONTH	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+MONTHNAME	none	Calcite's alone: no Cosmos form	
+MULTISET EXCEPT ALL	none	Calcite's alone: no Cosmos form	
+MULTISET EXCEPT DISTINCT	none	Calcite's alone: no Cosmos form	
+MULTISET INTERSECT ALL	none	Calcite's alone: no Cosmos form	
+MULTISET INTERSECT DISTINCT	none	Calcite's alone: no Cosmos form	
+MULTISET UNION ALL	none	Calcite's alone: no Cosmos form	
+MULTISET UNION DISTINCT	none	Calcite's alone: no Cosmos form	
+NEGATED POSIX REGEX CASE INSENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of NOT, REGEXMATCH	PR 7
+NEGATED POSIX REGEX CASE SENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of NOT, REGEXMATCH	PR 7
+NEXT_VALUE	none	Calcite's alone: no Cosmos form	
+NOT	rename	Calcite's, the emulator's and the probe account's rows of NOT	PR 6
+NOT BETWEEN ASYMMETRIC	shape	Calcite's, the emulator's and the probe account's rows of BETWEEN, NOT	PR 7
+NOT ILIKE	shape	Calcite's, the emulator's and the probe account's rows of NOT, STARTSWITH	PR 7
+NOT LIKE	shape	Calcite's, the emulator's and the probe account's rows of NOT, STARTSWITH	PR 7
+NOT SUBMULTISET OF	none	Calcite's alone: no Cosmos form	
+NTH_VALUE	none	Calcite's alone: no Cosmos form	
+NTILE	none	Calcite's alone: no Cosmos form	
+OCTET_LENGTH	none	Calcite's alone: no Cosmos form	
+OFFSET#SqlLibraryOperators.OFFSET	shape	Calcite's, the emulator's and the probe account's rows of [index]	PR 7
+OR	rename	Calcite's, the emulator's and the probe account's rows of OR	PR 6
+ORDINAL	shape	Calcite's, the emulator's and the probe account's rows of -, [index]	PR 7
+OVERLAY	none	Calcite's alone: no Cosmos form	
+ObjectToArray	rename	Calcite's, the emulator's and the probe account's rows of OBJECTTOARRAY	PR 6
+PARSE_DATE	none	Calcite's alone: no Cosmos form	
+PARSE_DATETIME	none	Calcite's alone: no Cosmos form	
+PARSE_TIME	none	Calcite's alone: no Cosmos form	
+PARSE_TIMESTAMP	none	Calcite's alone: no Cosmos form	
+PARSE_URL	none	Calcite's alone: no Cosmos form	
+PERCENTILE_CONT#PERCENTILE_CONT	none	Calcite's alone: no Cosmos form	
+PERCENTILE_CONT#PERCENTILE_CONT2	none	Calcite's alone: no Cosmos form	
+PERCENTILE_DISC#PERCENTILE_DISC	none	Calcite's alone: no Cosmos form	
+PERCENTILE_DISC#PERCENTILE_DISC2	none	Calcite's alone: no Cosmos form	
+PI	rename	Calcite's, the emulator's and the probe account's rows of PI	PR 6
+POSITION	shape	Calcite's, the emulator's and the probe account's rows of +, INDEX_OF	PR 7
+POSIX REGEX CASE INSENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+POSIX REGEX CASE SENSITIVE	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+POW	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
+POWER#POWER	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
+POWER#POWER_PG	rename	Calcite's, the emulator's and the probe account's rows of POWER	PR 6
+QUARTER	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of +, /, DATETIMEPART, FLOOR	PR 8
+RADIANS	rename	Calcite's, the emulator's and the probe account's rows of RADIANS	PR 6
+RAND	shape	Calcite's, the emulator's and the probe account's rows of RAND	PR 7
+RANDOM	shape	Calcite's, the emulator's and the probe account's rows of RAND	PR 7
+RAND_INTEGER	none	Calcite's alone: no Cosmos form	
+RANK	none	Calcite's alone: no Cosmos form	
+REGEXMATCH	rename	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 6
+REGEXP	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+REGEXP_CONTAINS	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+REGEXP_EXTRACT	shape	Calcite's, the emulator's and the probe account's rows of REGEXEXTRACT	PR 7
+REGEXP_EXTRACT_ALL	shape	Calcite's, the emulator's and the probe account's rows of REGEXEXTRACTALL	PR 7
+REGEXP_INSTR	none	Calcite's alone: no Cosmos form	
+REGEXP_LIKE	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_2	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_3	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_4	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_5	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_5_ORACLE	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_6	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_BIG_QUERY_3	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_PG_3	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGEXP_REPLACE#REGEXP_REPLACE_PG_4	shape	Calcite's, the emulator's and the probe account's rows of REGEXREPLACE, REGEXREPLACEALL	PR 7
+REGR_COUNT	shape	Calcite's, the emulator's and the probe account's rows of COUNT	PR 12
+REPEAT	rename	Calcite's, the emulator's and the probe account's rows of REPLICATE	PR 6
+REPLACE	rename	Calcite's, the emulator's and the probe account's rows of REPLACE	PR 6
+REVERSE#REVERSE	rename	Calcite's, the emulator's and the probe account's rows of REVERSE	PR 6
+REVERSE#REVERSE_SPARK	rename	Calcite's, the emulator's and the probe account's rows of REVERSE	PR 6
+RIGHT	rename	Calcite's, the emulator's and the probe account's rows of RIGHT	PR 6
+RIGHTSHIFT	shape	Calcite's, the emulator's and the probe account's rows of >>, >>>, INTBITRIGHTSHIFT	PR 7
+RLIKE	shape	Calcite's, the emulator's and the probe account's rows of REGEXMATCH	PR 7
+ROUND	rename	Calcite's, the emulator's and the probe account's rows of ROUND	PR 6
+ROW	none	Calcite's alone: no Cosmos form	
+ROW_NUMBER	none	Calcite's alone: no Cosmos form	
+RPAD	none	Calcite's alone: no Cosmos form	
+RRF	rename	Calcite's, the emulator's and the probe account's rows of RRF	PR 6
+RTRIM	rename	Calcite's, the emulator's and the probe account's rows of RTRIM	PR 6
+SAFE_ADD	none	Calcite's alone: no Cosmos form	
+SAFE_CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
+SAFE_DIVIDE	none	Calcite's alone: no Cosmos form	
+SAFE_MULTIPLY	none	Calcite's alone: no Cosmos form	
+SAFE_NEGATE	none	Calcite's alone: no Cosmos form	
+SAFE_OFFSET	shape	Calcite's, the emulator's and the probe account's rows of [index]	PR 7
+SAFE_ORDINAL	shape	Calcite's, the emulator's and the probe account's rows of -, [index]	PR 7
+SAFE_SUBTRACT	none	Calcite's alone: no Cosmos form	
+SEARCH	shape	Calcite's, the emulator's and the probe account's rows of =, OR	PR 6
+SEC	none	Calcite's alone: no Cosmos form	
+SECH	none	Calcite's alone: no Cosmos form	
+SECOND	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+SESSION_USER	none	Calcite's alone: no Cosmos form	
+SHA1	none	Calcite's alone: no Cosmos form	
+SHA256	none	Calcite's alone: no Cosmos form	
+SHA512	none	Calcite's alone: no Cosmos form	
+SIGN	rename	Calcite's, the emulator's and the probe account's rows of SIGN	PR 6
+SIMILAR TO	none	Calcite's alone: no Cosmos form	
+SIN	rename	Calcite's, the emulator's and the probe account's rows of SIN	PR 6
+SIND	none	Calcite's alone: no Cosmos form	
+SINGLE_VALUE	none	Calcite's alone: no Cosmos form	
+SINH	none	Calcite's alone: no Cosmos form	
+SOME	rename, rewrite	Calcite's, the emulator's and the probe account's rows of =, IIF, MAX	PR 12
+SORT_ARRAY	none	Calcite's alone: no Cosmos form	
+SOUNDEX#SOUNDEX	none	Calcite's alone: no Cosmos form	
+SOUNDEX#SOUNDEX_SPARK	none	Calcite's alone: no Cosmos form	
+SPACE	shape	Calcite's, the emulator's and the probe account's rows of REPLICATE	PR 7
+SPLIT	shape	Calcite's, the emulator's and the probe account's rows of STRINGSPLIT	PR 7
+SPLIT_PART	none	Calcite's alone: no Cosmos form	
+SQRT	rename	Calcite's, the emulator's and the probe account's rows of SQRT	PR 6
+STARTSWITH	rename	Calcite's, the emulator's and the probe account's rows of STARTSWITH	PR 6
+STARTS_WITH	rename	Calcite's, the emulator's and the probe account's rows of STARTSWITH	PR 6
+STDDEV_POP	rewrite	Calcite's, the emulator's and the probe account's rows of *, COUNT, SUM	PR 12
+STDDEV_SAMP	rewrite	Calcite's, the emulator's and the probe account's rows of *, COUNT, SUM	PR 12
+STRCMP	none	Calcite's alone: no Cosmos form	
+STRING_TO_ARRAY	shape	Calcite's, the emulator's and the probe account's rows of STRINGSPLIT	PR 7
+STRPOS	shape	Calcite's, the emulator's and the probe account's rows of +, INDEX_OF	PR 7
+STR_TO_MAP	none	Calcite's alone: no Cosmos form	
+ST_ACCUM	none	Calcite's alone: no Cosmos form	
+ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_ADDPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_AddPoint(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,int)	none	Calcite's alone: no Cosmos form	
+ST_ADDZ	none	Calcite's alone: no Cosmos form	
+ST_AREA	none	Calcite's alone: no Cosmos form	
+ST_ASBINARY	none	Calcite's alone: no Cosmos form	
+ST_ASEWKB	none	Calcite's alone: no Cosmos form	
+ST_ASEWKT	none	Calcite's alone: no Cosmos form	
+ST_ASGEOJSON	none	Calcite's alone: no Cosmos form	
+ST_ASGML	none	Calcite's alone: no Cosmos form	
+ST_ASTEXT	none	Calcite's alone: no Cosmos form	
+ST_ASWKB	none	Calcite's alone: no Cosmos form	
+ST_ASWKT	none	Calcite's alone: no Cosmos form	
+ST_BOUNDARY	none	Calcite's alone: no Cosmos form	
+ST_BOUNDINGCIRCLE	none	Calcite's alone: no Cosmos form	
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double)	none	Calcite's alone: no Cosmos form	
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int)	none	Calcite's alone: no Cosmos form	
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,int,int)	none	Calcite's alone: no Cosmos form	
+ST_BUFFER#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Buffer(org.locationtech.jts.geom.Geometry,double,java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_CENTROID	none	Calcite's alone: no Cosmos form	
+ST_CLOSESTCOORDINATE	none	Calcite's alone: no Cosmos form	
+ST_CLOSESTPOINT	none	Calcite's alone: no Cosmos form	
+ST_COLLECT	none	Calcite's alone: no Cosmos form	
+ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_CONSTRAINEDDELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_ConstrainedDelaunay(org.locationtech.jts.geom.Geometry,int)	none	Calcite's alone: no Cosmos form	
+ST_CONTAINS	none	Calcite's alone: no Cosmos form	
+ST_CONTAINSPROPERLY	none	Calcite's alone: no Cosmos form	
+ST_CONVEXHULL	none	Calcite's alone: no Cosmos form	
+ST_COORDDIM	none	Calcite's alone: no Cosmos form	
+ST_COVEREDBY	none	Calcite's alone: no Cosmos form	
+ST_COVERS	none	Calcite's alone: no Cosmos form	
+ST_CROSSES	none	Calcite's alone: no Cosmos form	
+ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_DELAUNAY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Delaunay(org.locationtech.jts.geom.Geometry,int)	none	Calcite's alone: no Cosmos form	
+ST_DENSIFY	none	Calcite's alone: no Cosmos form	
+ST_DIFFERENCE	none	Calcite's alone: no Cosmos form	
+ST_DIMENSION	none	Calcite's alone: no Cosmos form	
+ST_DISJOINT	none	Calcite's alone: no Cosmos form	
+ST_DISTANCE	none	Calcite's alone: no Cosmos form	
+ST_DWITHIN	none	Calcite's alone: no Cosmos form	
+ST_ENDPOINT	none	Calcite's alone: no Cosmos form	
+ST_ENVELOPE	none	Calcite's alone: no Cosmos form	
+ST_ENVELOPESINTERSECT	none	Calcite's alone: no Cosmos form	
+ST_EQUALS	none	Calcite's alone: no Cosmos form	
+ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_EXPAND#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Expand(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_EXPLODE	none	Calcite's alone: no Cosmos form	
+ST_EXTENT	none	Calcite's alone: no Cosmos form	
+ST_EXTERIORRING	none	Calcite's alone: no Cosmos form	
+ST_FLIPCOORDINATES	none	Calcite's alone: no Cosmos form	
+ST_FORCE2D	none	Calcite's alone: no Cosmos form	
+ST_FORCE3D	none	Calcite's alone: no Cosmos form	
+ST_FURTHESTCOORDINATE	none	Calcite's alone: no Cosmos form	
+ST_GEOMETRYN	none	Calcite's alone: no Cosmos form	
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.GeographyValue.geometryType(org.apache.calcite.runtime.GeographyValue)	shape	Calcite's, the emulator's and the probe account's rows of .property, UPPER	PR 7
+ST_GEOMETRYTYPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeometryType(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_GEOMETRYTYPECODE	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMEWKB	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMEWKT	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMGEOJSON	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMGML#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromGML(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_GEOMFROMWKT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_GeomFromWKT(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_HOLES	none	Calcite's alone: no Cosmos form	
+ST_INTERIORRING	none	Calcite's alone: no Cosmos form	
+ST_INTERSECTION	none	Calcite's alone: no Cosmos form	
+ST_INTERSECTS	none	Calcite's alone: no Cosmos form	
+ST_IS3D	none	Calcite's alone: no Cosmos form	
+ST_ISCLOSED	none	Calcite's alone: no Cosmos form	
+ST_ISEMPTY#fn:org.apache.calcite.runtime.GeographyValue.isEmpty(org.apache.calcite.runtime.GeographyValue)	none	Calcite's alone: no Cosmos form	
+ST_ISEMPTY#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_IsEmpty(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_ISRECTANGLE	none	Calcite's alone: no Cosmos form	
+ST_ISRING	none	Calcite's alone: no Cosmos form	
+ST_ISSIMPLE	none	Calcite's alone: no Cosmos form	
+ST_ISVALID	none	Calcite's alone: no Cosmos form	
+ST_LENGTH	none	Calcite's alone: no Cosmos form	
+ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_LINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString)	none	Calcite's alone: no Cosmos form	
+ST_LINEFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_LineFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none	Calcite's alone: no Cosmos form	
+ST_LINEMERGE	none	Calcite's alone: no Cosmos form	
+ST_LOCATEALONG	none	Calcite's alone: no Cosmos form	
+ST_LONGESTLINE	none	Calcite's alone: no Cosmos form	
+ST_MAKEELLIPSE	none	Calcite's alone: no Cosmos form	
+ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_MAKEENVELOPE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeEnvelope(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal,int)	none	Calcite's alone: no Cosmos form	
+ST_MAKEGRID	none	Calcite's alone: no Cosmos form	
+ST_MAKEGRIDPOINTS	none	Calcite's alone: no Cosmos form	
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKELINE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakeLine(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePoint(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEPOLYGON#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MakePolygon(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_MAKEVALID	none	Calcite's alone: no Cosmos form	
+ST_MAXDISTANCE	none	Calcite's alone: no Cosmos form	
+ST_MINIMUMDIAMETER	none	Calcite's alone: no Cosmos form	
+ST_MINIMUMRECTANGLE	none	Calcite's alone: no Cosmos form	
+ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_MLINEFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MLineFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_MPOINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPointFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_MPOLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_MPolyFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_NORMALIZE	none	Calcite's alone: no Cosmos form	
+ST_NPOINTS	none	Calcite's alone: no Cosmos form	
+ST_NUMGEOMETRIES	none	Calcite's alone: no Cosmos form	
+ST_NUMINTERIORRING	none	Calcite's alone: no Cosmos form	
+ST_NUMINTERIORRINGS	none	Calcite's alone: no Cosmos form	
+ST_NUMPOINTS	none	Calcite's alone: no Cosmos form	
+ST_OCTAGONALENVELOPE	none	Calcite's alone: no Cosmos form	
+ST_OFFSETCURVE	none	Calcite's alone: no Cosmos form	
+ST_ORDERINGEQUALS	none	Calcite's alone: no Cosmos form	
+ST_OVERLAPS	none	Calcite's alone: no Cosmos form	
+ST_PERIMETER	none	Calcite's alone: no Cosmos form	
+ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_POINT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Point(java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_POINTFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString)	none	Calcite's alone: no Cosmos form	
+ST_POINTFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PointFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none	Calcite's alone: no Cosmos form	
+ST_POINTN	none	Calcite's alone: no Cosmos form	
+ST_POINTONSURFACE	none	Calcite's alone: no Cosmos form	
+ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_POLYFROMTEXT#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromText(java.lang.String,int)	none	Calcite's alone: no Cosmos form	
+ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString)	none	Calcite's alone: no Cosmos form	
+ST_POLYFROMWKB#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_PolyFromWKB(org.apache.calcite.avatica.util.ByteString,int)	none	Calcite's alone: no Cosmos form	
+ST_POLYGONIZE	none	Calcite's alone: no Cosmos form	
+ST_PRECISIONREDUCER	none	Calcite's alone: no Cosmos form	
+ST_PROJECTPOINT	none	Calcite's alone: no Cosmos form	
+ST_REDUCEPRECISION	none	Calcite's alone: no Cosmos form	
+ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_RELATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Relate(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry,java.lang.String)	none	Calcite's alone: no Cosmos form	
+ST_REMOVEHOLES	none	Calcite's alone: no Cosmos form	
+ST_REMOVEPOINT	none	Calcite's alone: no Cosmos form	
+ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_REMOVEREPEATEDPOINTS#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_RemoveRepeatedPoints(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_REVERSE	none	Calcite's alone: no Cosmos form	
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,java.math.BigDecimal,java.math.BigDecimal)	none	Calcite's alone: no Cosmos form	
+ST_ROTATE#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_Rotate(org.locationtech.jts.geom.Geometry,java.math.BigDecimal,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_SCALE	none	Calcite's alone: no Cosmos form	
+ST_SETSRID	none	Calcite's alone: no Cosmos form	
+ST_SIMPLIFY	none	Calcite's alone: no Cosmos form	
+ST_SIMPLIFYPRESERVETOPOLOGY	none	Calcite's alone: no Cosmos form	
+ST_SNAP	none	Calcite's alone: no Cosmos form	
+ST_SPLIT	none	Calcite's alone: no Cosmos form	
+ST_SRID	none	Calcite's alone: no Cosmos form	
+ST_STARTPOINT	none	Calcite's alone: no Cosmos form	
+ST_SYMDIFFERENCE	none	Calcite's alone: no Cosmos form	
+ST_TOMULTILINE	none	Calcite's alone: no Cosmos form	
+ST_TOMULTIPOINT	none	Calcite's alone: no Cosmos form	
+ST_TOMULTISEGMENTS	none	Calcite's alone: no Cosmos form	
+ST_TOUCHES	none	Calcite's alone: no Cosmos form	
+ST_TRANSFORM	none	Calcite's alone: no Cosmos form	
+ST_TRANSLATE	none	Calcite's alone: no Cosmos form	
+ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_UNARYUNION#fn:org.apache.calcite.runtime.SpatialTypeFunctions.ST_UnaryUnion(org.locationtech.jts.geom.Geometry,org.locationtech.jts.geom.Geometry)	none	Calcite's alone: no Cosmos form	
+ST_UNION	none	Calcite's alone: no Cosmos form	
+ST_WITHIN	none	Calcite's alone: no Cosmos form	
+ST_X	none	Calcite's alone: no Cosmos form	
+ST_XMAX	none	Calcite's alone: no Cosmos form	
+ST_XMIN	none	Calcite's alone: no Cosmos form	
+ST_Y	none	Calcite's alone: no Cosmos form	
+ST_YMAX	none	Calcite's alone: no Cosmos form	
+ST_YMIN	none	Calcite's alone: no Cosmos form	
+ST_Z	none	Calcite's alone: no Cosmos form	
+ST_ZMAX	none	Calcite's alone: no Cosmos form	
+ST_ZMIN	none	Calcite's alone: no Cosmos form	
+SUBMULTISET OF	none	Calcite's alone: no Cosmos form	
+SUBSTRING	shape	Calcite's, the emulator's and the probe account's rows of -, SUBSTRING	PR 6
+SUBSTRING_INDEX	shape	Calcite's, the emulator's and the probe account's rows of LASTSUBSTRINGAFTER, SUBSTRINGBEFORE	PR 7
+SUM	rename	Calcite's, the emulator's and the probe account's rows of SUM	PR 12
+SYSDATE	none	Calcite's alone: no Cosmos form	
+SYSTEM_USER	none	Calcite's alone: no Cosmos form	
+SYSTIMESTAMP	none	Calcite's alone: no Cosmos form	
+StringToArray	rename	Calcite's, the emulator's and the probe account's rows of STRINGTOARRAY	PR 6
+StringToBoolean	rename	Calcite's, the emulator's and the probe account's rows of STRINGTOBOOLEAN	PR 6
+StringToNumber	rename	Calcite's, the emulator's and the probe account's rows of STRINGTONUMBER	PR 6
+StringToObject	rename	Calcite's, the emulator's and the probe account's rows of STRINGTOOBJECT	PR 6
+TAN	rename	Calcite's, the emulator's and the probe account's rows of TAN	PR 6
+TAND	none	Calcite's alone: no Cosmos form	
+TANH	none	Calcite's alone: no Cosmos form	
+TIME	none	Calcite's alone: no Cosmos form	
+TIMESTAMP	none	Calcite's alone: no Cosmos form	
+TIMESTAMPADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+TIMESTAMPDIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+TIMESTAMP_ADD	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEADD	PR 8
+TIMESTAMP_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+TIMESTAMP_MICROS	none	Calcite's alone: no Cosmos form	
+TIMESTAMP_MILLIS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of TIMESTAMPTODATETIME	PR 8
+TIMESTAMP_SECONDS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of TIMESTAMPTODATETIME	PR 8
+TIMESTAMP_SUB	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of -, DATETIMEADD	PR 8
+TIMESTAMP_TRUNC	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN	PR 8
+TIME_DIFF	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEDIFF	PR 8
+TIME_TRUNC	shape, stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEBIN, FLOOR	PR 7, PR 8
+TO_BASE32	none	Calcite's alone: no Cosmos form	
+TO_BASE64	none	Calcite's alone: no Cosmos form	
+TO_CHAR#TO_CHAR	none	Calcite's alone: no Cosmos form	
+TO_CHAR#TO_CHAR_PG	none	Calcite's alone: no Cosmos form	
+TO_CODE_POINTS	none	Calcite's alone: no Cosmos form	
+TO_DATE#TO_DATE	none	Calcite's alone: no Cosmos form	
+TO_DATE#TO_DATE_PG	none	Calcite's alone: no Cosmos form	
+TO_HEX	none	Calcite's alone: no Cosmos form	
+TO_TIMESTAMP#TO_TIMESTAMP	none	Calcite's alone: no Cosmos form	
+TO_TIMESTAMP#TO_TIMESTAMP_PG	none	Calcite's alone: no Cosmos form	
+TRANSLATE	none	Calcite's alone: no Cosmos form	
+TRANSLATE3	none	Calcite's alone: no Cosmos form	
+TRIM	shape	Calcite's, the emulator's and the probe account's rows of LTRIM, RTRIM, TRIM	PR 6, PR 7
+TRUNC	rename	Calcite's, the emulator's and the probe account's rows of TRUNC	PR 6
+TRUNCATE	rename	Calcite's, the emulator's and the probe account's rows of TRUNC	PR 6
+TRY_CAST	value itself	Calcite's, the emulator's and the probe account's rows of the value itself, a row for each kind a document stores	PR 6
+TYPEOF	none	Calcite's alone: no Cosmos form	
+ToString	rename	Calcite's, the emulator's and the probe account's rows of TOSTRING	PR 6
+UNBASE64	none	Calcite's alone: no Cosmos form	
+UNIX_DATE	none	Calcite's alone: no Cosmos form	
+UNIX_MICROS	none	Calcite's alone: no Cosmos form	
+UNIX_MILLIS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMETOTIMESTAMP	PR 8
+UNIX_SECONDS	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMETOTIMESTAMP	PR 8
+UNNEST	shape, none	Calcite's, the emulator's and the probe account's rows of FROM ... IN, JOIN ... IN, JOIN ... IN (subquery)	PR 6, PR 7
+UPPER	rename	Calcite's, the emulator's and the probe account's rows of UPPER	PR 6
+URL_DECODE	none	Calcite's alone: no Cosmos form	
+URL_ENCODE	none	Calcite's alone: no Cosmos form	
+USER	none	Calcite's alone: no Cosmos form	
+VARIANTNULL	none	Calcite's alone: no Cosmos form	
+VAR_POP	rewrite	Calcite's, the emulator's and the probe account's rows of *, COUNT, SUM	PR 12
+VAR_SAMP	rewrite	Calcite's, the emulator's and the probe account's rows of *, COUNT, SUM	PR 12
+VECTORDISTANCE	rename	Calcite's, the emulator's and the probe account's rows of VECTORDISTANCE	PR 6
+WEEK	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of %, +, -, /, DATETIMEDIFF, DATETIMEFROMPARTS, DATETIMEPART, FLOOR, IIF	PR 8
+XMLTRANSFORM	none	Calcite's alone: no Cosmos form	
+YEAR	stored-form rewrite	Calcite's, the emulator's and the probe account's rows of DATETIMEPART	PR 8
+^	rename	Calcite's, the emulator's and the probe account's rows of ^	PR 6
+||	rename	Calcite's, the emulator's and the probe account's rows of CONCAT	PR 6

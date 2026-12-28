@@ -349,6 +349,31 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         }
 
         /// <summary>
+        /// The census reads a lookup's key equality as the rule told it of the join it converted: rechecked, the restriction
+        /// sent with each batch's keys and the equality compared again as the join pairs each row; and a join the rule declined
+        /// computed in Calcite, with the reason the key had no restriction.
+        /// </summary>
+        [Fact]
+        public void TheCensusReadsAJoinsKeyAsTheRuleToldIt()
+        {
+            IEnumerable<(string, string, string)> Joins(string sql)
+            {
+                var heard = new Coverage.OccurrenceRecorder();
+                RelNode plan;
+                using (heard.Arm())
+                    plan = Plan(sql);
+
+                return Coverage.OccurrenceCensus.Walk("t", "lookup", plan, heard.Heard, new HashSet<string>())
+                    .Where(o => o.Position == Coverage.OccurrenceCensus.JoinCondition).Select(o => (o.Key, o.Decision, o.Reason));
+            }
+
+            Joins("SELECT * FROM orders o JOIN products p ON o.id = p.id").Should().Equal(("=", Coverage.OccurrenceCensus.Rechecked,
+                "lookup join: restricted, the restriction is sent, and the equality compared as the join pairs each row"));
+            Joins(string.Format(ParkIds, "archive")).Should().Equal(("=", Coverage.OccurrenceCensus.ComputedInCalcite,
+                "lookup join: unrestricted, the UUID key reads no path whose form is known"));
+        }
+
+        /// <summary>
         /// Without the form, <c>ABC…</c> and <c>abc…</c> cast to one key, and no spelling of the key names
         /// both.
         /// </summary>

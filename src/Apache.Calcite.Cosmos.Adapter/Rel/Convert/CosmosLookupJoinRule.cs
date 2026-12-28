@@ -156,28 +156,58 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// <param name="key">On success, how the key is restricted.</param>
         /// <returns><c>true</c> where the key can be restricted.</returns>
         internal static bool TryProbeKey(RelNode probe, int ordinal, org.apache.calcite.rel.type.RelDataType comparison, System.Func<CosmosContainerMetadata, JsonFactSet> facts,
-            out ProbeKey key)
+            out ProbeKey key) => TryProbeKey(probe, ordinal, comparison, facts, out key, out _);
+
+        /// <summary>
+        /// <see cref="TryProbeKey(RelNode, int, org.apache.calcite.rel.type.RelDataType, System.Func{CosmosContainerMetadata, JsonFactSet}, out ProbeKey)"/>,
+        /// with the reason it answers <c>false</c>, which the occurrence capture hears.
+        /// </summary>
+        /// <param name="probe">The probe subtree.</param>
+        /// <param name="ordinal">The key's ordinal in the subtree's row.</param>
+        /// <param name="comparison">The type the join compares its keys in.</param>
+        /// <param name="facts">What every row of the probe is known to satisfy, given the container its walk found.</param>
+        /// <param name="key">On success, how the key is restricted.</param>
+        /// <param name="refusal">Where the key cannot be restricted, why; <c>null</c> otherwise.</param>
+        /// <returns><c>true</c> where the key can be restricted.</returns>
+        internal static bool TryProbeKey(RelNode probe, int ordinal, org.apache.calcite.rel.type.RelDataType comparison, System.Func<CosmosContainerMetadata, JsonFactSet> facts,
+            out ProbeKey key, out string? refusal)
         {
             key = default;
+            refusal = null;
 
             if (CosmosImplementor.TryBindOutput(probe, out var fields, out var readings, out _, out var written, out var container) == false || container is null)
+            {
+                refusal = "the probe binds no container's columns";
                 return false;
+            }
 
             // The join reads the probe's statement itself, batch by batch, and not through the reader that rechecks a
             // comparison a parameter's value decides (CosmosClauses.Recheck): a probe filtered by one stays in process.
             if ((written & CosmosClauses.Recheck) != 0)
+            {
+                refusal = "the probe's statement is rechecked by a parameter's value, which the join's own reading does not do";
                 return false;
+            }
 
             var known = facts(container);
 
             if (ordinal < 0 || ordinal >= fields.Count)
+            {
+                refusal = "the key is no column the probe binds";
                 return false;
+            }
 
             var type = ((org.apache.calcite.rel.type.RelDataTypeField)probe.getRowType().getFieldList().get(ordinal)).getType();
 
             if (fields[ordinal] is not null)
             {
-                if (IsBindableKey(type) == false || Restricted(probe, ordinal, comparison, fields, readings, container) is not string restricted)
+                if (IsBindableKey(type) == false)
+                {
+                    refusal = "the key's type is none a parameter binds";
+                    return false;
+                }
+
+                if (Restricted(probe, ordinal, comparison, fields, readings, container, out refusal) is not string restricted)
                     return false;
 
                 key = new ProbeKey(restricted, null);
@@ -187,10 +217,16 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             // A UUID key keeps its own restriction, its form spelling each value once, until the rendering graph reads a UUID
             // cast compared with a parameter, which its Owns leaves to the translator.
             if (IsUuid(type) == false)
+            {
+                refusal = "the key is bound to no path and is no UUID";
                 return false;
+            }
 
             if (TryUuidPath(probe, ordinal, CosmosRendering.StoresSpelled(container.ServiceTarget), known, CosmosPlanMembers.NewSeen()) is not (CosmosPath path, CosmosRepresentation representation))
+            {
+                refusal = "the UUID key reads no path whose form is known";
                 return false;
+            }
 
             key = new ProbeKey(path.ToString(), representation);
             return true;
@@ -237,9 +273,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// <param name="fields">The subtree's binding.</param>
         /// <param name="readings">How each of the subtree's columns is read.</param>
         /// <param name="container">The container the subtree reads, found by the walk that bound it.</param>
+        /// <param name="refusal">Where there is no restriction, why: how the loader read the equality, or that the graph proves none.</param>
         /// <returns>The text the restriction names the key by, or <c>null</c> where the graph proves no restriction.</returns>
         static string? Restricted(RelNode probe, int ordinal, org.apache.calcite.rel.type.RelDataType comparison, System.Collections.Generic.IReadOnlyList<CosmosPath?> fields,
-            System.Collections.Generic.IReadOnlyList<CosmosReading> readings, CosmosContainerMetadata container)
+            System.Collections.Generic.IReadOnlyList<CosmosReading> readings, CosmosContainerMetadata container, out string? refusal)
         {
             var rexBuilder = probe.getCluster().getRexBuilder();
             var condition = rexBuilder.makeCall(SqlStdOperatorTable.EQUALS, RexInputRef.of(ordinal, probe.getRowType()), rexBuilder.makeDynamicParam(comparison, 0));
@@ -247,13 +284,27 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
 
             // The form C# would write: the path the key column reads, equal to the key's parameter.
             if (statement.Statement.Conjuncts is not [SqlPredicate.Compare { Op: SqlPredicate.Compare.Equal, Left.PathRead: { } path, Right: SqlValue.Parameter parameter }])
+            {
+                refusal = ReadAs(statement.Statement.Conjuncts);
                 return null;
+            }
 
             var left = SqlValue.Spell(path);
-            return statement.Claims(0, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, left, PlaceSpellings.Parameter(parameter.Ordinal))) is null
+            var restricted = statement.Claims(0, ServiceForm.ComparePathsOf(CosmosServiceTest.Equal, left, PlaceSpellings.Parameter(parameter.Ordinal))) is null
                 ? null
                 : statement.Print(0, ServiceForm.BareOf(left), new CosmosParameterList());
+            refusal = restricted is null ? "the graph proves no restriction" : null;
+            return restricted;
         }
+
+        /// <summary>How the loader read a key's equality with its parameter, where it read no path compared with it, for the occurrence capture.</summary>
+        static string ReadAs(System.Collections.Generic.IReadOnlyList<SqlPredicate> conjuncts) => conjuncts switch
+        {
+            [SqlPredicate.Compare { Left: SqlValue.Call call }] => "the loader reads the key as a call of " + call.Function + ", not a path",
+            [SqlPredicate.Compare { Left: var left }] => "the loader reads the key as " + left.GetType().Name.ToLowerInvariant() + ", not a path",
+            [var other] => "the loader reads the key's equality as " + other.GetType().Name.ToLowerInvariant(),
+            _ => "the loader reads the key's equality as " + conjuncts.Count + " conjuncts",
+        };
 
         /// <summary>
         /// Finds the stored path and form of a <c>UUID</c> key column, reading through filters,
@@ -304,10 +355,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (CosmosRexShapes.IsTextJsonValue(text) == false)
                 return null;
 
-            if (CosmosImplementor.TryBindOutput(project.getInput(), out var fields, out _) == false)
+            if (CosmosImplementor.TryBindOutput(project.getInput(), out var fields, out var readings, out _) == false)
                 return null;
 
-            if (new CosmosRexPaths(fields, spelled).TryResolvePath(text, out var path) == false || path is null)
+            if (new CosmosRexPaths(fields, spelled, readings).TryResolvePath(text, out var path) == false || path is null)
                 return null;
 
             if (CosmosDocumentPaths.From(path, CosmosImplementor.DefaultRootAlias) is not JsonDocumentPath stored)
@@ -519,15 +570,28 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 if (IsRestrictable(right) == false)
                     return false;
 
-                if (TryProbeKey(right, probe, comparison, container => Facts(join, container), out var key) == false)
-                    return false;
+                if (TryProbeKey(right, probe, comparison, container => Facts(join, container), out var key, out var refusal) == false)
+                    return Told(join, false, refusal);
 
                 // The build side's key is compared with the container's once fetched, and bound as a
                 // parameter before that: a plain key has to be a type Cosmos has, and a UUID key a UUID,
                 // which is what is spelled.
                 var buildField = (org.apache.calcite.rel.type.RelDataTypeField)join.getLeft().getRowType().getFieldList().get(build);
 
-                return key.Uuid is null ? IsBindableKey(buildField.getType()) : IsUuid(buildField.getType());
+                return key.Uuid is null
+                    ? Told(join, IsBindableKey(buildField.getType()), "the build side's key is of a type no parameter binds")
+                    : Told(join, IsUuid(buildField.getType()), "the build side's key is no UUID");
+            }
+
+            // The occurrence capture's lookup join site, inert unless a test arms it: the join's own key equality, restricted
+            // or not, and why not; what the rule answers is the verdict it is handed.
+            static bool Told(Join join, bool restricted, string? refusal)
+            {
+                if (Metadata.CosmosOccurrenceCapture.Armed)
+                    Metadata.CosmosOccurrenceCapture.Observer?.Asked(Metadata.CosmosOccurrenceCapture.LookupJoin, "key", join.getCondition(), restricted ? "restricted" : "unrestricted",
+                        restricted ? "the restriction is sent, and the equality compared as the join pairs each row" : refusal);
+
+                return restricted;
             }
 
             return (CosmosLookupJoinRule)Config.INSTANCE

@@ -677,20 +677,53 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
         }
 
         /// <summary>
-        /// <c>StringToArray</c> over anything but an accessor is the service's own function and is
-        /// rendered, not elided.
+        /// A member or a selected column whose name holds a lone surrogate is read in process under every target: the SDK
+        /// encodes a statement as UTF-8 and cannot encode one, so a statement naming it cannot be sent.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", U&'$.o[''a\\D800b'']') = 'v'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"DOC\", U&'$.o[''a\\D800b'']') IS NULL")]
+        [InlineData("SELECT c.\"id\", JSON_VALUE(c.\"DOC\", U&'$.o[''a\\D800b'']') AS v FROM products AS c")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_QUERY(c.\"DOC\", '$.o' RETURNING ANY)[U&'a\\D800b'] IS NOT NULL")]
+        [InlineData("SELECT c.\"id\" AS U&\"a\\D800b\" FROM products AS c")]
+        public void ANameHoldingALoneSurrogateIsReadInProcess(string sql)
+        {
+            foreach (var target in new[] { CosmosServiceTarget.Azure, CosmosServiceTarget.Emulator })
+            {
+                _table = new CosmosTable(Products.WithServiceTarget(target));
+
+                var best = PlanToAsync(sql);
+                var sent = Render(FindCosmos(best));
+
+                sent.Should().NotContain("\uD800", $"under {target} nothing sent names the member: {sent}");
+            }
+        }
+
+        /// <summary>
+        /// <c>StringToArray</c> over anything but a <c>JSON_QUERY</c> read as text is the service's own function and is
+        /// not elided, so nothing traverses the path.
         /// </summary>
         /// <remarks>
         /// The restriction that keeps the elision honest. A caller naming a path that genuinely holds
-        /// a string means Cosmos's function and means it to run; only the composition with an accessor
-        /// names an array that is already an array.
+        /// a string means Cosmos's function and means it to run; only the composition with a
+        /// <c>JSON_QUERY</c> read as text, whose text is the fragment's, names an array that is already an array.
+        /// A <c>JSON_VALUE</c>'s text is a scalar's and null over an array, so over one, however it is
+        /// read, the call parses the string the path holds, and a traversal of the path would read the
+        /// elements of an array the statement names nothing of. A <c>JSON_QUERY</c> returning an array type is no
+        /// text but the array, over which the service's function is undefined, so the call has no elements where the
+        /// path holds one.
         /// </remarks>
-        [Fact]
-        public void StringToArrayOverAnythingButAnAccessorDoesNotTraverse()
+        [Theory]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.tags') AS VARCHAR)")]
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.tags')")]
+        [InlineData("JSON_VALUE(c.\"DOC\", '$.tags' RETURNING VARCHAR)")]
+        [InlineData("JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)")]
+        [InlineData("JSON_QUERY(c.\"DOC\", '$.tags' RETURNING INTEGER ARRAY)")]
+        public void StringToArrayOverAnythingButAJsonQueryReadAsTextDoesNotTraverse(string text)
         {
-            var plan = Plan(PlanToAsync("SELECT c.\"id\" FROM products AS c, UNNEST(StringToArray(CAST(JSON_VALUE(c.\"DOC\", '$.tags') AS VARCHAR))) AS t"));
+            var plan = Plan(PlanToAsync($"SELECT c.\"id\" FROM products AS c, UNNEST(StringToArray({text})) AS t"));
 
-            plan.Should().NotContain("CosmosUnnest", "the operand names a string, so the call is the service's own function rather than an address: " + plan);
+            plan.Should().NotContain("CosmosUnnest", "the operand is no fragment's text, so the call is the service's own function rather than an address: " + plan);
         }
 
         /// <summary>
@@ -1184,6 +1217,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
             var best = PlanToCosmos("SELECT c.\"id\" || '!' AS \"u\", c.\"_ts\" AS \"i\" FROM products AS c ORDER BY c.\"_ts\"");
 
             Render(best).Should().Contain("ORDER BY c._ts ASC");
+        }
+
+        /// <summary>
+        /// An order over a column selected twice is made, at the service or in process: the projection is ordered by either
+        /// column at once, and the planner files it beneath the statement's edge as ordered by none, so what leaves the
+        /// statement claims no order its input does not keep.
+        /// </summary>
+        [Fact]
+        public void AnOrderOverAColumnSelectedTwiceIsMade()
+        {
+            Render(FindCosmos(PlanToAsync("SELECT c.\"id\" AS \"a\", c.\"id\" AS \"b\" FROM products AS c ORDER BY \"a\" DESC")))
+                .Should().EndWith(" FROM products c ORDER BY c.id DESC");
+            Render(FindCosmos(PlanToAsync("SELECT c.\"_ts\" AS \"a\", c.\"_ts\" AS \"b\" FROM products AS c ORDER BY \"b\" FETCH FIRST 3 ROWS ONLY")))
+                .Should().EndWith(" FROM products c ORDER BY c._ts ASC OFFSET 0 LIMIT 3");
         }
 
         /// <remarks>
@@ -2063,6 +2110,121 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
                 "the coalesce goes down whole, not the accessor out of it: " + sql);
 
             Plan(best).Should().Contain("CAST($0)", "leaving one column for the cast to read: " + Plan(best));
+        }
+
+        /// <summary>
+        /// An accessor over a column that holds a string, as <c>id</c> does, parses the string: it reads no member of the
+        /// document, and is computed in process.
+        /// </summary>
+        [Fact]
+        public void AnAccessorOverAStoredStringReadsNoPath()
+        {
+            Render(FindCosmos(PlanToAsync("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(c.\"id\", '$.x') = '1'"))).Should().NotContain("WHERE");
+            Render(FindCosmos(PlanToAsync("SELECT JSON_VALUE(c.\"id\", '$.x') AS \"x\" FROM products AS c"))).Should().NotContain("c.id.x");
+        }
+
+        /// <summary>
+        /// Nor does one over an array's element, whose string Calcite parses whatever type the array's elements are read as;
+        /// and a <c>JSON_VALUE</c> at the root of a <c>JSON_QUERY</c> is null whatever the path holds, the query being null
+        /// over a scalar.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT c.\"id\" FROM products AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS e(v) WHERE JSON_VALUE(e.v, '$.a') = '1'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING VARCHAR ARRAY)) AS e(v) WHERE JSON_VALUE(e.v, '$') = 'x'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c, UNNEST(JSON_QUERY(c.\"DOC\", '$.tags' RETURNING ANY ARRAY)) AS e(v) WHERE JSON_VALUE(e.v, '$.a') = '1'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(JSON_QUERY(c.\"DOC\", '$.name'), '$') = 'x'")]
+        [InlineData("SELECT c.\"id\" FROM products AS c WHERE JSON_VALUE(JSON_QUERY(c.\"DOC\", '$.name'), '$') IS NOT NULL")]
+        public void AnAccessorOverAnElementOrAQuerysRootReadsNoPath(string sql)
+        {
+            Render(FindCosmos(PlanToAsync(sql))).Should().NotContain("WHERE");
+        }
+
+        /// <summary>
+        /// A selected <c>VARIANT</c> box over a path read as text is made in process, over the text: the service would hand
+        /// back the number stored there, where Calcite boxes the text it renders as. A path declared a string holds the text.
+        /// </summary>
+        [Fact]
+        public void ABoxOverATextIsMadeOverTheText()
+        {
+            const string Boxed = "SELECT CAST(JSON_VALUE(c.\"DOC\", '$.category') AS VARIANT) AS \"v\" FROM products AS c";
+
+            Plan(PlanToAsync(Boxed)).Should().StartWith("ClrCursorProject(v=[CAST($0):VARIANT])");
+
+            _table = new CosmosTable(AsciiStringProducts);
+            Plan(PlanToAsync(Boxed)).Should().NotContain("ClrCursorProject");
+        }
+
+        /// <summary>
+        /// So is a selected box of a number that is no <c>BIGINT</c>: the column comes back in the box of its JSON kind, a
+        /// whole number a <c>BIGINT</c> and any other a <c>DOUBLE</c>, which equals no box of the number's own type.
+        /// </summary>
+        [Theory]
+        [InlineData("CAST(5 AS VARIANT)")]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) AS VARIANT)")]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.x' RETURNING DOUBLE) AS VARIANT)")]
+        public void ABoxOfANumberIsMadeInProcess(string box)
+        {
+            Plan(PlanToAsync($"SELECT {box} AS \"v\" FROM products AS c")).Should().StartWith("ClrCursorProject(v=[CAST(");
+        }
+
+        /// <summary>
+        /// A comparison with a computed number in a box is made in process: Calcite compares the boxes' types, and the
+        /// service, sent the number bare, would compare the values alone. Beneath a <c>COALESCE</c> too, whose arm asserts
+        /// the box is not null with a cast of its own; and a box of a numeric <c>COALESCE</c>, <c>NULLIF</c> or <c>CASE</c>,
+        /// each a computed number, compared with a box or with a column.
+        /// </summary>
+        [Theory]
+        [InlineData("CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(MOD(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 3) AS VARIANT) <> CAST(1E0 AS VARIANT)")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("COALESCE(CAST(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) + 1 AS VARIANT), CAST(0 AS VARIANT)) <> CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(COALESCE(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 0) AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(NULLIF(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 0) AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(CASE WHEN c.\"id\" > 'd05' THEN JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) ELSE 0 END AS VARIANT) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        [InlineData("CAST(COALESCE(JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER), 0) AS VARIANT) = c.\"$.category\"")]
+        [InlineData("COALESCE(CAST(CASE WHEN c.\"id\" > 'd05' THEN JSON_VALUE(c.\"DOC\", '$.n' RETURNING INTEGER) ELSE 0 END AS VARIANT), CAST(0 AS VARIANT)) = CAST(CAST(5 AS BIGINT) AS VARIANT)")]
+        public void AComparisonWithABoxOfAComputedNumberIsMadeInProcess(string condition)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE {condition}");
+
+            Plan(best).Should().Contain("ClrCursorFilter(condition=[", Render(FindCosmos(best)));
+        }
+
+        /// <summary>
+        /// A <c>DECIMAL</c> of a scale is made in process where it is selected: the service sends 7.00 back as 7.
+        /// </summary>
+        [Theory]
+        [InlineData("CAST(7 AS DECIMAL(12, 2))")]
+        [InlineData("7.50")]
+        public void ADecimalOfAScaleIsMadeInProcess(string value)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\", {value} AS \"v\" FROM products AS c");
+
+            Plan(best).Should().StartWith("ClrCursorProject(", Render(FindCosmos(best)));
+        }
+
+        /// <summary>
+        /// An array of a <c>DECIMAL</c> of a scale is selected at the service: the array is held as Calcite's
+        /// <c>JSON_QUERY</c> holds it, each element as stored, so no scale is lost.
+        /// </summary>
+        [Fact]
+        public void AnArrayOfADecimalOfAScaleIsSelectedAtTheService()
+        {
+            var best = PlanToCosmos("SELECT JSON_QUERY(c.\"DOC\", '$.tags' RETURNING DECIMAL(10, 2) ARRAY) AS \"t\" FROM products AS c");
+
+            Render(best).Should().Be("SELECT VALUE { \"t\": (IS_ARRAY(c.tags) ? c.tags : null) } FROM products c");
+        }
+
+        /// <summary>
+        /// A type test computed in process reads the document, its body asking it what the path holds: neither a projection's
+        /// split nor a projection moved beneath a residual filter hands it a column of its accessor's value.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT \"IS_OBJECT\"(JSON_QUERY(c.\"DOC\", '$.o')) AS \"b\" FROM products AS c")]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"n\" FROM products AS c WHERE INITCAP(c.\"id\") = 'A' OR \"IS_NUMBER\"(JSON_VALUE(c.\"DOC\", '$.o'))")]
+        public void ATypeTestComputedInProcessReadsTheDocument(string sql)
+        {
+            Render(FindCosmos(PlanToAsync(sql))).Should().Be("SELECT VALUE c FROM products c");
         }
 
         /// <summary>
@@ -3128,6 +3290,167 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.EndToEnd
 
             Render(FindCosmos(best)).Should().Be("SELECT VALUE c FROM products c", "no reading of the path is sent: " + Plan(best));
             Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// <c>RETURNING ANY</c> is the scalar at the path, and null over an array or an object, where the service holds the
+        /// array or the object as it stands; and an ordering of it raises across types. So whatever reads it is Calcite's: a
+        /// filter comparing it, testing it for null, casting it to text or subscripting it, and a column selecting it or a
+        /// cast of it.
+        /// </summary>
+        /// <remarks>
+        /// It is Calcite's operator typed <c>ANY</c>, which the adapter's raw accessor was, the two one call, so it was read
+        /// as the raw value: a selected cast of it to text was sent as <c>c.category</c> and rendered an array or an object
+        /// where Calcite answers null, its null test was sent as the raw value's, dropping a document holding an array, and
+        /// its ordering was sent where Calcite raises. The raw accessor is an operator of its own now
+        /// (<c>CosmosOperators.RawAccessor</c>), and <c>RETURNING ANY</c> addresses no path
+        /// (<c>CosmosRexShapes.IsAnyReturningJsonValue</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("{0} = 'bikes'")]
+        [InlineData("{0} <> 'bikes'")]
+        [InlineData("{0} IS NULL")]
+        [InlineData("{0} IS NOT NULL")]
+        [InlineData("{0} > 'a'")]
+        [InlineData("CAST({0} AS VARCHAR) = 'bikes'")]
+        [InlineData("CAST({0} AS VARCHAR) <> 'bikes'")]
+        [InlineData("{0}[1] IS NULL")]
+        [InlineData("{0}['a'] = 'x'")]
+        public void AFilterOverAReturningAnyIsCalcites(string filter)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE " + string.Format(filter, "JSON_VALUE(c.\"DOC\", '$.category' RETURNING ANY)"));
+
+            Render(FindCosmos(best)).Should().Be("SELECT VALUE c FROM products c", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A column selecting a <c>RETURNING ANY</c>, a cast of it to text, a <c>COALESCE</c> of that or a subscript of it is
+        /// computed in process, over the document: none reads the path as the service holds it.
+        /// </summary>
+        [Theory]
+        [InlineData("{0}")]
+        [InlineData("CAST({0} AS VARCHAR)")]
+        [InlineData("COALESCE(CAST({0} AS VARCHAR), 'none')")]
+        [InlineData("{0}[1]")]
+        public void AColumnOverAReturningAnyIsCalcites(string column)
+        {
+            var best = PlanToAsync($"SELECT {string.Format(column, "JSON_VALUE(c.\"DOC\", '$.category' RETURNING ANY)")} AS \"v\" FROM products AS c");
+
+            Render(FindCosmos(best)).Should().NotContain("c.category", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().MatchRegex("ClrCursor(Project|Calc)", "the column is Calcite's to compute: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A <c>JSON_QUERY</c> typed <c>ANY</c> or <c>VARIANT</c> is null over every scalar and the structure over an array or an
+        /// object, so of the value at the path no more is sent for it than its null test reads, the path's kind: a cast of it to
+        /// text compared or listed, at the id and the partition key too, the <c>VARIANT</c> one's tested, and a comparison of
+        /// it with a number. A cast of it to a boolean is <c>CosmosBooleanPlanningTests</c>'.
+        /// </summary>
+        /// <remarks>
+        /// Its type is the stored value's, and the readers that took the type for the value sent the path: <c>CAST(… AS
+        /// VARCHAR) = 'bikes'</c> as <c>c.category = @p0</c> and <c>= 'p1'</c> over the id as <c>c.id = @p0</c>, and
+        /// <c>&gt; 2</c> as <c>c.category &gt; @p0</c>, each keeping a stored scalar Calcite reads as null
+        /// (<c>CosmosRexShapes.IsStoredDocumentValue</c>). A cast of the <c>VARIANT</c> one to text raises over the structure
+        /// it holds in no box, and its null test, read through the cast as the path's kind, kept the objects and the arrays
+        /// Calcite raises over (<c>CosmosRexShapes.StripTextCast</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("ANY", "$.category", "CAST({0} AS VARCHAR) = 'bikes'")]
+        [InlineData("ANY", "$.category", "CAST({0} AS VARCHAR) IN ('bikes', 'tools')")]
+        [InlineData("ANY", "$.id", "CAST({0} AS VARCHAR) = 'p1'")]
+        [InlineData("ANY", "$.category", "{0} > 2")]
+        [InlineData("ANY", "$.category", "{0} <= 2")]
+        [InlineData("VARIANT", "$.category", "CAST({0} AS VARCHAR) = 'bikes'")]
+        [InlineData("VARIANT", "$.category", "CAST({0} AS VARCHAR) IN ('bikes', 'tools')")]
+        [InlineData("VARIANT", "$.id", "CAST({0} AS VARCHAR) = 'p1'")]
+        [InlineData("VARIANT", "$.category", "CAST({0} AS VARCHAR) IS NOT NULL")]
+        [InlineData("VARIANT", "$.category", "CAST({0} AS VARCHAR) IS NULL")]
+        public void AFilterOverAJsonQueryTypedAsADocumentValueIsCalcites(string returning, string path, string filter)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE " + string.Format(filter, $"JSON_QUERY(c.\"DOC\", '{path}' RETURNING {returning})"));
+            var sent = Render(FindCosmos(best));
+            var where = sent.Contains(" WHERE ", StringComparison.Ordinal) ? sent[(sent.IndexOf(" WHERE ", StringComparison.Ordinal) + 7)..] : "";
+
+            System.Text.RegularExpressions.Regex.Replace(where, @"IS_(ARRAY|OBJECT|DEFINED|NULL)\(c\.\w+\)", "").Should().NotMatchRegex(@"c\.(category|id)\b", "no more of the path is sent than its kind: " + Plan(best));
+            Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A cast to text of an item of a <c>JSON_QUERY</c> typed <c>VARIANT</c> is computed in process wherever it is compared,
+        /// listed, negated or matched, at the id and the partition key too: Calcite holds the member in no box, and its cast
+        /// raises over every member there is.
+        /// </summary>
+        /// <remarks>
+        /// The item's type is the stored value's, and the readers that took it for the stored member sent it as the path:
+        /// <c>= 'bikes'</c> as <c>c.category = @p0</c>, <c>= 'p1'</c> as <c>c.id = @p0</c>, <c>LIKE 'b%'</c> as a
+        /// <c>STARTSWITH</c>, each answering where Calcite raises (<c>CosmosRexShapes.IsStoredDocumentValue</c>). Its null
+        /// test, which sends the presence alone, stays as their pair.
+        /// </remarks>
+        [Theory]
+        [InlineData("CAST({0}['category'] AS VARCHAR) = 'bikes'")]
+        [InlineData("CAST({0}['id'] AS VARCHAR) = 'p1'")]
+        [InlineData("CAST({0}['category'] AS VARCHAR) IN ('bikes', 'tools')")]
+        [InlineData("NOT (CAST({0}['category'] AS VARCHAR) <> 'bikes')")]
+        [InlineData("CAST({0}['category'] AS VARCHAR) LIKE 'b%'")]
+        [InlineData("CAST({0}['category'] AS VARCHAR) IS NOT NULL")]
+        public void AnItemOfAJsonQueryTypedVariantIsCalcites(string filter)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE " + string.Format(filter, "JSON_QUERY(c.\"DOC\", '$' RETURNING VARIANT)"));
+            var sent = Render(FindCosmos(best));
+            var where = sent.Contains(" WHERE ", StringComparison.Ordinal) ? sent[(sent.IndexOf(" WHERE ", StringComparison.Ordinal) + 7)..] : "";
+
+            System.Text.RegularExpressions.Regex.Replace(where, @"IS_(ARRAY|OBJECT|DEFINED|NULL)\(c\.[\w.]+\)", "").Should().NotMatchRegex(@"c\.(category|id)\b", "no more of the path is sent than its presence: " + Plan(best));
+            sent.Should().NotContain("STARTSWITH", "nor a match of it: " + Plan(best));
+            Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A <c>JSON_QUERY</c> returning a scalar type is computed in process, and so is whatever reads it, its null test and a
+        /// cast of it among them: Calcite casts the structure the path holds to the type, raising over every one, and is null
+        /// over a scalar.
+        /// </summary>
+        /// <remarks>
+        /// Read as the path, its null test was sent as the path's kind, <c>(IS_ARRAY(c.category) OR
+        /// IS_OBJECT(c.category))</c>, and its inequality as the path's beside the kind, each keeping the documents Calcite
+        /// raises over (<c>CosmosRexShapes.IsConvertingJsonQuery</c>).
+        /// </remarks>
+        [Theory]
+        [InlineData("INTEGER", "{0} IS NOT NULL")]
+        [InlineData("INTEGER", "{0} IS NULL")]
+        [InlineData("INTEGER", "{0} <> 5")]
+        [InlineData("INTEGER", "CAST({0} AS VARCHAR) IS NOT NULL")]
+        [InlineData("DOUBLE", "{0} <> 2.5")]
+        [InlineData("DOUBLE", "{0} IS NULL")]
+        [InlineData("BOOLEAN", "{0} IS NOT NULL")]
+        [InlineData("DATE", "{0} IS NOT NULL")]
+        public void AJsonQueryReturningAScalarTypeIsCalcites(string returning, string filter)
+        {
+            var best = PlanToAsync($"SELECT c.\"id\" FROM products AS c WHERE " + string.Format(filter, $"JSON_QUERY(c.\"DOC\", '$.category' RETURNING {returning})"));
+
+            Render(FindCosmos(best)).Should().NotContain("c.category", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().Contain("ClrCursorFilter", "the filter is Calcite's to evaluate: " + Plan(best));
+        }
+
+        /// <summary>
+        /// A column casting a <c>JSON_QUERY</c> typed <c>ANY</c> to text, or reading that cast, is computed in process: the
+        /// text of a scalar is no text Calcite's column holds.
+        /// </summary>
+        /// <remarks>
+        /// It was rendered as the path read as text (<c>CosmosRexTranslator.TryRenderedTextOperand</c>), which carries a stored
+        /// string, number or boolean where Calcite's column is null.
+        /// </remarks>
+        [Theory]
+        [InlineData("CAST({0} AS VARCHAR)")]
+        [InlineData("COALESCE(CAST({0} AS VARCHAR), 'none')")]
+        [InlineData("UPPER(CAST({0} AS VARCHAR))")]
+        [InlineData("CAST({0} AS VARCHAR) || 'x'")]
+        public void AColumnOverAJsonQueryTypedAnyIsCalcites(string column)
+        {
+            var best = PlanToAsync($"SELECT {string.Format(column, "JSON_QUERY(c.\"DOC\", '$.category' RETURNING ANY)")} AS \"v\" FROM products AS c");
+
+            Render(FindCosmos(best)).Should().NotContain("c.category", "no reading of the path is sent: " + Plan(best));
+            Plan(best).Should().MatchRegex("ClrCursor(Project|Calc)", "the column is Calcite's to compute: " + Plan(best));
         }
 
         /// <summary>

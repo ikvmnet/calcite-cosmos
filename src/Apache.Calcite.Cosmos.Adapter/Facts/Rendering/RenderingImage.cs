@@ -162,8 +162,8 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
                 ("TRIM BOTH", [" ", var s]) => JsonValues.Of(s.Trim(' ')),
                 ("TRIM LEADING", [" ", var s]) => JsonValues.Of(s.TrimStart(' ')),
                 ("TRIM TRAILING", [" ", var s]) => JsonValues.Of(s.TrimEnd(' ')),
-                ("REVERSE", [var s]) when NoSurrogate(s) => JsonValues.Of(new string([.. s.Reverse()])),
-                ("CONCAT" or "||" or StringCalls.NullAsEmpty, _) => JsonValues.Of(string.Concat(texts)),
+                (StringCalls.Reverse, [var s]) when NoSurrogate(s) => JsonValues.Of(new string([.. s.Reverse()])),
+                (StringCalls.ConcatFunction or "||" or StringCalls.ConcatFunctionWithNull or StringCalls.Concat2, _) => JsonValues.Of(string.Concat(texts)),
                 _ => null,
             };
         }

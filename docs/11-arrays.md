@@ -67,6 +67,16 @@ process, as Calcite computes it. In a statement that also holds a sub-query, or 
 twenty values or more, the request may read the array as a column beside the document, as 11.1 reads
 it.
 
+Over an array read `RETURNING ANY ARRAY` or `RETURNING VARIANT ARRAY`, a comparison, arithmetic, a
+numeric function or a `LIKE` of the element, or an equality of its cast to text, may be sent as it
+stands, and may then answer otherwise than Calcite: `e.v = 0.1` keeps `[0.1]`, which Calcite compares
+exactly and drops (Chapter 23). A string function of the element, `UPPER(e.v)` or `CHAR_LENGTH(e.v)`,
+and its cast to a number or a boolean are computed in process, and answer or fail as Calcite's do.
+
+`JSON_VALUE` or `JSON_QUERY` over the element reads a string as a document, as Calcite does, and is
+computed in process, as is a type test such as `IS_DEFINED` over it; over an element that is no string,
+an object among them, the statement fails where Calcite fails.
+
 In a planner you build (Chapter 21), the plan may evaluate a traversal in process rather than send
 it to the service. There, a `WHERE` that reads the element and the document together is moved
 beside the traversal, as Calcite's own rule moves it, and its conditions on the document are sent,
@@ -97,7 +107,12 @@ array — `JSON_QUERY(… RETURNING … ARRAY)` or `StringToArray(JSON_QUERY(…
 reads the path, not the function. Through the connection the README opens, an `UNNEST` of
 `StringToArray` fails: Calcite moves the call where the adapter cannot read the path, and the call has
 no in-process body (Chapter 23). Prefer `JSON_QUERY … RETURNING … ARRAY`: it is also the spelling that
-gives the right answer where a plan evaluates the traversal in process.
+gives the right answer where a plan evaluates the traversal in process. `StringToArray` over
+`JSON_VALUE` is not the array at the path: `JSON_VALUE` is null over an array, so the call is the
+service's function, which parses a string the path holds (11.4), and an `UNNEST` of it fails, whatever
+the container declares (Chapter 23). Nor is `StringToArray` over a `JSON_QUERY` that returns an array,
+which is the array itself rather than its text: the function is undefined over it, and an `UNNEST` of
+it fails.
 
 Limits on what can share the statement:
 
@@ -125,6 +140,11 @@ need not be what the path holds: nothing of `(JSON_QUERY(c."DOC", '$.tags' RETUR
 is sent, and Calcite takes it over the document or over the array read as a column, whose elements
 are read as 11.1 says. Compare an element at the service through its JSON path. `SUBSTRING`, which
 counts from one, is adjusted for Cosmos's origin of zero.
+
+BigQuery's subscripts, `a[OFFSET(n)]`, `a[ORDINAL(n)]`, `a[SAFE_OFFSET(n)]` and `a[SAFE_ORDINAL(n)]`,
+are computed in process wherever they appear. Each fails the statement where the service's path
+would read nothing: all four over a value that is not an array, `OFFSET` and `ORDINAL` past either
+end, and `SAFE_OFFSET`, despite its name, at the array's length and one past it.
 
 An element holds whatever the document put there, and no declaration says otherwise: a schema states
 what a property holds, and none reaches an element. So a comparison of one read as text is decided as
@@ -156,11 +176,11 @@ WHERE JSON_VALUE(c."DOC", '$.tags[0]') < 'm'
 | `x MEMBER OF a` | `ARRAY_CONTAINS(a, x)` |
 | `ARRAY_CONCAT(a, b, …)` | `ARRAY_CONCAT(a, b, …)` |
 | `ARRAY_UNION(a, b)` | `SETUNION(a, b)` |
-| `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY` |
+| `StringToArray(s)` | `StringToArray(s)` — parses JSON text; not Postgres's `STRING_TO_ARRAY`. Over `JSON_VALUE` read as text, only where the container declares the path a string; otherwise the statement fails, since Calcite has no body for it. Over a `RETURNING` of another type, wherever that accessor is sent; the function is undefined over a number or a boolean |
 
 ```sql
 SELECT c."id" FROM "products" AS c
-WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)
+WHERE 'steel' MEMBER OF JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR MULTISET)
   AND CARDINALITY(JSON_QUERY(c."DOC", '$.tags' RETURNING VARCHAR ARRAY)) > 1
 → WHERE (ARRAY_CONTAINS(c.tags, @p0) AND (ARRAY_LENGTH(c.tags) > @p1))
 ```

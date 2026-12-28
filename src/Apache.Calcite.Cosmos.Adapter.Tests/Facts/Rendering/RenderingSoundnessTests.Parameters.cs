@@ -81,7 +81,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
         /// <summary>
         /// A reading of a number or a boolean cast to unsized text, which the loader reads as the reading itself, the cast
-        /// dropped over an accessor (<c>CosmosRexShapes.StripRedundantTextCast</c>): compared with a parameter, beneath a
+        /// dropped over an accessor (<c>CosmosRexShapes.StripTextCast</c>): compared with a parameter, beneath a
         /// function and matched by <c>LIKE</c>, line 35's judge judges each statement, <see cref="IrEval"/> reading the
         /// reading as the text Calcite's cast writes, and finds no witness, the model agreeing with Calcite on every document.
         /// </summary>

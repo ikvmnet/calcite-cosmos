@@ -20,6 +20,7 @@ GROUP BY c."$.category"
 | `COUNT(x)` | where `x` cannot be null (Calcite then rewrites it to `COUNT(*)`) |
 | `SUM(x)`, `AVG(x)` | only where `x` cannot be null; with no `GROUP BY`, a `SUM` beside a `COUNT(*)` (10.2) |
 | `MIN(x)`, `MAX(x)` | where `x` is never a JSON null and holds one type; for a string whose characters nothing declares, and an integer nothing bounds, ungrouped and checked as the row arrives (10.2) |
+| `EVERY(b)`, `SOME(b)`, and the libraries' `BOOL_AND`, `BOOL_OR`, `BOOLAND_AGG`, `BOOLOR_AGG`, `LOGICAL_AND`, `LOGICAL_OR` | in process, over a boolean the schema declares too: each is Calcite's `MIN` or `MAX` of the boolean, and the adapter does not yet read it as one |
 | `COUNT(DISTINCT x)` | the de-duplication pushes as a `GROUP BY x`, where `x` would push as a key; the count finishes in process over one row per value |
 | `SELECT DISTINCT …` | as Cosmos `SELECT DISTINCT` |
 | a grouping key or `DISTINCT` column of `JSON_VALUE` read as text | where the path is declared a string (Chapter 14); in process otherwise (10.6) |

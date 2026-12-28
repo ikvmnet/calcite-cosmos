@@ -60,6 +60,14 @@ namespace Apache.Calcite.Cosmos.Facts.Rendering
         public IReadOnlyList<(string Operator, string? Type, string Name)> FunctionNames { get; init; } = [];
 
         /// <summary>
+        /// The keys of the functions only the service computes, which have no body in process, so that Calcite has no answer
+        /// of a call of one to compare the service's with: the adapter's own, but the type tests
+        /// (<c>CosmosOperators.BodilessKeys</c>). Held beside the measured rows, and read so far by the adapter's test of an
+        /// expression that holds one (<c>CosmosOperators.ReferencesServiceOnlyFunction</c>); the theory reads none.
+        /// </summary>
+        public IReadOnlyList<string> Bodiless { get; init; } = [];
+
+        /// <summary>
         /// What Calcite answers over each function key, a value or null, as its row states (<c>CosmosAxiomRows.ReadFunctionYields</c>,
         /// G6): what S's image holds of a call whose keys agree.
         /// </summary>

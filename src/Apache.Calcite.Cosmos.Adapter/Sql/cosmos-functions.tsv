@@ -1,0 +1,163 @@
+name	kind	category	reference	arity	operands	result	clauses	no_calcite_expression
+ABS	function	Mathematical	query/functions, 2026-11-17					
+ACOS	function	Mathematical	query/functions, 2026-11-17					
+ASIN	function	Mathematical	query/functions, 2026-11-17					
+ATAN	function	Mathematical	query/functions, 2026-11-17					
+ATN2	function	Mathematical	query/functions, 2026-11-17					
+CEILING	function	Mathematical	query/functions, 2026-11-17					
+COS	function	Mathematical	query/functions, 2026-11-17					
+COT	function	Mathematical	query/functions, 2026-11-17					
+DEGREES	function	Mathematical	query/functions, 2026-11-17					
+EXP	function	Mathematical	query/functions, 2026-11-17					
+FLOOR	function	Mathematical	query/functions, 2026-11-17					
+INTADD	function	Mathematical	query/functions, 2026-11-17					
+INTBITAND	function	Mathematical	query/functions, 2026-11-17					
+INTBITLEFTSHIFT	function	Mathematical	query/functions, 2026-11-17					
+INTBITNOT	function	Mathematical	query/functions, 2026-11-17					
+INTBITOR	function	Mathematical	query/functions, 2026-11-17					
+INTBITRIGHTSHIFT	function	Mathematical	query/functions, 2026-11-17					
+INTBITXOR	function	Mathematical	query/functions, 2026-11-17					
+INTDIV	function	Mathematical	query/functions, 2026-11-17					
+INTMOD	function	Mathematical	query/functions, 2026-11-17					
+INTMUL	function	Mathematical	query/functions, 2026-11-17					
+INTSUB	function	Mathematical	query/functions, 2026-11-17					
+LOG	function	Mathematical	query/functions, 2026-11-17					
+LOG10	function	Mathematical	query/functions, 2026-11-17					
+NUMBERBIN	function	Mathematical	query/functions, 2026-11-17					
+PI	function	Mathematical	query/functions, 2026-11-17					
+POWER	function	Mathematical	query/functions, 2026-11-17					
+RADIANS	function	Mathematical	query/functions, 2026-11-17					
+RAND	function	Mathematical	query/functions, 2026-11-17					
+ROUND	function	Mathematical	query/functions, 2026-11-17					
+SIGN	function	Mathematical	query/functions, 2026-11-17					
+SIN	function	Mathematical	query/functions, 2026-11-17					
+SQRT	function	Mathematical	query/functions, 2026-11-17					
+SQUARE	function	Mathematical	query/functions, 2026-11-17					
+TAN	function	Mathematical	query/functions, 2026-11-17					
+TRUNC	function	Mathematical	query/functions, 2026-11-17					
+ARRAY_CONCAT	function	Array	query/functions, 2026-11-17					
+ARRAY_CONTAINS_ALL	function	Array	query/functions, 2026-11-17					
+ARRAY_CONTAINS_ANY	function	Array	query/functions, 2026-11-17					
+ARRAY_CONTAINS	function	Array	query/functions, 2026-11-17					
+ARRAY_LENGTH	function	Array	query/functions, 2026-11-17					
+ARRAY_SLICE	function	Array	query/functions, 2026-11-17					
+CHOOSE	function	Array	query/functions, 2026-11-17					
+OBJECTTOARRAY	function	Array	query/functions, 2026-11-17					
+SETINTERSECT	function	Array	query/functions, 2026-11-17					Cosmos has it and no Calcite operator keeps the shorter array's order: ARRAY_INTERSECT keeps the first array's
+SETUNION	function	Array	query/functions, 2026-11-17					
+AVG	function	Aggregation	query/functions, 2026-11-17					
+COUNT	function	Aggregation	query/functions, 2026-11-17					
+MAX	function	Aggregation	query/functions, 2026-11-17					
+MIN	function	Aggregation	query/functions, 2026-11-17					
+SUM	function	Aggregation	query/functions, 2026-11-17					
+CONCAT	function	String	query/functions, 2026-11-17					
+CONTAINS	function	String	query/functions, 2026-11-17					
+ENDSWITH	function	String	query/functions, 2026-11-17					
+INDEX_OF	function	String	query/functions, 2026-11-17					
+LASTSUBSTRINGAFTER	function	String	query/functions, 2026-11-17					
+LASTSUBSTRINGBEFORE	function	String	query/functions, 2026-11-17					Cosmos has it and no Calcite operator takes the text before a delimiter's last occurrence: SUBSTRING_INDEX at a count of 1 takes the text before its first, which is SUBSTRINGBEFORE
+LEFT	function	String	query/functions, 2026-11-17					
+LENGTH	function	String	query/functions, 2026-11-17					
+LOWER	function	String	query/functions, 2026-11-17					
+LTRIM	function	String	query/functions, 2026-11-17					
+REGEXEXTRACT	function	String	query/functions, 2026-11-17					
+REGEXEXTRACTALL	function	String	query/functions, 2026-11-17					
+REGEXMATCH	function	String	query/functions, 2026-11-17					
+REGEXREPLACE	function	String	query/functions, 2026-11-17					
+REGEXREPLACEALL	function	String	query/functions, 2026-11-17					
+REPLACE	function	String	query/functions, 2026-11-17					
+REPLICATE	function	String	query/functions, 2026-11-17					
+REVERSE	function	String	query/functions, 2026-11-17					
+RIGHT	function	String	query/functions, 2026-11-17					
+RTRIM	function	String	query/functions, 2026-11-17					
+STARTSWITH	function	String	query/functions, 2026-11-17					
+STRINGEQUALS	function	String	query/functions, 2026-11-17					
+STRINGJOIN	function	String	query/functions, 2026-11-17					
+STRINGSPLIT	function	String	query/functions, 2026-11-17					
+STRINGTOARRAY	function	String	query/functions, 2026-11-17					
+STRINGTOBOOLEAN	function	String	query/functions, 2026-11-17					
+SUBSTRINGAFTER	function	String	query/functions, 2026-11-17					Cosmos has it and no Calcite operator takes the text after a delimiter's first occurrence: SUBSTRING_INDEX at a count of -1 takes the text after its last, which is LASTSUBSTRINGAFTER
+SUBSTRINGBEFORE	function	String	query/functions, 2026-11-17					
+SUBSTRING	function	String	query/functions, 2026-11-17					
+TOSTRING	function	String	query/functions, 2026-11-17					
+TRIM	function	String	query/functions, 2026-11-17					
+UPPER	function	String	query/functions, 2026-11-17					
+DATETIMEADD	function	Date and time	query/functions, 2026-11-17					
+DATETIMEBIN	function	Date and time	query/functions, 2026-11-17					
+DATETIMEDIFF	function	Date and time	query/functions, 2026-11-17					
+DATETIMEFROMPARTS	function	Date and time	query/functions, 2026-11-17					
+DATETIMEPART	function	Date and time	query/functions, 2026-11-17					
+DATETIMETOTICKS	function	Date and time	query/functions, 2026-11-17					
+DATETIMETOTIMESTAMP	function	Date and time	query/functions, 2026-11-17					
+GETCURRENTDATETIME	function	Date and time	query/functions, 2026-11-17					
+GETCURRENTDATETIMESTATIC	function	Date and time	query/functions, 2026-11-17					
+GETCURRENTTICKS	function	Date and time	query/functions, 2026-11-17					
+GETCURRENTTICKSSTATIC	function	Date and time	query/functions, 2026-11-17					
+GETCURRENTTIMESTAMP	function	Date and time	query/functions, 2026-11-17					
+GETCURRENTTIMESTAMPSTATIC	function	Date and time	query/functions, 2026-11-17					
+TICKSTODATETIME	function	Date and time	query/functions, 2026-11-17					
+TIMESTAMPTODATETIME	function	Date and time	query/functions, 2026-11-17					
+DOCUMENTID	function	Item	query/functions, 2026-11-17					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
+FULLTEXTCONTAINS	function	Full text search	query/functions, 2026-11-17					
+FULLTEXTCONTAINSALL	function	Full text search	query/functions, 2026-11-17					
+FULLTEXTCONTAINSANY	function	Full text search	query/functions, 2026-11-17					
+FULLTEXTSCORE	function	Full text search	query/functions, 2026-11-17					
+RRF	function	Full text search	query/functions, 2026-11-17					
+IIF	function	Conditional	query/functions, 2026-11-17					
+IS_ARRAY	function	Type checking	query/functions, 2026-11-17					
+IS_BOOL	function	Type checking	query/functions, 2026-11-17					
+IS_DATETIME	function	Type checking	query/functions, 2026-11-17					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
+IS_DEFINED	function	Type checking	query/functions, 2026-11-17					
+IS_FINITE_NUMBER	function	Type checking	query/functions, 2026-11-17					
+IS_INTEGER	function	Type checking	query/functions, 2026-11-17					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
+IS_NULL	function	Type checking	query/functions, 2026-11-17					
+IS_NUMBER	function	Type checking	query/functions, 2026-11-17					
+IS_OBJECT	function	Type checking	query/functions, 2026-11-17					
+IS_PRIMITIVE	function	Type checking	query/functions, 2026-11-17					
+IS_STRING	function	Type checking	query/functions, 2026-11-17					
+STRINGTONULL	function	Type checking	query/functions, 2026-11-17					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
+STRINGTONUMBER	function	Type checking	query/functions, 2026-11-17					
+STRINGTOOBJECT	function	Type checking	query/functions, 2026-11-17					
+ST_AREA	function	Spatial	query/functions, 2026-11-17					
+ST_DISTANCE	function	Spatial	query/functions, 2026-11-17					
+ST_INTERSECTS	function	Spatial	query/functions, 2026-11-17					
+ST_ISVALID	function	Spatial	query/functions, 2026-11-17					
+ST_ISVALIDDETAILED	function	Spatial	query/functions, 2026-11-17					Cosmos has it and Calcite has no spelling for it; reaching it is an operator CosmosOperators would declare, a feature rather than a pushdown
+ST_WITHIN	function	Spatial	query/functions, 2026-11-17					
+VECTORDISTANCE	function	Spatial	query/functions, 2026-11-17					
+<<	operator	Bitwise	query/operators, 2025-11-21					
+>>	operator	Bitwise	query/operators, 2025-11-21					
+>>>	operator	Bitwise	query/operators, 2025-11-21					
+&	operator	Bitwise	query/operators, 2025-11-21					
+|	operator	Bitwise	query/operators, 2025-11-21					
+^	operator	Bitwise	query/operators, 2025-11-21					
+=	operator	Equality and comparison	query/operators, 2025-11-21					
+!=	operator	Equality and comparison	query/operators, 2025-11-21					
+<	operator	Equality and comparison	query/operators, 2025-11-21					
+<=	operator	Equality and comparison	query/operators, 2025-11-21					
+>	operator	Equality and comparison	query/operators, 2025-11-21					
+>=	operator	Equality and comparison	query/operators, 2025-11-21					
+AND	operator	Logical	query/operators, 2025-11-21					
+OR	operator	Logical	query/operators, 2025-11-21					
+NOT	operator	Logical	query/operators, 2025-11-21					
+?:	operator	Ternary and coalesce	query/operators, 2025-11-21					
+??	operator	Ternary and coalesce	query/operators, 2025-11-21					
++	operator	Arithmetic	query/scalar, 2025-11-21					
+-	operator	Arithmetic	query/scalar, 2025-11-21					
+*	operator	Arithmetic	query/operators, 2025-11-21					
+/	operator	Arithmetic	query/scalar, 2025-11-21					
+%	operator	Arithmetic	query/scalar, 2025-11-21					
+.property	operator	Property and element access	query/scalar, 2025-11-21					
+[index]	operator	Property and element access	query/scalar, 2025-11-21					
+[array]	operator	Construction	query/scalar, 2025-11-21					
+{object}	operator	Construction	query/scalar, 2025-11-21					
+BETWEEN	keyword	Keywords	query/keywords, 2025-11-11					
+LIKE	keyword	Keywords	query/keywords, 2025-11-11					
+IN	keyword	Keywords	query/keywords, 2025-11-11					
+EXISTS	keyword	Subqueries	query/subquery, 2025-11-21					
+ARRAY	keyword	Subqueries	query/subquery, 2025-11-21					
+JOIN ... IN	clause	Array traversal	query/overview, 2026-04-16					
+FROM ... IN	clause	Array traversal	query/subquery, 2025-11-21					
+JOIN ... IN (subquery)	clause	Subqueries	query/subquery, 2025-11-21					
+JOIN (subquery)	clause	Subqueries	query/subquery, 2025-11-21					a join of the document to a subquery over it, which Calcite plans as a correlate of relational operators rather than as one call; the rows for UNNEST name the traversal it carries
+(SELECT VALUE ...)	clause	Subqueries	query/subquery, 2025-11-21					

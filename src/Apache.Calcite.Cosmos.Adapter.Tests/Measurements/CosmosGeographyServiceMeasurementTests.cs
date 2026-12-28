@@ -198,14 +198,14 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         }
 
         /// <summary>
-        /// The geometry type is a member of the shape, spelled the way JTS spells it.
+        /// The geometry type is a member of the shape, spelled as GeoJSON spells it.
         /// </summary>
         /// <remarks>
-        /// Which is what lets <c>CLR_ST_GEOG_GEOMETRYTYPE</c> push as <c>c.location.type</c> rather than as a
+        /// Which is what lets <c>CLR_ST_GEOG_GEOMETRYTYPE</c> push as <c>UPPER(c.location.type)</c> rather than as a
         /// function the service does not have.
         /// </remarks>
         [Fact]
-        public async Task TheTypeMemberSpellsWhatJtsSpells()
+        public async Task TheTypeMemberIsSpelledAsGeoJsonSpellsIt()
         {
             var types = await Query(Geography(), "SELECT c.id, c.location.type AS t FROM c WHERE c.id = 'near'");
 

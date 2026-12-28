@@ -43,20 +43,20 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
         /// <summary>
         /// The reading shapes the loader writes, in order, each given what the shapes before it wrote of the type at the
         /// path: a field, read as typed and as text; the accessor, plain and <c>RETURNING</c> of the type, each typed nullable
-        /// as Calcite types one, and the adapter's own re-typed <c>ANY</c>, typed <c>NOT NULL</c>; <c>JSON_QUERY</c>,
-        /// returning text and, as Calcite's validator writes one, an <c>ARRAY</c>; an item chain, over the accessor re-typed
-        /// and over the field; a cast of each reading before it to each readable type, <c>ANY</c> among them; and a computed
+        /// as Calcite types one, and the adapter's raw accessor (<see cref="CosmosOperators.RawAccessor"/>); <c>JSON_QUERY</c>,
+        /// returning text and, as Calcite's validator writes one, an <c>ARRAY</c>; an item chain, over the raw accessor and
+        /// over the field; a cast of each reading before it to each readable type, <c>ANY</c> among them; and a computed
         /// place, a call over each reading before it of a type the call takes, as Calcite's validator types one: a string
         /// function's over text, <c>+</c> over a number, and both over an <c>ANY</c>, which the validator passes to every family.
         /// </summary>
         public static readonly IReadOnlyList<Shape> Shapes =
         [
             new("a field", (d, type, path, _) => [d.Field(type, path, typed: true), d.Field(type, path, typed: false)]),
-            new("the accessor", (d, type, path, _) => [d.Accessor(type, path), d.Accessor(d.Sql(SqlTypeName.ANY), path)]),
+            new("the accessor", (d, type, path, _) => [d.Accessor(type, path), d.RawAccessor(path)]),
             new("JSON_QUERY", (d, _, path, _) => [d.Call(d.Sql(SqlTypeName.VARCHAR), SqlStdOperatorTable.JSON_QUERY, d.Doc, d.Rex.makeLiteral(path)), d.ArrayQuery(path)]),
             new("an item chain", (d, type, path, _) => [.. (path == "$.a"
-                ? new[] { d.Item(d.Accessor(d.Sql(SqlTypeName.ANY), "$"), d.Rex.makeLiteral("a")) }
-                : [d.Item(d.Accessor(d.Sql(SqlTypeName.ANY), "$.a"), d.Rex.makeExactLiteral(java.math.BigDecimal.ONE)), d.Item(d.Field(type, "$.a", typed: true), d.Rex.makeExactLiteral(java.math.BigDecimal.ONE))])
+                ? new[] { d.Item(d.RawAccessor("$"), d.Rex.makeLiteral("a")) }
+                : [d.Item(d.RawAccessor("$.a"), d.Rex.makeExactLiteral(java.math.BigDecimal.ONE)), d.Item(d.Field(type, "$.a", typed: true), d.Rex.makeExactLiteral(java.math.BigDecimal.ONE))])
                 .OfType<RexNode>()]),
             new("a cast to each type", (d, _, _, before) => [.. before.SelectMany(reading => CosmosReadableTypes.All.Select(d.Type).OfType<RelDataType>()
                 .Select(target => d.Cast(target, reading)).OfType<RexNode>())]),
@@ -126,6 +126,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Saturation
 
             /// <summary><c>JSON_VALUE</c> of the document at a path, of a type: plain where it is a character type.</summary>
             public RexNode Accessor(RelDataType type, string path) => Call(type, SqlStdOperatorTable.JSON_VALUE, Doc, Rex.makeLiteral(path));
+
+            /// <summary>The adapter's raw accessor of the document at a path, as the loader and the Rex builder write it.</summary>
+            public RexNode RawAccessor(string path) => Call(Sql(SqlTypeName.ANY), CosmosOperators.RawAccessor, Doc, Rex.makeLiteral(path));
 
             /// <summary>
             /// <c>JSON_QUERY</c> of the document at a path <c>RETURNING VARCHAR ARRAY</c>, as Calcite's validator writes it: the

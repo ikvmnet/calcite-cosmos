@@ -63,8 +63,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>By name, and the operands by position.</b> A library function carries the operator
-        /// Calcite registered for the name the query wrote, so the name is what identifies it — the
+        /// <b>By key, and the operands by position.</b> A library function carries the operator
+        /// Calcite registered for the name the query wrote, so its key is what identifies it — the
         /// same dispatch the translator makes everywhere else. The format is the first operand in this
         /// family, which is BigQuery's order and not Postgres's; <c>TO_DATE</c>'s opposite order is
         /// the other reason it is absent. A cast is identified by its kind instead, being a core
@@ -112,14 +112,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Metadata
             }
             else
             {
-                var name = call.getOperator()?.getName();
-                if (name is null)
-                    return false;
-
-                if (string.Equals(name, "PARSE_DATE", StringComparison.Ordinal) == false
-                    && string.Equals(name, "PARSE_DATETIME", StringComparison.Ordinal) == false
-                    && string.Equals(name, "PARSE_TIME", StringComparison.Ordinal) == false
-                    && string.Equals(name, "PARSE_TIMESTAMP", StringComparison.Ordinal) == false)
+                if (call.getOperator() is not { } op || CosmosOperatorKey.Of(op) is not ("PARSE_DATE" or "PARSE_DATETIME" or "PARSE_TIME" or "PARSE_TIMESTAMP"))
                     return false;
 
                 (textAt, formatAt) = (1, 0);

@@ -156,8 +156,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             rows.Should().HaveCount(outcomes.Sum(x => System.Numerics.BitOperations.PopCount((uint)x.o.On)));
             rows.Select(r => (r.Key, r.Target)).Should().OnlyHaveUniqueItems();
             rows.Should().Contain((FunctionKey.Of("POSITION", 1, Class.String, JsonCharacterBand.Surrogates), RenderingTarget.Emulator, CosmosFunctionAnswer.Differs));
-            CosmosAxiomRows.ReadFunctionSubjects(CosmosAxioms.All).Should().Contain(("POSITION", 1L)).And.Contain(("POSITION", 0L)).And.Contain(("CONCAT", FunctionKey.Every))
-                .And.Contain(("CONCAT", FunctionKey.Literal)).And.Contain(("REPEAT", FunctionKey.Literal)).And.OnlyHaveUniqueItems();
+            CosmosAxiomRows.ReadFunctionSubjects(CosmosAxioms.All).Should().Contain(("POSITION", 1L)).And.Contain(("POSITION", 0L)).And.Contain((Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.ConcatFunction, FunctionKey.Every))
+                .And.Contain((Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.ConcatFunction, FunctionKey.Literal)).And.Contain(("REPEAT", FunctionKey.Literal)).And.OnlyHaveUniqueItems();
 
             // A row's band and class of value are read into its key (F1, F2).
             var banded = CosmosAxioms.All.First(a => a.Outcomes is not null) with

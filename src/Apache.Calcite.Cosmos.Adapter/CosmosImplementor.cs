@@ -144,16 +144,16 @@ namespace Apache.Calcite.Cosmos.Adapter
         }
 
         /// <summary>
-        /// Determines whether a row type names a field holding U+0000 or U+FDD0 where the container's target stores a
-        /// member's name escaped, the emulator's: a projection writing that name as a member reads nothing back.
+        /// Determines whether a row type names a field a projection cannot write as a member: one holding a lone surrogate,
+        /// which no statement can send (<see cref="CosmosRexPaths.NamesAnUnsendable"/>), or U+0000 or U+FDD0 where the
+        /// container's target stores a member's name escaped, the emulator's, where that name written reads nothing back.
         /// </summary>
-        internal static bool NamesAnEscape(org.apache.calcite.rel.type.RelDataType rowType, CosmosContainerMetadata? container)
+        internal static bool NamesAnUnwritable(org.apache.calcite.rel.type.RelDataType rowType, CosmosContainerMetadata? container)
         {
-            if (container is null || CosmosRendering.StoresSpelled(container.ServiceTarget) == false)
-                return false;
+            var spelled = container is not null && CosmosRendering.StoresSpelled(container.ServiceTarget);
 
             foreach (var name in rowType.getFieldNames().toArray())
-                if (name is string text && EmulatorStoredText.Escapes(text))
+                if (name is string text && (Facts.Saturation.JsonValues.IsEncodable(text) == false || spelled && EmulatorStoredText.Escapes(text)))
                     return true;
 
             return false;
@@ -178,7 +178,8 @@ namespace Apache.Calcite.Cosmos.Adapter
         /// <param name="rowType">The row type to bind.</param>
         /// <param name="rootAlias">The alias bound to the container.</param>
         /// <param name="spelled">Whether the container's target stores a member's name escaped, the emulator's: then a
-        /// column naming one holding U+0000 or U+FDD0 binds no path, and whatever reads it is computed in process.</param>
+        /// column naming one holding U+0000 or U+FDD0 binds no path, and whatever reads it is computed in process. A column
+        /// whose name holds a lone surrogate binds none under every target, since no statement can send it.</param>
         /// <returns>The binding, indexed by field ordinal.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="rowType"/> is <c>null</c>.</exception>
         public static IReadOnlyList<CosmosPath?> BindFields(org.apache.calcite.rel.type.RelDataType rowType, string? rootAlias = null, bool spelled = false)
@@ -216,10 +217,9 @@ namespace Apache.Calcite.Cosmos.Adapter
                 paths[i] = root.Property(name);
             }
 
-            if (spelled)
-                for (var i = 0; i < paths.Length; i++)
-                    if (CosmosRexPaths.NamesAnEscape(paths[i]))
-                        paths[i] = null;
+            for (var i = 0; i < paths.Length; i++)
+                if (spelled && CosmosRexPaths.NamesAnEscape(paths[i]) || CosmosRexPaths.NamesAnUnsendable(paths[i]))
+                    paths[i] = null;
 
             return paths;
         }

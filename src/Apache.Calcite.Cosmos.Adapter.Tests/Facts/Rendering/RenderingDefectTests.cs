@@ -142,7 +142,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Facts.Rendering
 
             // Item 6. What the emulator makes of a literal it stores escaped: a U+0000 made there fails the statement (Postgres
             // 22P05), and a U+FDD0 before a 0 is read back as U+0000. The emulator's rows say so.
-            ["ConcatOfANulTheEmulatorMakes"] = () => Written("CONCAT", [new SqlValue.Text(S), SqlValue.Of("\0")], "a\0",
+            ["ConcatOfANulTheEmulatorMakes"] = () => Written(Apache.Calcite.Cosmos.Facts.Saturation.StringCalls.ConcatFunction, [new SqlValue.Text(S), SqlValue.Of("\0")], "a\0",
                 [RenderingSet.Emulator], [Doc(("s", new J.Str("a")))],
                 d => IrEval.At(d, S) is J.Str ? ServiceOutcomes.Fails : null),
             ["ReplacementByAnEscapeTheEmulatorMisreads"] = () => Written("REPLACE", [new SqlValue.Text(S), SqlValue.Of("a"), SqlValue.Of("﷐")], "﷐0",

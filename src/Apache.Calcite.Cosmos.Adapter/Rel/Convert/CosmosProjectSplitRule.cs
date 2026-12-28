@@ -301,8 +301,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
         /// the arithmetic.
         /// </para>
         /// <para>
-        /// A node that is neither a call nor a reference — a field access over a correlation variable,
-        /// say — is left to the residual whole, and whatever it reads is swept for by
+        /// A type test, which in process reads the document its accessor reads
+        /// (<see cref="CosmosTypeTestImplementor.IsTest"/>), and a node that is neither a call nor a reference, a field
+        /// access over a correlation variable, say, are left to the residual whole, and whatever it reads is swept for by
         /// <see cref="InputsOf"/>. Nothing of that kind reaches here today, <see cref="matches"/>
         /// refusing a projection that carries variables, but the sweep is what makes the walk total
         /// rather than exhaustive over the shapes that happen to exist.
@@ -330,7 +331,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
                 return;
             }
 
-            if (node is RexCall call)
+            if (node is RexCall call && CosmosTypeTestImplementor.IsTest(node) == false)
             {
                 var operands = call.getOperands();
 

@@ -149,7 +149,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel.Convert
             if (@out is not CosmosConvention || CosmosImplementor.TryBindOutput(project.getInput(), out _, out _, out _, out _, out var container) == false)
                 return null;
 
-            if (CosmosImplementor.NamesAnEscape(project.getRowType(), container))
+            if (CosmosImplementor.NamesAnUnwritable(project.getRowType(), container))
                 return null;
 
             // Built under the facts the legality test decided under, which the node renders with, and holding the
