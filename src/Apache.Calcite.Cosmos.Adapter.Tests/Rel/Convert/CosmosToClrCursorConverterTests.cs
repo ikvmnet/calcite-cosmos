@@ -824,12 +824,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
         /// function answers null. Wrong in both directions at once.
         /// </para>
         /// <para>
-        /// The whitespace case is the one that decides the reading. The document here is stored with
-        /// spaces between its tokens and the column reads <c>["a","b"]</c> without them, which is what
-        /// Calcite's own <c>JSON_QUERY</c> answers — see
+        /// The documents here are stored with spaces between their tokens, which Calcite's own
+        /// <c>JSON_QUERY</c> leaves out — see
         /// <c>CalciteJsonValueMeasurementTests.JsonQueryAnswersStructureOnlyAndWritesItCompactly</c>.
-        /// Handing over the service's own bytes, as the document column does, would have differed by
-        /// exactly those spaces.
+        /// How it spells what is between them is held by
+        /// <c>CosmosJsonTests.AJsonFragmentReadsAsTheTextCalcitesOwnJsonQueryWrites</c>.
         /// </para>
         /// </remarks>
         [Fact]
@@ -842,6 +841,73 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             Given("""{ "q": [ "a" ,   "b" ] }""");
             (await Execute(PlanToClr("SELECT JSON_QUERY(c.\"DOC\", '$.v') AS \"q\" FROM products AS c")))
                 .Should().Equal("[\"a\",\"b\"]");
+        }
+
+        /// <summary>
+        /// What is computed in process over a pushed <c>JSON_QUERY</c> is computed over the text Calcite's own writes: a
+        /// comparison, an order, an extreme, a length and an object built of it.
+        /// </summary>
+        /// <remarks>
+        /// The split rules send the fragment as a column of its own and leave the rest above it, so its spelling decides the
+        /// answer. <c>{"t":"é"}</c> written with the <c>é</c> escaped is not the text these statements compare with, and
+        /// sorts before <c>{"t":"z"}</c>, where Calcite's sorts after. Each answer is the one Calcite gives over the same
+        /// JSON in a <c>VALUES</c>, and the stub's rows are the ones the statement asks for.
+        /// </remarks>
+        [Theory]
+        [InlineData("SELECT JSON_QUERY(c.\"DOC\", '$.o') AS \"q\" FROM products AS c", "q", new[] { """{"t":"é"}""", """{"t":"z"}""" })]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"name\" FROM products AS c WHERE JSON_QUERY(c.\"DOC\", '$.o') = '{\"t\":\"é\"}'", "$f1", new[] { "accented" })]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"name\" FROM products AS c WHERE JSON_QUERY(c.\"DOC\", '$.o') <> '{\"t\":\"é\"}'", "$f1", new[] { "plain" })]
+        [InlineData("SELECT JSON_VALUE(c.\"DOC\", '$.name') AS \"name\" FROM products AS c ORDER BY JSON_QUERY(c.\"DOC\", '$.o') FETCH FIRST 1 ROWS ONLY", "EXPR$1", new[] { """plain, {"t":"z"}""" })]
+        [InlineData("SELECT MIN(JSON_QUERY(c.\"DOC\", '$.o')) AS \"q\" FROM products AS c", "$f0", new[] { """{"t":"z"}""" })]
+        [InlineData("SELECT CHAR_LENGTH(JSON_QUERY(c.\"DOC\", '$.o')) AS \"n\" FROM products AS c", "$f0", new[] { "9", "9" })]
+        [InlineData("SELECT JSON_OBJECT('o': JSON_QUERY(c.\"DOC\", '$.o')) AS \"d\" FROM products AS c", "$f0", new[] { """{"o":"{\"t\":\"é\"}"}""", """{"o":"{\"t\":\"z\"}"}""" })]
+        public async Task WhatIsComputedOverAPushedJsonQueryReadsTheTextCalciteWrites(string sql, string column, string[] answered)
+        {
+            Given($$"""{ "name": "accented", "{{column}}": { "t": "é" } }""", $$"""{ "name": "plain", "{{column}}": { "t": "z" } }""");
+
+            var rows = await Execute(PlanToClrWithHostRules(sql));
+
+            _executor.Executed!.Value.Sql.Should().Contain($"\"{column}\": (IS_OBJECT(c.o) OR IS_ARRAY(c.o) ? c.o : null)", "the fragment is a column of its own");
+            rows.Select(row => row is object[] columns ? string.Join(", ", columns) : row.ToString()).Should().Equal(answered);
+        }
+
+        /// <summary>
+        /// A <c>VARIANT</c>'s cast to a whole number, computed in process, rounds as the plan's type system does: toward zero
+        /// under Calcite's own, and up under one that rounds up.
+        /// </summary>
+        [Theory]
+        [InlineData("SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c", "2.5", false, 2L)]
+        [InlineData("SELECT CAST(CAST(StringToNumber('2.5') AS VARIANT) AS BIGINT) AS \"n\" FROM products AS c", "2.5", false, 2L)]
+        [InlineData("SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c", "2.1", true, 3L)]
+        public async Task AVariantCastToAWholeNumberRoundsAsThePlansTypeSystemDoes(string sql, string stored, bool up, long whole)
+        {
+            Given($$"""{ "$f0": {{stored}} }""");
+            if (up)
+                _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
+
+            (await Execute(PlanToClrWithHostRules(sql))).Should().Equal(java.lang.Long.valueOf(whole));
+
+            _executor.Executed!.Value.PointReadId.Should().BeNull("the row is the query's");
+        }
+
+        /// <summary>
+        /// The same cast over a point read, whose row is walked out of the document and not read as the query's.
+        /// </summary>
+        [Theory]
+        [InlineData("2.5", false, 2L)]
+        [InlineData("2.1", true, 3L)]
+        public async Task AVariantAPointReadReadsRoundsAsThePlansTypeSystemDoes(string stored, bool up, long whole)
+        {
+            _executor = new StubExecutor([$$"""{ "id": "a", "category": {{stored}}, "$f0": {{stored}} }"""]);
+            Register(new CosmosTable(Products.WithFacts(CosmosSchemaRecognition.ReadFrom(System.Text.Json.Nodes.JsonNode.Parse(
+                $$"""{ "type": "object", "required": ["category"], "properties": { "category": { "const": {{stored}} } } }""")!)), _executor));
+            if (up)
+                _typeFactory = new JavaTypeFactoryImpl(new RoundingUpTypeSystem());
+
+            var rows = await Execute(PlanToClrWithHostRules($"SELECT CAST(c.\"$.category\" AS BIGINT) AS \"n\" FROM products AS c WHERE c.\"id\" = 'a' AND c.\"$.category\" = CAST(CAST({stored} AS DOUBLE) AS VARIANT)"));
+
+            _executor.Executed!.Value.PointReadId.Should().Be("a", "the row is the document's: " + _executor.Executed!.Value.Sql);
+            rows.Should().Equal(java.lang.Long.valueOf(whole));
         }
 
         /// <remarks>

@@ -162,10 +162,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Measurements
         /// <para>
         /// <b>And that the text is normalised is why the reading cannot hand over the service's own
         /// bytes.</b> The document here is written with spaces between its tokens and comes back
-        /// without them, so a column that returned what Cosmos stored would differ from the in-process
-        /// answer by exactly the whitespace the document happened to carry.
-        /// <see cref="Apache.Calcite.Cosmos.Adapter.CosmosReading.JsonText"/> writes it out compactly
-        /// for that reason.
+        /// without them, and a number or an escape may come back spelled otherwise than it was stored.
+        /// So <see cref="Apache.Calcite.Cosmos.Adapter.CosmosReading.JsonText"/> parses the fragment and
+        /// writes it with the two functions this one does.
         /// </para>
         /// </remarks>
         [Fact, CosmosPins("Calcite.JsonQueryAnswersStructureOnly")]

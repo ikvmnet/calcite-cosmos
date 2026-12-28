@@ -34,9 +34,9 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Rel.Convert
             var physType = ClrPhysTypeImpl.Of(types, rowType, JavaRowFormat.ARRAY);
             var element = CosmosPath.Root("c").Property("tags").Append(CosmosPathSegment.Yielded("VARCHAR", "ARRAY", 0));
 
-            CosmosConverters.DocumentRowBuilder(physType, rowType, [CosmosPath.Root("c").Property("t")], [CosmosReading.Typed], [null]).Should().NotBeNull();
+            CosmosConverters.DocumentRowBuilder(physType, rowType, types.getTypeSystem().roundingMode(), [CosmosPath.Root("c").Property("t")], [CosmosReading.Typed], [null]).Should().NotBeNull();
 
-            var act = () => CosmosConverters.DocumentRowBuilder(physType, rowType, [element], [CosmosReading.Typed], [null]);
+            var act = () => CosmosConverters.DocumentRowBuilder(physType, rowType, types.getTypeSystem().roundingMode(), [element], [CosmosReading.Typed], [null]);
             act.Should().Throw<InvalidOperationException>().WithMessage("*which a document read cannot address*");
         }
 

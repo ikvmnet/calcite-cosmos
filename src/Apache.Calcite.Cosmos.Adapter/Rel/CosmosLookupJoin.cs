@@ -358,7 +358,7 @@ namespace Apache.Calcite.Cosmos.Adapter.Rel
                 Expression.Constant(restricted ? KeyPrefix : null, typeof(string)),
                 Expression.Constant(_batchSize),
                 KeySelector(buildPhysType, buildType, _buildKey),
-                CosmosConverters.RowBuilder(probePhysType, probe.getRowType(), readings, paths),
+                CosmosConverters.RowBuilder(probePhysType, probe.getRowType(), implementor.TypeFactory.getTypeSystem().roundingMode(), readings, paths),
                 KeySelector(probePhysType, probeType, _probeKey),
                 ResultSelector(physType, buildPhysType, buildType, probePhysType, probeType),
                 Expression.Constant(comparison.getSqlTypeName(), typeof(org.apache.calcite.sql.type.SqlTypeName)),
