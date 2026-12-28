@@ -129,7 +129,11 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
         /// which Calcite parses as JSON before reading the path out of it; the service has the value. Measured over
         /// products, <c>JSON_VALUE(JSON_VALUE(DOC, '$.name'), '$') IS NOT NULL</c> resolved to <c>c.name</c> and kept
         /// every document, where Calcite cannot parse <c>Trail Blazer</c> and answers null. A <c>JSON_QUERY</c> is the
-        /// fragment's text, which parses back to the fragment, and still addresses through.
+        /// fragment's text, which parses back to the fragment, and still addresses through beneath a step. At its root
+        /// it addresses nothing: the query is null over a scalar and the value null over an object or an array, so
+        /// <c>JSON_VALUE(JSON_QUERY(DOC, '$.p'), '$')</c> is null whatever is stored, where read as <c>c.p</c> it kept
+        /// the documents holding a scalar. Nor does the root of a column read as stored, as <c>id</c> and an element
+        /// are, whose text Calcite parses. The document's own query is an object, null to the service too.
         /// </remarks>
         [Fact]
         public void AnAccessorDoesNotAddressThroughARendering()
@@ -149,6 +153,30 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
 
             Translator().Paths.TryResolvePath(Text("$.sku", fragment), out var path).Should().BeTrue();
             path!.ToString().Should().Be("c.metadata.sku");
+
+            Translator().Paths.TryResolvePath(Text("$", fragment), out _).Should().BeFalse("a value at a query's root is null whatever is stored");
+            CanTranslate(Translator(), Call(SqlStdOperatorTable.IS_NULL, Text("$", fragment))).Should().BeFalse();
+
+            // A field a projection bound to a JSON_QUERY is read back as its text, and reads the same.
+            var overAQuery = TranslatorRendering.Translator(_rex, _fields, new CosmosParameterList(), Apache.Calcite.Cosmos.Facts.JsonFactSet.Empty,
+                readings: new[] { CosmosReading.JsonText, CosmosReading.Typed, CosmosReading.Json });
+            overAQuery.Paths.TryResolvePath(Text("$", Ref(0, SqlTypeName.VARCHAR)), out _).Should().BeFalse("nor at the root of a field bound to one");
+            CanTranslate(overAQuery, Call(SqlStdOperatorTable.IS_NULL, Text("$", Ref(0, SqlTypeName.VARCHAR)))).Should().BeFalse();
+            overAQuery.Paths.TryResolvePath(Text("$.sku", Ref(0, SqlTypeName.VARCHAR)), out var field).Should().BeTrue();
+            field!.ToString().Should().Be("c.name.sku");
+
+            Translator().Paths.TryResolvePath(Text("$", Ref(0, SqlTypeName.VARCHAR)), out _).Should().BeFalse("nor at the root of a column read as stored");
+            TranslatorRendering.Translator(_rex, new CosmosPath?[] { CosmosPath.Root("t0") }, new CosmosParameterList(), Apache.Calcite.Cosmos.Facts.JsonFactSet.Empty)
+                .Paths.TryResolvePath(Text("$", Ref(0, SqlTypeName.VARCHAR)), out _).Should().BeFalse("nor at an element's, which is no document's root");
+
+            var whole = _rex.makeCall(
+                _types.createTypeWithNullability(_types.createSqlType(SqlTypeName.VARCHAR), true),
+                SqlStdOperatorTable.JSON_QUERY,
+                Of(Ref(2, SqlTypeName.VARCHAR), Str("$")));
+
+            Translator().Paths.TryResolvePath(Text("$", whole), out var own).Should().BeTrue("the document's own query is an object, null to the service too");
+            own!.ToString().Should().Be("c");
+            Translate(Call(SqlStdOperatorTable.IS_NULL, Text("$", whole))).Should().Be("(NOT IS_DEFINED(c) OR IS_NULL(c) OR NOT IS_PRIMITIVE(c))");
         }
 
         /// <remarks>
