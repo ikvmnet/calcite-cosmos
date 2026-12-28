@@ -233,8 +233,9 @@ namespace Apache.Calcite.Cosmos.Facts
         /// </summary>
         /// <remarks>
         /// What the compiler reaches for when it needs to look <em>inside</em> a node it is not walking
-        /// — a branch's discriminator, a condition's subschema — where a reference in the way would
-        /// otherwise read as an absence.
+        /// — a branch's discriminator, what a <c>not</c> refuses — where a reference in the way would
+        /// otherwise read as an absence. What stands beside the reference is not in the target, so a
+        /// caller that has to read a schema whole asks for that as well.
         /// </remarks>
         /// <param name="node">The node.</param>
         /// <returns>The node it stands for, or <c>null</c>.</returns>

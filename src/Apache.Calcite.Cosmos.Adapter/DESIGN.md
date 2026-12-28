@@ -1837,7 +1837,7 @@ like an assertion about a document is often an assertion about a document **if s
 | keyword | what it asserts | what is read |
 | --- | --- | --- |
 | `properties` | the value **if the path has one** | the value; nothing about presence |
-| `required` | these children exist **if this value is an object**; any other value conforms without them | presence, guarded by the parent's where its type admits an object alone, and by its inequality to `null` too where it admits a null beside; nothing where it admits anything else or declares no type, except at the document and within the parent's own `dependentSchemas`, its `else`, or a `then` whose `if` requires a child, each an object |
+| `required` | these children exist **if this value is an object**; any other value conforms without them | presence, guarded by the parent's where its type admits an object alone, and by its inequality to `null` too where it admits a null beside, the type read at every node applying wherever the `required` does and a `oneOf` two of whose branches admit every non-object read as an object; nothing where it admits anything else or declares no type, except at the document and within the parent's own `dependentSchemas`, its `else`, a `then` whose `if` requires a child, or a discriminated branch, each an object |
 | `type` | the type, unless `nullable` or a union widens it | the type; `[T, "null"]` and `nullable: true` as T or null, `["integer","number"]` as a number; nothing for any other union |
 | `const`, `enum` | the value if present; scalars only | value and domain |
 | `pattern` | a regular expression | read once, under both of ECMA-262's readings: a stored form, where the strings it admits are a form's language; and the characters a string may hold (*Reading a pattern as characters*) |
@@ -1849,7 +1849,7 @@ like an assertion about a document is often an assertion about a document **if s
 | `if`/`then`/`else` | a conditional | a guard, only where the whole condition is read |
 | `dependentRequired`, `dependentSchemas` | conditionals keyed on presence | the same, guarded by the trigger |
 | `not` | a negation | one property under one `const` or `enum`; otherwise nothing |
-| `$ref` | the target, and siblings too under 2020-12 | the target; siblings dropped, which is Draft 7's rule |
+| `$ref` | the target, and siblings too under 2020-12 | the target; siblings dropped where they would only add a claim, which is Draft 7's rule, and read with it in an `if` and where a `oneOf`'s branch is asked whether it admits every non-object; a `not` that holds a `$ref` with siblings states nothing |
 | `$defs`, `definitions` | a place to keep schemas | nothing — they constrain no path |
 | `additionalProperties`, `patternProperties`, `propertyNames` | constrain paths that cannot be named here | nothing |
 | `items`, `prefixItems`, `contains` | constrain elements | nothing |
@@ -1884,12 +1884,21 @@ about a value if there is one, and a null makes it vacuous rather than false. #1
 number, a boolean or an array conforms in the parent's place with no child at all. So a child is stated
 under the parent's presence where the parent's type admits an object alone, under its presence and its
 inequality to `null` where it admits a null beside — a type array, `nullable`, or a union with `null` —
-and not at all where the parent declares no type or admits any other. The document is an object, and so
-is a parent within its own `dependentSchemas`, its `else`, or a `then` whose `if` requires a child, whose
-guard holds a child of it there. A discriminated branch's guard holds one too, but the meet drops it, so
-the branch is read with what the parent admits. The type is read through `$ref`, `allOf` and the union's
-branches; one declared only at another node for the same path — the root's `properties.p`, where the
-`required` is in a root `then`'s `properties.p` — is not, and that `required` states nothing.
+and not at all where the parent declares no type or admits any other. The type is read through `$ref`,
+`allOf` and the union's branches, and at every node that applies at the same path wherever the `required`
+does: the root's `properties.p` beside a `required` in an `allOf` branch's or a root `then`'s
+`properties.p`, each node's children applying wherever the node does. A `then`, an `else`, a
+`dependentSchemas` or a union's branch applies only under its condition, an `if` only where it validates,
+and a `not` must fail, so a type only one of them declares shows nothing to a `required` in the root's own
+`properties.p`. A `oneOf` two of whose branches each admit every value that is not an object, constraining
+an object alone, is failed by every such value, which both validate, so the parent is an object wherever
+it is present and the branches' shared `required` holds there. The document is an object, and so is a
+parent within its own `dependentSchemas`, its `else`, or a `then` whose `if` requires a child, whose guard
+holds a child of it there. A discriminated branch's guard holds one too, but the meet drops it, so where
+the branch may be something else it is walked twice: with what the parent admits, which the meet reads,
+and as of an object, whose further claims hold only under its discriminator and stay out of the meet. The
+second walk stays at the parent's path, what lies below reading the same in both, so nested unions do not
+double it.
 
 **The meet is taken by entailment, and a discriminated union has one too (#175).** It used to be the
 claims every branch stated *equally*, so `"a string"` in one branch and `null` in another cancelled —
