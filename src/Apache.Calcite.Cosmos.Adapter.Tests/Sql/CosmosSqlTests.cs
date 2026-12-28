@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 
 using Apache.Calcite.Cosmos.Adapter.Sql;
@@ -50,14 +51,17 @@ namespace Apache.Calcite.Cosmos.Adapter.Tests.Sql
             CosmosSql.IsBareIdentifier(name).Should().BeFalse();
         }
 
-        [Theory]
-        [InlineData("TOP")]
-        [InlineData("top")]
-        [InlineData("VALUE")]
-        [InlineData("order")]
-        public void ReservedWordsAreNotBareIdentifiers(string name)
+        /// <summary>
+        /// Each word the service reserves, or publishes as a keyword, is written in brackets in every case, and the words
+        /// held are the ones the service was asked (<c>CosmosReservedNamesServiceTests</c>).
+        /// </summary>
+        [Fact]
+        public void ReservedWordsAreWrittenInBracketsInEveryCase()
         {
-            CosmosSql.IsBareIdentifier(name).Should().BeFalse();
+            var names = CosmosReservedNames.Reserved.SelectMany(CosmosReservedNames.Forms).ToList();
+            names.Where(CosmosSql.IsBareIdentifier).Should().BeEmpty();
+            names.Where(name => Property(name) != $"[\"{name}\"]").Should().BeEmpty();
+            CosmosSql.ReservedWords.Should().BeEquivalentTo(CosmosReservedNames.Reserved.Select(w => w.ToUpperInvariant()));
         }
 
         [Fact]

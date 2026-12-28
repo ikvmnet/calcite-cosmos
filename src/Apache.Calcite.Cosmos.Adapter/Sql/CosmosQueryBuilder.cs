@@ -43,7 +43,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
         /// <summary>
         /// Initializes a new instance.
         /// </summary>
-        /// <param name="container">The container name to emit in the <c>FROM</c> clause.</param>
+        /// <param name="container">The container name to emit in the <c>FROM</c> clause, as
+        /// <c>ROOT</c> where it is no bare identifier.</param>
         /// <param name="rootAlias">The alias bound to the container.</param>
         /// <exception cref="ArgumentException"><paramref name="container"/> or <paramref name="rootAlias"/> is <c>null</c> or empty.</exception>
         public CosmosQueryBuilder(string container, string rootAlias)
@@ -426,7 +427,10 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
 
         void WriteFrom(StringBuilder builder)
         {
-            builder.Append(" FROM ").Append(_container).Append(' ').Append(_rootAlias);
+            // The request is addressed to the container, so any identifier here names its root. A name
+            // that is none would fail the parse, or be read as a path: "FROM my.items c" is each
+            // document's "items".
+            builder.Append(" FROM ").Append(CosmosSql.IsBareIdentifier(_container) ? _container : "ROOT").Append(' ').Append(_rootAlias);
 
             foreach (var (alias, expression) in _unnests)
                 builder.Append(" JOIN ").Append(alias).Append(" IN ").Append(expression);

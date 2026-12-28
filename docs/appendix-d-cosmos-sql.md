@@ -8,7 +8,8 @@ readable. The authoritative reference is Microsoft's
 ## D.1 The whole language
 
 **Clauses:** `SELECT`, `FROM`, `WHERE`, `GROUP BY`, `ORDER BY`, `ORDER BY RANK`, `OFFSET … LIMIT`, and
-subqueries. **Keywords:** `BETWEEN`, `DISTINCT`, `LIKE`, `IN`, `TOP`. That is the complete list.
+subqueries. That is the complete list. **Keywords** the documentation lists: `BETWEEN`, `DISTINCT`,
+`LIKE`, `IN`, `TOP`. The service reserves more words than these (D.3).
 
 There is no `UNION`, `INTERSECT` or `EXCEPT`; no `HAVING`; no `CASE` (there is a ternary `? :`); no
 `WITH`; no window functions; no `CAST`; and no `INSERT`, `UPDATE` or `DELETE`.
@@ -31,8 +32,9 @@ resumed with a continuation token.
 ## D.3 Paths and parameters
 
 A property is a path from the `FROM` alias: `c.name`, `c.metadata.sku`, `c.tags[0]`, `c["odd name"]`.
-Array indexes count from zero. Parameters are `@name`; the adapter uses `@p0`, `@p1`, … for values and
-`@k0`, `@k1`, … for lookup-join keys.
+A name that is no identifier, or that is a word the service reserves (`end`, `set`, `true`), is written in
+brackets: `c["end"]`. Array indexes count from zero. Parameters are `@name`; the adapter uses `@p0`,
+`@p1`, … for values and `@k0`, `@k1`, … for lookup-join keys.
 
 ## D.4 Undefined and null
 
@@ -100,7 +102,7 @@ through stored procedures and transactional batches, which the adapter does not 
 
 | SQL | Cosmos SQL |
 | --- | --- |
-| a table | a container, `FROM <container> c` |
+| a table | a container, `FROM <container> c`, or `FROM ROOT c` where a path would write its name in brackets |
 | the `DOC` column | `c` |
 | `JSON_VALUE(c."DOC", '$.a.b')` | `c.a.b`, guarded as proved (Chapter 8) |
 | `WHERE` | `WHERE` |

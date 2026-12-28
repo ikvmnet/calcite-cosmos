@@ -146,7 +146,16 @@ subqueries. That is the complete list.
 
 ### Reserved keywords
 
-`BETWEEN`, `DISTINCT`, `LIKE`, `IN`, `TOP`. That is the complete list.
+The documentation lists `BETWEEN`, `DISTINCT`, `LIKE`, `IN` and `TOP`. The emulator's EN20261123 and
+EN20261202 refuse 53 words written bare, wherever a name stands, after a dot in any clause or in `FROM`:
+`END`, `SET`, `ON` and 43 more in any case, and `true`, `false`, `null`, `undefined`, `NaN`, `Infinity`
+and `udf` in that case alone. In brackets they refuse none. Azure was not asked.
+
+`CosmosSql.ReservedWords` holds the 53 and the published keywords both releases accept (`ALL`, `FIRST`,
+`LAST`, `LET`, `RANK`, `ROOT`), ignoring case, and a path writes each in brackets. A container's name has
+no bracketed form in `FROM`, so one that is no bare identifier is `ROOT` there.
+`CosmosReservedNamesServiceTests` asks the adapter's spelling of these, of T-SQL's reserved words and of
+the service's functions, so one a later release reserves fails it by name.
 
 There is no `UNION`, `INTERSECT`, or `EXCEPT`; no `HAVING`; no `CASE`/`WHEN`; no `WITH`/CTE; no
 window functions; no `CAST`; and no DML. `SETUNION` is an array function, not a set operator
@@ -2581,7 +2590,7 @@ using those invented paths, so the legality answer was about paths the container
 
 | Field | Renders to |
 | --- | --- |
-| Root alias | `FROM <container> <alias>` |
+| Root alias | `FROM <container> <alias>`, or `FROM ROOT <alias>` (*Reserved keywords*) |
 | Unnest bindings | `JOIN x IN <path>` (ordered) |
 | Projection | `SELECT VALUE { … }` or `SELECT VALUE <expr>` |
 | Predicate | `WHERE …` |

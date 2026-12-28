@@ -19,26 +19,33 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
     {
 
         /// <summary>
-        /// Words that cannot appear as a bare identifier. Property access falls back to bracket
+        /// Words never written as a bare identifier. Property access falls back to bracket
         /// notation for any of these.
         /// </summary>
         /// <remarks>
-        /// Covers the documented reserved keywords plus the clause keywords. Bracket notation is
-        /// always legal, so over-inclusion here is harmless while under-inclusion is not.
+        /// The words the service refuses after a dot, seven of them (<c>true</c>, <c>NaN</c> and
+        /// <c>udf</c> among them) in one case alone, and the published keywords it accepts there
+        /// (<c>ALL</c>, <c>FIRST</c>, <c>LAST</c>, <c>LET</c>, <c>RANK</c> and <c>ROOT</c>), which
+        /// another release may refuse. Bracket notation is always legal, so a word too many here is
+        /// harmless, and a word too few fails the request. What each release refuses is pinned by
+        /// <c>CosmosReservedNamesServiceTests</c>.
         /// </remarks>
-        static readonly HashSet<string> ReservedWords = new(StringComparer.OrdinalIgnoreCase)
+        internal static readonly HashSet<string> ReservedWords = new(StringComparer.OrdinalIgnoreCase)
         {
-            "AND", "ARRAY", "AS", "ASC", "BETWEEN", "BY", "DESC", "DISTINCT", "EXISTS", "FROM",
-            "GROUP", "IN", "JOIN", "LIMIT", "LIKE", "NOT", "NULL", "OFFSET", "OR", "ORDER",
-            "ROOT", "SELECT", "TOP", "UDF", "VALUE", "WHERE",
+            "ALL", "AND", "ARRAY", "AS", "ASC", "BETWEEN", "BY", "CASE", "CAST", "CONVERT",
+            "CROSS", "DESC", "DISTINCT", "ELSE", "END", "ESCAPE", "EXISTS", "FALSE", "FIRST", "FOR",
+            "FROM", "GROUP", "HAVING", "IN", "INFINITY", "INNER", "INSERT", "INTO", "IS", "JOIN",
+            "LAST", "LEFT", "LET", "LIKE", "LIMIT", "NAN", "NOT", "NULL", "OFFSET", "ON",
+            "OR", "ORDER", "OUTER", "OVER", "RANK", "RIGHT", "ROOT", "SELECT", "SET", "THEN",
+            "TOP", "TRUE", "UDF", "UNDEFINED", "UPDATE", "VALUE", "WHEN", "WHERE", "WITH",
         };
 
         /// <summary>
-        /// Determines whether <paramref name="name"/> can be written as a bare identifier after a
-        /// dot, rather than requiring bracket notation.
+        /// Determines whether <paramref name="name"/> can be written as a bare identifier, after a
+        /// dot or as the container in <c>FROM</c>.
         /// </summary>
-        /// <param name="name">The property name to classify.</param>
-        /// <returns><c>true</c> if the name may follow a dot unquoted; otherwise <c>false</c>.</returns>
+        /// <param name="name">The property's or the container's name.</param>
+        /// <returns><c>true</c> if the name may stand unquoted; otherwise <c>false</c>.</returns>
         public static bool IsBareIdentifier(string name)
         {
             if (string.IsNullOrEmpty(name))
@@ -47,8 +54,8 @@ namespace Apache.Calcite.Cosmos.Adapter.Sql
             if (name[0] is >= '0' and <= '9')
                 return false;
 
-            // ASCII letters, digits and underscore only. char.IsLetterOrDigit would admit
-            // non-ASCII letters, which cannot appear unquoted.
+            // ASCII letters, digits and underscore only, which is an identifier of the SDK's grammar.
+            // char.IsLetterOrDigit would admit the letters beyond ASCII, which that leaves out.
             foreach (var c in name)
                 if (c is (< 'A' or > 'Z') and (< 'a' or > 'z') and (< '0' or > '9') and not '_')
                     return false;
